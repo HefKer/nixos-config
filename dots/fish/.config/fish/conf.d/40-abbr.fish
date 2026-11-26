@@ -82,7 +82,6 @@ abbr -a ns 'nix search nixpkgs'
 
 # nix
 abbr -a nsp nix shell
-abbr -a nfu nix flake update
 abbr -a nu nixup --all
 
 # Anywhere on the line
