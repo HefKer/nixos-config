@@ -80,6 +80,7 @@ stealing list][nixos-worth-stealing].
 | [bind-palette](bind-palette/) | Rows the bind palette (`s k` on the desktop leader) hides: Alt+H in it hides a row, Alt+Shift+H shows the hidden ones; `~regex` lines hide whole families | |
 | [backlog](backlog/) | Projects the `backlog` quick capture (Mod+B) files ideas into, one GitHub tracker each | |
 | [fuzzel](fuzzel/) | App launcher and picker for the qutebrowser session scripts | |
+| [marksman](marksman/) | Markdown language server for nvim: notes named by file name, as Obsidian does, so `[[links]]` stay unambiguous | |
 | [hunk](hunk/) | Diff viewer used for reviewing agent changes | |
 | [mgba](mgba/) | GBA/GB emulator: integer scaling, interframe blending, GBA colour shader, rewind, 3× fast-forward, state saved on exit | |
 | [mpv](mpv/) | Video player: uosc in Everforest, YouTube capped at 1080p and quick to start, thumbnails, AniList sync | [README](mpv/README.md) |
@@ -169,9 +170,10 @@ destroys a file-level link.
 - [`kanata/`](kanata/) — The [kanata](https://github.com/jtroo/kanata) keymap shared by every keyboard. Not in the link set: the NixOS config's kanata services read `keymap.kbd` straight from here through a read-only bind, and each instance's `defcfg` (devices, TCP port) is generated there and `include`s this file. Edit it, then press Fn2+`\` (`lrld`) to live-reload. `keymap-drawer.yaml` gives the keymap viewer (Mod+/) legends for the aliases its parser can't read; the viewer redraws on every save.
 - [`helium/`](helium/) — Browser extension settings (vimiumc), imported by hand in the browser rather than linked.
 - [`wallpapers/`](wallpapers/) — Wallpapers, stored as lossless JPEG XL in Git LFS (needs `git-lfs`; `.githooks/pre-push` uploads them). DMS points at them directly via its saved `wallpaperPath`, so nothing links them.
+- `proxy/` — Gitignored, so not in the public repo: `direct.txt`, the sites Privoxy sends direct rather than through Proton, read by `~/nixos/main/homes/modules/privoxy.nix`.
 - [`docs/`](docs/) — Written for agents working in this repo, not symlinked anywhere. [`agents/`](docs/agents/) says where issues live and how the triage labels and domain docs are read; [`adr/`](docs/adr/) records decisions that are hard to reverse.
 - [`.claude/`](.claude/) — Repo-specific Claude Code skills, one per package. The global ignore drops `/.claude` wholesale, so `.gitignore` re-includes `skills/` on its own.
-- [`.githooks/`](.githooks/) — Pre-commit syntax/format checks for staged configs (stylua, `fish -n`, `niri validate`, …). Enable once per clone with `git config core.hooksPath .githooks`.
+- [`.githooks/`](.githooks/) — Pre-commit syntax/format checks for staged configs (stylua, `fish -n`, `niri validate`, …) and a Packages row for every package; post-commit reloads nvim's `lua/config/` and herdr's config in running apps. Enable once per clone with `git config core.hooksPath .githooks`.
 
 ### Application-written state
 

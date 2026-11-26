@@ -40,6 +40,16 @@ grep -q '^niri/.*\.kdl$' <<<"$staged" && run niri validate -c niri/.config/niri/
 grep -q '^herdr/.config/herdr/config.toml$' <<<"$staged" && run herdr config check
 grep -q '^claude/.claude/hooks/' <<<"$staged" && run bash claude/.claude/hooks/test-hooks.sh
 
+# Every package has a row in README.md's Packages table; these are covered by its other sections.
+readme_exempt=" docs git helium proxy reference wallpapers "
+missing=$(git ls-files | grep -oE '^[^./][^/]*/' | sort -u | tr -d / | while IFS= read -r d; do
+	[[ $readme_exempt == *" $d "* ]] || grep -qF "| [$d]($d/) |" README.md || echo "$d"
+done)
+if [ -n "$missing" ]; then
+	printf '\n✗ no row in README.md'"'"'s Packages table (add one, or exempt it in .githooks/pre-commit):\n%s\n' "$missing"
+	fail=1
+fi
+
 # A .gitignore rule has no effect on a file git already tracks; untrack it with git rm --cached.
 tracked_ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
 if [ -n "$tracked_ignored" ]; then
