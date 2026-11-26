@@ -18,7 +18,7 @@ each shell command runs in a fresh shell, so the variable is gone by the next ca
 ## Conventions
 
 - **Create**: `gh issue create --repo hefker/dots-issues --title "..." --body-file -` (heredoc into stdin for multi-line bodies)
-- **Read**: `gh issue view <n> --repo hefker/dots-issues --comments`
+- **Read**: `gh issue view <n> --repo hefker/dots-issues --json title,body,labels,comments`
 - **List**: `gh issue list --repo hefker/dots-issues --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`, with `--label` / `--state` / `--milestone` filters
 - **Comment**: `gh issue comment <n> --repo hefker/dots-issues --body "..."`
 - **Label**: `gh issue edit <n> --repo hefker/dots-issues --add-label "..."` / `--remove-label "..."`
@@ -46,7 +46,7 @@ Create a GitHub issue in `hefker/dots-issues`.
 
 ## When a skill says "fetch the relevant ticket"
 
-`gh issue view <n> --repo hefker/dots-issues --comments`.
+`gh issue view <n> --repo hefker/dots-issues --json title,body,labels,comments`.
 
 ## Pull requests as a triage surface
 
