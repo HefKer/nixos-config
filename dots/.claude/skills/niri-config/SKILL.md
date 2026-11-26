@@ -23,6 +23,12 @@ There is no line-comment-out for a whole block otherwise — `/-` applies to the
 
 `config.kdl` `include`s files under `dms/`. Put a change in the split file that owns it rather than inlining it into `config.kdl`.
 
+## Input changes
+
+kanata's virtual output device is both keyboard and mouse, so any `input { mouse … }` setting (`off`, accel, scroll) also applies to every keystroke.
+
+Before applying an input change live, tell the user, then start a dead-man revert that undoes it unless cancelled, e.g. `(sleep 15; <undo>) &`; apply, check, and kill the revert only once input still works.
+
 ## DMS-managed trees
 
 DankMaterialShell writes parts of its own config, including plugin checkouts. Anything under a DMS-managed directory (plugin repos, generated settings) should be changed through DMS, not hand-edited — DMS will overwrite you.
