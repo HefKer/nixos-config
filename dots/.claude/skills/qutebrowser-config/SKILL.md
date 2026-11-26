@@ -1,6 +1,6 @@
 ---
 name: qutebrowser-config
-description: Conventions for editing the qutebrowser package in this dotfiles repo — which module to edit, how to reload config, and what is GUI-written state. Use when changing qutebrowser settings, keybindings, search engines, or themes.
+description: qutebrowser package in this dotfiles repo: which module to edit, how to reload config, GUI-written state, and qute-sandbox for running a throwaway instance. Use when changing, testing or debugging anything in qutebrowser: settings, binds, userscripts, sessions, pages.
 ---
 
 # qutebrowser config (dots)
@@ -41,7 +41,7 @@ A Python userscript writes to `QUTE_FIFO` only through `userscripts/qutefifo.py`
 
 ## Testing in a live page
 
-To try a userscript, keybind or config change in a real page, or to debug a page (memory growth, crashes, DevTools protocol, local test pages), use `scripts/qute-sandbox` (`--help` has the commands). It runs the repo's config in a throwaway instance and leaves the user's browser alone; `--profile` covers pages that need the user's logins.
+To try a userscript, keybind or config change in a real page, or to debug a page (memory growth, crashes, DevTools protocol, local test pages), use `scripts/qute-sandbox` (`--help` has the commands). It runs the repo's config in a throwaway instance and leaves the user's browser alone; `--profile` covers pages that need the user's logins, and `start -- <args>` passes qutebrowser flags such as `--debug`. Use it rather than a hand-rolled `qutebrowser --basedir`.
 
 ## Editor integration
 

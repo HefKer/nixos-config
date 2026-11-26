@@ -9,8 +9,9 @@ usage() {
 	cat <<EOF
 usage: qute-sandbox <command>
 
-  start [--profile] [--cdp] [url]
-                           start the instance and wait for the page to load
+  start [--profile] [--cdp] [url] [-- qutebrowser-args...]
+                           start the instance and wait for the page to load;
+                           args after -- go to qutebrowser, e.g. -- --debug
                            --profile: use a copy of the real data dir (cookies,
                            logins, generated scripts), never the original
                            --cdp: open the DevTools protocol on a free local
@@ -226,9 +227,14 @@ EOF
 }
 
 cmd_start() {
-	local mode=fresh url=about:blank ready='document.readyState === "complete"' i cdp=
+	local mode=fresh url=about:blank ready='document.readyState === "complete"' i cdp= extra=()
 	while (($#)); do
 		case $1 in
+		--)
+			shift
+			extra=("$@")
+			break
+			;;
 		--profile) mode=profile ;;
 		--cdp) cdp=$(free_port) ;;
 		-*) die "unknown option: $1" ;;
@@ -248,7 +254,7 @@ cmd_start() {
 		echo "$cdp" >"$B/cdp-port"
 		export QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:$cdp
 	fi
-	setsid qutebrowser --basedir "$B" "$url" </dev/null >>"$B/log" 2>&1 &
+	setsid qutebrowser --basedir "$B" "${extra[@]}" "$url" </dev/null >>"$B/log" 2>&1 &
 	echo $! >"$B/pid"
 
 	for i in {1..300}; do
