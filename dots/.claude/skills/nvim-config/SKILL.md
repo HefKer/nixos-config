@@ -1,6 +1,6 @@
 ---
 name: nvim-config
-description: Conventions for editing the nvim package in this dotfiles repo, which is a LazyVim distro. Use when adding or configuring Neovim plugins, keymaps, or options.
+description: nvim package in this LazyVim repo: plugins, keymaps, options, and the `lua/config/` modules (prompt pane, issue picker). Use when editing or testing any of them.
 ---
 
 # nvim config (dots)
@@ -27,7 +27,7 @@ Prefer extending or overriding LazyVim's spec over replacing it — return a plu
 
 ## Applying
 
-After committing a change under `lua/config/`, run `~/dots/scripts/nvim-reload`: it reloads that directory in every running nvim, prompt panes included, so the user doesn't restart them. A change to `lua/plugins/` or the lockfile still needs a restart; say so.
+A commit in `~/dots` that touches `lua/config/` runs `~/dots/scripts/nvim-reload` from the post-commit hook: it reloads that directory in every running nvim, prompt panes included, so the user doesn't restart them. Committed from another worktree, run it yourself after the merge. A change to `lua/plugins/` or the lockfile still needs a restart; say so.
 
 ## Verifying
 
