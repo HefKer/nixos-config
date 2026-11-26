@@ -14,12 +14,22 @@ run() {
 	fi
 }
 
+# A fully staged Lua file is formatted in place and re-added; one with unstaged hunks
+# is only checked, so formatting can't stage those hunks.
+lua_fmt() {
+	if git diff --quiet -- "$1"; then
+		run stylua "$1" && git add -- "$1"
+	else
+		run stylua --check "$1"
+	fi
+}
+
 while IFS= read -r f; do
 	case "$f" in
 	reference/*) ;;
 	*/colors/dms.lua) ;; # matugen output, not ours to format
 	yazi/.config/yazi/plugins/*) ;; # ya pkg output, hash-checked against package.toml
-	*.lua) run stylua --check "$f" ;;
+	*.lua) lua_fmt "$f" ;;
 	*.fish) run fish -n "$f" ;;
 	qutebrowser/*.py) run python3 -m py_compile "$f" ;;
 	*/greasemonkey/*.js) run node --check "$f" ;;
