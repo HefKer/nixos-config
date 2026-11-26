@@ -16,7 +16,8 @@ an answer:
    dictionaries below.
 4. **Overlap**: checked against the live binds, not memory:
    `dms keybinds show niri`, qutebrowser's `:bind`, nvim's `<leader>sk`,
-   `kanata/keymap.kbd`, herdr's `config.toml`.
+   `kanata/keymap.kbd`, herdr's `config.toml`, `wezterm show-keys` (WezTerm's
+   defaults included, which take Ctrl+Shift combos before the app inside sees them).
 5. **Hints**: a sequence lives only in a scope that shows what can follow.
 6. **Search**: the action stays reachable by search, bound or not.
 
