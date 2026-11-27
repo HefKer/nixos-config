@@ -184,6 +184,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   the store, like a wrapped nvim, relaunches by name instead of by its
   wrapper's unquoted arguments and a store path a GC can remove.
   [`pkgs/herdr-resurrect/`](pkgs/herdr-resurrect/)
+- <a id="herdr-server"></a>**herdr servers that don't inherit an SSH login.**
+  Panes inherit the server's environment, so a server first started over SSH
+  leaves every pane without `WAYLAND_DISPLAY` and with `SSH_CONNECTION`, and
+  Claude Code refuses to paste images in them. A `herdr` wrapper starts each
+  session's server as a `herdr-server@<session>` user unit when attaching,
+  giving it the user manager's graphical environment; a switch leaves running
+  servers alone. [`homes/modules/herdr-server.nix`](homes/modules/herdr-server.nix)
 - <a id="collie-service"></a>**Collie's bridge as a Home Manager service.**
   `collie start` writes a unit pinned to one store path, so it kept running
   the old version after every upgrade. This one follows the package and finds
