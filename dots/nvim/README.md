@@ -22,6 +22,11 @@ Claude Code from Neovim.
   the window it was opened from, not the one snacks would choose, so split
   layouts stay put.
   [`outline.lua`](.config/nvim/lua/config/outline.lua)
+- <a id="clipboard-timeout"></a>**Clipboard that can't freeze nvim.** nvim's
+  wl-clipboard provider waits on `wl-paste` forever, so an app that owns the
+  selection but never sends its data hangs every nvim reading `+` or `*`.
+  Here each paste runs under `timeout 1`.
+  [`options.lua`](.config/nvim/lua/config/options.lua)
 - <a id="prompt-pane"></a>**Prompt pane for Claude Code.** In
   [herdr](../herdr/), `prefix+a` opens an nvim scratch buffer zoomed over the
   Claude pane and moves Claude's unsent prompt into it. `<leader>as` sends the
