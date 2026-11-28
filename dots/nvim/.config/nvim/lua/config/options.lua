@@ -25,9 +25,16 @@ vim.opt.listchars = { tab = "> ", trail = "·", nbsp = "␣" } -- trail: -|·|�
 -- nvim's wl-clipboard provider waits on wl-paste with no timeout, so an app
 -- that owns the selection but never sends its data froze every nvim that read
 -- the + or * register. A paste gives up after a second instead.
+-- Inside herdr or over SSH a yank goes out as OSC 52 instead, which herdr
+-- forwards to whichever terminal is attached: wl-copy would fill this host's
+-- clipboard, not that of the machine typing. Pastes still read this host's.
+local osc52 = vim.env.HERDR_ENV or vim.env.SSH_TTY
 vim.g.clipboard = {
-  name = "wl-clipboard-timeout",
-  copy = {
+  name = osc52 and "osc52-copy-wl-paste" or "wl-clipboard-timeout",
+  copy = osc52 and {
+    ["+"] = require("vim.ui.clipboard.osc52").copy("+"),
+    ["*"] = require("vim.ui.clipboard.osc52").copy("*"),
+  } or {
     ["+"] = { "wl-copy", "--type", "text/plain" },
     ["*"] = { "wl-copy", "--primary", "--type", "text/plain" },
   },
