@@ -86,7 +86,7 @@ abbr -a nu nixup --all
 
 # Anywhere on the line
 abbr -a G --position anywhere '| rg -i'
-abbr -a CP --position anywhere '| wl-copy'
+abbr -a CP --position anywhere '| clip-copy'
 
 # Last command, ready to edit
 function __abbr_last_command

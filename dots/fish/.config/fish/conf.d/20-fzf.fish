@@ -44,7 +44,7 @@ bind -M insert \eg __fzf_cd_home
 function __fzf_yank_dir_home
     set -l dir (fd --type d --follow . $HOME | fzf --preview 'eza --tree --level=2 --icons {}')
     if test -n "$dir"
-        echo -n $dir | wl-copy
+        echo -n $dir | clip-copy
     end
     commandline -f repaint
 end

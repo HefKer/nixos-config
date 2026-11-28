@@ -49,9 +49,7 @@ function __yank_clip_copy
     set -l n (math (commandline | string collect -N | string length) - $len)
     if test $n -gt 0
         set -l text (commandline | string collect -N | string sub -s (math $pos + 1) -l $n | string collect)
-        # wl-copy stays running to serve the clipboard; disowned so fish doesn't wait on it.
-        printf %s $text | wl-copy 2>/dev/null &
-        disown
+        printf %s $text | clip-copy
         commandline -f undo
     end
     commandline -f repaint-mode
