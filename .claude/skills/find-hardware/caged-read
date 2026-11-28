@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Read pages that refuse curl and headless Chromium, in a real Chromium inside
+# claude-shot's headless cage (never on a screen):
+#   caged-read [--per SECS] OUTDIR NAME=URL...
+# Writes OUTDIR/NAME.txt per page: title, final URL, then the page's visible text.
+# PER (default 8) is how long each page gets to load. Each run has its own profile and
+# port, so parallel runs don't collide.
+set -euo pipefail
+
+if [[ ${1:-} == --inner ]]; then
+	port=$2 out=$3 per=$4
+	shift 4
+	prof=$(mktemp -d)
+	chromium --user-data-dir="$prof" --no-first-run --no-default-browser-check \
+		--ozone-platform=wayland --remote-debugging-port="$port" about:blank &
+	trap 'kill $! 2>/dev/null; wait $! 2>/dev/null; rm -rf "$prof"' EXIT
+	sleep 3
+	PORT=$port OUT=$out PER=$per node --input-type=module - "$@" <<'EOF'
+import { writeFileSync } from "node:fs";
+const { PORT, OUT, PER } = process.env;
+const base = `http://127.0.0.1:${PORT}`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+for (const arg of process.argv.slice(2)) {
+	const eq = arg.indexOf("=");
+	const name = arg.slice(0, eq), url = arg.slice(eq + 1);
+	const tab = await (await fetch(`${base}/json/new?${encodeURIComponent(url)}`, { method: "PUT" })).json();
+	const ws = new WebSocket(tab.webSocketDebuggerUrl);
+	await new Promise((r) => (ws.onopen = r));
+	let id = 0;
+	const pending = new Map();
+	ws.onmessage = (m) => { const d = JSON.parse(m.data); pending.get(d.id)?.(d); };
+	const evaluate = (expression) => new Promise((r) => {
+		pending.set(++id, r);
+		ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, returnByValue: true } }));
+	});
+	await sleep(PER * 1000 - 1500);
+	await evaluate("window.scrollTo(0, document.body.scrollHeight)");
+	await sleep(1500);
+	const r = await evaluate("document.title + '\\n' + location.href + '\\n' + document.body.innerText");
+	writeFileSync(`${OUT}/${name}.txt`, (r.result?.result?.value ?? JSON.stringify(r)).replace(/\n\s*\n+/g, "\n"));
+	await fetch(`${base}/json/close/${tab.id}`);
+	ws.close();
+}
+EOF
+	exit
+fi
+
+per=8
+[[ ${1:-} == --per ]] && { per=$2; shift 2; }
+[[ $# -ge 2 ]] || { sed -n '2,4p' "$0" >&2; exit 2; }
+out=$(mkdir -p "$1" && cd "$1" && pwd)
+shift
+port=$((9400 + RANDOM % 500))
+~/dots/scripts/claude-shot --gui --wait $(($# * per + 8)) "$out/.last.png" -- \
+	"$(readlink -f "$0")" --inner "$port" "$out" "$per" "$@"

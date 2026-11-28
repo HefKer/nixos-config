@@ -31,7 +31,9 @@ out are the user's.
      asking; a time zone spans cities with different climates.
    - Search wide for the spec class: ServeTheHome and its forums, r/homelab, r/selfhosted,
      r/buildapc, manufacturer spec sheets, nixos-hardware, and Rui's config at
-     `/home/hefker/nixos/reference/` (a tie-breaker).
+     `/home/hefker/nixos/reference/` (a tie-breaker). Measured reviews by part: RTINGS and
+     TechSpot for displays, TechPowerUp and TechSpot for CPU and GPU scaling, Backblaze
+     Drive Stats for a drive model's failure rate by age.
    - Output **tiers with triggers**: the default spec class, then each step-up with the
      landed price at which it becomes the pick ("N150 mini-PC by default; an 8th-gen-or-newer
      SFF under $X; 32 GB if the delta is under $Y").
@@ -42,8 +44,11 @@ out are the user's.
      that can't be cited is written down as an open risk.
    - Every tier is checked against every dealbreaker; one failure ends it.
    Done when every tier has every one of those cells filled from a cited source.
-3. **Stage 2, where.** Runs in the main session, since it needs the browser rungs and the
-   user's paste-backs. Follow [`sources.md`](sources.md) for which shops to read and how.
+3. **Stage 2, where.** Runs in the main session, since it needs the logged-in rung and the
+   user's paste-backs; a **sweep** fans out to subagents. Follow [`sources.md`](sources.md)
+   for which shops to read and how.
+   - Count the **parts on hand** first (`.scratch/notes/homelab.md`, and `lsblk` for the
+     drives in the machine being replaced): a part already owned is a $0 listing.
    - Search every tier, across new, open-box, refurbished and used.
    - Set the **baseline** per model and condition: eBay sold listings for used,
      PCPartPicker history for new, plus this need's price log. A listing with no baseline is
@@ -56,12 +61,17 @@ out are the user's.
      (`date,model,condition,source,landed`).
    - Cut to **3–5 finalists**; every other listing worth a mention goes on the rejected
      list with its reason.
+   - **Review the pick** when it is several parts bought together: hand a fresh subagent
+     the parts list alone and ask what is wrong with it, each fit checked against
+     manufacturer documentation (clearances, power connectors and the maker's own PSU
+     figure, port counts, fans in the box, BIOS support, Linux support of each chip).
    Done when every source in `sources.md` that fits the need was read or its failed rung
    recorded, and every finalist has a baseline or the `unverified` mark.
 4. **Verdict** per finalist, with its reason:
    - **buy**: at or under baseline, inside the ceiling, no dealbreaker.
    - **wait**: above baseline with a sale window inside two weeks, or the price log shows
-     it still falling.
+     it still falling. Inside a sale window, also anything whose price is the standing
+     one: it costs the same after its decision lands.
    - **pass**: the wrong tier at this price.
 5. **Write up** in `/home/hefker/nixos/main/docs/research/<need>.md`, in this order:
    - **Verdict** first: the pick, buy / wait / pass, and the one-line reason.
@@ -73,6 +83,9 @@ out are the user's.
    - For every used finalist, a **pickup checklist**: what to test on the spot (boots to
      BIOS, RAM count, SMART from a live USB, every port, fan noise, BIOS password or
      Computrace lock on ex-corporate machines), and a drafted first message to the seller.
+   - For every refurbished drive, an **arrival check** to run inside the return window:
+     SMART power-on hours against the listing, a long self-test, and on a Seagate
+     `smartctl -l farm`, whose hours survive a reset SMART counter.
    - `Facts dated YYYY-MM-DD`, each listing with its seen-at date, and a cited source for
      every claim.
 6. **Report back.**
