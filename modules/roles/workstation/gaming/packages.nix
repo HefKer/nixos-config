@@ -32,8 +32,6 @@ in
 
       sunshine = {
         enable = true;
-        # Without CUDA the build gets no driver runpath, libcuda.so.1 never loads and NVENC falls back to libx264.
-        package = pkgs.sunshine.override { cudaSupport = true; };
         autoStart = false;
         capSysAdmin = true; # only needed for Wayland -- omit this when using with Xorg
         # Stream over Tailscale only (ports opened on tailscale0 below); flip to true for LAN clients.
