@@ -6,6 +6,8 @@
       enable = true;
       devices = [ "nodev" ];
       efiSupport = true;
+      # Installed at the ESP's fallback path, which any firmware boots; an NVRAM entry stays behind on the old motherboard.
+      efiInstallAsRemovable = true;
       useOSProber = false;
       extraEntries = ''
         menuentry "Windows" {
