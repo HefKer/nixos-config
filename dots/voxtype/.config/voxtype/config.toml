@@ -18,6 +18,11 @@ initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, git worktree,
 mode = "type"
 driver_order = ["dotool", "clipboard"]   # wtype once niri is past 26.04 (niri#2314)
 fallback_to_clipboard = true
+pre_type_delay_ms = 400     # lets Mod from the stopping Mod+' come up first: typed under it, letters fire niri binds and an apostrophe restarts recording
+
+[output.notification]
+on_transcription = false   # the text lands at the cursor; a toast repeating it is noise
+on_no_speech = false
 
 [text]
 replacements = { "herder" = "herdr", "cloud.md" = "CLAUDE.md", "nixOS" = "NixOS", "nicks" = "nix", "nick's" = "nix", "pipe wire" = "PipeWire", "work tree" = "worktree", " dot nix" = ".nix", " slash " = "/" }
