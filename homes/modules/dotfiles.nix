@@ -88,6 +88,8 @@ let
     "vesktop/.config/vesktop/settings.json"
     "vesktop/.config/vesktop/settings"
     "wezterm/.config/wezterm"
+    # The directory holds only config.toml; voxtype keeps models and state in ~/.local/share and $XDG_RUNTIME_DIR.
+    "voxtype/.config/voxtype"
     "wlr-which-key/.config/wlr-which-key"
     # xdg-mime writes through the link; a tool saving by rename replaces it with a file that aborts the next rebuild.
     "xdg/.config/mimeapps.list"
