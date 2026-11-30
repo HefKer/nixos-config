@@ -1,4 +1,3 @@
-{ consts, ... }:
 {
   fileSystems = {
     "/boot" = {
@@ -15,19 +14,12 @@
       fsType = "ext4";
     };
 
-    # The second 970 EVO, holding the Steam library; nofail, so boot goes on without it.
+    # The second 970 EVO, holding the Steam library; nofail, so boot goes on without it. Its root directory was chowned to the user once, which ext4 keeps.
     "/games" = {
       device = "/dev/disk/by-label/games";
       fsType = "ext4";
       options = [ "nofail" ];
     };
-  };
-
-  # Runs after the mount, so it sets the owner of the filesystem's root, not of the directory beneath it.
-  systemd.tmpfiles.settings.games."/games".d = {
-    user = consts.username;
-    group = "users";
-    mode = "0755";
   };
 
   swapDevices = [
