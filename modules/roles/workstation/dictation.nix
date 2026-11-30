@@ -7,10 +7,7 @@
 }:
 let
   cfg = config.custom.roles.workstation;
-  voxtype = pkgs.voxtype.override {
-    vulkanSupport = true;
-    onnxSupport = true;
-  };
+  voxtype = pkgs.voxtype.override { vulkanSupport = true; };
   model = pkgs.fetchurl {
     url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin";
     hash = "sha256-xhONbVjsyDIgl+D5h8MvG+i7ChhTKj+I9zTRu/nEHl0=";
