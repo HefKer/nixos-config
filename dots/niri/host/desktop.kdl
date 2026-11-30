@@ -16,32 +16,32 @@ layout {
 // Screenshot windows (the claude-shot rule in config.kdl) open on the screen named in their
 // app-id, which the opener sets to the screen you aren't focused on.
 window-rule {
+    match app-id="^claude-shot-DP-2$"
+    open-on-output "DP-2"
+}
+window-rule {
     match app-id="^claude-shot-DP-1$"
     open-on-output "DP-1"
 }
-window-rule {
-    match app-id="^claude-shot-DP-3$"
-    open-on-output "DP-3"
-}
 
-// The left screen keeps chat and the browser; the main one (DP-3) keeps config.kdl's
+// The left screen keeps chat and the browser; the main one (DP-1) keeps config.kdl's
 // numbered workspaces, 1 being whatever is in progress.
 workspace "chat" {
-    open-on-output "DP-1"
+    open-on-output "DP-2"
 }
 workspace "web" {
-    open-on-output "DP-1"
+    open-on-output "DP-2"
 }
-// Kept even when empty, like DP-3's, so Mod+3-0 on this screen reach workspace 3-10 without
+// Kept even when empty, like DP-1's, so Mod+3-0 on this screen reach workspace 3-10 without
 // filling the ones before. Names are global, hence the prefix; Mod+N goes by position.
-workspace "left-3" { open-on-output "DP-1"; }
-workspace "left-4" { open-on-output "DP-1"; }
-workspace "left-5" { open-on-output "DP-1"; }
-workspace "left-6" { open-on-output "DP-1"; }
-workspace "left-7" { open-on-output "DP-1"; }
-workspace "left-8" { open-on-output "DP-1"; }
-workspace "left-9" { open-on-output "DP-1"; }
-workspace "left-10" { open-on-output "DP-1"; }
+workspace "left-3" { open-on-output "DP-2"; }
+workspace "left-4" { open-on-output "DP-2"; }
+workspace "left-5" { open-on-output "DP-2"; }
+workspace "left-6" { open-on-output "DP-2"; }
+workspace "left-7" { open-on-output "DP-2"; }
+workspace "left-8" { open-on-output "DP-2"; }
+workspace "left-9" { open-on-output "DP-2"; }
+workspace "left-10" { open-on-output "DP-2"; }
 
 spawn-at-startup "spotify"
 spawn-at-startup "vesktop"
