@@ -414,6 +414,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   is invoked it focuses that pid's most recent niri window.
   [`homes/modules/notify-focus.nix`](homes/modules/notify-focus.nix),
   [`pkgs/notify-focus/`](pkgs/notify-focus/)
+- <a id="call-overlay"></a>**A call window that follows you, on niri.**
+  `call-overlay pin` floats the focused call window (Vesktop's Pop Out, a
+  Teams meeting) small in the bottom-right corner. Niri has no sticky windows,
+  so a user service reads its event stream and moves the window to every
+  workspace that gets focus, on either monitor, without taking focus. The app's
+  own window shows the speakers, streams and buttons. `big` toggles it to 90%
+  of the screen over your work, `hide` parks it on a spare workspace, and
+  `focus` jumps to it and back. Adapted from
+  [jpierre-7/nixos-config](https://github.com/jpierre-7/nixos-config).
+  [`homes/modules/call-overlay.nix`](homes/modules/call-overlay.nix),
+  [`pkgs/call-overlay/`](pkgs/call-overlay/)
 - <a id="mic-mute-warn"></a>**A toast when an app records a muted mic.** A
   user service watches `pw-dump --monitor` for capture streams linking to a
   real `Audio/Source`; if the source it links to (not necessarily the default)

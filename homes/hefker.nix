@@ -20,6 +20,7 @@ in
     ./modules/alarm.nix
     ./modules/backlog.nix
     ./modules/binds.nix
+    ./modules/call-overlay.nix
     ./modules/chromium.nix
     ./modules/gui.nix
     ./modules/kanata-keymap.nix

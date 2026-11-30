@@ -280,6 +280,13 @@ in
         touch $out
       '';
 
+  call-overlay =
+    pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
+      ''
+        python3 ${../pkgs/call-overlay/test.py} ${../pkgs/call-overlay/call_overlay.py}
+        touch $out
+      '';
+
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };
 
