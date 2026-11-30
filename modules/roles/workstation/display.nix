@@ -10,7 +10,7 @@ in
 {
   config = lib.mkIf cfg.enable {
     services = {
-      xserver.enable = true; # xkb, libinput, nvidia driver attach
+      xserver.enable = true; # xkb, libinput
 
       displayManager.sddm = {
         enable = true;
