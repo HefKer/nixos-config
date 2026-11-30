@@ -9,6 +9,7 @@ in
     ./build-priority.nix
     ./chromium.nix
     ./development
+    ./dictation.nix
     ./display.nix
     ./fonts.nix
     ./input.nix
