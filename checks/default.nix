@@ -54,6 +54,7 @@ let
     ".config/tealdeer" = "tealdeer/.config/tealdeer";
     ".config/vesktop/settings.json" = "vesktop/.config/vesktop/settings.json";
     ".config/vesktop/settings" = "vesktop/.config/vesktop/settings";
+    ".config/voxtype" = "voxtype/.config/voxtype";
     ".config/wezterm" = "wezterm/.config/wezterm";
     ".config/wlr-which-key" = "wlr-which-key/.config/wlr-which-key";
     ".config/xdg-desktop-portal-termfilechooser" =

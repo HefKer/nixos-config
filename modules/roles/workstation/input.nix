@@ -27,6 +27,9 @@ let
     "CharaChorder CharaChorder Two Keyboard"
   ];
 
+  # dictation.nix types through it; grabbed, its keys would go through the home-row tap-hold.
+  dotool = "dotool keyboard";
+
   quoted = lib.concatMapStringsSep " " (name: ''"${name}"'');
 
   # Every instance's defcfg beyond its devices; kanata-test simulates with the same.
@@ -58,7 +61,7 @@ let
     };
     other = {
       port = 6662;
-      devices = "linux-dev-names-exclude (${quoted (wootingInterfaces ++ chorders)})";
+      devices = "linux-dev-names-exclude (${quoted (wootingInterfaces ++ chorders ++ [ dotool ])})";
     };
   };
 
