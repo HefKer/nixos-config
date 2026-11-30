@@ -5,7 +5,7 @@ description: "Place and scaffold new software: a project in ~/dev, a flake packa
 
 # New software
 
-The rule is `~/nixos/main/docs/adr/0010-where-new-software-goes.md`; its terms are in `~/nixos/main/GLOSSARY.md`. Apply the tests in order and take the first that fits; an audience is shared through the README's Worth stealing list from any of the three:
+The rule is `~/nixos/docs/adr/0010-where-new-software-goes.md`; its terms are in `~/nixos/GLOSSARY.md`. Apply the tests in order and take the first that fits; an audience is shared through the README's Worth stealing list from any of the three:
 
 1. **Project** (`~/dev/<name>`): it isn't about the user's machines (a site, game, mod, work), or it carries its own build, versions or release cadence.
 2. **Flake package** (`~/nixos`, `pkgs/<name>`): it is coupled to this setup (niri, herdr, hosts, paths), however large.

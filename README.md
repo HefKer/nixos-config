@@ -592,7 +592,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in a separate dotfiles root, and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
 
-**templates**: Starting points for new projects (`nix flake new -t ~/nixos/main#python`, `#rust`, `#bare`), each with a devShell, a package and the agent docs. The `new-software` skill picks when a project is the right home (see `docs/adr/0010-where-new-software-goes.md`).
+**templates**: Starting points for new projects (`nix flake new -t ~/nixos#python`, `#rust`, `#bare`), each with a devShell, a package and the agent docs. The `new-software` skill picks when a project is the right home (see `docs/adr/0010-where-new-software-goes.md`).
 
 **secrets**: Secrets encrypted with sops-nix, one file per host plus a shared one; `.sops.yaml` at the root says which keys can read which file. See [Secrets](#secrets).
 

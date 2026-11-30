@@ -28,7 +28,9 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 See `README.md` for repo layout.
 
-`docs/research/` is gitignored notes living only in the main checkout: from any worktree, read and write `/home/hefker/nixos/main/docs/research/`, and keep it out of commits.
+`docs/research/` is gitignored notes living only in the main checkout: from any worktree, read and write `/home/hefker/nixos/docs/research/`, and keep it out of commits.
+
+`reference/` is a friend's config kept for inspiration, gitignored and not part of the flake: don't wire it into the build.
 
 Commit X is live when `git merge-base --is-ancestor X <rev>` succeeds, `<rev>` being `nixos-version --configuration-revision` minus any `-dirty` suffix (a build from uncommitted changes).
 

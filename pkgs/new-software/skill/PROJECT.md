@@ -5,7 +5,7 @@
 
    ```sh
    dir=~/dev/<group/><name> name=<name>
-   nix flake new -t ~/nixos/main#<lang> "$dir" && cd "$dir"
+   nix flake new -t ~/nixos#<lang> "$dir" && cd "$dir"
    grep -rl 'new.project' . | xargs sed -i "s/new-project/$name/g; s/new_project/${name//-/_}/g"
    [ -d src/new_project ] && mv src/new_project "src/${name//-/_}"
    [ -f new-project.sh ] && mv new-project.sh "$name.sh"
