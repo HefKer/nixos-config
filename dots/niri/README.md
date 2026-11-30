@@ -10,7 +10,8 @@ to `~/.config/niri-host.kdl`.
 
 - <a id="dim-unfocused"></a>**Every window but the focused one fades.** One
   window rule sets unfocused windows to 80% opacity, on every screen, so focus
-  shows at a glance while the focus ring stays slim.
+  shows at a glance while the focus ring stays slim. Floating windows stay
+  opaque, so a floating call window stays readable.
   [`config.kdl`](.config/niri/config.kdl)
 - <a id="fixed-workspaces-second-screen"></a>**Numbered workspaces that stay
   put on both screens.** Named workspaces persist when empty, so Mod+3 reaches

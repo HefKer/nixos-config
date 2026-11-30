@@ -73,6 +73,10 @@ menu:
       - key: v
         desc: Focus between floating and tiling
         cmd: niri msg action switch-focus-between-floating-and-tiling
+      # Not repeatable: a toggle, so a replay undoes it.
+      - key: c
+        desc: Pin or unpin the call overlay
+        cmd: call-overlay pin
       # keep_open: press again to keep moving
       - key: u
         desc: Move the workspace down
