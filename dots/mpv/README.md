@@ -2,7 +2,7 @@
 
 [mpv](https://mpv.io/) with [uosc](https://github.com/tomasklaen/uosc) as its UI.
 The scripts (uosc, sponsorblock, thumbfast, mpris, memo, mpv-anilist-updater) are
-installed by the NixOS config; this directory holds their settings in
+installed by the flake; this directory holds their settings in
 `script-opts/`. `uosc.conf` is uosc's template with every option commented out,
 and only the lines I changed uncommented. Colours are DMS's Everforest, copied by
 hand, so they don't follow a wallpaper change.

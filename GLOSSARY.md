@@ -402,10 +402,10 @@ A prefix set aside as the user's own namespace within a scope.
 _Avoid_: prefix (for the user's own)
 
 **Scope**:
-One layer of the stack that receives keys, such as the remapper, the
+One level of the stack that receives keys, such as the remapper, the
 window manager, a multiplexer, an app, or a mode within an app. Each scope
 consumes only the triggers it claims and passes the rest through.
-_Avoid_: context, layer
+_Avoid_: context, layer (that is a configuration layer or a remapper layer)
 
 **Group**:
 A prefix that names a domain rather than an action, such as `e` for external.
@@ -464,7 +464,7 @@ _Avoid_: prompt editor, nvim-claude, nvim-claude pane
 
 **Draft**:
 Text typed but not yet sent: a prompt in the prompt pane, or an idea in a
-project's backlog box. Kept, one per agent pane or per project, until it is
+project's backlog box. Kept across crashes, one per agent pane or per project, until it is
 sent, filed or discarded.
 _Avoid_: prompt (for the unsent text), buffer, saved input
 

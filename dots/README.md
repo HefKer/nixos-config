@@ -155,7 +155,7 @@ reading their config) rather than loudly.
 | [`git`](git/) | git | `config` and `ignore` only | The directory takes git's runtime state (credential store, gitk), so the two files are linked alone. |
 | [`qutebrowser`](qutebrowser/) | [qutebrowser](https://qutebrowser.org/) | `~/.config/qutebrowser/`, plus `userscripts/` | Multi-file config split across `appearance`, `privacy`, `filepicker`, `binds`, `search_engines`. Themes under `themes/`. Only `userscripts/` is linked under `~/.local/share/qutebrowser`, whose history and caches stay out of here. See deps below. |
 | [`mgba`](mgba/) | [mGBA](https://mgba.io/) | `config.ini` only | The directory also holds the game library databases and `qt.ini`; mGBA writes `config.ini` in place, so the file link survives. It also records window size and last folder. |
-| [`mpv`](mpv/) | [mpv](https://mpv.io/) | `~/.config/mpv/` | `mpv.conf`, `input.conf`, and `script-opts/` for the scripts the NixOS config installs. |
+| [`mpv`](mpv/) | [mpv](https://mpv.io/) | `~/.config/mpv/` | `mpv.conf`, `input.conf`, and `script-opts/` for the scripts the flake installs. |
 
 Directories are linked whole unless they hold runtime state, because an
 application that saves by writing a temp file and renaming it over the target
@@ -166,7 +166,7 @@ destroys a file-level link.
 
 #### Unlinked dirs
 
-- [`kanata/`](kanata/) — The [kanata](https://github.com/jtroo/kanata) keymap shared by every keyboard. Not in the link set: the NixOS config's kanata services read `keymap.kbd` straight from here through a read-only bind, and each instance's `defcfg` (devices, TCP port) is generated there and `include`s this file. Edit it, then press Fn2+`\` (`lrld`) to live-reload. `keymap-drawer.yaml` gives the keymap viewer (Mod+/) legends for the aliases its parser can't read; the viewer redraws on every save.
+- [`kanata/`](kanata/) — The [kanata](https://github.com/jtroo/kanata) keymap shared by every keyboard. Not in the link set: the flake's kanata services read `keymap.kbd` straight from here through a read-only bind, and each instance's `defcfg` (devices, TCP port) is generated there and `include`s this file. Edit it, then press Fn2+`\` (`lrld`) to live-reload. `keymap-drawer.yaml` gives the keymap viewer (Mod+/) legends for the aliases its parser can't read; the viewer redraws on every save.
 - [`wallpapers/`](wallpapers/) — Wallpapers, stored as lossless JPEG XL in Git LFS (needs `git-lfs`; `../.githooks/pre-push` uploads them). DMS points at them directly via its saved `wallpaperPath`, so nothing links them.
 - `proxy/` — Gitignored, so not in the public repo: `direct.txt`, the sites Privoxy sends direct rather than through Proton, read by `~/nixos/homes/modules/privoxy.nix`.
 - [`../.githooks/`](../.githooks/) — Pre-commit syntax/format checks for staged configs (stylua, `fish -n`, `niri validate`, …) and a Packages row for every package; post-commit reloads nvim's `lua/config/` and herdr's config in running apps. Enable once per clone with `git config core.hooksPath .githooks`.
@@ -178,7 +178,7 @@ runtime lands here too. That is contained with ignore rules rather than by
 linking individual files:
 
 - **git** — `.gitignore`, so `git status` reports only what is authored here.
-- **Syncthing** — the `nixos` row's excludes in the NixOS config's
+- **Syncthing** — the `nixos` row's excludes in the flake's
   [`homes/modules/syncthing/table.nix`][syncthing-table], so each host keeps its
   own copy instead of receiving the other's. A rule there takes a rebuild.
 

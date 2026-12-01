@@ -4,7 +4,7 @@ The [NixOS](https://nixos.org/) flake behind my two machines, `desktop` and
 `lenovo`: [niri] + [DankMaterialShell], [kanata] on every keyboard, and
 [herdr] for coding agents. The application configs themselves live in
 [`dots/`](dots/), hand-edited and linked into place rather than built; its
-[README](dots/README.md) has their own Worth stealing list.
+[README](dots/README.md) indexes them, each package with a Worth stealing list of its own.
 
 [niri]: https://github.com/YaLTeR/niri
 [DankMaterialShell]: https://github.com/AvengeMedia/DankMaterialShell
@@ -591,11 +591,13 @@ This repository is structured in a modularized format, with each directory servi
 
 **scripts**: `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch.
 
-**homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in a separate dotfiles root, and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
+**homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in the dotfiles root, [`dots/`](dots/), and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
 
 **templates**: Starting points for new projects (`nix flake new -t ~/nixos#python`, `#rust`, `#bare`), each with a devShell, a package and the agent docs. The `new-software` skill picks when a project is the right home (see `docs/adr/0010-where-new-software-goes.md`).
 
 **secrets**: Secrets encrypted with sops-nix, one file per host plus a shared one; `.sops.yaml` at the root says which keys can read which file. See [Secrets](#secrets).
+
+**.claude/skills**, **.out-of-scope**: Skills for AI coding agents working here (one per dotfiles package, plus ticket and research workflows), and the requests I've decided against, with the reason.
 
 **docs**: Notes to myself. Architecture decisions, research, and things I've learned along the way. `docs/agents/` documents the workflows I use with AI coding agents — including where issues live, which is the private `nixos-issues` repo rather than this one (see `docs/adr/0002-issues-live-in-a-separate-private-repo.md`).
 

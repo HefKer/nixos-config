@@ -28,6 +28,8 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 See `README.md` for repo layout.
 
+`dots/` holds the dotfiles: read `dots/AGENTS.md` before changing anything under it.
+
 `docs/research/` is gitignored notes living only in the main checkout: from any worktree, read and write `/home/hefker/nixos/docs/research/`, and keep it out of commits.
 
 `reference/` is a friend's config kept for inspiration, gitignored and not part of the flake: don't wire it into the build.
