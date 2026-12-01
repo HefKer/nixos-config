@@ -1,11 +1,11 @@
 ---
 name: nvim-config
-description: nvim package in this LazyVim repo: plugins, keymaps, options, and the `lua/config/` modules (prompt pane, issue picker). Use when editing or testing any of them.
+description: nvim package (`dots/nvim`), a LazyVim config: plugins, keymaps, options, and the `lua/config/` modules (prompt pane, issue picker). Use when editing or testing any of them.
 ---
 
 # nvim config (dots)
 
-Before proposing, adding or changing a bind, read `~/dots/docs/agents/binds.md`.
+Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
 
 This is a **LazyVim** distro, not a from-scratch config.
 
