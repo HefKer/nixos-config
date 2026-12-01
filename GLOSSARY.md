@@ -51,7 +51,7 @@ _Avoid_: node, box, device
 **Agentspace**:
 A host of its own where agents may run at full load, drive a graphical session
 and break configurations, without touching the session the user is working in.
-Never the always-on server.
+Never the hub.
 _Avoid_: dev server, dev box, build box
 
 ### Dotfiles
@@ -112,9 +112,9 @@ need not be a host: the phone is one and is not built from this flake.
 _Avoid_: node, client
 
 **Hub**:
-A planned always-on peer that the others sync through, so two peers need not be
-online together.
-_Avoid_: sync server, central node
+The one always-on host that holds the household's storage and services. It is
+also the peer the others sync through, so two peers need not be online together.
+_Avoid_: always-on server, sync server, central node
 
 **Personal folder**:
 A synced folder of files the user authors or keeps. Everything syncs except what
