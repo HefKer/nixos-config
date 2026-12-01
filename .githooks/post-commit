@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Reloads what a commit in the main checkout (~/nixos, whose dots/ the links point at)
+# changed in running apps: nvim's lua/config/ via dots/scripts/nvim-reload, herdr's
+# config.toml via dots/scripts/herdr-reload. Quiet when the app isn't running; never fails.
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ "$top" = "$HOME/nixos" ] || exit 0
+changed=$(git diff-tree --no-commit-id --name-only -r --root HEAD 2>/dev/null)
+
+if grep -q '^dots/nvim/.config/nvim/lua/config/' <<<"$changed"; then
+	out=$("$top/dots/scripts/nvim-reload" 2>&1)
+	[ -n "$out" ] && printf 'nvim-reload:\n%s\n' "$out"
+fi
+if grep -q '^dots/herdr/.config/herdr/config.toml$' <<<"$changed" && command -v herdr >/dev/null; then
+	out=$("$top/dots/scripts/herdr-reload" 2>&1)
+	[ "$out" != "no running herdr session" ] && printf 'herdr-reload:\n%s\n' "$out"
+fi
+exit 0
