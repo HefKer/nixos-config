@@ -5,6 +5,7 @@
   nixosConfigurations,
   templates,
   src,
+  nixSrc,
 }:
 let
   inherit (pkgs) lib;
@@ -92,7 +93,7 @@ let
       compare ${host} ${root} ${lib.escapeShellArg (lib.concatStringsSep "\n" (lib.sort lib.lessThan pairs))}
     '';
 
-  # Fails, printing the matches, when `search` (run from the repo root) prints anything.
+  # Fails, printing the matches, when `search` (run from the repo root) prints anything; src leaves out dots/, as these rules are about the flake's own Nix code.
   noMatches =
     name: message: search:
     pkgs.runCommandLocal "check-${name}" { } ''
@@ -107,8 +108,9 @@ let
     '';
 in
 {
+  # Every .nix file, dots/ included, from a source holding nothing else.
   format = pkgs.runCommandLocal "check-format" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
-    cd ${src}
+    cd ${nixSrc}
     find . -name '*.nix' -exec nixfmt --check {} +
     touch $out
   '';
@@ -132,7 +134,7 @@ in
       "code comments are one line (CODING_STANDARDS.md); these continue one:"
       "find . -name '*.nix' -exec awk 'FNR==1{p=0} /^[[:space:]]*#/{if(p)print FILENAME\":\"FNR\": \"$0; p=1; next} {p=0}' {} +";
 
-  # filestatus trusts the sops metadata, so values are inspected too; only key paths are printed, never values.
+  # filestatus trusts the sops metadata, so values are inspected too; only key paths are printed, never values; dots/ is skipped, since spotting a plaintext credential in a dotfile needs a secret scanner, not sops.
   secrets-encrypted =
     pkgs.runCommandLocal "check-secrets-encrypted"
       {
