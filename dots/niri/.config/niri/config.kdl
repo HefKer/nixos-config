@@ -289,12 +289,14 @@ animations {
 // Find more information on the wiki:
 // https://yalter.github.io/niri/Configuration:-Window-Rules
 
-// Open the Firefox picture-in-picture player as floating by default.
+// Open the Firefox and Zen picture-in-picture players as floating by default.
 window-rule {
     // This app-id regular expression will work for both:
     // - host Firefox (app-id is "firefox")
     // - Flatpak Firefox (app-id is "org.mozilla.firefox")
+    // Zen is Firefox-based but reports its own app-id, zen-beta (its desktop file's StartupWMClass).
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    match app-id="^zen-beta$" title="^Picture-in-Picture$"
     open-floating true
 }
 
