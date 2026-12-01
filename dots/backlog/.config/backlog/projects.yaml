@@ -9,8 +9,9 @@ projects:
     repo: HefKer/nixos-issues
     match: [homelab, nixos-config]
   - name: dots
-    repo: hefker/dots-issues
+    repo: HefKer/nixos-issues
     match: [dotfiles]
+    labels: [needs-triage, capture, dots]
   - name: osugacha
     repo: HefKer/osugacha
     match: [osu! gacha]
