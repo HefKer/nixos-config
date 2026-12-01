@@ -68,7 +68,7 @@ Claude Code from Neovim.
     under Claude's input box: a cycle shows within a second, made from here or
     in Claude's pane. [`config/prompt.lua`](.config/nvim/lua/config/prompt.lua)
   - The prompt's bar names Claude's directory and git branch
-    (`~/nixos/main on main`), since the pane hides the statusline that shows
+    (`~/nixos on main`), since the pane hides the statusline that shows
     them: writing to the agent in the wrong repo is easy with several tabs open.
   - `<leader>ak` swaps the reply for Claude's task list, rebuilt from its task
     tools in the transcript and updated as it works; the bar counts done tasks.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # A new tab in the focused pane's directory, with a fresh Claude and the prompt pane
 # (scripts/claude-prompt) already open over it. Run by herdr's ctrl+alt+t.
-# The tab goes to the space (~/nixos/main/GLOSSARY.md › Herdr) for its directory's repo or
+# The tab goes to the space (~/nixos/GLOSSARY.md › Herdr) for its directory's repo or
 # worktree, in the herdr session the bind ran in; outside any repo, to that session's
 # catch-all space, misc. A missing space is created.
 # With --resume ID CONFIG CWD [DRAFT], by the prompt pane's sessions picker
@@ -28,12 +28,12 @@ else
 fi
 
 # A repo's own checkout is named for the repo (dots); a linked worktree adds its
-# directory (nixos/main), so two repos' main worktrees stay apart. Repo is the
-# directory holding .git, or .bare for a bare repo with its worktrees beside it.
+# directory (nixos/<slug>), so two repos' worktrees stay apart. Repo is the
+# directory holding .git, or a bare repo's own directory.
 space=misc
 if top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null); then
   common=$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir)
-  case $common in */.git | */.bare) repo=${common%/*} ;; *) repo=${common%.git} ;; esac
+  case $common in */.git) repo=${common%/*} ;; *) repo=${common%.git} ;; esac
   space=${repo##*/}
   [ "$top" = "$repo" ] || space=$space/${top##*/}
 fi

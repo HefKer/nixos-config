@@ -1,6 +1,6 @@
 # The shell owns shell binds; the niri config owns the rest
 
-Status: accepted (moved from `~/nixos/main/docs/adr/0008`, since it constrains
+Status: accepted (moved from `~/nixos/docs/adr/0008`, since it constrains
 files edited here)
 
 niri's `config.kdl` includes DMS's `dms/binds.kdl` and then declares its own

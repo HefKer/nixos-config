@@ -9,7 +9,7 @@ Before proposing, adding or changing a bind, read `~/dots/docs/agents/binds.md`.
 
 ## Link safety
 
-Only `config.toml` is linked, by home-manager's link set in `~/nixos/main/homes/modules/dotfiles.nix`. `~/.config/herdr/` is also herdr's **runtime state directory** — it holds `*.sock`, `*.log`, `session.json`, `release-notes.json`.
+Only `config.toml` is linked, by home-manager's link set in `~/nixos/homes/modules/dotfiles.nix`. `~/.config/herdr/` is also herdr's **runtime state directory** — it holds `*.sock`, `*.log`, `session.json`, `release-notes.json`.
 
 **Never link the whole `~/.config/herdr/` dir.** Add individual files to `herdr/.config/herdr/` in this repo, each with its own entry in the link set.
 

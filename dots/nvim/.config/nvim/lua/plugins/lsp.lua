@@ -30,7 +30,7 @@ return {
           mason = false,
           settings = {
             nixd = (function()
-              local flake = '(builtins.getFlake "' .. vim.env.HOME .. '/nixos/main")'
+              local flake = '(builtins.getFlake "' .. vim.env.HOME .. '/nixos")'
               local host = flake .. ".nixosConfigurations." .. vim.fn.hostname()
               return {
                 nixpkgs = { expr = "import " .. flake .. ".inputs.nixpkgs { }" },

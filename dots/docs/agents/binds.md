@@ -2,7 +2,7 @@
 
 How to choose a bind, for any scope: remapper, window manager, shell,
 multiplexer, app. Terms (**Rung**, **Group**, **Overlap**, **Alias**, …) are
-defined in `GLOSSARY.md`; the remapper's in `~/nixos/main/GLOSSARY.md`.
+defined in `GLOSSARY.md`; the remapper's in `~/nixos/GLOSSARY.md`.
 
 ## Before proposing a bind
 

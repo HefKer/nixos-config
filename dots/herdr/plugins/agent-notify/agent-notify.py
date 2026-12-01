@@ -4,7 +4,7 @@
 `notify`, since the notification waits for a click and the hook must return. Clicking
 focuses the agent in herdr, the terminal tab running the herdr client (wezterm), and
 that terminal's niri window. A finished agent raises no popup: it goes into the attention
-queue (~/nixos/main/pkgs/attention), which calls `watching` and `go` here.
+queue (~/nixos/pkgs/attention), which calls `watching` and `go` here.
 """
 
 import json

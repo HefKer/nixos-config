@@ -18,7 +18,7 @@ function M.project()
     return cwd
   end
   local dir = vim.fs.normalize(out[1])
-  -- A hidden git dir (.git, or this flake's .bare) sits inside its project; a
+  -- A hidden git dir (.git) sits inside its project; a
   -- bare repo or a submodule's dir under .git/modules is the project itself.
   return vim.fs.basename(dir):sub(1, 1) == "." and vim.fs.dirname(dir) or dir
 end

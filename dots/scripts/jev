@@ -34,7 +34,7 @@ BASE_URL = os.environ.get("TYPESAFE_BASE_URL", "https://api.typesafe.ai")
 # shifts every threshold tuned against this one.
 MODEL = os.environ.get("TYPESAFE_DEFAULT_MODEL", "jev-1.14.0")
 SECRET_FILE = "/run/secrets/jev-key"
-SOPS_FILE = os.path.expanduser("~/nixos/main/secrets/shared.yaml")
+SOPS_FILE = os.path.expanduser("~/nixos/secrets/shared.yaml")
 TIMEOUT = 20
 RETRIES = 2  # on 429 (rate limit) and 529 (overloaded)
 

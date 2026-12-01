@@ -4,7 +4,7 @@
 -- repo, which is empty where the tracker is a separate repo, and asks GitHub
 -- again on every keystroke.
 -- The tracker is the backlog project whose name is a directory on the cwd's
--- path (~/nixos/main -> nixos); the number is the one in the label of the
+-- path (~/nixos/modules -> nixos); the number is the one in the label of the
 -- agent pane sharing this herdr tab ("#155 ..."), else the newest one the
 -- branch's commits reference (owner/repo#155). With no number, the picker,
 -- which <leader>gI opens outright, <leader>ga over closed issues too, and

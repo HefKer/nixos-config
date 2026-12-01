@@ -1,3 +1,3 @@
-function nrs --description "nixos-rebuild switch from a ~/nixos worktree (default: the one \$PWD is in, else main)"
+function nrs --description "nixos-rebuild switch from a ~/nixos checkout (default: the worktree \$PWD is in, else main)"
     __nixos_rebuild switch $argv
 end

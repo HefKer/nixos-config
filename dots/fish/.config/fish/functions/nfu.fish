@@ -1,13 +1,7 @@
-function nfu --description "nix flake update in a ~/nixos worktree (the one \$PWD is in, else main), then scripts/fhs-smoke on the result"
+function nfu --description "nix flake update in a ~/nixos checkout (the worktree \$PWD is in, else main), then scripts/fhs-smoke on the result"
     # Updates often break a bubblewrap app (nvidia, roughly monthly); fhs-smoke builds
     # the updated system without switching and starts every sandbox to show it first.
-    set -l root ~/nixos
-    set -l here (string replace -rf '^'(string escape --style=regex -- $root)'/([^/]+)(/.*)?$' '$1' -- $PWD)
-    set -l tree main
-    if test -n "$here"; and contains -- $here (__nixos_worktrees)
-        set tree $here
-    end
-    set -l dir $root/$tree
+    set -l dir (__nixos_dir); or return
     echo (set_color --bold)"nix flake update $argv in $dir, then scripts/fhs-smoke"(set_color normal) >&2
     nix flake update --flake $dir $argv; or return
     pushd $dir

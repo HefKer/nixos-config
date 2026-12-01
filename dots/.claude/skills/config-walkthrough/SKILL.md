@@ -24,7 +24,7 @@ Done when you can name the config path, the option source, the reload method, ev
 
 Skip this if the program already has a config in this repo.
 
-Copy the shipped template into a new package here, every option commented at its default, so the program behaves the same until a line is uncommented. With no template, start from an empty file. Validate it, add the link set entry per `AGENTS.md`, and mirror it in the dotfiles check's expected link set in `~/nixos/main/checks/default.nix` for each host. Once `nix flake check` passes, commit those two files in `~/nixos/main`, staging only them, then stop for the user to rebuild.
+Copy the shipped template into a new package here, every option commented at its default, so the program behaves the same until a line is uncommented. With no template, start from an empty file. Validate it, add the link set entry per `AGENTS.md`, and mirror it in the dotfiles check's expected link set in `~/nixos/checks/default.nix` for each host. Once `nix flake check` passes, commit those two files in `~/nixos`, staging only them, then stop for the user to rebuild.
 
 Done when the user has rebuilt and the config path resolves to this repo.
 

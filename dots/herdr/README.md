@@ -16,7 +16,7 @@ It's where my Claude Code sessions, shells and editors live. Only
 - <a id="new-claude-tab"></a>**`ctrl+alt+t`: a new tab with a fresh Claude, the
   prompt pane already open over it.** In the focused pane's directory, with the
   cursor in an empty draft. The tab lands in the space for that directory's
-  repo (`dots`) or linked worktree (`nixos/main`), in the session you're in,
+  repo (`dots`) or linked worktree (`nixos/<slug>`), in the session you're in,
   made if missing; outside any repo, in one `misc` space per session. If
   Claude doesn't start within 10s, the tab is left on its pane with a
   notification. `prefix+alt+t` too. The prompt pane's
