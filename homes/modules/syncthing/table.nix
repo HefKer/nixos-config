@@ -71,51 +71,29 @@ in
       ignorePerms = true;
       exclude = [ "(?d).obsidian/workspace*" ];
     };
-    dots = {
-      id = "tt7lu-osc6p";
-      path = "dots";
-      peers = workstations;
-      versioning = trashcan 14;
-      exclude = [
-        "*.bak*"
-        "// DMS writes this host's monitor layout here"
-        "niri/.config/niri/dms/outputs.kdl"
-        "(?d)niri/.config/niri/config.kdl.backup*"
-        "(?d)DankMaterialShell/.config/DankMaterialShell/.firstlaunch"
-        "(?d)DankMaterialShell/.config/DankMaterialShell/.changelog-*"
-        "// lidAwake, soundboard, alarms, attention and claudeLimits are local plugins kept in git, not clones"
-        "!DankMaterialShell/.config/DankMaterialShell/plugins/lidAwake"
-        "!DankMaterialShell/.config/DankMaterialShell/plugins/soundboard"
-        "!DankMaterialShell/.config/DankMaterialShell/plugins/alarms"
-        "!DankMaterialShell/.config/DankMaterialShell/plugins/attention"
-        "!DankMaterialShell/.config/DankMaterialShell/plugins/claudeLimits"
-        "// DMS plugin clones: not deletable, re-cloning isn't free"
-        "DankMaterialShell/.config/DankMaterialShell/plugins"
-        "// fish universal variables hold machine-local paths"
-        "fish/.config/fish/fish_variables"
-        "// Helium profile: only safe files and extensions; close the browser on both ends while syncing"
-        "helium/.config/net.imput.helium/**/LOCK"
-        "helium/.config/net.imput.helium/**/LOG"
-        "helium/.config/net.imput.helium/**/LOG.old"
-        "!helium/.config/net.imput.helium/Default/Bookmarks"
-        "!helium/.config/net.imput.helium/Default/Preferences"
-        "!helium/.config/net.imput.helium/Default/Secure Preferences"
-        "!helium/.config/net.imput.helium/Default/custom_dictionary.txt"
-        "!helium/.config/net.imput.helium/Default/Extensions/**"
-        "!helium/.config/net.imput.helium/Default/Extensions"
-        "!helium/.config/net.imput.helium/Default/Local Extension Settings/**"
-        "!helium/.config/net.imput.helium/Default/Local Extension Settings"
-        "!helium/.config/net.imput.helium/Local State"
-        "!helium/.config/net.imput.helium/Default"
-        "!helium/.config/net.imput.helium"
-        "helium/.config/net.imput.helium/**"
-      ];
-    };
     nixos = {
       id = "qx9dv-ea6wq";
       path = "nixos";
       peers = workstations;
       versioning = trashcan 14;
+      exclude = [
+        "*.bak*"
+        "// DMS writes this host's monitor layout here"
+        "dots/niri/.config/niri/dms/outputs.kdl"
+        "(?d)dots/niri/.config/niri/config.kdl.backup*"
+        "(?d)dots/DankMaterialShell/.config/DankMaterialShell/.firstlaunch"
+        "(?d)dots/DankMaterialShell/.config/DankMaterialShell/.changelog-*"
+        "// lidAwake, soundboard, alarms, attention and claudeLimits are local plugins kept in git, not clones"
+        "!dots/DankMaterialShell/.config/DankMaterialShell/plugins/lidAwake"
+        "!dots/DankMaterialShell/.config/DankMaterialShell/plugins/soundboard"
+        "!dots/DankMaterialShell/.config/DankMaterialShell/plugins/alarms"
+        "!dots/DankMaterialShell/.config/DankMaterialShell/plugins/attention"
+        "!dots/DankMaterialShell/.config/DankMaterialShell/plugins/claudeLimits"
+        "// DMS plugin clones: not deletable, re-cloning isn't free"
+        "dots/DankMaterialShell/.config/DankMaterialShell/plugins"
+        "// fish universal variables hold machine-local paths"
+        "dots/fish/.config/fish/fish_variables"
+      ];
     };
     dev = {
       id = "zgaqy-fpma6";
