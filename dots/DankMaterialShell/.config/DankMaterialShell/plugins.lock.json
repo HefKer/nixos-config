@@ -1,0 +1,36 @@
+{
+  "lockfileVersion": 1,
+  "plugins": {
+    "activateLinux": {
+      "repo": "https://github.com/hthienloc/dms-plugins",
+      "path": "activateLinux",
+      "commit": "6c3c2207d2d0e0b97d630f79aaba4514c6ffcb46"
+    },
+    "alarmClock": {
+      "repo": "https://github.com/lucyfire/dms-plugins",
+      "path": "alarmClock",
+      "commit": "c99ba77c848721fbb8b8c3307638ea10d5dccdd9"
+    },
+    "dankDesktopWeather": {
+      "repo": "https://github.com/AvengeMedia/dms-plugins",
+      "path": "DankDesktopWeather",
+      "commit": "69fcc477de31616807bfc6ee03492319cc7e2484"
+    },
+    "niriWindows": {
+      "repo": "https://github.com/rochacbruno/DankNiriWindows",
+      "commit": "411d5ee9f7707029f4c12c824ec3b24ca6756a0d"
+    },
+    "quickCapture": {
+      "repo": "https://github.com/hthienloc/dms-quick-capture",
+      "commit": "d9e4475404e29223fd68d60feadf2eab810d098e"
+    },
+    "usbManager": {
+      "repo": "https://github.com/NordicsSys/dms-usb-manager",
+      "commit": "483d97c108314b1cf0c5df62141517e79636d937"
+    },
+    "worldClock": {
+      "repo": "https://github.com/rochacbruno/WorldClock",
+      "commit": "92dafcd81244dc128c1efc26589c5db17b0c3c16"
+    }
+  }
+}

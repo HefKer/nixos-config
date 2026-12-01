@@ -1,0 +1,138 @@
+@media -moz-pref("userChrome.theme-material") {
+  :root {
+    --md-sys-color-primary: #8ca101;
+    --md-sys-color-surface-tint: #8ca101;
+    --md-sys-color-on-primary: #e5dfc5;
+    --md-sys-color-primary-container: #92b259;
+    --md-sys-color-on-primary-container: #000000;
+    --md-sys-color-secondary: #dea000;
+    --md-sys-color-on-secondary: #e5dfc5;
+    --md-sys-color-secondary-container: #ddd8be;
+    --md-sys-color-on-secondary-container: #5c6a72;
+    --md-sys-color-tertiary: #dea000;
+    --md-sys-color-on-tertiary: #e5dfc5;
+    --md-sys-color-tertiary-container: #ddd8be;
+    --md-sys-color-on-tertiary-container: #5c6a72;
+    --md-sys-color-error: #f75552;
+    --md-sys-color-on-error: #ffffff;
+    --md-sys-color-error-container: #f9dedc;
+    --md-sys-color-on-error-container: #410e0b;
+    --md-sys-color-background: #f3ead3;
+    --md-sys-color-on-background: #5c6a72;
+    --md-sys-color-surface: #f3ead3;
+    --md-sys-color-on-surface: #5c6a72;
+    --md-sys-color-surface-variant: #f3ead3;
+    --md-sys-color-on-surface-variant: #5c6a72;
+    --md-sys-color-outline: #829181;
+    --md-sys-color-outline-variant: #f3ead3;
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-inverse-surface: #293136;
+    --md-sys-color-inverse-on-surface: #d3c6aa;
+    --md-sys-color-inverse-primary: #a7c080;
+    --md-sys-color-primary-fixed: #92b259;
+    --md-sys-color-on-primary-fixed: #e5dfc5;
+    --md-sys-color-primary-fixed-dim: #8ca101;
+    --md-sys-color-on-primary-fixed-variant: #e5dfc5;
+    --md-sys-color-secondary-fixed: #dea000;
+    --md-sys-color-on-secondary-fixed: #e5dfc5;
+    --md-sys-color-secondary-fixed-dim: #dea000;
+    --md-sys-color-on-secondary-fixed-variant: #e5dfc5;
+    --md-sys-color-tertiary-fixed: #dea000;
+    --md-sys-color-on-tertiary-fixed: #e5dfc5;
+    --md-sys-color-tertiary-fixed-dim: #dea000;
+    --md-sys-color-on-tertiary-fixed-variant: #e5dfc5;
+    --md-sys-color-surface-dim: #e5dfc5;
+    --md-sys-color-surface-bright: #e5dfc5;
+    --md-sys-color-surface-container-lowest: #f3ead3;
+    --md-sys-color-surface-container-low: #e5dfc5;
+    --md-sys-color-surface-container: #f3ead3;
+    --md-sys-color-surface-container-high: #f3ead3;
+    --md-sys-color-surface-container-highest: #f3ead3;
+
+    --m3-radius: 12px;
+    --m3-radius-sm: 10px;
+    --m3-elev-0: none;
+    --m3-elev-1: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 8%, transparent), 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 6%, transparent);
+    --m3-elev-2: 0 2px 6px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent), 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 6%, transparent);
+    --m3-elev-3: 0 11px 7px color-mix(in srgb, var(--md-sys-color-shadow) 19%, transparent), 0 13px 25px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent);
+    --m3-elev-4: 0 14px 12px color-mix(in srgb, var(--md-sys-color-shadow) 17%, transparent), 0 20px 40px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent);
+    --m3-elev-5: 0 17px 17px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent), 0 27px 55px color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent);
+
+    --tab-height: 34px;
+    --urlbar-height: 38px;
+
+    --state-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+    --state-press: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+
+    --focus-ring: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 70%, transparent);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-sys-color-primary: #a7c080;
+    --md-sys-color-surface-tint: #a7c080;
+    --md-sys-color-on-primary: #293136;
+    --md-sys-color-primary-container: #6c8446;
+    --md-sys-color-on-primary-container: #000000;
+    --md-sys-color-secondary: #7fbbb3;
+    --md-sys-color-on-secondary: #293136;
+    --md-sys-color-secondary-container: #434f55;
+    --md-sys-color-on-secondary-container: #d3c6aa;
+    --md-sys-color-tertiary: #7fbbb3;
+    --md-sys-color-on-tertiary: #293136;
+    --md-sys-color-tertiary-container: #434f55;
+    --md-sys-color-on-tertiary-container: #d3c6aa;
+    --md-sys-color-error: #e57e80;
+    --md-sys-color-on-error: #601410;
+    --md-sys-color-error-container: #8c1d18;
+    --md-sys-color-on-error-container: #f9dedc;
+    --md-sys-color-background: #333c43;
+    --md-sys-color-on-background: #d3c6aa;
+    --md-sys-color-surface: #293136;
+    --md-sys-color-on-surface: #d3c6aa;
+    --md-sys-color-surface-variant: #333c43;
+    --md-sys-color-on-surface-variant: #d3c6aa;
+    --md-sys-color-outline: #b9c0ab;
+    --md-sys-color-outline-variant: #333c43;
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-inverse-surface: #e5dfc5;
+    --md-sys-color-inverse-on-surface: #5c6a72;
+    --md-sys-color-inverse-primary: #8ca101;
+    --md-sys-color-primary-fixed: #6c8446;
+    --md-sys-color-on-primary-fixed: #293136;
+    --md-sys-color-primary-fixed-dim: #a7c080;
+    --md-sys-color-on-primary-fixed-variant: #293136;
+    --md-sys-color-secondary-fixed: #7fbbb3;
+    --md-sys-color-on-secondary-fixed: #293136;
+    --md-sys-color-secondary-fixed-dim: #7fbbb3;
+    --md-sys-color-on-secondary-fixed-variant: #293136;
+    --md-sys-color-tertiary-fixed: #7fbbb3;
+    --md-sys-color-on-tertiary-fixed: #293136;
+    --md-sys-color-tertiary-fixed-dim: #7fbbb3;
+    --md-sys-color-on-tertiary-fixed-variant: #293136;
+    --md-sys-color-surface-dim: #333c43;
+    --md-sys-color-surface-bright: #4d5960;
+    --md-sys-color-surface-container-lowest: #333c43;
+    --md-sys-color-surface-container-low: #293136;
+    --md-sys-color-surface-container: #3a464c;
+    --md-sys-color-surface-container-high: #434f55;
+    --md-sys-color-surface-container-highest: #4d5960;
+
+    --m3-elev-1: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 50%, transparent), 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 35%, transparent);
+    --m3-elev-2: 0 4px 10px color-mix(in srgb, var(--md-sys-color-shadow) 55%, transparent), 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 35%, transparent);
+    --m3-elev-3: 0 11px 7px color-mix(in srgb, var(--md-sys-color-shadow) 45%, transparent), 0 13px 25px color-mix(in srgb, var(--md-sys-color-shadow) 55%, transparent);
+    --m3-elev-4: 0 14px 12px color-mix(in srgb, var(--md-sys-color-shadow) 42%, transparent), 0 20px 40px color-mix(in srgb, var(--md-sys-color-shadow) 55%, transparent);
+    --m3-elev-5: 0 17px 17px color-mix(in srgb, var(--md-sys-color-shadow) 40%, transparent), 0 27px 55px color-mix(in srgb, var(--md-sys-color-shadow) 55%, transparent);
+
+    --state-hover: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+    --state-press: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  }
+}
+
+/* idk if this even works, but the suggestion in the material updated readme bricks symbols no matter how many fallbacks I add */
+:root {
+  font-family: system-ui, "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
+}

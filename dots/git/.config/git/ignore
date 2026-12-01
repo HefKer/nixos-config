@@ -1,0 +1,7 @@
+.stglobalignore
+.stignore
+.stfolder/
+reference/
+/.claude
+/.scratch
+**/.claude/settings.local.json
