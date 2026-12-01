@@ -21,7 +21,6 @@ fallback_to_clipboard = true
 pre_type_delay_ms = 400     # lets Mod from the stopping Mod+' come up first: typed under it, letters fire niri binds and an apostrophe restarts recording
 
 [output.notification]
-on_recording_start = true   # a toast stays up while recording; closed on stop or cancel
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise
 on_no_speech = false
 
