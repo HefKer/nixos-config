@@ -16,6 +16,11 @@ config.set("content.cookies.accept", "no-3rdparty")
 # that breaks without them. The pattern is the page being visited, not the cookie's
 # host, and it needs the leading `*.` to cover the site's subdomains:
 #   config.set("content.cookies.accept", "all", "*://*.example.com/*")
+# Microsoft sign-in bounces cookies between these domains, and without them lands
+# on login.microsoftonline.com/cookiesdisabled. qutebrowser's docs list Gmail as
+# broken by no-3rdparty.
+for site in ("microsoftonline.com", "live.com", "office.com", "cloud.microsoft", "google.com"):
+    config.set("content.cookies.accept", "all", f"*://*.{site}/*")
 config.set("content.cookies.store", True)
 # Bad certs on third-party resources are blocked silently; the page's own still asks.
 config.set("content.tls.certificate_errors", "ask-block-thirdparty")
