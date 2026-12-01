@@ -1,6 +1,6 @@
 ---
 name: new-software
-description: "Place and scaffold new software: a project in ~/dev, a flake package in ~/nixos, or a loose script in ~/dots. Use when asked to build a tool, script or app, or when one outgrows where it lives."
+description: "Place and scaffold new software: a project in ~/dev, a flake package or a loose script in ~/nixos. Use when asked to build a tool, script or app, or when one outgrows where it lives."
 ---
 
 # New software
@@ -9,9 +9,9 @@ The rule is `~/nixos/docs/adr/0010-where-new-software-goes.md`; its terms are in
 
 1. **Project** (`~/dev/<name>`): it isn't about the user's machines (a site, game, mod, work), or it carries its own build, versions or release cadence.
 2. **Flake package** (`~/nixos`, `pkgs/<name>`): it is coupled to this setup (niri, herdr, hosts, paths), however large.
-3. **Loose script** (`~/dots/scripts/<name>`): one file, no dependencies beyond what is installed, no tests, worth editing without a rebuild.
+3. **Loose script** (`~/nixos`, `dots/scripts/<name>`): one file, no dependencies beyond what is installed, no tests, worth editing without a rebuild.
 
-Code an app's own config runs (nvim lua, qutebrowser userscripts, herdr local plugins) is that config, and goes beside it in `~/dots`.
+Code an app's own config runs (nvim lua, qutebrowser userscripts, herdr local plugins) is that config, and goes beside it in `~/nixos/dots`.
 
 State the placement in one line with the test that decided it ("Flake package: it drives niri."), then build. Ask only when the tests disagree, such as a coupled tool with its own toolchain; name both tests in the question.
 
@@ -25,4 +25,4 @@ Each destination has its recipe. Read the one you need before touching files:
 - Promotion (loose script → flake package): [`PROMOTION.md`](PROMOTION.md)
 - Graduation (flake package or loose script → project): [`GRADUATION.md`](GRADUATION.md)
 
-Every change in `~/nixos` or `~/dots` follows that repo's `AGENTS.md` (branching, checks, commits, Worth stealing entries, never rebuilding). Each recipe ends with what the user runs on the machine; hand that back.
+Every change in `~/nixos` follows its `AGENTS.md`, and under `dots/` also `dots/AGENTS.md` (branching, checks, commits, Worth stealing entries, never rebuilding). Each recipe ends with what the user runs on the machine; hand that back.

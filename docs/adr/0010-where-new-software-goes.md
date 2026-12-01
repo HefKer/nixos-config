@@ -10,10 +10,10 @@ New software lands in one of three places, decided in this order:
    README's Worth stealing list already shares flake packages.
 2. **A flake package in `pkgs/<name>`** when it is coupled to this setup (niri,
    herdr, hosts, paths), however large it grows. `backlog` is the case.
-3. **A loose script in `~/dots/scripts/<name>`** when it is one file with no
+3. **A loose script in `dots/scripts/<name>`**, in this same repo, when it is one file with no
    dependencies beyond what is installed and no tests, and is worth editing
    without a rebuild. Gaining a dependency, a test or a second file promotes it
-   to a flake package.
+   to a flake package, a move within one history.
 
 Code that an app's own config runs (nvim lua, qutebrowser userscripts, herdr
 local plugins) is part of that config and stays in the dotfiles root.
@@ -22,7 +22,7 @@ An agent asked to build something applies this rule. It states the placement
 in one line, and it asks only when the tests disagree, such as a coupled tool
 with a toolchain of its own. The `new-software` skill, shipped from this repo,
 carries the rule and does the wiring for each place, so it reaches agents
-working outside these two repos. The global `CLAUDE.md` stays free of it, so
+working outside this repo. The global `CLAUDE.md` stays free of it, so
 that projects which don't need it aren't steered.
 
 ## Scaffolding a project
@@ -55,7 +55,7 @@ stays in the dotfiles root.
   inside this repo, and splitting coupled tools out would cost a lock bump on
   every change, the cost [ADR-0009](0009-phone-work-lives-in-this-repo.md)
   avoided for phone tooling.
-- **Every project gets a separate private issues repo**, as nixos, dots and
+- **Every project gets a separate private issues repo**, as nixos and
   SeatWatch have. Rejected: what forces the split is that capture refuses
   public repos, and that matters only for capture-heavy public projects.
 - **The rule in the global `CLAUDE.md`.** Rejected: it would load into every
