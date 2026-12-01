@@ -76,6 +76,14 @@ together](#how-it-fits-together) for what that means when you copy one.
   prints any `bwrap:` error, and any library `ldd` can't resolve in the new
   build that resolves for the same app on the running system.
   [`scripts/fhs-smoke`](scripts/fhs-smoke)
+- <a id="flake-update-check"></a>**Try the lock bump before you switch.** A
+  weekly user timer bumps `flake.lock` in a throwaway worktree of `main`, runs
+  `nix flake check` and builds every host, then writes a report of each
+  input's old and new rev, each step's result and every distinct deprecation
+  warning, and toasts the outcome. The bumped lock waits on a local
+  `flake-update` branch to merge. `flake-update-check [input...]` runs it by
+  hand. [`pkgs/flake-update-check/`](pkgs/flake-update-check/),
+  [`modules/roles/workstation/development/flake-update-check.nix`](modules/roles/workstation/development/flake-update-check.nix)
 
 ### Dotfile links
 

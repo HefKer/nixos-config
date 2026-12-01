@@ -23,7 +23,10 @@ in
         wooting.enable = true;
       };
 
-      development.enable = true;
+      development = {
+        enable = true;
+        flake-update-check.enable = true;
+      };
       local-ai.enable = true;
     };
   };
