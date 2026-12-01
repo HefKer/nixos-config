@@ -45,5 +45,25 @@ in
         RestartSec = 2;
       };
     };
+
+    systemd.user.services.voxtype-toast = {
+      description = "DMS toast while voxtype records";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [
+        "graphical-session.target"
+        "voxtype.service"
+      ];
+      serviceConfig = {
+        ExecStart = lib.getExe (
+          pkgs.callPackage ../../../pkgs/voxtype-toast {
+            inherit voxtype;
+            dms = config.programs.dux-shell.package;
+          }
+        );
+        Restart = "always";
+        RestartSec = 2;
+      };
+    };
   };
 }

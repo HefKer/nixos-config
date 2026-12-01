@@ -442,6 +442,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   link from a sink, so visualizers and screen recorders never trip it.
   [`pkgs/mic-mute-warn/`](pkgs/mic-mute-warn/),
   [`modules/roles/workstation/mic-mute-warn.nix`](modules/roles/workstation/mic-mute-warn.nix)
+- <a id="voxtype-toast"></a>**A DMS toast that stays up while dictation
+  records.** A user service follows `voxtype status --follow`; while it reads
+  `recording` it re-posts a categorised DMS error toast every 3s, which DMS
+  updates in place instead of letting it expire, and dismisses it on any other
+  state, so stop, cancel and the duration cap all clear it.
+  [`pkgs/voxtype-toast/`](pkgs/voxtype-toast/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="say"></a>**A local `say` any script can call.** A user daemon keeps
   sherpa-onnx warm with two pinned voices, Piper for alerts (first audio
   ~0.2 s) and Kokoro for reading (~1 s, loaded on first use and unloaded when
