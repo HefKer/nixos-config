@@ -27,7 +27,7 @@ Prefer extending or overriding LazyVim's spec over replacing it — return a plu
 
 ## Applying
 
-A commit in `~/dots` that touches `lua/config/` runs `~/dots/scripts/nvim-reload` from the post-commit hook: it reloads that directory in every running nvim, prompt panes included, so the user doesn't restart them. Committed from another worktree, run it yourself after the merge. A change to `lua/plugins/` or the lockfile still needs a restart; say so.
+A commit in `~/nixos` that touches `dots/nvim/.config/nvim/lua/config/` runs `dots/scripts/nvim-reload` from the post-commit hook: it reloads that directory in every running nvim, prompt panes included, so the user doesn't restart them. Committed from another worktree, run it yourself after the merge. A change to `lua/plugins/` or the lockfile still needs a restart; say so.
 
 ## Verifying
 

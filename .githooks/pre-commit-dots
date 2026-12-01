@@ -2,7 +2,7 @@
 # Syntax/format checks for staged dotfiles, run by pre-commit from the repo root; paths below are relative to dots/.
 # Checks the working-tree copy of each staged file. Bypass with --no-verify.
 
-# Git runs a hook with GIT_DIR set, which makes the current directory the work tree unless told otherwise.
+# In a linked worktree git runs a hook with GIT_DIR set, which makes the current directory the work tree unless told otherwise.
 GIT_WORK_TREE=$(git rev-parse --show-toplevel) && export GIT_WORK_TREE
 cd dots 2>/dev/null || exit 0
 staged=$(git diff --cached --name-only --relative --diff-filter=ACMR)
@@ -43,7 +43,7 @@ grep -q '^herdr/.config/herdr/config.toml$' <<<"$staged" && run herdr config che
 grep -q '^claude/.claude/hooks/' <<<"$staged" && run bash claude/.claude/hooks/test-hooks.sh
 
 # Every package has a row in README.md's Packages table; these are covered by its other sections.
-readme_exempt=" docs git helium proxy reference wallpapers "
+readme_exempt=" docs git wallpapers "
 missing=$(git ls-files | grep -oE '^[^./][^/]*/' | sort -u | tr -d / | while IFS= read -r d; do
 	[[ $readme_exempt == *" $d "* ]] || grep -qF "| [$d]($d/) |" README.md || echo "$d"
 done)

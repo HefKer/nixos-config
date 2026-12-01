@@ -27,9 +27,10 @@ The flake does not evaluate `dots/`; it only asks which of its paths exist.
 
 - `nix flake check` fails when a link-set source is missing from `dots/`. It
   sees only files git tracks, so a source left untracked fails it too.
-- The checks get a source without `dots/`, and the wallpapers stay in Git LFS,
-  so no check run copies them to the store. A new check that needs something
-  from `dots/` takes a filtered source of its own, never the whole flake.
+- The checks get filtered sources, without `dots/` or with only its `.nix`
+  files, and the wallpapers stay in Git LFS, so no check run copies them to the
+  store. A new check that needs something from `dots/` takes a filtered source
+  of its own, never the whole flake.
 - Hooks, ignore rules and attributes for the dotfiles are scoped to `dots/`:
   the pre-commit checks run on paths under it, and `dots/.gitignore` and
   `dots/.gitattributes` stay nested so their patterns apply nowhere else.
