@@ -1,11 +1,11 @@
 ---
 name: niri-config
-description: KDL editing conventions for the niri and DankMaterialShell packages in this dotfiles repo. Use when changing niri config.kdl, its split files under dms/, or DMS shell settings.
+description: KDL editing conventions for the niri and DankMaterialShell packages under `dots/`. Use when changing niri config.kdl, its split files under dms/, or DMS shell settings.
 ---
 
 # niri / DMS config (dots)
 
-Before proposing, adding or changing a bind, read `~/dots/docs/agents/binds.md`.
+Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
 
 ## KDL syntax
 

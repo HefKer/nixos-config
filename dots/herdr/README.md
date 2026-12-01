@@ -73,7 +73,7 @@ It's where my Claude Code sessions, shells and editors live. Only
   The [agent-focus plugin](plugins/agent-focus/herdr-plugin.toml) narrows the
   agent sidebar, and with it `ctrl+alt+j/k` and `1..9`, to the current space's
   agents, plus any agent elsewhere that is blocked or finished unseen. The choice
-  survives a server restart. The NixOS config registers it in place from this
+  survives a server restart. The flake registers it in place from this
   repo, so edits need no rebuild.
   [`agent-focus.py`](plugins/agent-focus/agent-focus.py)
 - <a id="agent-notify"></a>**Clickable notifications for blocked agents.**

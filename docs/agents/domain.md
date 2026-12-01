@@ -5,10 +5,8 @@ codebase. Layout is **single-context**.
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root: the glossary for how system configuration, user
-  configuration, and hand-edited dotfiles relate.
+- **`GLOSSARY.md`** at the repo root: the one glossary, for the flake and the dotfiles under `dots/` alike.
 - **`docs/adr/`**: read the ADRs that touch the area you're about to work in.
-- **`dots/`**, the dotfiles, with its own `GLOSSARY.md` and `docs/adr/`, for app config content: binds, keymaps, themes. A decision lives beside the thing it constrains.
 
 If a file doesn't exist, proceed silently. `/domain-modeling` (reached via
 `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily, when a term or

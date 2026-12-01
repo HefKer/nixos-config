@@ -65,7 +65,7 @@ in
       # --- Terminal Utils ---
       wezterm
       atuin
-      # tldr; its config lives in the dots repo.
+      # tldr; its config lives in dots/.
       tealdeer
       fastfetch
       fzf

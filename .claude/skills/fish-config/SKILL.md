@@ -1,6 +1,6 @@
 ---
 name: fish-config
-description: Conventions for editing the fish package in this dotfiles repo — which conf.d file owns a change, startup guards, and autoload vs eager definitions. Use when changing fish abbreviations, aliases, key bindings, functions, or shell startup.
+description: Conventions for editing the fish package (`dots/fish`): which conf.d file owns a change, startup guards, and autoload vs eager definitions. Use when changing fish abbreviations, aliases, key bindings, functions, or shell startup.
 ---
 
 # fish config (dots)
@@ -25,7 +25,7 @@ That `exit` ends only the file it sits in — later `conf.d` files still load.
 
 A file whose contents split across audiences uses `if` blocks instead, one per audience, as `00-env.fish` does. Exports every shell wants (`MANPAGER`, `PATH` additions) sit outside the blocks.
 
-A tool that installs itself by sourcing generated code (`atuin init fish | source`) defines functions and bindings, which child shells don't inherit, so it belongs in `10-tools.fish` under the interactive guard. `status is-login` would miss herdr panes, which are non-login. NixOS already loads zoxide, starship and direnv from `/etc/fish/config.fish` in every interactive shell, so don't add those here. A tool NixOS doesn't load goes in `10-tools.fish`; one it can load is better enabled in `~/nixos/`.
+A tool that installs itself by sourcing generated code (`atuin init fish | source`) defines functions and bindings, which child shells don't inherit, so it belongs in `10-tools.fish` under the interactive guard. `status is-login` would miss herdr panes, which are non-login. NixOS already loads zoxide, starship and direnv from `/etc/fish/config.fish` in every interactive shell, so don't add those here. A tool NixOS doesn't load goes in `10-tools.fish`; one it can load is better enabled in its NixOS module.
 
 ## Autoload vs eager
 

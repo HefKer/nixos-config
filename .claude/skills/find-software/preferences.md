@@ -52,7 +52,7 @@ Highest first. An entry marked *desktop* is skipped for the other targets.
    only in a GUI's internal state or a cloud account rank lowest.
 7. **Fits the theme, and reachable.** Vim-style binds that a config file can change, hints
    for sequences, and a command palette or searchable settings; settings reached only
-   through nested menus rank lowest. What earns a bind: `~/dots/docs/agents/binds.md`.
+   through nested menus rank lowest. What earns a bind: `docs/agents/binds.md`.
 8. **Maintained and popular**, with a good community and developers.
 
 ## Build vs. adopt

@@ -2,7 +2,7 @@
 
 How to choose a bind, for any scope: remapper, window manager, shell,
 multiplexer, app. Terms (**Rung**, **Group**, **Overlap**, **Alias**, …) are
-defined in `GLOSSARY.md`; the remapper's in `~/nixos/GLOSSARY.md`.
+defined in `GLOSSARY.md`.
 
 ## Before proposing a bind
 
@@ -11,12 +11,12 @@ an answer:
 
 1. **Rung**: how often the action is used, and whether it is needed mid-task.
    That decides its rung (below).
-2. **Scope**: which scope owns it. Shell binds belong to DMS (ADR 0003).
+2. **Scope**: which scope owns it. Shell binds belong to DMS (ADR-0008).
 3. **Grammar**: its group letter, or its modifiers, checked against the
    dictionaries below.
 4. **Overlap**: checked against the live binds, not memory:
    `dms keybinds show niri`, qutebrowser's `:bind`, nvim's `<leader>sk`,
-   `kanata/keymap.kbd`, herdr's `config.toml`, `wezterm show-keys` (WezTerm's
+   `dots/kanata/keymap.kbd`, herdr's `config.toml`, `wezterm show-keys` (WezTerm's
    defaults included, which take Ctrl+Shift combos before the app inside sees them).
 5. **Hints**: a sequence lives only in a scope that shows what can follow.
 6. **Search**: the action stays reachable by search, bound or not.
@@ -36,7 +36,7 @@ down to make room.
 
 ## Grammar
 
-**Sequences are group-first** (ADR 0002): the first letter names a domain, and
+**Sequences are group-first** (ADR-0013): the first letter names a domain, and
 what follows names the target within it (`e b h`: external → browser →
 helium). Under a leader, LazyVim's leader groups are the dictionary (`f` find, `g` git, `s`
 search, `q` session, `b` buffer, `u` UI, `x` diagnostics). Other scopes use the

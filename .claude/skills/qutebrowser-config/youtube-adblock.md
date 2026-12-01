@@ -1,7 +1,7 @@
 # YouTube anti-adblock
 
 What YouTube detects in this setup, and how to find the next thing it starts
-detecting. The scripts involved are `greasemonkey/youtube-prune.js` (ports
+detecting. The scripts involved, under `dots/qutebrowser/.config/qutebrowser/`, are `greasemonkey/youtube-prune.js` (ports
 uBO's YouTube filters) and `greasemonkey/youtube-ab.js` (skips ads that get
 through, removes popups). `ubo-scriptlets` excludes youtube.com, and network
 blocking (`content.blocking`) has never been the cause.
@@ -49,10 +49,10 @@ user's windows are left alone and the copy can be broken freely. The step is
 done when a single selector, hook or response edit flips the probe between
 `OK` and `ERROR`.
 
-1. **Start.** Use `scripts/qute-sandbox`, which copies the profile:
+1. **Start.** Use `dots/scripts/qute-sandbox`, which copies the profile:
 
    ```sh
-   scripts/qute-sandbox start --profile 'https://www.youtube.com/watch?v=<id>'
+   dots/scripts/qute-sandbox start --profile 'https://www.youtube.com/watch?v=<id>'
    ```
 
    Replace the `config/greasemonkey` link in its basedir with a folder of
@@ -62,7 +62,7 @@ done when a single selector, hook or response edit flips the probe between
 2. **Probe.**
 
    ```sh
-   scripts/qute-sandbox eval '(()=>{const r=document.getElementById("movie_player").getPlayerResponse();
+   dots/scripts/qute-sandbox eval '(()=>{const r=document.getElementById("movie_player").getPlayerResponse();
    return {status:r.playabilityStatus.status,err:r.playabilityStatus.errorScreen&&Object.keys(r.playabilityStatus.errorScreen)};})()'
    ```
 

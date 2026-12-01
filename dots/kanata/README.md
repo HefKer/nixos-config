@@ -1,7 +1,7 @@
 # kanata
 
 The [kanata](https://github.com/jtroo/kanata) keymap shared by every keyboard I
-use. It isn't in the link set: the NixOS config's kanata services read
+use. It isn't in the link set: the flake's kanata services read
 [`keymap.kbd`](keymap.kbd) straight from here, and each instance's `defcfg`
 (devices, port) is generated there and `include`s this file. `Fn2+\` live-reloads
 it.
@@ -34,7 +34,7 @@ times a guess until the real windows are measured.
   [3bbffcf](https://github.com/HefKer/dots/commit/3bbffcf),
   [a216e73](https://github.com/HefKer/dots/commit/a216e73)
 - <a id="tests"></a>**Regression tests for the keymap.** [`tests/`](tests/)
-  holds the cases that `kanata-test` (in the NixOS config) runs, like typing a
+  holds the cases that `kanata-test` (in the flake) runs, like typing a
   word at a given WPM and hold time and checking the output, so a timing change can't silently bring back
   an old misfire. [9335bd4](https://github.com/HefKer/dots/commit/9335bd4)
 - <a id="caps"></a>**Caps Lock as Esc on tap and a function layer on hold.**
