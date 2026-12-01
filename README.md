@@ -285,6 +285,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   directory, since hunk skips symlinked extension folders.
   [`homes/modules/hunk-extensions.nix`](homes/modules/hunk-extensions.nix) ·
   [0baa182](https://github.com/HefKer/nixos-config/commit/0baa182)
+- <a id="local-models"></a>**Local models behind one port, with the files
+  kept out of the store.** llama-swap starts llama.cpp's Vulkan `llama-server`
+  on demand: the two large models swap with each other, while a 4B utility
+  model and a CPU embedder stay loaded beside whichever is in. The GGUFs are
+  declared once, with repo, file and sha256; the service config and
+  `local-models pull` (resumable, hash-checked) are both generated from that
+  list, so nothing downloads at build or activation time.
+  [`modules/roles/workstation/local-ai/serving.nix`](modules/roles/workstation/local-ai/serving.nix),
+  [`pkgs/local-models/`](pkgs/local-models/)
 
 ### Desktop
 

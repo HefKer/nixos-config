@@ -1,0 +1,15 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "local": {
+      "baseUrl": "http://localhost:11435/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": [
+        { "id": "coder", "contextWindow": 32768 },
+        { "id": "gpt-oss-20b", "contextWindow": 32768 },
+        { "id": "utility", "contextWindow": 16384 }
+      ]
+    }
+  }
+}

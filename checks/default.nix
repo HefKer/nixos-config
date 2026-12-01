@@ -12,7 +12,14 @@ let
 
   # Each host's exact link set, target in $HOME -> source under the root; a swapped host variant fails here.
   expectedLinks = lib.genAttrs [ "desktop" "lenovo" ] (
-    host: sharedLinks // { ".config/niri-host.kdl" = "niri/host/${host}.kdl"; }
+    host:
+    sharedLinks
+    // {
+      ".config/niri-host.kdl" = "niri/host/${host}.kdl";
+    }
+    // lib.optionalAttrs (host == "desktop") {
+      ".pi/agent/models.json" = "pi/.pi/agent/models.json";
+    }
   );
   sharedLinks = {
     ".config/atuin" = "atuin/.config/atuin";
@@ -185,6 +192,8 @@ in
       '';
 
   summon = (pkgs.callPackage ../pkgs/summon { }).tests;
+
+  local-models = (pkgs.callPackage ../pkgs/local-models { }).tests;
 
   backlog = pkgs.callPackage ../pkgs/backlog/tests.nix { };
 
