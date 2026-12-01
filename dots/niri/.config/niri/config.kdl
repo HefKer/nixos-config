@@ -401,7 +401,7 @@ include optional=true "~/.config/niri-host.kdl"
 // DMS's for the same key, so only redeclare one on purpose, with a comment saying why;
 // `dms keybinds show niri` lists every such conflict. DMS's own window-manager defaults
 // that disagree with the grammar here are removed from its file (`dms keybinds remove`),
-// not shadowed. Grammar: ~/dots/docs/agents/binds.md.
+// not shadowed. Grammar: docs/agents/binds.md at the repo root.
 binds {
     // Keys consist of modifiers separated by + signs, followed by an XKB key name
     // in the end. To find an XKB name for a particular key, you may use a program
@@ -454,7 +454,7 @@ binds {
 
     // Kanata's Fn2 a/s/d send F13-F15, which xkb names XF86Tools/Launch5/Launch6. Plain: the focused
     // window's app (from the nixos flake's window-volume package). Shift + them = master volume, a shell bind,
-    // so it lives in dms/binds.kdl (docs/adr/0003).
+    // so it lives in dms/binds.kdl (ADR-0008).
     XF86Tools   hotkey-overlay-title="Focused App: Volume Down" { spawn "window-volume" "down"; }
     XF86Launch5 hotkey-overlay-title="Focused App: Mute" { spawn "window-volume" "mute"; }
     XF86Launch6 hotkey-overlay-title="Focused App: Volume Up" { spawn "window-volume" "up"; }

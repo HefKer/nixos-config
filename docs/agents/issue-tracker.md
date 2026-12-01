@@ -22,6 +22,9 @@ each shell command runs in a fresh shell, so the variable is gone by the next ca
 - **Label**: `gh issue edit <n> --repo HefKer/nixos-issues --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <n> --repo HefKer/nixos-issues --comment "..."`
 
+Dotfiles work (anything under `dots/`) carries the **`dots`** label, added at creation
+with `--label dots`; `--label dots` on **List** narrows to it.
+
 One **milestone** per effort, named for the effort (`hm-dotfiles`, `config-cleanup`). It
 replaces the `.scratch/<feature>/` directory as the grouping unit and gives the effort a
 visible finish line.
