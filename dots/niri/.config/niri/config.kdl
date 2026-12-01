@@ -289,12 +289,14 @@ animations {
 // Find more information on the wiki:
 // https://yalter.github.io/niri/Configuration:-Window-Rules
 
-// Open the Firefox picture-in-picture player as floating by default.
+// Open the Firefox and Zen picture-in-picture players as floating by default.
 window-rule {
     // This app-id regular expression will work for both:
     // - host Firefox (app-id is "firefox")
     // - Flatpak Firefox (app-id is "org.mozilla.firefox")
+    // Zen is Firefox-based but reports its own app-id, zen-beta (its desktop file's StartupWMClass).
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    match app-id="^zen-beta$" title="^Picture-in-Picture$"
     open-floating true
 }
 
@@ -342,6 +344,14 @@ window-rule {
     open-floating true
     default-column-width { proportion 0.5; }
     default-window-height { proportion 0.5; }
+}
+
+// mpv opens as a full-width tiled column on the left screen (DP-2), focused, so a video
+// started from qutebrowser doesn't land on top of the work it came from.
+window-rule {
+    match app-id="^mpv$"
+    open-on-output "DP-2"
+    default-column-width { proportion 1.0; }
 }
 
 // Fade every window but the focused one, on both screens, so focus shows at a glance.
