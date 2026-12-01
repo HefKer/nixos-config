@@ -186,6 +186,8 @@ in
 
   summon = (pkgs.callPackage ../pkgs/summon { }).tests;
 
+  local-models = (pkgs.callPackage ../pkgs/local-models { }).tests;
+
   backlog = pkgs.callPackage ../pkgs/backlog/tests.nix { };
 
   repeat = pkgs.callPackage ../pkgs/repeat/tests.nix { };
