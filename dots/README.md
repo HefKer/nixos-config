@@ -18,10 +18,10 @@ Feel free to take whatever's useful. Most packages have a README with a
 **Worth stealing** list: each entry is one feature, linked to the file it lives in
 and the commit that added it. The commit message says why it's built that way.
 System-level pieces, like the kanata services and misfire tests, dotfile
-link checks and herdr plugin packaging, are in the [NixOS config's Worth
+link checks and herdr plugin packaging, are in the [flake's Worth
 stealing list][nixos-worth-stealing].
 
-[nixos-worth-stealing]: https://github.com/HefKer/nixos-config#worth-stealing
+[nixos-worth-stealing]: ../README.md#worth-stealing
 
 ## Highlights
 
@@ -101,14 +101,12 @@ config, copy that directory or just the file you want. Colours generally come
 from DankMaterialShell, so swap in your own scheme where a README mentions
 `dank-theme`.
 
-## How this repo is wired
+## How this directory is wired
 
-The rest is for me and for agents working in this repo: how these files reach
-`$HOME` on my machines. This repo holds the files; it does not place them.
-Home-manager, in the [NixOS config], wires them in. This directory is the
+The rest is for me and for agents working here: how these files reach
+`$HOME` on my machines. This directory holds the files; it does not place them.
+Home-manager, in [the flake around it](../README.md), wires them in. This directory is the
 **dotfiles root**.
-
-[NixOS config]: https://github.com/HefKer/nixos-config
 
 ### Layout
 
@@ -124,17 +122,17 @@ Which paths are actually linked is the **link set**, declared in
 plus a per-host layer on top. A file here that no entry names is not linked
 anywhere; adding a package means adding an entry there and rebuilding once.
 
-[dotfiles.nix]: https://github.com/HefKer/nixos-config/blob/main/homes/modules/dotfiles.nix
+[dotfiles.nix]: ../homes/modules/dotfiles.nix
 
 The links are **out-of-store symlinks**: `~/.config/<app>` resolves to this
 directory, not to a copy in the Nix store. Editing a file here takes effect
 immediately, with no rebuild, and applications that rewrite their own config
 keep working. That is deliberate — store copies were considered and rejected
-for machines I sit at, so don't "fix" it. See the NixOS config's [ADR-0001]
+for machines I sit at, so don't "fix" it. See [ADR-0001]
 for the reasoning and the [glossary] for the terms.
 
-[ADR-0001]: https://github.com/HefKer/nixos-config/blob/main/docs/adr/0001-dotfiles-wired-by-home-manager-as-out-of-store-symlinks.md
-[glossary]: https://github.com/HefKer/nixos-config/blob/main/GLOSSARY.md
+[ADR-0001]: ../docs/adr/0001-dotfiles-wired-by-home-manager-as-out-of-store-symlinks.md
+[glossary]: ../GLOSSARY.md
 
 #### Bootstrapping a new machine
 
@@ -171,8 +169,6 @@ destroys a file-level link.
 - [`kanata/`](kanata/) — The [kanata](https://github.com/jtroo/kanata) keymap shared by every keyboard. Not in the link set: the NixOS config's kanata services read `keymap.kbd` straight from here through a read-only bind, and each instance's `defcfg` (devices, TCP port) is generated there and `include`s this file. Edit it, then press Fn2+`\` (`lrld`) to live-reload. `keymap-drawer.yaml` gives the keymap viewer (Mod+/) legends for the aliases its parser can't read; the viewer redraws on every save.
 - [`wallpapers/`](wallpapers/) — Wallpapers, stored as lossless JPEG XL in Git LFS (needs `git-lfs`; `../.githooks/pre-push` uploads them). DMS points at them directly via its saved `wallpaperPath`, so nothing links them.
 - `proxy/` — Gitignored, so not in the public repo: `direct.txt`, the sites Privoxy sends direct rather than through Proton, read by `~/nixos/homes/modules/privoxy.nix`.
-- [`docs/`](docs/) — Written for agents working in this repo, not symlinked anywhere. [`agents/`](docs/agents/) says where issues live and how the triage labels and domain docs are read; [`adr/`](docs/adr/) records decisions that are hard to reverse.
-- [`.claude/`](.claude/) — Repo-specific Claude Code skills, one per package. The global ignore drops `/.claude` wholesale, so `.gitignore` re-includes `skills/` on its own.
 - [`../.githooks/`](../.githooks/) — Pre-commit syntax/format checks for staged configs (stylua, `fish -n`, `niri validate`, …) and a Packages row for every package; post-commit reloads nvim's `lua/config/` and herdr's config in running apps. Enable once per clone with `git config core.hooksPath .githooks`.
 
 ### Application-written state

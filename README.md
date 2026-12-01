@@ -3,7 +3,8 @@
 The [NixOS](https://nixos.org/) flake behind my two machines, `desktop` and
 `lenovo`: [niri] + [DankMaterialShell], [kanata] on every keyboard, and
 [herdr] for coding agents. The application configs themselves live in
-[`dots/`](dots/), hand-edited and linked into place rather than built.
+[`dots/`](dots/), hand-edited and linked into place rather than built; its
+[README](dots/README.md) has their own Worth stealing list.
 
 [niri]: https://github.com/YaLTeR/niri
 [DankMaterialShell]: https://github.com/AvengeMedia/DankMaterialShell
