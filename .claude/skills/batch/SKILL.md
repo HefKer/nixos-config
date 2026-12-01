@@ -21,6 +21,13 @@ You coordinate; implementer subagents write the code, each running `/implement-t
 
 One implementer subagent per issue, in worktree `R/.claude/worktrees/agent-N` on branch `agent-N`, started from the integration tip. Issues that don't interfere (no blocker between them, no file likely touched by both; `flake.nix`, `flake.lock` and a shared host file count as touched by both) run in the background, **at most two at once**: each `nix flake check` evaluates every host. The rest wait until what they depend on is merged, then start from the new tip.
 
+Size each issue when reading it, and pass the size as the Agent tool's `model`:
+
+- **small** (`sonnet`): one package or module, acceptance criteria that name the change, no design choice left open (a bind, a window rule, a flag)
+- **large** (`opus`): anything else, such as a new module or service, several hosts, an ADR in play, or a choice the ticket leaves to the implementer
+
+A small issue that fails runs once more as large, from a fresh worktree, before it counts as failed. The table in the report gives each issue's size.
+
 Brief with pointers, not copies: issue number, worktree absolute path, start commit. The implementer loads `/implement-ticket` with the Skill tool, passing the number and these overrides:
 
 - step 2: work in the given worktree, on its branch; create none
@@ -47,7 +54,7 @@ A failed issue stays unmerged and open, gets a comment saying why (**Comment** c
 
 Done when every queued issue is merged or has its failure comment. Report:
 
-- a table: issue, commits, decisions and deviations, steps needing root, a reboot or the user's eyes
+- a table: issue, size, commits, decisions and deviations, steps needing root, a reboot or the user's eyes
 - the integration tip's `same-system main` verdict per host
 - skipped, waiting and failed issues, and why
 - `scripts/link-drift` output from the integration worktree, if any merged issue changed the link set, each path with the `mv` that clears it
