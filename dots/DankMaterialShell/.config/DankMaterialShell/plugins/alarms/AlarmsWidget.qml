@@ -27,7 +27,7 @@ PluginComponent {
         return Math.floor(s / 3600) + "h" + String(Math.floor((s % 3600) / 60)).padStart(2, "0");
     }
 
-    // With the weekday when not today, so a skipped occurrence visibly moves to the next one.
+    // HH:mm, with the weekday when not today.
     function clock(at) {
         const d = new Date(at * 1000);
         const time = Qt.formatTime(d, "HH:mm");
@@ -36,8 +36,8 @@ PluginComponent {
 
     // The days of a repeat= spec ("Mon,Tue,Wed,Thu,Fri 07:30") in the CLI's words: daily, weekdays, or the list.
     function days(repeat) {
-        const d = repeat.split(" ")[0];
-        return d === "Mon,Tue,Wed,Thu,Fri,Sat,Sun" ? "daily" : d === "Mon,Tue,Wed,Thu,Fri" ? "weekdays" : d;
+        const list = repeat.split(" ")[0];
+        return list === "Mon,Tue,Wed,Thu,Fri,Sat,Sun" ? "daily" : list === "Mon,Tue,Wed,Thu,Fri" ? "weekdays" : list;
     }
 
     function run(args) {
