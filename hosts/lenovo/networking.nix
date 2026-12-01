@@ -10,6 +10,32 @@
     HCC_PASSWORD=${config.sops.placeholder.school-pw}
   '';
 
+  # Home and campus Wi-Fi share wlan0, so no per-interface rule tells them apart: KDE Connect and LocalSend answer over Tailscale only.
+  programs.kdeconnect.openFirewall = false;
+  programs.localsend.openFirewall = false;
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName} =
+    let
+      kdeConnect = [
+        {
+          from = 1714;
+          to = 1764;
+        }
+      ];
+      localSend = [ 53317 ];
+    in
+    {
+      allowedTCPPortRanges = kdeConnect;
+      allowedUDPPortRanges = kdeConnect;
+      allowedTCPPorts = localSend;
+      allowedUDPPorts = localSend;
+    };
+
+  # Sunshine pulls Avahi in; on an untrusted LAN it neither answers mDNS nor announces lenovo's addresses. Moonlight adds hosts by IP.
+  services.avahi = {
+    openFirewall = false;
+    settings.publish.publish-addresses = false;
+  };
+
   networking.networkmanager = {
     ensureProfiles = {
       environmentFiles = [ config.sops.templates."hcc-wifi.env".path ];
