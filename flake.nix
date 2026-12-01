@@ -137,7 +137,15 @@
         inherit pkgs consts;
         inherit nixpkgs;
         inherit (self) nixosConfigurations templates;
-        src = self;
+        # Filtered sources copy only what they keep, so a dots/ wallpaper never reaches the store on a check run.
+        src = lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.difference ./. (lib.fileset.maybeMissing ./dots);
+        };
+        nixSrc = lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.fileFilter (file: file.hasExt "nix") ./.;
+        };
       };
     };
 }
