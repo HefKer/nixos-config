@@ -17,8 +17,9 @@ let
     "steam_app_413150"
     "Stardew Valley"
   ];
-  # Games outside Steam, which have no steam_app_ id.
+  # Games with no steam_app_ id: outside Steam, or native .NET under it, like Terraria, whose app-id is "dotnet" (so any .NET window gets the game layer).
   nonSteamGames = [
+    "dotnet"
     "io.mgba.mGBA"
     "net.kuribo64.melonDS"
   ];
