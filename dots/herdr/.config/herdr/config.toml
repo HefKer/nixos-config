@@ -1,0 +1,307 @@
+onboarding = false
+[theme]
+name = "terminal"
+auto_switch = false
+
+[terminal]
+default_shell = "fish"
+new_cwd = "follow"
+
+[session]
+resume_agents_on_restore = true
+
+[ui]
+# herdr-auto-title names new tabs; a name typed at the prompt would count as manual and pin it.
+prompt_new_tab_name = false
+
+# herdr-auto-title reports what each workspace's active tab is doing as $topic.
+[ui.sidebar.spaces]
+rows = [
+  ["state_icon", "workspace", "branch", "git_status"],
+  [{ token = "$topic", bold = true, dim = false }],
+]
+
+# The default agent rows, plus Claude's context use, reported by ~/.claude/statusline.sh.
+[ui.sidebar.agents]
+rows = [
+  ["state_icon", "machine", "workspace", "tab"],
+  ["agent", { token = "$ctx", dim = true }],
+]
+
+# Desktop notifications come from plugins/agent-notify, whose clicks focus the agent;
+# herdr's own delivery = "system" can't take a click.
+[ui.toast]
+delivery = "off"
+
+# herdr's own sounds for an agent finishing or blocking in a background workspace, on
+# by default; a blocked agent is announced by agent-notify's notification instead.
+[ui.sound]
+enabled = false
+
+[keys]
+prefix = "ctrl+space"
+goto = "ctrl+shift+space"
+new_tab = ["prefix+t", "ctrl+shift+t"]
+# Closes with no confirm (confirm_close covers workspaces only).
+close_tab = ["prefix+shift+x", "ctrl+shift+x"]
+split_vertical = "prefix+\\"
+split_horizontal = "prefix+minus"
+copy_mode = ["prefix+c", "ctrl+shift+c"]
+navigate_workspace_up = "k"
+navigate_workspace_down = "j"
+previous_tab = ["prefix+shift+h", "ctrl+shift+h"]
+next_tab = ["prefix+shift+l", "ctrl+shift+l"]
+previous_workspace = ["prefix+shift+k", "ctrl+shift+k"]
+next_workspace = ["prefix+shift+j", "ctrl+shift+j"]
+# Taken by scripts/herdr-agent-cycle below, which lands on a tab's prompt pane.
+previous_agent = []
+next_agent = []
+focus_agent = []
+switch_tab = ["prefix+1..9", "ctrl+1..9"]
+switch_workspace = "ctrl+shift+1..9"
+# Unused, and its default prefix+shift+g takes priority over herdr-lazygit's open-tab.
+new_worktree = []
+
+[[keys.command]]
+key = "prefix+a"
+type = "shell"
+command = "$HOME/dots/scripts/claude-prompt"
+
+# A new tab with a fresh Claude, its prompt pane already open over it.
+[[keys.command]]
+key = "prefix+alt+t"
+type = "shell"
+command = "$HOME/dots/scripts/claude-prompt-tab"
+description = "new claude tab with prompt pane"
+
+[[keys.command]]
+key = "ctrl+alt+t"
+type = "shell"
+command = "$HOME/dots/scripts/claude-prompt-tab"
+description = "new claude tab with prompt pane"
+
+# Move the focused Claude session to the other account (main <-> hulio) and resume it.
+[[keys.command]]
+key = "prefix+u"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-claude-account"
+description = "claude session to the other account"
+
+# next_agent/previous_agent/focus_agent, but focusing the agent's prompt pane when its
+# tab has one; prefix+alt+a/ctrl+alt+a walk agents waiting on you: blocked, done, idle, newest first.
+[[keys.command]]
+key = "prefix+alt+j"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle next"
+
+[[keys.command]]
+key = "ctrl+alt+j"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle next"
+
+[[keys.command]]
+key = "prefix+alt+k"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle prev"
+
+[[keys.command]]
+key = "ctrl+alt+k"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle prev"
+
+[[keys.command]]
+key = "prefix+alt+1"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 1"
+
+[[keys.command]]
+key = "ctrl+alt+1"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 1"
+
+[[keys.command]]
+key = "prefix+alt+2"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 2"
+
+[[keys.command]]
+key = "ctrl+alt+2"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 2"
+
+[[keys.command]]
+key = "prefix+alt+3"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 3"
+
+[[keys.command]]
+key = "ctrl+alt+3"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 3"
+
+[[keys.command]]
+key = "prefix+alt+4"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 4"
+
+[[keys.command]]
+key = "ctrl+alt+4"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 4"
+
+[[keys.command]]
+key = "prefix+alt+5"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 5"
+
+[[keys.command]]
+key = "ctrl+alt+5"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 5"
+
+[[keys.command]]
+key = "prefix+alt+6"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 6"
+
+[[keys.command]]
+key = "ctrl+alt+6"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 6"
+
+[[keys.command]]
+key = "prefix+alt+7"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 7"
+
+[[keys.command]]
+key = "ctrl+alt+7"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 7"
+
+[[keys.command]]
+key = "prefix+alt+8"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 8"
+
+[[keys.command]]
+key = "ctrl+alt+8"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 8"
+
+[[keys.command]]
+key = "prefix+alt+9"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 9"
+
+[[keys.command]]
+key = "ctrl+alt+9"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle 9"
+
+[[keys.command]]
+key = "prefix+alt+a"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle attention"
+description = "agent waiting on you"
+
+[[keys.command]]
+key = "ctrl+alt+a"
+type = "shell"
+command = "$HOME/dots/scripts/herdr-agent-cycle attention"
+description = "agent waiting on you"
+
+# herdr/plugins/agent-focus: the sidebar and agent keys keep to this space, plus
+# agents waiting on you elsewhere.
+[[keys.command]]
+key = "prefix+v"
+type = "plugin_action"
+command = "hefker.agent-focus.toggle"
+
+[[keys.command]]
+key = "prefix+d"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review"
+
+[[keys.command]]
+key = "prefix+shift+a"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review:staged"
+
+[[keys.command]]
+key = "prefix+shift+b"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review:branch"
+
+[[keys.command]]
+key = "prefix+shift+c"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.review:commit"
+
+[[keys.command]]
+key = "prefix+shift+s"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.send-review"
+
+[[keys.command]]
+key = "prefix+n"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.next-comment"
+
+[[keys.command]]
+key = "prefix+p"
+type = "plugin_action"
+command = "jhochenbaum.hunkdiff.prev-comment"
+
+# smart-splits-backend-herdr: ctrl+hjkl goes into nvim when it's the pane's
+# foreground program, otherwise moves herdr focus, and falls back to the pane
+# when there is no neighbour (so ctrl+l still clears a shell at an edge).
+[[keys.command]]
+key = "ctrl+h"
+type = "plugin_action"
+command = "smart-splits-backend-herdr.left"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "plugin_action"
+command = "smart-splits-backend-herdr.down"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "plugin_action"
+command = "smart-splits-backend-herdr.up"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "plugin_action"
+command = "smart-splits-backend-herdr.right"
+
+[[keys.command]]
+key = "prefix+y"
+type = "plugin_action"
+command = "ray.file-explorer.open"
+
+[[keys.command]]
+key = "prefix+shift+y"
+type = "plugin_action"
+command = "ray.file-explorer.open-tab"
+
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "herdr-floax.toggle"
+
+[[keys.command]]
+key = "prefix+i"
+type = "plugin_action"
+command = "herdr-floax.instances"
+
+[[keys.command]]
+key = "prefix+g"
+type = "plugin_action"
+command = "herdr-lazygit.open"
+
+[[keys.command]]
+key = "prefix+shift+g"
+type = "plugin_action"
+command = "herdr-lazygit.open-tab"

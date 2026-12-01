@@ -57,8 +57,9 @@ _Avoid_: dev server, dev box, build box
 ### Dotfiles
 
 **Dotfile**:
-An application config file authored by hand in its own native format, living
-outside the flake. Distinct from configuration that Nix generates.
+An application config file authored by hand in its own native format, kept in
+the repository but not evaluated by the flake. Distinct from configuration that
+Nix generates.
 
 **Dotfiles root**:
 The directory holding every dotfile. Referred to as an absolute string, never a

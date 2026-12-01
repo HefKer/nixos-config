@@ -71,6 +71,18 @@ let
     ".local/share/qutebrowser/userscripts" = "qutebrowser/.local/share/qutebrowser/userscripts";
   };
 
+  # Link sources the tree lacks, as "host: source"; pathExists reads names only, so nothing under dots/ is copied to the store.
+  missingSources = lib.concatLists (
+    lib.mapAttrsToList (
+      host: expected:
+      map (source: "${host}: ${source}") (
+        lib.filter (source: !builtins.pathExists (../dots + "/${source}")) (
+          lib.unique (lib.attrValues expected)
+        )
+      )
+    ) expectedLinks
+  );
+
   # Shell lines checking one host, built from the home.file set home-manager actually produces.
   linkChecks =
     host: expected:
@@ -191,6 +203,11 @@ in
   # The flake-trap guard (ADR-0001); readlink never follows a link, so the root needn't exist.
   dotfiles = pkgs.runCommandLocal "check-dotfiles" { } ''
     fail=0
+    ${lib.optionalString (missingSources != [ ]) ''
+      echo "link sources missing from dots/ (untracked files are invisible to the flake):"
+      echo ${lib.escapeShellArg (lib.concatLines missingSources)}
+      fail=1
+    ''}
     root() {
       case "$2" in /nix/store/*) echo "$1: dotfiles root $2 is in the store"; fail=1 ;; esac
     }

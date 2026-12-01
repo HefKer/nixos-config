@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Syntax/format checks for staged dotfiles, run by pre-commit from the repo root; paths below are relative to dots/.
+# Checks the working-tree copy of each staged file. Bypass with --no-verify.
+
+# In a linked worktree git runs a hook with GIT_DIR set, which makes the current directory the work tree unless told otherwise.
+GIT_WORK_TREE=$(git rev-parse --show-toplevel) && export GIT_WORK_TREE
+cd dots 2>/dev/null || exit 0
+staged=$(git diff --cached --name-only --relative --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+fail=0
+run() {
+	if ! out=$("$@" 2>&1); then
+		printf '\n✗ %s\n%s\n' "$*" "$out"
+		fail=1
+	fi
+}
+
+# A fully staged Lua file is formatted in place and re-added; one with unstaged hunks
+# is only checked, so formatting can't stage those hunks.
+lua_fmt() {
+	if git diff --quiet -- "$1"; then
+		run stylua "$1" && git add -- "$1"
+	else
+		run stylua --check "$1"
+	fi
+}
+
+while IFS= read -r f; do
+	case "$f" in
+	reference/*) ;;
+	*/colors/dms.lua) ;; # matugen output, not ours to format
+	yazi/.config/yazi/plugins/*) ;; # ya pkg output, hash-checked against package.toml
+	*.lua) lua_fmt "$f" ;;
+	*.fish) run fish -n "$f" ;;
+	qutebrowser/*.py) run python3 -m py_compile "$f" ;;
+	*/greasemonkey/*.js) run node --check "$f" ;;
+	esac
+done <<<"$staged"
+
+grep -q '^niri/.*\.kdl$' <<<"$staged" && run niri validate -c niri/.config/niri/config.kdl
+grep -q '^herdr/.config/herdr/config.toml$' <<<"$staged" && run herdr config check
+grep -q '^claude/.claude/hooks/' <<<"$staged" && run bash claude/.claude/hooks/test-hooks.sh
+
+# Every package has a row in README.md's Packages table; these are covered by its other sections.
+readme_exempt=" docs git wallpapers "
+missing=$(git ls-files | grep -oE '^[^./][^/]*/' | sort -u | tr -d / | while IFS= read -r d; do
+	[[ $readme_exempt == *" $d "* ]] || grep -qF "| [$d]($d/) |" README.md || echo "$d"
+done)
+if [ -n "$missing" ]; then
+	printf '\n✗ no row in README.md'"'"'s Packages table (add one, or exempt it in .githooks/pre-commit-dots):\n%s\n' "$missing"
+	fail=1
+fi
+
+# A .gitignore rule has no effect on a file git already tracks; untrack it with git rm --cached.
+tracked_ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
+if [ -n "$tracked_ignored" ]; then
+	printf '\n✗ tracked but matched by .gitignore (git rm --cached them):\n%s\n' "$tracked_ignored"
+	fail=1
+fi
+
+exit $fail

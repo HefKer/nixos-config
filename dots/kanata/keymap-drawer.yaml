@@ -1,0 +1,24 @@
+# keymap-drawer config for the kanata keymap viewer (Mod+/), keyed on keymap.kbd's alias names.
+# Its kanata parser can't read deftemplate/t! or switch, so those aliases get their legends here.
+parse_config:
+  raw_binding_map:
+    "@hra": {t: A, h: Gui}
+    "@hrs": {t: S, h: Alt}
+    "@hrd": {t: D, h: Ctrl}
+    "@hrf": {t: F, h: Shift}
+    "@hrj": {t: J, h: Shift}
+    "@hrk": {t: K, h: Ctrl}
+    "@hrl": {t: L, h: Alt}
+    "@hr;": {t: ";", h: Gui}
+    "@esc": {t: Esc, s: "⇧+⇧: passthru"}
+    "@fnl": {t: Fn Lock}
+    "@spc": {t: Space, h: Nav}
+    "@nva": {t: "o", s: "⇧: O"}
+    "@nvx": {t: "dd", s: "⇧: D"}
+    "@nve": {t: "ciw", s: "⇧: C"}
+    "@nvy": {t: "yy"}
+    f13: {t: Win Vol-}
+    f14: {t: Win Mute}
+    f15: {t: Win Vol+}
+    micmute: {t: Mic Mute}
+    "@acn": {t: Anim Cancel, s: "⇧ Del R"}

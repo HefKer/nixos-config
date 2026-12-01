@@ -3,13 +3,12 @@
 The [NixOS](https://nixos.org/) flake behind my two machines, `desktop` and
 `lenovo`: [niri] + [DankMaterialShell], [kanata] on every keyboard, and
 [herdr] for coding agents. The application configs themselves live in
-[dots]; this repo installs the packages and places those files.
+[`dots/`](dots/), hand-edited and linked into place rather than built.
 
 [niri]: https://github.com/YaLTeR/niri
 [DankMaterialShell]: https://github.com/AvengeMedia/DankMaterialShell
 [kanata]: https://github.com/jtroo/kanata
 [herdr]: https://herdr.dev
-[dots]: https://github.com/HefKer/dots
 
 Feel free to take whatever's useful. The **Worth stealing** list below has one
 entry per feature, linked to the file it lives in and the commit that added it.
@@ -81,15 +80,16 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="dotfiles-links"></a>**Out-of-store symlinks with host layers.**
   Entries like `"mpv/.config/mpv"` link to `~/.config/mpv` from the dotfiles
-  repo, so edits apply without a rebuild. A shared layer plus a per-host one
+  root, so edits apply without a rebuild. A shared layer plus a per-host one
   gives each machine its own file at one canonical name (`niri-host.kdl`).
   [`homes/modules/dotfiles.nix`](homes/modules/dotfiles.nix) ·
   [3c4de7a](https://github.com/HefKer/nixos-config/commit/3c4de7a),
   [bc28c66](https://github.com/HefKer/nixos-config/commit/bc28c66)
 - <a id="dotfiles-check"></a>**Check the link set home-manager actually
   produces.** Each host's `home.file` is compared to an expected list, and
-  every link must point outside the store, so a swapped host variant or a
-  forgotten entry fails the flake check.
+  every link must point outside the store at a source that exists in `dots/`,
+  so a swapped host variant, a forgotten entry or a renamed dotfile fails the
+  flake check.
   [`checks/default.nix`](checks/default.nix) ·
   [af5d3d4](https://github.com/HefKer/nixos-config/commit/af5d3d4),
   [895f32f](https://github.com/HefKer/nixos-config/commit/895f32f)
@@ -606,13 +606,13 @@ That makes `hosts/desktop/default.nix` and `hosts/lenovo/default.nix` the main f
 
 ### Dotfiles
 
-Application config — fish, niri, nvim, wezterm and the rest — is not in this repository. It lives as ordinary hand-edited files in the dotfiles root, `~/dots`, a repository of its own. `homes/modules/dotfiles.nix` declares the **link set**: which paths under the dotfiles root appear where in `$HOME`, with a per-host layer on top of a shared one.
+Application config — fish, niri, nvim, wezterm and the rest — is not built by the flake. It lives as ordinary hand-edited files in the dotfiles root, this repository's [`dots/`](dots/) at `~/nixos/dots` ([ADR-0012](docs/adr/0012-dotfiles-live-in-the-flakes-repo.md)). `homes/modules/dotfiles.nix` declares the **link set**: which paths under the dotfiles root appear where in `$HOME`, with a per-host layer on top of a shared one.
 
 The links are **out-of-store symlinks**, deliberately. Editing a dotfile takes effect straight away, with no rebuild, and applications that rewrite their own config keep working. The cost is that `flake.lock` does not pin dotfile content, so a rollback restores the links but not the files they point at. Store copies were considered and rejected for machines I sit at — don't "fix" this by pointing the links at store copies. The reasoning is in [ADR-0001](docs/adr/0001-dotfiles-wired-by-home-manager-as-out-of-store-symlinks.md), and the vocabulary (dotfiles root, link set, write-back application, drift) in [GLOSSARY.md](GLOSSARY.md).
 
 #### Bootstrapping a new machine
 
-The flake declares Syncthing, so the dotfiles root arrives **after** the first rebuild, not before it. In order:
+The flake declares Syncthing, so the files Syncthing carries, the application-written state in the dotfiles root among them, arrive **after** the first rebuild, not before it. In order:
 
 1. Make the host a recipient (below).
 2. Generate its Syncthing identity: `nix run nixpkgs#syncthing -- generate --home="$(mktemp -d)"` prints the device ID and writes `cert.pem` and `key.pem`. Put the two files in `secrets/<host>.yaml` as `syncthing-cert` and `syncthing-key` (`SOPS_AGE_KEY_CMD="rbw get sops-age-key" sops secrets/<host>.yaml`), then delete the directory.
@@ -620,7 +620,7 @@ The flake declares Syncthing, so the dotfiles root arrives **after** the first r
 4. Rebuild an existing peer, so it knows the new device.
 5. Rebuild the new host. Syncthing starts, connects and pulls its folders.
 
-The links resolve once `~/dots` has synced. Nix cannot check this. The links point outside the store, so the build succeeds and activation places them whether or not their targets exist. Until `~/dots` arrives, every link dangles silently and the applications fail obscurely — starting with defaults or erroring on a config they can't read — rather than the rebuild failing loudly. If something looks unconfigured after a fresh install, check `ls -L ~/.config/<app>` first.
+The links resolve once the repository is at `~/nixos`: at once if that is where it was cloned (with Git LFS, for the wallpapers), otherwise when Syncthing delivers the folder. The flake check proves every link source is in the repository, but Nix cannot check where the checkout is. The links point outside the store, so the build succeeds and activation places them whether or not their targets exist. Until `~/nixos/dots` exists, every link dangles silently and the applications fail obscurely — starting with defaults or erroring on a config they can't read — rather than the rebuild failing loudly. If something looks unconfigured after a fresh install, check `ls -L ~/.config/<app>` first.
 
 #### Making a new host a recipient
 

@@ -1,0 +1,48 @@
+# Caps, the Fn layers, Fn Lock and the passthrough toggle.
+
+# Caps tap: Esc. Caps hold: Fn1.
+in: d:caps t:50 u:caps
+out: <escape>
+in: d:caps t:250 d:h t:30 u:h t:30 u:caps
+out: <home>
+in: d:caps t:250 d:1 t:30 u:1 t:30 u:caps
+out: <f1>
+
+# Fn Lock (Caps, Tab, right Shift) keeps Fn1 on until pressed again.
+in: d:caps t:250 d:tab t:30 d:rsft t:30 u:rsft t:30 u:tab t:30 u:caps t:300 d:h t:30 u:h t:300 d:caps t:250 d:tab t:30 d:rsft t:30 u:rsft t:30 u:tab t:30 u:caps t:300 d:h t:30 u:h
+out: <home>h
+
+# Both Shifts + Esc: passthrough, where a held f is just f; again to return.
+in: d:lsft t:30 d:rsft t:30 d:esc t:30 u:esc t:30 u:rsft u:lsft t:300 d:f t:300 d:j t:30 u:j t:30 u:f
+out: <S>fj
+in: d:lsft t:30 d:rsft t:30 d:esc t:30 u:esc t:30 u:rsft u:lsft t:300 d:lsft t:30 d:rsft t:30 d:esc t:30 u:esc t:30 u:rsft u:lsft t:300 d:f t:300 d:j t:30 u:j t:30 u:f
+out: <S><S>J
+
+# Caps+Tab a/s/d: the focused window's volume, as F-keys niri binds.
+in: d:caps t:250 d:tab t:30 d:a t:30 u:a t:30 d:s t:30 u:s t:30 d:d t:30 u:d t:30 u:tab t:30 u:caps
+out: <f13><f14><f15>
+
+# Caps+c: mic mute, evdev 248, which the simulator names after keyberon's code for it.
+in: d:caps t:250 d:c t:30 u:c t:30 u:caps
+out: <mediamute>
+
+# Space tap: Space. Space hold: Nav.
+in: d:a t:30 u:a t:300 d:spc t:50 u:spc t:30 d:b t:30 u:b
+out: a b
+in: d:spc t:250 d:h t:30 u:h t:30 u:spc
+out: <left>
+# Space overlapping a letter mid-word stays Space.
+in: d:a t:50 u:a t:30 d:spc t:40 d:h t:30 u:h t:30 u:spc
+out: a h
+# Tap then hold: Space again (the OS repeats it), not Nav.
+in: d:a t:30 u:a t:300 d:spc t:50 u:spc t:50 d:spc t:600 u:spc t:30 d:b t:30 u:b
+out: a  b
+# A typo, then Space held within 150 ms for Backspace: still Space. Pause first.
+in: d:a t:30 u:a t:50 d:spc t:250 d:n t:30 u:n t:30 u:spc
+out: a n
+in: d:a t:30 u:a t:200 d:spc t:250 d:n t:30 u:n t:30 u:spc
+out: a<bspace>
+
+# Fn1's f is f again: Caps tap is Esc.
+in: d:caps t:250 d:f t:30 u:f t:30 u:caps
+out: f

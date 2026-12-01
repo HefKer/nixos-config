@@ -8,7 +8,7 @@
     extraSpecialArgs = {
       inherit inputs consts;
       # A string, never a path literal: under flakes a path resolves inside the store (ADR-0001).
-      dotfilesRoot = "${consts.home}/dots";
+      dotfilesRoot = "${consts.home}/nixos/dots";
     };
     # backupFileExtension stays unset: a link collision must abort activation, not hide as a backup file.
     users.${consts.username} = import ../../homes/hefker.nix;
