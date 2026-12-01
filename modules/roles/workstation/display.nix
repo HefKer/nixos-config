@@ -18,6 +18,8 @@ in
       };
       xserver.displayManager.lightdm.enable = lib.mkForce false;
       gnome.gnome-keyring.enable = true; # req by niri's secret portal
+      # DMS's power-profile switcher in the bar and control center talks to this over D-Bus
+      power-profiles-daemon.enable = true;
     };
 
     programs = {
