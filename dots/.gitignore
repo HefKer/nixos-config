@@ -6,6 +6,8 @@ __pycache__/
 *.sync-conflict-*
 .stfolder/
 .stignore
+# the global ignore anchors /.scratch at the repo root, which this directory no longer is
+/.scratch/
 
 # Application-written state. These files live in the dotfiles root because the
 # config directories are linked whole; they are not authored here.
