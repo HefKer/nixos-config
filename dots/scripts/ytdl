@@ -13,7 +13,6 @@ yt-dlp \
     --write-auto-subs \
     --embed-subs \
     --convert-subs srt \
-    --embed-metadata \
     --merge-output-format mkv \
     -o "$HOME/Videos/%(title)s.%(ext)s" \
     "$@"
