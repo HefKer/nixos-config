@@ -6,9 +6,8 @@
   gnugrep,
   gnused,
   jq,
-  lib,
   nix,
-  repo ? null,
+  repo,
   util-linux,
   writeShellApplication,
 }:
@@ -27,7 +26,7 @@ writeShellApplication {
     nix
     util-linux
   ];
-  runtimeEnv = lib.optionalAttrs (repo != null) { FLAKE_UPDATE_CHECK_REPO = repo; };
+  runtimeEnv.FLAKE_UPDATE_CHECK_REPO = repo;
   text = builtins.replaceStrings [ "@lockDiff@" ] [ "${./lock-diff.jq}" ] (
     builtins.readFile ./flake-update-check.sh
   );

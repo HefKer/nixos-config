@@ -5,12 +5,14 @@ Usage: flake-update-check [--repo DIR] [--keep N] [--break] [--no-toast] [INPUT.
 Bumps flake.lock (only INPUTs, if given) in a scratch worktree of DIR's main,
 runs `nix flake check` and builds every nixosConfigurations host, then writes a
 report to $XDG_STATE_HOME/flake-update-check/<time>/ and points the local
-branch flake-update at a commit holding the bumped lock.
+branch flake-update at a commit holding the bumped lock if every step passed
+(otherwise the branch is deleted).
 
   --repo DIR   repository to check (default: $FLAKE_UPDATE_CHECK_REPO)
   --keep N     reports kept (default: 10)
-  --break      test run: builds hosts with a nonexistent option set, so the
-               build step fails; runs even when no input changed
+  --break      test run: builds hosts with a nonexistent option set, so
+               evaluation fails at the first host build; runs even when no
+               input changed
   --no-toast   skip the DMS toast
 EOF
 }
@@ -22,8 +24,11 @@ toast=1
 inputs=()
 while [ $# -gt 0 ]; do
   case $1 in
-    --repo) repo=$2; shift 2 ;;
-    --keep) keep=$2; shift 2 ;;
+    --repo | --keep)
+      [ $# -ge 2 ] || { usage >&2; exit 2; }
+      if [ "$1" = --repo ]; then repo=$2; else keep=$2; fi
+      shift 2
+      ;;
     --break) break_build=1; shift ;;
     --no-toast) toast=0; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -31,7 +36,7 @@ while [ $# -gt 0 ]; do
     *) inputs+=("$1"); shift ;;
   esac
 done
-[ -n "$repo" ] || { usage >&2; exit 2; }
+[ -n "$repo" ] && [[ $keep =~ ^[1-9][0-9]*$ ]] || { usage >&2; exit 2; }
 repo=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
 repo=${repo%/.git}
 
@@ -40,8 +45,8 @@ mkdir -p "$state"
 exec 9>"$state/lock"
 flock -n 9 || { echo "flake-update-check: another run holds $state/lock" >&2; exit 1; }
 
-report=$state/$(date +%Y-%m-%dT%H%M%S)
-mkdir -p "$report/logs"
+report=$(mktemp -d "$state/$(date +%Y-%m-%dT%H%M%S)-XXXX")
+mkdir "$report/logs"
 ln -sfn "$report" "$state/latest"
 
 scratch=$(mktemp -d)
@@ -78,10 +83,18 @@ run() {
 
 finish() {
   local result=$1 warnings=$report/warnings.txt
+  # flake-update only ever holds a bump that passed, so a stale or failed one can't be merged by mistake.
+  if [[ $result != passed ]] && git -C "$repo" rev-parse -q --verify refs/heads/flake-update >/dev/null; then
+    if git -C "$repo" branch -D flake-update >>"$report/logs/worktree.log" 2>&1; then
+      steps+=("ok      branch flake-update removed: no passing bump this run")
+    else
+      steps+=("FAILED  branch flake-update not removed (see logs/worktree.log)")
+    fi
+  fi
   # The scratch tree stays dirty until the commit, and the bump itself announces the lock update; neither is a finding.
   cat "$report"/logs/*.log 2>/dev/null |
     sed 's/\x1b\[[0-9;]*m//g' |
-    grep -E '(^|trace: )warning:' |
+    grep -E '(^|trace: |evaluation )warning:' |
     grep -vE "^warning: (Git tree '.*' is dirty|updating lock file )" |
     sort -u >"$warnings" || true
   local count
@@ -130,8 +143,11 @@ finish() {
   fi
 }
 
-base=$(git -C "$repo" rev-parse --short main)
-git -C "$repo" worktree add --detach "$tree" main >"$report/logs/worktree.log" 2>&1
+base=$(git -C "$repo" rev-parse --short main 2>/dev/null) || base="?"
+if ! run worktree git -C "$repo" worktree add --detach "$tree" main; then
+  finish "failed at worktree"
+  exit 1
+fi
 cp "$tree/flake.lock" "$report/flake.lock.old"
 
 if ! run update nix flake update --flake "$tree" "${inputs[@]}"; then
@@ -139,7 +155,7 @@ if ! run update nix flake update --flake "$tree" "${inputs[@]}"; then
   exit 1
 fi
 # Offline, nix flake update falls back to cached sources and still succeeds, which would pass a stale lock off as current.
-if offline "$report/logs/update.log"; then
+if grep -qiE "using cached version|don't have internet access" "$report/logs/update.log"; then
   failed=update
   steps[-1]="FAILED  update: offline, nix fell back to cached sources"
   finish "network failure at update"
@@ -182,10 +198,10 @@ else
   result="failed at $failed"
 fi
 
-if [ -s "$report/inputs.txt" ]; then
+if [ "$status" = 0 ] && [ -s "$report/inputs.txt" ]; then
   # Hooks and signing are skipped: the checks above already ran, and a timer has no agent to sign with.
   if git -C "$tree" -c commit.gpgsign=false commit --no-verify -q \
-    -m "flake.lock: update inputs ($result)" -m "$(cat "$report/inputs.txt")" flake.lock >>"$report/logs/worktree.log" 2>&1 &&
+    -m "flake.lock: update inputs" -m "$(cat "$report/inputs.txt")" flake.lock >>"$report/logs/worktree.log" 2>&1 &&
     git -C "$tree" branch -f flake-update HEAD >>"$report/logs/worktree.log" 2>&1; then
     steps+=("ok      branch flake-update")
   else
