@@ -261,7 +261,8 @@ local function resume(item)
   if not (item.cwd and vim.fn.isdirectory(item.cwd) == 1) then
     return notify("Session's directory is gone: " .. tostring(item.cwd), vim.log.levels.ERROR)
   end
-  local args = { vim.fn.expand("~/dots/scripts/claude-prompt-tab"), "--resume", item.session, item.config, item.cwd }
+  local args =
+    { vim.fn.expand("~/nixos/dots/scripts/claude-prompt-tab"), "--resume", item.session, item.config, item.cwd }
   -- A draft the prompt pane saved since (config/prompt.lua) is newer, and comes back anyway.
   local saved = ("%s/claude-drafts/%s.md"):format(vim.fn.stdpath("state"), item.session)
   if item.draft and vim.fn.filereadable(saved) == 0 then

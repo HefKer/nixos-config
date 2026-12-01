@@ -26,6 +26,8 @@ from urllib.parse import urlsplit
 
 import qutefifo
 
+DOTS = Path(__file__).resolve().parents[5]  # the dotfiles root, through the link
+
 MIN_MARKS = 2  # marks sharing a first word before it counts as a group
 EXAMPLES = 4  # marks described per group
 MIN_FITS = 0.7  # probability that the page shares a site or subject with a group, below which none is prefilled
@@ -86,7 +88,7 @@ def guess(url, title, options):
             },
         },
     }
-    jev = shutil.which("jev") or os.path.expanduser("~/dots/scripts/jev")
+    jev = shutil.which("jev") or str(DOTS / "scripts/jev")
     try:
         done = subprocess.run(
             [jev, "ask"], input=json.dumps(request), capture_output=True, text=True, check=False

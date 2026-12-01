@@ -378,7 +378,7 @@ local claude_to_herdr = wezterm.action_callback(function(win, pane)
 			wezterm.mux.spawn_window({ args = { "herdr", "--session", target.session } })
 		end
 		wezterm.background_child_process({
-			wezterm.home_dir .. "/dots/scripts/claude-to-herdr",
+			wezterm.home_dir .. "/nixos/dots/scripts/claude-to-herdr",
 			pane_id,
 			pid,
 			target.session,

@@ -65,26 +65,26 @@ new_worktree = []
 [[keys.command]]
 key = "prefix+a"
 type = "shell"
-command = "$HOME/dots/scripts/claude-prompt"
+command = "$HOME/nixos/dots/scripts/claude-prompt"
 
 # A new tab with a fresh Claude, its prompt pane already open over it.
 [[keys.command]]
 key = "prefix+alt+t"
 type = "shell"
-command = "$HOME/dots/scripts/claude-prompt-tab"
+command = "$HOME/nixos/dots/scripts/claude-prompt-tab"
 description = "new claude tab with prompt pane"
 
 [[keys.command]]
 key = "ctrl+alt+t"
 type = "shell"
-command = "$HOME/dots/scripts/claude-prompt-tab"
+command = "$HOME/nixos/dots/scripts/claude-prompt-tab"
 description = "new claude tab with prompt pane"
 
 # Move the focused Claude session to the other account (main <-> hulio) and resume it.
 [[keys.command]]
 key = "prefix+u"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-claude-account"
+command = "$HOME/nixos/dots/scripts/herdr-claude-account"
 description = "claude session to the other account"
 
 # next_agent/previous_agent/focus_agent, but focusing the agent's prompt pane when its
@@ -92,123 +92,123 @@ description = "claude session to the other account"
 [[keys.command]]
 key = "prefix+alt+j"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle next"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle next"
 
 [[keys.command]]
 key = "ctrl+alt+j"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle next"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle next"
 
 [[keys.command]]
 key = "prefix+alt+k"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle prev"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle prev"
 
 [[keys.command]]
 key = "ctrl+alt+k"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle prev"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle prev"
 
 [[keys.command]]
 key = "prefix+alt+1"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 1"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 1"
 
 [[keys.command]]
 key = "ctrl+alt+1"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 1"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 1"
 
 [[keys.command]]
 key = "prefix+alt+2"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 2"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 2"
 
 [[keys.command]]
 key = "ctrl+alt+2"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 2"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 2"
 
 [[keys.command]]
 key = "prefix+alt+3"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 3"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 3"
 
 [[keys.command]]
 key = "ctrl+alt+3"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 3"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 3"
 
 [[keys.command]]
 key = "prefix+alt+4"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 4"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 4"
 
 [[keys.command]]
 key = "ctrl+alt+4"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 4"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 4"
 
 [[keys.command]]
 key = "prefix+alt+5"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 5"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 5"
 
 [[keys.command]]
 key = "ctrl+alt+5"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 5"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 5"
 
 [[keys.command]]
 key = "prefix+alt+6"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 6"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 6"
 
 [[keys.command]]
 key = "ctrl+alt+6"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 6"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 6"
 
 [[keys.command]]
 key = "prefix+alt+7"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 7"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 7"
 
 [[keys.command]]
 key = "ctrl+alt+7"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 7"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 7"
 
 [[keys.command]]
 key = "prefix+alt+8"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 8"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 8"
 
 [[keys.command]]
 key = "ctrl+alt+8"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 8"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 8"
 
 [[keys.command]]
 key = "prefix+alt+9"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 9"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 9"
 
 [[keys.command]]
 key = "ctrl+alt+9"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle 9"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle 9"
 
 [[keys.command]]
 key = "prefix+alt+a"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle attention"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle attention"
 description = "agent waiting on you"
 
 [[keys.command]]
 key = "ctrl+alt+a"
 type = "shell"
-command = "$HOME/dots/scripts/herdr-agent-cycle attention"
+command = "$HOME/nixos/dots/scripts/herdr-agent-cycle attention"
 description = "agent waiting on you"
 
 # herdr/plugins/agent-focus: the sidebar and agent keys keep to this space, plus

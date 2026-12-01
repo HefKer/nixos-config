@@ -70,7 +70,7 @@ function M.add(from, to)
   if not pane_id then
     -- As herdr's prefix+a would, over this tab's Claude.
     vim
-      .system({ vim.fn.expand("~/dots/scripts/claude-prompt") }, {
+      .system({ vim.fn.expand("~/nixos/dots/scripts/claude-prompt") }, {
         env = { HERDR_ACTIVE_PANE_ID = agent.pane_id },
       })
       :wait()

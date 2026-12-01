@@ -20,7 +20,7 @@ in
       owner = consts.username;
     };
 
-    # ~/dots/scripts/jev reads the TypeSafe API key here; without it, it decrypts the key through rbw on every call.
+    # ~/nixos/dots/scripts/jev reads the TypeSafe API key here; without it, it decrypts the key through rbw on every call.
     sops.secrets.jev-key = {
       sopsFile = ../../../secrets/shared.yaml;
       owner = consts.username;

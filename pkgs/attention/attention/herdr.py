@@ -11,9 +11,9 @@ from pathlib import Path
 from . import claude
 
 AGENT_NOTIFY = Path(
-    os.environ.get("ATTENTION_AGENT_NOTIFY") or Path.home() / "dots/herdr/plugins/agent-notify/agent-notify.py"
+    os.environ.get("ATTENTION_AGENT_NOTIFY") or Path.home() / "nixos/dots/herdr/plugins/agent-notify/agent-notify.py"
 )
-PROMPT_TAB = Path(os.environ.get("ATTENTION_PROMPT_TAB") or Path.home() / "dots/scripts/claude-prompt-tab")
+PROMPT_TAB = Path(os.environ.get("ATTENTION_PROMPT_TAB") or Path.home() / "nixos/dots/scripts/claude-prompt-tab")
 
 
 class HerdrError(Exception):

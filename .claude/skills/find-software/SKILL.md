@@ -24,7 +24,7 @@ Choose software for the user the same way every time: **dealbreakers** first, th
      awesome-* lists, AlternativeTo, r/selfhosted, r/unixporn, HN threads, and Rui's config
      at `/home/hefker/nixos/reference/` (a tie-breaker, never wired into the flake).
    - On the desktop, also the DMS plugin registry (`dms plugins browse`) and the plugins
-     already under `~/dots/DankMaterialShell/.config/DankMaterialShell/plugins/`; where the
+     already under `~/nixos/dots/DankMaterialShell/.config/DankMaterialShell/plugins/`; where the
      job could live inside an app already in use, its plugins too (neovim, qutebrowser
      userscripts, yazi).
    - One candidate is always **build our own**: a script or package glued from tools already

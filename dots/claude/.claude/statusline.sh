@@ -8,7 +8,7 @@ INPUT=$(cat)
 ACCOUNT=main
 [ "${CLAUDE_CONFIG_DIR%/}" = "$HOME/.claude-hulio" ] && ACCOUNT=hulio
 
-# Share this render, tagged with the account, with the prompt pane (~/dots nvim
+# Share this render, tagged with the account, with the prompt pane (~/nixos/dots nvim
 # config/prompt.lua), which sits zoomed over Claude and so hides this statusline, and
 # with scripts/claude-limits. Keyed by session, as the pane is.
 SID=$(printf '%s' "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)
@@ -135,7 +135,7 @@ if [ -n "$SEVEN_D" ] && [ "$SEVEN_D" != "-" ]; then
   USAGE_BADGE="$USAGE_BADGE$(pct_color "$SEVEN_D" "$EF_GREY")wk:${SEVEN_D%.*}%${SEVEN_LEFT:+($SEVEN_LEFT)}${EF_RESET}"
 fi
 
-# Context use in herdr's agent sidebar ($ctx in ~/dots herdr config.toml), in the
+# Context use in herdr's agent sidebar ($ctx in ~/nixos/dots herdr config.toml), in the
 # background so the statusline never waits on herdr.
 if [ -n "$USED" ] && [ -n "$HERDR_PANE_ID" ]; then
   herdr pane report-metadata "$HERDR_PANE_ID" --source statusline \

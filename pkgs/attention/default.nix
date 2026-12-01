@@ -7,7 +7,7 @@
   niri,
   callPackage,
 }:
-# herdr, dms, wezterm, nvim and jev (~/.local/bin) come from the session's PATH, as for agent-notify in ~/dots.
+# herdr, dms, wezterm, nvim and jev (~/.local/bin) come from the session's PATH, as for agent-notify in ~/nixos/dots.
 stdenvNoCC.mkDerivation {
   pname = "attention";
   version = "0.1.0";

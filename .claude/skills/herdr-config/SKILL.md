@@ -23,7 +23,7 @@ Plugins are registered by `homes/modules/herdr-plugins.nix`, whose sync writes `
 
 ## Applying and validating config changes
 
-Each named session runs its own server, and a bare `herdr server reload-config` reaches only `default`. Apply edits to every running session with `~/dots/scripts/herdr-reload` (fish: `HRL`): one line per session, `ok` or its diagnostics, non-zero exit if any reported some.
+Each named session runs its own server, and a bare `herdr server reload-config` reaches only `default`. Apply edits to every running session with `~/nixos/dots/scripts/herdr-reload` (fish: `HRL`): one line per session, `ok` or its diagnostics, non-zero exit if any reported some.
 
 Those diagnostics, the reload's JSON `diagnostics` array, are the real validator. `herdr config check` will catch unknown keys but **not** invalid values, so a config that passes `config check` can still be wrong.
 

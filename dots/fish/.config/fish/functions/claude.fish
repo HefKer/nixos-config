@@ -43,7 +43,7 @@ function claude --description 'claude-code, behind the launch guard, with the hu
     end
 
     # Lets herdr's prefix+a pull the unsent prompt out; plain Ctrl+G still opens $EDITOR.
-    set -lx VISUAL $HOME/dots/scripts/claude-prompt-editor
+    set -lx VISUAL $HOME/nixos/dots/scripts/claude-prompt-editor
 
     # In agents.slice, at a fifth of the CPU weight of your apps (nixos agents.nix); lowpri needs the user bus.
     if test -S "$XDG_RUNTIME_DIR/bus"

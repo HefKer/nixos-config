@@ -38,7 +38,7 @@ expect $p rewrite 'pkill -f "nvim -S probe7.lua"' 'pkill -f "[n]vim -S probe7.lu
 expect $p block "pkill -f '[v]esktop'; sleep 1; vesktop --enable-logging &"
 expect $p rewrite "pkill -f 'input-test'" "pkill -f '[i]nput-test'"
 expect $p rewrite 'kill $(pgrep -f qute-sandbox)' "kill \$(pgrep -f '[q]ute-sandbox')"
-expect $p block "pkill -f '[p]roxy-why'; ~/dots/scripts/proxy-why example.com"
+expect $p block "pkill -f '[p]roxy-why'; ~/nixos/dots/scripts/proxy-why example.com"
 expect $p rewrite "pkill -f input-test" "pkill -f '[i]nput-test'"
 expect $p rewrite "sudo pkill -9 -f 'foo bar'" "sudo pkill -9 -f '[f]oo bar'"
 expect $p rewrite "pkill --signal TERM --full foo" "pkill --signal TERM --full '[f]oo'"

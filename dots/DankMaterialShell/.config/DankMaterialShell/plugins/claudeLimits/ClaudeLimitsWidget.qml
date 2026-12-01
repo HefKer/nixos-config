@@ -6,7 +6,7 @@ import qs.Widgets
 import qs.Modules.Plugins
 
 // One Claude account's 5-hour and weekly usage, "main 5h 29% · wk 52%", from
-// ~/dots/scripts/claude-limits. It follows the account of the Claude last used; a click
+// ~/nixos/dots/scripts/claude-limits. It follows the account of the Claude last used; a click
 // (either button) shows the other account until a Claude is next used. Hover shows the reset
 // times and the other account's figures. Hidden until a Claude has rendered its statusline.
 PluginComponent {
@@ -49,7 +49,7 @@ PluginComponent {
 
     Process {
         id: limitsProc
-        command: [Quickshell.env("HOME") + "/dots/scripts/claude-limits"]
+        command: [Quickshell.env("HOME") + "/nixos/dots/scripts/claude-limits"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
