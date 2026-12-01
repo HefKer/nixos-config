@@ -11,9 +11,16 @@ let
   inherit (pkgs) lib;
 
   # Each host's exact link set, target in $HOME -> source under the root; a swapped host variant fails here.
-  expectedLinks = lib.genAttrs [ "desktop" "lenovo" ] (
-    host: sharedLinks // { ".config/niri-host.kdl" = "niri/host/${host}.kdl"; }
-  );
+  expectedLinks =
+    lib.genAttrs [ "desktop" "lenovo" ] (
+      host: sharedLinks // { ".config/niri-host.kdl" = "niri/host/${host}.kdl"; }
+    )
+    // {
+      desktop = expectedLinks.lenovo // {
+        ".config/niri-host.kdl" = "niri/host/desktop.kdl";
+        ".pi/agent/models.json" = "pi/.pi/agent/models.json";
+      };
+    };
   sharedLinks = {
     ".config/atuin" = "atuin/.config/atuin";
     ".claude-hulio/CLAUDE.md" = "claude/.claude/CLAUDE.md";

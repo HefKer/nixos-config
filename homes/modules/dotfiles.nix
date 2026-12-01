@@ -129,6 +129,8 @@ let
         source = "niri/host/desktop.kdl";
         target = ".config/niri-host.kdl";
       }
+      # ~/.pi/agent also holds pi's auth, settings and sessions; only desktop serves the models this names.
+      "pi/.pi/agent/models.json"
     ];
     lenovo = layer [
       {

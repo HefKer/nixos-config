@@ -2,6 +2,7 @@
 {
   imports = [
     ./packages.nix
+    ./serving.nix
   ];
 
   options.custom.roles.workstation.local-ai = with lib; {
