@@ -18,8 +18,7 @@ import time
 # 16:9, big enough to read a screen share on the desktop's monitors.
 WIDTH, HEIGHT, MARGIN = 640, 360, 16
 BIG_PERCENT = 90.0
-# The workspace ~/nixos/dots/scripts/scratch hides windows on;
-# niri has no minimize.
+# ~/nixos/dots/scripts/scratch hides windows here; niri has no minimize.
 HIDDEN_WS = "hidden"
 STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"),
                      "call-overlay.json")

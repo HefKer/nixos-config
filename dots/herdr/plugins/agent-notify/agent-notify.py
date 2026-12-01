@@ -191,7 +191,7 @@ def open_agent(pane_id):
         return
     request("agent.focus", {"target": pane_id})
     env = dict(os.environ, HERDR_ACTIVE_PANE_ID=pane_id)
-    subprocess.run([str(Path.home() / "dots/scripts/claude-prompt")], env=env, capture_output=True, check=False)
+    subprocess.run([str(Path(__file__).resolve().parents[3] / "scripts/claude-prompt")], env=env, capture_output=True, check=False)
 
 
 def herdr(*args):

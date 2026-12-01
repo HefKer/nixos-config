@@ -38,5 +38,5 @@ The flake does not evaluate `dots/`; it only asks which of its paths exist.
   keep per-host and application-written files from syncing (ADR-0007).
 - Application-written state now lands inside this public repository's working
   tree. `dots/.gitignore` is what keeps it out of commits.
-- `~/dots` remained as a symlink to `~/nixos/dots` while paths that named it were
-  rewritten, then deleted (HefKer/nixos-issues#225).
+- `~/dots` remains as a symlink to `~/nixos/dots` while paths that name it are
+  rewritten.

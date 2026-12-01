@@ -9,7 +9,7 @@ share reaches hulio two ways. The pieces Claude only reads (skills, agents,
 commands, `keybindings.json`, `CLAUDE.md`) are a link set of out-of-store
 symlinks on development hosts (`homes/modules/claude-hulio.nix`). `settings.json`,
 which Claude rewrites, is a real file that the `claude` fish wrapper
-(`~/nixos/dots/fish/.config/fish/functions/claude.fish`) rebuilds at every hulio
+(`~/dots/fish/.config/fish/functions/claude.fish`) rebuilds at every hulio
 launch: the main account's `settings.json` merged with hulio's own
 `settings.override.json`.
 
@@ -42,7 +42,7 @@ launch: the main account's `settings.json` merged with hulio's own
   (`homes/modules/syncthing/table.nix`).
 - Sessions belong to one account's config dir, so `/resume` lists only that
   account's. `csend` moves a session's files to the other dir, and herdr's
-  prefix+u runs it on the focused pane (`~/nixos/dots/scripts/herdr-claude-account`).
+  prefix+u runs it on the focused pane (`~/dots/scripts/herdr-claude-account`).
   A bare `claude --resume <id>` picks hulio when the session file lives under
   `~/.claude-hulio`, which is what herdr types when it restores a pane.
 - Scripts that touch a config dir (the launch guard, the config backup hook,

@@ -10,7 +10,7 @@ New software lands in one of three places, decided in this order:
    README's Worth stealing list already shares flake packages.
 2. **A flake package in `pkgs/<name>`** when it is coupled to this setup (niri,
    herdr, hosts, paths), however large it grows. `backlog` is the case.
-3. **A loose script in `~/nixos/dots/scripts/<name>`**, a file in this same repo, when it is one file with no
+3. **A loose script in `~/dots/scripts/<name>`**, a file in this same repo, when it is one file with no
    dependencies beyond what is installed and no tests, and is worth editing
    without a rebuild. Gaining a dependency, a test or a second file promotes it
    to a flake package, a move within one history.

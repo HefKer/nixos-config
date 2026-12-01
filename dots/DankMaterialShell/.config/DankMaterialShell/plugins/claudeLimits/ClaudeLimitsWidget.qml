@@ -49,7 +49,7 @@ PluginComponent {
 
     Process {
         id: limitsProc
-        command: [Quickshell.env("HOME") + "/dots/scripts/claude-limits"]
+        command: [Quickshell.env("HOME") + "/nixos/dots/scripts/claude-limits"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
