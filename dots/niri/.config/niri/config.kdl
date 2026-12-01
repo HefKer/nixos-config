@@ -346,6 +346,14 @@ window-rule {
     default-window-height { proportion 0.5; }
 }
 
+// mpv opens as a full-width tiled column on the left screen (DP-2), focused, so a video
+// started from qutebrowser doesn't land on top of the work it came from.
+window-rule {
+    match app-id="^mpv$"
+    open-on-output "DP-2"
+    default-column-width { proportion 1.0; }
+}
+
 // Fade every window but the focused one, on both screens, so focus shows at a glance.
 // Screenshot windows open unfocused, so they're left out to keep their shots true.
 window-rule {
