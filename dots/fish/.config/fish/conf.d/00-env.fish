@@ -7,4 +7,3 @@ if status is-interactive
 end
 
 set -gx MANPAGER 'nvim +Man!'
-fish_add_path /home/hefker/.lmstudio/bin

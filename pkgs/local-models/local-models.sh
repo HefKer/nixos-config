@@ -29,7 +29,8 @@ while IFS=$'\t' read -r repo file sha; do
   curl --fail --location --continue-at - --progress-bar \
     --output "$dir/$file.part" "https://huggingface.co/$repo/resolve/main/$file"
   if ! echo "$sha  $dir/$file.part" | sha256sum --check --status; then
-    echo "sha256 mismatch for $file; left at $dir/$file.part" >&2
+    rm "$dir/$file.part"
+    echo "sha256 mismatch for $file; removed the download, pull again" >&2
     exit 1
   fi
   mv "$dir/$file.part" "$dir/$file"

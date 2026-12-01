@@ -11,10 +11,6 @@ let
 in
 {
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [
-      pkgs.lmstudio
-      # Coding agent with a ~1k-token prompt, pointed at llama-swap by dots/pi.
-      llm-agents.pi
-    ];
+    environment.systemPackages = [ llm-agents.pi ];
   };
 }

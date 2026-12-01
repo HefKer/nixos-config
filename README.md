@@ -292,7 +292,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   declared once, with repo, file and sha256; the service config and
   `local-models pull` (resumable, hash-checked) are both generated from that
   list, so nothing downloads at build or activation time.
-  [`modules/roles/workstation/local-ai/serving.nix`](modules/roles/workstation/local-ai/serving.nix)
+  [`modules/roles/workstation/local-ai/serving.nix`](modules/roles/workstation/local-ai/serving.nix),
+  [`pkgs/local-models/`](pkgs/local-models/)
 
 ### Desktop
 
