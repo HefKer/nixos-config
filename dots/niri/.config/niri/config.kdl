@@ -417,7 +417,7 @@ binds {
     Mod+Slash hotkey-overlay-title="Show the Keymap" { spawn "kanata-keymap"; }
     // ? for help: search every scope's binds, in place of DMS's cheatsheet (from the nixos flake's bind-palette).
     Mod+Shift+Slash hotkey-overlay-title="Search Binds" { spawn "bind-palette"; }
-    // Records a kanata misfire in ~/dots/kanata/misfires.md (from the nixos flake's kanata-misfires package).
+    // Records a kanata misfire in ~/nixos/dots/kanata/misfires.md (from the nixos flake's kanata-misfires package).
     Mod+Shift+Period hotkey-overlay-title="Flag a Keymap Misfire" { spawn "kanata-flag"; }
     // (Re)starts both kanata services, e.g. after killing a hung one (from the nixos flake's kanata-restart).
     Mod+Shift+BackSpace allow-when-locked=true hotkey-overlay-title="Restart Kanata" { spawn "kanata-restart"; }
@@ -436,8 +436,8 @@ binds {
     Mod+B hotkey-overlay-title="Capture an Idea" { spawn "backlog" "prompt"; }
     // vim's : for the desktop: a floating fish prompt in normal mode, the clipboard a `p` away, unrun until Enter;
     // its output stays until a key, and a failure or a run over 10 s notifies. Again while a command runs hides it
-    // (its end notifies), and again brings it back; otherwise focuses it (~/dots/scripts/quick-run).
-    Mod+Semicolon repeat=false hotkey-overlay-title="Run a Command" { spawn-sh "~/dots/scripts/quick-run"; }
+    // (its end notifies), and again brings it back; otherwise focuses it (~/nixos/dots/scripts/quick-run).
+    Mod+Semicolon repeat=false hotkey-overlay-title="Run a Command" { spawn-sh "~/nixos/dots/scripts/quick-run"; }
     // Dictation: press, speak, press again; the text is typed at the cursor (voxtype, from the nixos flake's workstation role).
     // Not repeatable: a replay would start a new recording. Shift discards the one in progress.
     Mod+Apostrophe repeat=false hotkey-overlay-title="Dictate" { spawn "voxtype" "record" "toggle"; }
@@ -464,9 +464,9 @@ binds {
     Mod+Alt+T hotkey-overlay-title="Summon WezTerm" { spawn "summon" "org.wezfurlong.wezterm" "wezterm"; }
     // Not a summon: always a new WezTerm window running yazi.
     Mod+Alt+Y hotkey-overlay-title="Yazi in New WezTerm" { spawn "wezterm" "start" "--class" "yazi" "--" "yazi"; }
-    // Notes, a scratch window: again while focused hides it on "hidden", and again brings it back (~/dots/scripts/scratch).
+    // Notes, a scratch window: again while focused hides it on "hidden", and again brings it back (~/nixos/dots/scripts/scratch).
     // Its own app-id (--class), so Mod+Alt+T's summon never lands on it; spawn-sh expands ~. nvim reopens the vault's last session.
-    Mod+Alt+N hotkey-overlay-title="Toggle Notes" { spawn-sh r#"~/dots/scripts/scratch notes wezterm start --class notes --cwd ~/polaris -- nvim +'lua require("persistence").load()'"#; }
+    Mod+Alt+N hotkey-overlay-title="Toggle Notes" { spawn-sh r#"~/nixos/dots/scripts/scratch notes wezterm start --class notes --cwd ~/polaris -- nvim +'lua require("persistence").load()'"#; }
     Mod+Alt+D hotkey-overlay-title="Summon Vesktop" { spawn "summon" "vesktop" "vesktop"; }
     Mod+Alt+S hotkey-overlay-title="Summon Spotify" { spawn "summon" "spotify" "spotify"; }
 
@@ -519,8 +519,8 @@ binds {
     // other monitor (O). Mod+Shift+Ctrl+H/J/K/L already move a column to a monitor.
     Mod+Shift+Ctrl+O hotkey-overlay-title="Move the Workspace to the Other Monitor" { move-workspace-to-monitor-next; }
     // Mod+P's pick, moving every window: choose any workspace on any monitor in fuzzel and the focused
-    // workspace's windows merge into it, columns kept whole and in order (~/dots/scripts/workspace-merge).
-    Mod+Shift+Ctrl+P hotkey-overlay-title="Merge the Workspace into a Picked One" { spawn-sh "~/dots/scripts/workspace-merge"; }
+    // workspace's windows merge into it, columns kept whole and in order (~/nixos/dots/scripts/workspace-merge).
+    Mod+Shift+Ctrl+P hotkey-overlay-title="Merge the Workspace into a Picked One" { spawn-sh "~/nixos/dots/scripts/workspace-merge"; }
 
     Mod+U              { focus-workspace-down; }
     Mod+I              { focus-workspace-up; }

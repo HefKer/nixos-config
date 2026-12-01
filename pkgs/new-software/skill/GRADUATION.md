@@ -1,6 +1,6 @@
 # Graduation
 
-A flake package or loose script that now passes test 1 becomes a project, keeping its history. Config it reads stays in `~/dots`.
+A flake package or loose script that now passes test 1 becomes a project, keeping its history. Config it reads stays in the dotfiles root, `~/nixos/dots`.
 
 1. **Split the history** into `~/dev/<name>`:
    - Flake package, from a worktree of `~/nixos`:

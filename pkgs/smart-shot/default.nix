@@ -10,7 +10,7 @@
   fuzzel,
   niri,
 }:
-# jev isn't a runtime input: it's ~/dots/scripts/jev, linked to ~/.local/bin and found on niri's PATH.
+# jev isn't a runtime input: it's ~/nixos/dots/scripts/jev, linked to ~/.local/bin and found on niri's PATH.
 stdenvNoCC.mkDerivation {
   pname = "smart-shot";
   version = "0.1.0";

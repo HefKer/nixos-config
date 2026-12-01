@@ -21,7 +21,7 @@ view is missing and why.
 Shoot each finalist on a **trial config**: a throwaway config directory at
 `/home/hefker/nixos/docs/research/<topic>/<finalist>-config/`, passed by `XDG_CONFIG_HOME` or the app's own
 flag, holding a minimal config with the user's vim-style binds and the colours of the
-matching app in `~/dots`. The user then sees the app as it would be adopted, their real
+matching app in `~/nixos/dots`. The user then sees the app as it would be adopted, their real
 `~/.config` stays untouched, and the write-up's *Try it* line reuses the same directory.
 Shoot on demo content from the scratchpad, since the user's own data would end up in the
 image.
@@ -30,7 +30,7 @@ image.
 
 Take the first rung the finalist can reach.
 
-1. **Terminal program**: `~/dots/scripts/claude-shot --keys <keys> OUT.png -- <cmd>`, in the
+1. **Terminal program**: `~/nixos/dots/scripts/claude-shot --keys <keys> OUT.png -- <cmd>`, in the
    user's own WezTerm, so the shot also shows how it sits in the theme.
 2. **Program with its own window**: `claude-shot --gui`, a headless cage. Its header comment
    has the key syntax. `CMD exited before the shot` with a display error is evidence for the

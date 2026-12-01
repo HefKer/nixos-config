@@ -51,5 +51,5 @@ per=8
 out=$(mkdir -p "$1" && cd "$1" && pwd)
 shift
 port=$((9400 + RANDOM % 500))
-~/dots/scripts/claude-shot --gui --wait $(($# * per + 8)) "$out/.last.png" -- \
+"$(dirname "$(readlink -f "$0")")/../../../dots/scripts/claude-shot" --gui --wait $(($# * per + 8)) "$out/.last.png" -- \
 	"$(readlink -f "$0")" --inner "$port" "$out" "$per" "$@"

@@ -125,7 +125,7 @@ def judge(file, dirs):
             },
         },
     }
-    jev = shutil.which("jev") or os.path.expanduser("~/dots/scripts/jev")
+    jev = shutil.which("jev") or str(Path(__file__).resolve().parents[5] / "scripts/jev")
     try:
         done = subprocess.run(
             [jev, "ask"], input=json.dumps(request), capture_output=True, text=True, check=False

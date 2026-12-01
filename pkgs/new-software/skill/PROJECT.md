@@ -16,6 +16,6 @@
 3. **Commit** the scaffold, then create the repo: `gh repo create HefKer/<name> --private|--public --source . --push`.
 4. **Agent skills**: run the `setup-matt-pocock-skills` skill in the project. Issues live on the project's own repo.
 5. **Capture repo**: only for a public project the user wants to capture into unfiltered (ask when the project is public). Then `gh repo create HefKer/<name>-issues --private`, and the project's issue tracker doc points at it.
-6. **Backlog**: add the project to `~/dots/backlog/.config/backlog/projects.yaml` (its header documents the fields). `repo` is the capture repo when there is one, else the project repo; a public project repo needs `public_ok: true`. Commit it, then run `backlog setup`.
+6. **Backlog**: add the project to `~/nixos/dots/backlog/.config/backlog/projects.yaml` (its header documents the fields). `repo` is the capture repo when there is one, else the project repo; a public project repo needs `public_ok: true`. Commit it, then run `backlog setup`.
 
 Nothing to rebuild. Hand back the repo URL and the `projects.yaml` commit.

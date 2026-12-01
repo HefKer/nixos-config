@@ -203,7 +203,7 @@ customCommands:
           - type: confirm
             title: Delete merged branches
             body: Delete every local branch already merged into main (or master), removing its worktree first? Git keeps any branch with unmerged commits and any worktree with changes.
-      command: ~/dots/scripts/git-prune-merged
+      command: ~/nixos/dots/scripts/git-prune-merged
       output: popup
       outputTitle: Deleted merged branches
     # C writes the commit message with AI, through herdr-lazygit's picker; in its herdr pane, the plugin's own C wins.

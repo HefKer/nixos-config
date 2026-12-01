@@ -6,7 +6,7 @@
 # config.set("content.canvas_reading", False)
 # config.set("content.geolocation", False) # Block sites from asking for location
 # Browse through local Privoxy (privoxy.service), which routes out via Proton VPN;
-# sites that break go in ~/dots/proxy/direct.txt to connect directly.
+# sites that break go in ~/nixos/dots/proxy/direct.txt to connect directly.
 # TEMP off while fixing the router; re-enable after:
 # c.content.proxy = "http://127.0.0.1:8118"
 # WebRTC over TCP via the proxy only, so UDP can't leak the real IP around it.
