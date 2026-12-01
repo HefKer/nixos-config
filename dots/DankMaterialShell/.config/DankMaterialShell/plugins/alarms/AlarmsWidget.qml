@@ -27,8 +27,17 @@ PluginComponent {
         return Math.floor(s / 3600) + "h" + String(Math.floor((s % 3600) / 60)).padStart(2, "0");
     }
 
+    // With the weekday when not today, so a skipped occurrence visibly moves to the next one.
     function clock(at) {
-        return Qt.formatTime(new Date(at * 1000), "HH:mm");
+        const d = new Date(at * 1000);
+        const time = Qt.formatTime(d, "HH:mm");
+        return d.toDateString() === new Date(root.now * 1000).toDateString() ? time : Qt.formatDate(d, "ddd") + " " + time;
+    }
+
+    // The days of a repeat= spec ("Mon,Tue,Wed,Thu,Fri 07:30") in the CLI's words: daily, weekdays, or the list.
+    function days(repeat) {
+        const d = repeat.split(" ")[0];
+        return d === "Mon,Tue,Wed,Thu,Fri,Sat,Sun" ? "daily" : d === "Mon,Tue,Wed,Thu,Fri" ? "weekdays" : d;
     }
 
     function run(args) {
@@ -124,7 +133,7 @@ PluginComponent {
                 DTextField {
                     id: field
                     Layout.fillWidth: true
-                    placeholderText: "10m tea · 7:30 standup · tomorrow 8am"
+                    placeholderText: "10m tea · 7:30 standup · weekdays 7:30 gym"
                     leftIconName: "alarm_add"
                     isError: root.error !== ""
                     supportingText: root.error
@@ -161,7 +170,7 @@ PluginComponent {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: (modelData.repeat ? "⟳ " : "") + modelData.label
+                            text: modelData.repeat ? `⟳ ${modelData.label} · ${root.days(modelData.repeat)}` : modelData.label
                             color: Theme.surfaceText
                             elide: Text.ElideRight
                         }
@@ -178,6 +187,13 @@ PluginComponent {
                             iconName: "snooze"
                             tooltipText: "Snooze 5 min"
                             onClicked: root.run(["snooze", modelData.id])
+                        }
+
+                        DIconButton {
+                            visible: !!modelData.repeat
+                            iconName: "skip_next"
+                            tooltipText: "Skip next, keep series"
+                            onClicked: root.run(["skip", modelData.id])
                         }
 
                         DIconButton {
