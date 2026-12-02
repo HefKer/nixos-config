@@ -155,7 +155,8 @@ end
 
 ---@param rows string[][] header first
 ---@param width integer columns available
----@param emit fun(line: string, marks: table[], ri?: integer) ri: the row a content line belongs to
+---@param emit fun(line: string, marks: table[], ri?: integer, spans?: integer[][]) ri: the row a content
+--- line belongs to; spans: each cell's { start, end } bytes between its borders, end exclusive
 ---@param esc? boolean backslash-escape markdown markers in cell text
 local function draw(rows, width, emit, esc)
   local k = 0
@@ -185,8 +186,9 @@ local function draw(rows, width, emit, esc)
       h = math.max(h, #cells[c])
     end
     for li = 1, h do
-      local line, marks = "│", {}
+      local line, marks, spans = "│", {}, {}
       for c = 1, k do
+        local start = #line
         line = line .. " "
         local used = 0
         for ui, unit in ipairs(cells[c][li] or {}) do
@@ -210,9 +212,11 @@ local function draw(rows, width, emit, esc)
             end
           end
         end
-        line = line .. (" "):rep(w[c] - used) .. " │"
+        line = line .. (" "):rep(w[c] - used) .. " "
+        spans[c] = { start, #line }
+        line = line .. "│"
       end
-      emit(line, marks, ri)
+      emit(line, marks, ri, spans)
     end
     if ri == 1 then
       rule("├", "┼", "┤")
@@ -226,6 +230,8 @@ end
 ---@field marks table[] { row, start_col, end_col, hl_group }, 0-based rows
 ---@field source table<integer, integer[]> viewer row (1-based) -> { first, last } source lines of its table
 ---@field line table<integer, integer> viewer row (1-based) -> source line of its table row; rules have none
+---@field cells table<integer, integer[][]> viewer row (1-based) -> its cells' { start, end } bytes, 0-based, end exclusive
+---@field escaped boolean? cell text is drawn backslash-escaped
 
 -- Redraws every pipe table outside code fences in `lines` as a box grid `width` wide.
 ---@param lines string[]
@@ -234,7 +240,7 @@ end
 ---@return prompt_table.Rendered
 function M.render(lines, width, opts)
   local esc = opts and opts.escape
-  local out = { lines = {}, marks = {}, source = {}, line = {} }
+  local out = { lines = {}, marks = {}, source = {}, line = {}, cells = {}, escaped = esc }
   local i, fence = 1, nil
   while i <= #lines do
     local line = lines[i]
@@ -253,8 +259,8 @@ function M.render(lines, width, opts)
       local drawn, w = {}, width
       for _ = 1, 5 do
         drawn = {}
-        draw(rows, w, function(text, marks, ri)
-          table.insert(drawn, { text, marks, ri })
+        draw(rows, w, function(text, marks, ri, spans)
+          table.insert(drawn, { text, marks, ri, spans })
         end, esc)
         local over = 0
         for _, d in ipairs(drawn) do
@@ -272,6 +278,7 @@ function M.render(lines, width, opts)
         out.source[row] = { first, i - 1 }
         -- the header is the first source line; body rows follow the delimiter line
         out.line[row] = ri and (ri == 1 and first or first + ri) or nil
+        out.cells[row] = d[4]
         -- borders: the whole line, under the text marks
         table.insert(out.marks, { row - 1, 0, #text, "RenderMarkdownTableRow", 100 })
         for _, m in ipairs(marks) do
@@ -302,6 +309,55 @@ function M.row_source(shown, row)
     return vim.list_slice(lines, at[1], at[2])
   end
   return { lines[at[1]], lines[at[1] + 1], lines[line] }
+end
+
+-- The text of a charwise selection that stays inside one drawn cell, borders and
+-- padding dropped and escapes undone; a wrapped cell's lines are joined by a space.
+-- Nil when the selection leaves the cell, its table row, or the table.
+---@param shown { line: table, cells: table, escaped?: boolean } render's line and cell maps
+---@param rows string[] the viewer lines from[1]..to[1]
+---@param from integer[] { row, col }: 1-based row, 0-based byte col of the first character
+---@param to integer[] { row, col }: likewise, of the last character
+---@return string?
+function M.cell_text(shown, rows, from, to)
+  local line = shown.line[from[1]]
+  if not line then
+    return nil
+  end
+  for r = from[1], to[1] do
+    if shown.line[r] ~= line or not shown.cells[r] then
+      return nil
+    end
+  end
+  local function cell_of(row, col)
+    for c, span in ipairs(shown.cells[row]) do
+      if col >= span[1] and col < span[2] then
+        return c
+      end
+    end
+  end
+  local c = cell_of(from[1], from[2])
+  if not c or cell_of(to[1], to[2]) ~= c then
+    return nil
+  end
+  local parts = {}
+  for r = from[1], to[1] do
+    local text, span = rows[r - from[1] + 1], shown.cells[r][c]
+    local s = r == from[1] and from[2] or span[1]
+    local e = span[2]
+    if r == to[1] then
+      e = math.min(e, to[2] + 1 + vim.str_utf_end(text, to[2] + 1))
+    end
+    local part = vim.trim(text:sub(s + 1, e))
+    if part ~= "" then
+      table.insert(parts, part)
+    end
+  end
+  local out = table.concat(parts, " ")
+  if shown.escaped then
+    out = out:gsub("\\([\\`*_%[%]<>&!~$])", "%1")
+  end
+  return out
 end
 
 return M

@@ -55,6 +55,68 @@ for _, row in ipairs(rules) do
 end
 eq("off a table", tables.row_source(shown, 1), nil)
 
+-- a selection inside one cell: just its text
+local esc_lines = {
+	"| Name | Note |",
+	"|------|------|",
+	"| Anker | a_b " .. ("wrap me "):rep(8) .. "|",
+}
+local esc = tables.render(esc_lines, 40, { escape = true })
+local eshown = { lines = esc_lines, source = esc.source, line = esc.line, cells = esc.cells, escaped = esc.escaped }
+local body = {}
+for row in ipairs(esc.lines) do
+	if esc.line[row] == 3 then
+		table.insert(body, row)
+	end
+end
+eq("escaped row wraps", #body > 1, true)
+local function cell(from, to)
+	return tables.cell_text(eshown, vim.list_slice(esc.lines, from[1], to[1]), from, to)
+end
+local r1, text1 = body[1], esc.lines[body[1]]
+local s = text1:find("Anker", 1, true) - 1
+eq("word in a cell", cell({ r1, s }, { r1, s + 4 }), "Anker")
+eq("part of a word", cell({ r1, s + 1 }, { r1, s + 2 }), "nk")
+local note = esc.cells[r1][2]
+local last = body[#body]
+eq(
+	"whole wrapped cell, escapes undone",
+	cell({ r1, note[1] }, { last, esc.cells[last][2][2] - 1 }),
+	"a_b " .. vim.trim(("wrap me "):rep(8))
+)
+eq("across a border", cell({ r1, s }, { r1, note[1] + 2 }), nil)
+eq("across rows", cell({ body[1] - 2, 1 }, { r1, s }), nil)
+eq("on a rule", cell({ 1, 3 }, { 1, 5 }), nil)
+eq("onto the border", cell({ r1, s }, { r1, note[1] }), nil)
+
+-- the marks nvim gives a yank, and the visual positions the quote key reads, fit cell_text
+local buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_set_current_buf(buf)
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, esc.lines)
+local yanked
+vim.api.nvim_create_autocmd("TextYankPost", {
+	buffer = buf,
+	callback = function()
+		if vim.v.event.regtype == "v" then
+			yanked = cell(vim.api.nvim_buf_get_mark(0, "["), vim.api.nvim_buf_get_mark(0, "]"))
+		end
+	end,
+})
+vim.api.nvim_win_set_cursor(0, { r1, s + 2 })
+vim.cmd("normal! viwy")
+eq("viw y", yanked, "Anker")
+yanked = nil
+vim.cmd("normal! Vy")
+eq("V y is left to the whole-table path", yanked, nil)
+local quoted
+vim.keymap.set("x", "Q", function()
+	local v, cur = vim.fn.getpos("v"), vim.fn.getpos(".")
+	quoted = cell({ v[2], v[3] - 1 }, { cur[2], cur[3] - 1 })
+end)
+vim.api.nvim_win_set_cursor(0, { r1, s })
+vim.api.nvim_feedkeys(vim.keycode("veQ<Esc>"), "x", false)
+eq("visual quote", quoted, "Anker")
+
 if failed > 0 then
 	os.exit(1)
 end
