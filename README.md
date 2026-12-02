@@ -609,6 +609,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   at most once an hour; one that fails only through Proton gets a notification
   whose "Go direct" button appends it to the direct list.
   [`homes/modules/privoxy.nix`](homes/modules/privoxy.nix)
+- <a id="class-mode"></a>**Quiet laptop on campus Wi-Fi.** A user service
+  follows `nmcli monitor`; while the campus profile is active, DMS
+  do-not-disturb is on and the default sink is muted, with a toast each way.
+  The prior DND (timed included) and mute state is recorded in
+  `$XDG_STATE_HOME`, so leaving restores it even after a reboot, and only what
+  class mode set is undone: a change made on campus stays. Checking the active
+  connections at start covers logging in already connected.
+  [`pkgs/class-mode/`](pkgs/class-mode/),
+  [`hosts/lenovo/class-mode.nix`](hosts/lenovo/class-mode.nix)
 
 ### Secret management
 
