@@ -89,6 +89,30 @@ eq("across rows", cell({ body[1] - 2, 1 }, { r1, s }), nil)
 eq("on a rule", cell({ 1, 3 }, { 1, 5 }), nil)
 eq("onto the border", cell({ r1, s }, { r1, note[1] }), nil)
 
+-- a word too wide for its column is cut across lines, and comes back whole
+local long = ("x"):rep(30) .. "_y"
+local cut_lines = { "| K | V |", "|---|---|", "| k | " .. long .. " |" }
+local cutd = tables.render(cut_lines, 20, { escape = true })
+local cshown = { line = cutd.line, cells = cutd.cells, escaped = cutd.escaped }
+local crows = {}
+for row in ipairs(cutd.lines) do
+	if cutd.line[row] == 3 then
+		table.insert(crows, row)
+	end
+end
+eq("long word cut", #crows > 1, true)
+local cf, cl = crows[1], crows[#crows]
+eq(
+	"cut word joined without a space",
+	tables.cell_text(
+		cshown,
+		vim.list_slice(cutd.lines, cf, cl),
+		{ cf, cutd.cells[cf][2][1] },
+		{ cl, cutd.cells[cl][2][2] - 1 }
+	),
+	long
+)
+
 -- the marks nvim gives a yank, and the visual positions the quote key reads, fit cell_text
 local buf = vim.api.nvim_create_buf(false, true)
 vim.api.nvim_set_current_buf(buf)

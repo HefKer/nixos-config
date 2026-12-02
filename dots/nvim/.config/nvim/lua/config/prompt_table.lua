@@ -16,8 +16,9 @@ local dw = vim.fn.strdisplaywidth
 
 -- ASCII punctuation the inline parser can conceal or pair: escapes, emphasis,
 -- strikethrough, links, images, autolinks and HTML, entities, latex.
+local marker = "[\\`*_%[%]<>&!~$]"
 local function escape(text)
-  return (text:gsub("[\\`*_%[%]<>&!~$]", "\\%0"))
+  return (text:gsub(marker, "\\%0"))
 end
 
 -- Cell text -> segments { text, code, bold }, cut at ` and ** (not inside code).
@@ -97,6 +98,10 @@ local function cut(unit, w)
     end
   end
   table.insert(out, cur)
+  -- every part but the last runs on into the next, with no space between
+  for i = 1, #out - 1 do
+    out[i].cont = true
+  end
   return out
 end
 
@@ -156,7 +161,8 @@ end
 ---@param rows string[][] header first
 ---@param width integer columns available
 ---@param emit fun(line: string, marks: table[], ri?: integer, spans?: integer[][]) ri: the row a content
---- line belongs to; spans: each cell's { start, end } bytes between its borders, end exclusive
+--- line belongs to; spans: each cell's { start, end, cont } bytes between its borders, end exclusive,
+--- cont when a word cut at the column edge runs on into the next line
 ---@param esc? boolean backslash-escape markdown markers in cell text
 local function draw(rows, width, emit, esc)
   local k = 0
@@ -213,7 +219,8 @@ local function draw(rows, width, emit, esc)
           end
         end
         line = line .. (" "):rep(w[c] - used) .. " "
-        spans[c] = { start, #line }
+        local units_here = cells[c][li] or {}
+        spans[c] = { start, #line, units_here[#units_here] and units_here[#units_here].cont or nil }
         line = line .. "│"
       end
       emit(line, marks, ri, spans)
@@ -230,7 +237,8 @@ end
 ---@field marks table[] { row, start_col, end_col, hl_group }, 0-based rows
 ---@field source table<integer, integer[]> viewer row (1-based) -> { first, last } source lines of its table
 ---@field line table<integer, integer> viewer row (1-based) -> source line of its table row; rules have none
----@field cells table<integer, integer[][]> viewer row (1-based) -> its cells' { start, end } bytes, 0-based, end exclusive
+---@field cells table<integer, table[]> viewer row (1-based) -> its cells' { start, end, cont } bytes, 0-based, end
+--- exclusive; cont: the cell's text runs on into the next line mid-word
 ---@field escaped boolean? cell text is drawn backslash-escaped
 
 -- Redraws every pipe table outside code fences in `lines` as a box grid `width` wide.
@@ -312,7 +320,8 @@ function M.row_source(shown, row)
 end
 
 -- The text of a charwise selection that stays inside one drawn cell, borders and
--- padding dropped and escapes undone; a wrapped cell's lines are joined by a space.
+-- padding dropped and escapes undone; a wrapped cell's lines are joined by a space,
+-- or by nothing where a word too wide for the column was cut.
 -- Nil when the selection leaves the cell, its table row, or the table.
 ---@param shown { line: table, cells: table, escaped?: boolean } render's line and cell maps
 ---@param rows string[] the viewer lines from[1]..to[1]
@@ -340,7 +349,7 @@ function M.cell_text(shown, rows, from, to)
   if not c or cell_of(to[1], to[2]) ~= c then
     return nil
   end
-  local parts = {}
+  local out, sep = "", ""
   for r = from[1], to[1] do
     local text, span = rows[r - from[1] + 1], shown.cells[r][c]
     local s = r == from[1] and from[2] or span[1]
@@ -350,12 +359,12 @@ function M.cell_text(shown, rows, from, to)
     end
     local part = vim.trim(text:sub(s + 1, e))
     if part ~= "" then
-      table.insert(parts, part)
+      out = out .. (out ~= "" and sep or "") .. part
     end
+    sep = span[3] and "" or " "
   end
-  local out = table.concat(parts, " ")
   if shown.escaped then
-    out = out:gsub("\\([\\`*_%[%]<>&!~$])", "%1")
+    out = out:gsub("\\(" .. marker .. ")", "%1")
   end
   return out
 end
