@@ -23,6 +23,10 @@ There is no line-comment-out for a whole block otherwise — `/-` applies to the
 
 `config.kdl` `include`s files under `dms/`. Put a change in the split file that owns it rather than inlining it into `config.kdl`.
 
+## Window rules
+
+A rule's `app-id` is confirmed by `niri msg windows` while the window is open. When you can't open it (a headless cage runs no niri), take the id from the app's desktop file (`StartupWMClass`) and list the check under the steps needing the user's eyes.
+
 ## Input changes
 
 kanata's virtual output device is both keyboard and mouse, so any `input { mouse … }` setting (`off`, accel, scroll) also applies to every keystroke.
