@@ -10,7 +10,7 @@ toast() { dms ipc call toast info "$1" >/dev/null || true; }
 
 # Prints "DND UNTIL MUTED", or fails when DMS or PipeWire isn't answering yet.
 current() {
-  local on until volume
+  local on until volume muted=false
   on=$(dnd getDoNotDisturb)
   until=$(dnd getDoNotDisturbUntil)
   volume=$(wpctl get-volume "$sink")
@@ -18,8 +18,8 @@ current() {
     echo "class-mode: unexpected state: dnd=$on until=$until volume=$volume" >&2
     return 1
   fi
-  if [[ $volume == *MUTED* ]]; then volume=true; else volume=false; fi
-  echo "$on $until $volume"
+  if [[ $volume == *MUTED* ]]; then muted=true; fi
+  echo "$on $until $muted"
 }
 
 class_on() {
