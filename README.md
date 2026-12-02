@@ -53,7 +53,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   [db8c9e8](https://github.com/HefKer/nixos-config/commit/db8c9e8)
 - <a id="convention-checks"></a>**Conventions as flake checks.** Grep-based
   checks fail `nix flake check` when a `custom.*` switch is set outside a host
-  file, a host file declares options, a literal duplicates `lib/consts.nix`, or
+  file, a host file declares options, a role file other than `default.nix`
+  declares a switch, a literal duplicates `lib/consts.nix`, or
   a comment runs past one line. [`checks/default.nix`](checks/default.nix) ·
   [81de6a9](https://github.com/HefKer/nixos-config/commit/81de6a9),
   [75cefaa](https://github.com/HefKer/nixos-config/commit/75cefaa)

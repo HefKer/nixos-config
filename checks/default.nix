@@ -144,6 +144,11 @@ in
       "host files other than default.nix are plain config, with no options or mkIf:"
       "grep -rnE 'mkIf|mkOption|mkEnableOption' --include='*.nix' hosts | grep -v '/default\\.nix:'";
 
+  one-switch-per-role =
+    noMatches "one-switch-per-role"
+      "roles and sub-roles get one switch each, in their default.nix; a one-host part goes in hosts/<name>/:"
+      "grep -rnE 'mkEnableOption' --include='*.nix' modules/roles | grep -v '/default\\.nix:'";
+
   no-hardcoded-consts =
     noMatches "no-hardcoded-consts" "use consts (lib/consts.nix) instead of these literals:"
       "grep -rnF -e '\"${consts.username}\"' -e '${consts.home}' -e '${consts.timeZone}' -e '${consts.defaultLocale}' --include='*.nix' . | grep -v '^\\./lib/consts\\.nix:'";
