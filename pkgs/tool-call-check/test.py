@@ -14,7 +14,7 @@ TURNS = sys.argv.pop(1)
 
 with open(TURNS) as f:
     SCRIPT = json.load(f)
-SCHEMAS = {t["function"]["name"]: t["function"]["parameters"] for t in SCRIPT["tools"]}
+SCHEMAS = tcc.tool_schemas(SCRIPT)
 WEATHER = {"calls": [{"name": "get_weather", "arguments": {"city": "paris"}}]}
 
 
@@ -40,8 +40,8 @@ class Classify(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(classify({"tool_calls": [call("get_weather", args)]}), "malformed")
 
-    def test_unknown_tool_is_malformed(self):
-        self.assertEqual(classify({"tool_calls": [call("get_wether", {"city": "Paris"})]}), "malformed")
+    def test_unknown_tool_is_wrong(self):
+        self.assertEqual(classify({"tool_calls": [call("get_wether", {"city": "Paris"})]}), "wrong")
 
     def test_harmony_tokens_in_content_leak(self):
         msg = {

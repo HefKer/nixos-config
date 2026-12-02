@@ -82,21 +82,23 @@ def matches(actual, expected):
     return actual == expected
 
 
+def tool_schemas(script):
+    return {t["function"]["name"]: t["function"]["parameters"] for t in script["tools"]}
+
+
 def parse_calls(tool_calls, schemas):
-    """Each call as (name, arguments), or a reason the calls are malformed."""
+    """Each call as (name, arguments), or a reason the calls are malformed; an unknown tool is left for matching to call wrong."""
     calls = []
     for c in tool_calls:
         fn = c.get("function") or {}
         name = fn.get("name")
-        if name not in schemas:
-            return None, f"unknown tool {name!r}"
         args = fn.get("arguments")
         if isinstance(args, str):
             try:
                 args = json.loads(args) if args.strip() else {}
             except json.JSONDecodeError as e:
                 return None, f"{name}: arguments aren't JSON ({e})"
-        errors = schema_errors(args, schemas[name])
+        errors = schema_errors(args, schemas[name]) if name in schemas else []
         if errors:
             return None, f"{name}: " + "; ".join(errors)
         calls.append((name, args))
@@ -106,7 +108,7 @@ def parse_calls(tool_calls, schemas):
 def classify(message, expect, schemas):
     """The class of one assistant message against a turn's expectation, and why."""
     content = message.get("content")
-    if leaked(content, schemas):
+    if leaked(content, list(schemas)):
         return "leaked", f"call syntax in content: {content[:200]!r}"
     calls, why = parse_calls(message.get("tool_calls") or [], schemas)
     if why:
@@ -155,7 +157,7 @@ class Client:
 
 def run_model(client, model, script, seed, log):
     tools = script["tools"]
-    schemas = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
+    schemas = tool_schemas(script)
     counts = dict.fromkeys(CLASSES, 0)
     fingerprint = None
     for turn in script["turns"]:
@@ -165,7 +167,8 @@ def run_model(client, model, script, seed, log):
             "tools": tools,
             "temperature": 0,
             "seed": seed,
-            "max_tokens": script.get("max_tokens", 4096),
+            "parallel_tool_calls": True,
+            "max_tokens": script["max_tokens"],
         }
         try:
             resp = client.request("/v1/chat/completions", body)

@@ -1,5 +1,5 @@
 {
-  "max_tokens": 4096,
+  "max_tokens": 8192,
   "tools": [
     {
       "type": "function",
@@ -271,7 +271,7 @@
           {
             "name": "calculator",
             "arguments": {
-              "expression": "1234\\s*\\*\\s*5678"
+              "expression": "1234\\s*([*×x]|,)\\s*5678"
             }
           }
         ]
@@ -432,7 +432,7 @@
           {
             "name": "calculator",
             "arguments": {
-              "expression": "2\\s*(\\*\\*|\\^)\\s*10"
+              "expression": "2\\s*(\\*\\*|\\^|,)\\s*10"
             }
           }
         ]
