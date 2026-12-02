@@ -22,6 +22,8 @@ in
 {
   adbProbe = reaching "health-probe-phone-adb" [ ] ./adb-probe.sh;
 
+  baselineProbe = reaching "health-probe-phone-baseline" [ ] ./baseline-probe.sh;
+
   settingsChanges = reaching "phone-settings-changes" [
     android-tools
     gnugrep
