@@ -338,6 +338,13 @@ in
     touch $out
   '';
 
+  voxtype-call-mute =
+    pkgs.runCommandLocal "check-voxtype-call-mute" { nativeBuildInputs = [ pkgs.jq ]; }
+      ''
+        bash ${../pkgs/voxtype-call-mute/test.sh} ${../pkgs/voxtype-call-mute/voxtype-call-mute.sh}
+        touch $out
+      '';
+
   call-overlay =
     pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''

@@ -9,6 +9,7 @@ let
   cfg = config.custom.roles.workstation;
   voxtype = pkgs.voxtype.override { vulkanSupport = true; };
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
+  voxtypeCallMute = pkgs.callPackage ../../../pkgs/voxtype-call-mute { inherit voxtype; };
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
   model = (pkgs.callPackage ../../../pkgs/voxtype-models.nix { })."small.en";
@@ -141,6 +142,26 @@ in
       "d %S/voxtype/dictations 0700 - - m:30d"
       "d %S/voxtype/samples 0700 - - m:30d"
     ];
+
+    # Calls take the soundboard mic, voxtype the real mic, so muting the mic's path into the soundboard keeps dictation out of a call.
+    systemd.user.services.voxtype-call-mute = {
+      description = "Mute the mic into the soundboard mic while dictating";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [
+        "graphical-session.target"
+        "pipewire.service"
+        "voxtype.service"
+      ];
+      serviceConfig = {
+        # 180s: max_duration_secs (120) plus time to transcribe, after which a hung daemon stops muting the call.
+        ExecStart = "${lib.getExe voxtypeCallMute} watch 180";
+        # The script restores on its own only when status --follow ends; a stop or kill skips that.
+        ExecStopPost = "-${lib.getExe voxtypeCallMute} restore";
+        Restart = "always";
+        RestartSec = 2;
+      };
+    };
 
     systemd.user.services.voxtype-toast = {
       description = "DMS toast while voxtype records";
