@@ -38,7 +38,19 @@ while IFS= read -r f; do
 	esac
 done <<<"$staged"
 
-grep -q '^niri/.*\.kdl$' <<<"$staged" && run niri validate -c niri/.config/niri/config.kdl
+# Validates a copy, with an empty stand-in for each missing include: DMS generates the gitignored
+# dms/outputs.kdl at runtime, so a fresh worktree lacks it.
+niri_validate() {
+	local d
+	d=$(mktemp -d)
+	cp -r niri/.config/niri/. "$d"
+	grep -oP '^include "\K[^"]+' "$d/config.kdl" | while IFS= read -r f; do
+		[ -e "$d/$f" ] || { mkdir -p "$(dirname "$d/$f")" && : >"$d/$f"; }
+	done
+	run niri validate -c "$d/config.kdl"
+	rm -rf "$d"
+}
+grep -q '^niri/.*\.kdl$' <<<"$staged" && niri_validate
 grep -q '^herdr/.config/herdr/config.toml$' <<<"$staged" && run herdr config check
 grep -q '^claude/.claude/hooks/' <<<"$staged" && run bash claude/.claude/hooks/test-hooks.sh
 
