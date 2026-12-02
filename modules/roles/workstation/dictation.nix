@@ -8,6 +8,7 @@
 let
   cfg = config.custom.roles.workstation;
   voxtype = pkgs.voxtype.override { vulkanSupport = true; };
+  modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
   model = pkgs.fetchurl {
     url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin";
     hash = "sha256-xhONbVjsyDIgl+D5h8MvG+i7ChhTKj+I9zTRu/nEHl0=";
@@ -43,6 +44,56 @@ in
         ];
         Restart = "on-failure";
         RestartSec = 2;
+      };
+      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up.
+      path = [ modifiersUp ];
+    };
+
+    # Answers whether modifiers are up without giving the user the input group, which reads every keystroke.
+    systemd.sockets.modifiers-up = {
+      description = "Wait for modifier keys to be released";
+      wantedBy = [ "sockets.target" ];
+      socketConfig = {
+        ListenStream = "/run/modifiers-up.sock";
+        Accept = true;
+        SocketUser = consts.username;
+        SocketMode = "0600";
+      };
+    };
+
+    systemd.services."modifiers-up@" = {
+      description = "Wait for modifier keys to be released";
+      serviceConfig = {
+        ExecStart = lib.getExe' modifiersUp "modifiers-up-wait";
+        StandardInput = "socket";
+        StandardOutput = "socket";
+        StandardError = "journal";
+        DynamicUser = true;
+        SupplementaryGroups = [ "input" ];
+        DevicePolicy = "closed";
+        DeviceAllow = [ "char-input r" ];
+        RuntimeMaxSec = 60;
+        CapabilityBoundingSet = "";
+        NoNewPrivileges = true;
+        PrivateNetwork = true;
+        RestrictAddressFamilies = "none";
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectKernelLogs = true;
+        ProtectControlGroups = true;
+        ProtectClock = true;
+        ProtectHostname = true;
+        ProtectProc = "invisible";
+        ProcSubset = "pid";
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = [ "@system-service" ];
+        UMask = "0077";
       };
     };
 

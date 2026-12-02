@@ -348,6 +348,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`homes/modules/health.nix`](homes/modules/health.nix),
   [`pkgs/health/`](pkgs/health/),
   [`modules/roles/workstation/smart-status.nix`](modules/roles/workstation/smart-status.nix)
+- <a id="modifiers-up"></a>**Wait for held modifiers without the `input`
+  group.** A socket-activated, sandboxed system service reads each keyboard's
+  key state and answers only whether Ctrl, Alt, Shift and Super are all up;
+  `modifiers-up` blocks on it. As voxtype's `pre_output_command`, it keeps
+  dictation from typing under the Mod of the bind that stopped it, where each
+  letter would fire a compositor bind, without letting every user process read
+  every keystroke.
+  [`pkgs/modifiers-up/`](pkgs/modifiers-up/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="summon"></a>**Summon an app from anywhere.** `summon <app-id>
   <command>` focuses the app's most recently focused window across workspaces
   and monitors, cycles through its others on repeats in the order the cycle

@@ -18,7 +18,10 @@ initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, git worktree,
 mode = "type"
 driver_order = ["dotool", "clipboard"]   # wtype once niri is past 26.04 (niri#2314)
 fallback_to_clipboard = true
-pre_type_delay_ms = 400     # lets Mod from the stopping Mod+' come up first: typed under it, letters fire niri binds and an apostrophe restarts recording
+# Typed under Mod from the stopping Mod+', letters fire niri binds and an apostrophe restarts recording.
+# modifiers-up (dictation.nix) waits until no keyboard holds a modifier, without the input group wait_for_modifier_release needs.
+pre_output_command = "modifiers-up"
+pre_type_delay_ms = 50      # margin for niri to take the release modifiers-up saw
 
 [output.notification]
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise
