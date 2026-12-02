@@ -715,7 +715,7 @@ local function draw(lines)
   for _, m in ipairs(drawn.marks) do
     vim.api.nvim_buf_set_extmark(buf, ns_table, m[1], m[2], { end_col = m[3], hl_group = m[4], priority = m[5] })
   end
-  state.shown = { lines = lines, source = drawn.source }
+  state.shown = { lines = lines, source = drawn.source, line = drawn.line }
 end
 
 -- Redraws the tables for a resized viewer, keeping the view near where it was.
@@ -1143,13 +1143,14 @@ local function insert_quote(lines)
   vim.cmd.startinsert()
 end
 
--- The markdown block under the viewer's cursor: a list item, code block, table or
--- quote as a whole, otherwise the paragraph or heading.
+-- The markdown block under the viewer's cursor: a list item, code block or quote as a
+-- whole, a drawn table's row under its header (tables.row_source), otherwise the
+-- paragraph or heading.
 local function block_at_cursor()
   local row = vim.api.nvim_win_get_cursor(0)[1] - 1
-  local table_at = state.shown.source[row + 1]
-  if table_at then
-    return vim.list_slice(state.shown.lines, table_at[1], table_at[2])
+  local table_rows = tables.row_source(state.shown.lines, state.shown, row + 1)
+  if table_rows then
+    return table_rows
   end
   pcall(function()
     vim.treesitter.get_parser(0):parse()
