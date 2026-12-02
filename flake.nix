@@ -118,6 +118,8 @@
 
       formatter.${system} = pkgs.nixfmt-tree;
 
+      packages.${system}.voxtype-compare = pkgs.callPackage ./pkgs/voxtype-compare { };
+
       templates = {
         python = {
           path = ./templates/python;

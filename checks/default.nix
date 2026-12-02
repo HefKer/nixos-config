@@ -216,6 +216,8 @@ in
 
   gcal-alarms = pkgs.callPackage ../pkgs/gcal-alarms/tests.nix { };
 
+  voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
+
   nvim-prompt-table =
     let
       nvim = lib.fileset.toSource {
