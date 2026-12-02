@@ -499,8 +499,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   Whisper `small.en` on Vulkan as a user daemon (about 0.2 s for a 15 s clip on
   an RX 9070 XT, 0.6 s on an Arc 140V), with the model fetched by the flake
   rather than at runtime. `Mod+'` toggles recording and `Mod+Shift+'` discards
-  it. The text is typed with dotool, whose uinput keyboard kanata is told to
-  leave alone, so dictated text never passes through home-row tap-hold.
+  it. The text is typed through a long-lived `dotoold`, so no dictation waits
+  ~0.7 s for a fresh uinput keyboard, and kanata is told to leave that keyboard
+  alone, so dictated text never passes through home-row tap-hold.
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="alarm"></a>**Timers and alarms that follow you between machines.**
   `alarm 10m tea` or `alarm 7:30 standup` (also from a fuzzel prompt on Mod+A)

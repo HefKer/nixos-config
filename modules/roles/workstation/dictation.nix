@@ -26,9 +26,30 @@ in
     hardware.uinput.enable = true;
     users.users.${consts.username}.extraGroups = [ "uinput" ];
 
+    # Keeps one uinput keyboard alive, so voxtype's dotoolc skips the ~0.7s device setup per dictation.
+    systemd.user.services.dotoold = {
+      description = "dotool daemon that voxtype types through";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      environment.DOTOOL_PIPE = "%t/dotool-pipe";
+      serviceConfig = {
+        ExecStart = lib.getExe' pkgs.dotool "dotoold";
+        # Its SIGTERM trap exits 143, which would mark every stop as failed.
+        SuccessExitStatus = 143;
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      # dotoold's exit trap runs pkill.
+      path = [ pkgs.procps ];
+    };
+
     systemd.user.services.voxtype = {
       description = "Local speech-to-text daemon behind voxtype record";
       wantedBy = [ "graphical-session.target" ];
+      wants = [ "dotoold.service" ];
+      # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
+      environment.DOTOOL_PIPE = "%t/dotool-pipe";
       partOf = [
         "graphical-session.target"
         "pipewire.service"
