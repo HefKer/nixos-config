@@ -219,7 +219,7 @@ Claude Code from Neovim.
   and `raw.githubusercontent.com`) are fetched through `gh api` with your auth
   instead, in the background, into a cache keyed by URL, so an issue buffer or
   markdown file shows them and reopening it doesn't fetch again. A failed fetch
-  warns once and leaves the link as it was.
+  warns once a session and leaves the link as it was.
   [`config/gh_image.lua`](.config/nvim/lua/config/gh_image.lua)
 - <a id="session-cwd"></a>**`<leader>ql` restores this directory's session.**
   LazyVim's binding loads the newest session from any project; here it loads

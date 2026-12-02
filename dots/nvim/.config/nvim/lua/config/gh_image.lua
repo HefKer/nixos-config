@@ -9,25 +9,31 @@ M.dir = vim.fn.stdpath("cache") .. "/gh-images"
 local pending = {} ---@type table<string, true> fetches in flight
 local failed = {} ---@type table<string, true> fetches that failed this session
 
+---@param url string
+local function strip_query(url)
+  return (url:gsub("[?#].*$", ""))
+end
+
+-- snacks URL-decodes the src before resolving, so the path is encoded again
+local function enc(s)
+  return (s:gsub("[^%w%-%._~/]", function(c)
+    return ("%%%02X"):format(c:byte())
+  end))
+end
+
 --- The `gh api` contents path for a GitHub file URL, or nil for any other URL.
 --- Takes github.com/<o>/<r>/blob|raw/<ref>/<path> and
 --- raw.githubusercontent.com/<o>/<r>/<ref>/<path>; <ref> is one path segment.
 ---@param url string
 ---@return string?
 function M.api_path(url)
-  url = url:gsub("[?#].*$", "")
+  url = strip_query(url)
   local owner, repo, kind, ref, path = url:match("^https?://github%.com/([^/]+)/([^/]+)/(%l+)/([^/]+)/(.+)$")
   if kind ~= "blob" and kind ~= "raw" then
     owner, repo, ref, path = url:match("^https?://raw%.githubusercontent%.com/([^/]+)/([^/]+)/([^/]+)/(.+)$")
   end
   if not owner then
     return nil
-  end
-  -- snacks URL-decodes the src before resolving, so encode the path again
-  local function enc(s)
-    return (s:gsub("[^%w%-%._~/]", function(c)
-      return ("%%%02X"):format(c:byte())
-    end))
   end
   return ("repos/%s/%s/contents/%s?ref=%s"):format(owner, repo, enc(path), enc(ref))
 end
@@ -52,7 +58,7 @@ end
 ---@param file string
 local function fetch(url, api, file)
   pending[url] = true
-  vim.system({ "gh", "api", "-H", "Accept: application/vnd.github.raw", api }, {}, function(out)
+  local ok, err = pcall(vim.system, { "gh", "api", "-H", "Accept: application/vnd.github.raw", api }, {}, function(out)
     vim.schedule(function()
       pending[url] = nil
       if out.code == 0 and out.stdout and #out.stdout > 0 then
@@ -71,6 +77,11 @@ local function fetch(url, api, file)
       vim.notify(("Image fetch failed: %s\n%s"):format(url, vim.trim(out.stderr or "")), vim.log.levels.WARN)
     end)
   end)
+  if not ok then -- gh missing from PATH
+    pending[url] = nil
+    failed[url] = true
+    vim.notify(("Image fetch failed: %s\n%s"):format(url, err), vim.log.levels.WARN)
+  end
 end
 
 --- The local file for a GitHub-hosted image, for snacks' `image.resolve`. Nil
@@ -84,7 +95,7 @@ function M.resolve(src)
     return nil
   end
   local key = vim.fn.sha256(src):sub(1, 16)
-  local ext = src:gsub("[?#].*$", ""):match("%.(%w+)$")
+  local ext = strip_query(src):match("%.(%w+)$")
   local file = ("%s/%s.%s"):format(M.dir, key, ext and ext:lower() or "png")
   if vim.uv.fs_stat(file) then
     return file
