@@ -78,6 +78,18 @@ let
     SUMMARY:Standup
     END:VEVENT
     BEGIN:VEVENT
+    UID:floating@test
+    DTSTART:20261125T200000
+    DTEND:20261125T210000
+    SUMMARY:Floating
+    END:VEVENT
+    BEGIN:VEVENT
+    UID:early@test
+    DTSTART:20261126T000500Z
+    DTEND:20261126T010000Z
+    SUMMARY:Night shift
+    END:VEVENT
+    BEGIN:VEVENT
     UID:past@test
     DTSTART:20261125T070000Z
     DTEND:20261125T073000Z
@@ -129,8 +141,8 @@ runCommandLocal "gcal-alarms-tests"
     hand_file=$(cat "/build/store/$hand")
 
     on '2026-11-25 08:00:00' gcal-alarms
-    expect "$(gcal | tr '\n' ';')" "09:50 Linear algebra;11:50 Physics lab;16:20 Seminar;17:50 Standup;" \
-      "one alarm 10 min before each of today's timed, uncancelled, unexcepted, upcoming occurrences"
+    expect "$(gcal | tr '\n' ';')" "09:50 Linear algebra;11:50 Physics lab;16:20 Seminar;17:50 Standup;19:50 Floating;23:55 Night shift;" \
+      "one alarm 10 min before each timed, uncancelled, unexcepted, upcoming occurrence whose alarm falls today"
 
     before=$(snapshot)
     on '2026-11-25 08:05:00' gcal-alarms
@@ -148,7 +160,7 @@ runCommandLocal "gcal-alarms-tests"
     awk '/BEGIN:VEVENT/ { ev = 1; b = "" } ev { b = b $0 "\n" } !ev { print } /END:VEVENT/ { ev = 0; if (b !~ /UID:weekly@test/) printf "%s", b }' \
       /build/calendar.ics >/build/cal.tmp && mv /build/cal.tmp /build/calendar.ics
     on '2026-11-25 08:30:00' gcal-alarms
-    expect "$(gcal | tr '\n' ';')" "09:50 Linear algebra II;16:20 Seminar;17:50 Standup;" \
+    expect "$(gcal | tr '\n' ';')" "09:50 Linear algebra II;16:20 Seminar;17:50 Standup;19:50 Floating;23:55 Night shift;" \
       "a removed event's alarm is removed"
     expect "$(cat "/build/store/$hand")" "$hand_file" "the hand-set alarm is untouched"
     if on '2026-11-25 08:30:00' alarm add --id "$hand" --source gcal 21:00 x 2>/dev/null; then

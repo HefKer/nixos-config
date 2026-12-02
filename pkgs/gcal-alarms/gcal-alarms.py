@@ -1,12 +1,7 @@
-"""Keep an alarm LEAD before each of today's timed events in a calendar's iCal feed.
+"""Keep an alarm LEAD before each timed event of a calendar's iCal feed whose alarm falls today.
 
-Reads the feed URL from URL_FILE, expands today's occurrences in local time
-(recurrences, exceptions and moved instances included; all-day and cancelled
-events skipped) and reconciles the alarms it set, marked source=gcal: one is
-added for each occurrence whose alarm time is still ahead, and one whose
-occurrence is gone is removed while it is still pending. An alarm's ID hashes
-the event UID and the occurrence's start, so every host running this writes
-the same file with the same bytes. A failed fetch or parse changes nothing.
+An alarm's ID hashes the event UID and the occurrence's start, so every host
+running this writes the same file with the same bytes.
 """
 
 import hashlib
@@ -40,8 +35,9 @@ def today_bounds(now):
 
 
 def occurrences(cal, now):
-    """{id: (alarm epoch, title)} for today's timed occurrences, past ones included."""
+    """{id: (alarm epoch, title)} for timed occurrences whose alarm falls today, past ones included."""
     start, end = today_bounds(now)
+    start, end = start + timedelta(seconds=LEAD), end + timedelta(seconds=LEAD)
     want = {}
     for ev in recurring_ical_events.of(cal).between(start, end):
         if str(ev.get("STATUS", "")).upper() == "CANCELLED":
@@ -51,7 +47,7 @@ def occurrences(cal, now):
             continue
         if dt.tzinfo is None:
             dt = dt.astimezone()
-        # between() also returns events that began yesterday and run into today.
+        # between() also returns events that began earlier and run into the window.
         if not start <= dt < end:
             continue
         at = int(dt.timestamp())
@@ -67,12 +63,13 @@ def alarm(*args):
 
 
 def main():
-    now = int(time.time())
     try:
         with open(URL_FILE) as f:
             url = f.read().strip()
         with urllib.request.urlopen(url, timeout=60) as r:
             cal = icalendar.Calendar.from_ical(r.read())
+        # After the fetch, which may take a while, so no alarm added below is already past.
+        now = int(time.time())
         want = occurrences(cal, now)
         listed = alarm("ls", "--json")
         if listed.returncode != 0:
