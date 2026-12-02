@@ -1148,7 +1148,7 @@ end
 -- paragraph or heading.
 local function block_at_cursor()
   local row = vim.api.nvim_win_get_cursor(0)[1] - 1
-  local table_rows = tables.row_source(state.shown.lines, state.shown, row + 1)
+  local table_rows = tables.row_source(state.shown, row + 1)
   if table_rows then
     return table_rows
   end

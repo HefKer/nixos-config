@@ -23,6 +23,7 @@ local lines = {
 }
 local header, delim = lines[3], lines[4]
 local drawn = tables.render(lines, 40)
+local shown = { lines = lines, source = drawn.source, line = drawn.line }
 
 -- viewer rows by what they draw
 local rules, head, row_a, row_b = {}, {}, {}, {}
@@ -44,15 +45,15 @@ eq("row a on one line", #row_a, 1)
 eq("row b wraps", #row_b > 1, true)
 
 local whole = vim.list_slice(lines, 3, 6)
-eq("body row", tables.row_source(lines, drawn, row_a[1]), { header, delim, lines[5] })
+eq("body row", tables.row_source(shown, row_a[1]), { header, delim, lines[5] })
 for _, row in ipairs(row_b) do
-	eq("wrapped row line " .. row, tables.row_source(lines, drawn, row), { header, delim, lines[6] })
+	eq("wrapped row line " .. row, tables.row_source(shown, row), { header, delim, lines[6] })
 end
-eq("header", tables.row_source(lines, drawn, head[1]), whole)
+eq("header", tables.row_source(shown, head[1]), whole)
 for _, row in ipairs(rules) do
-	eq("rule " .. row, tables.row_source(lines, drawn, row), whole)
+	eq("rule " .. row, tables.row_source(shown, row), whole)
 end
-eq("off a table", tables.row_source(lines, drawn, 1), nil)
+eq("off a table", tables.row_source(shown, 1), nil)
 
 if failed > 0 then
 	os.exit(1)
