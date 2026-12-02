@@ -1,0 +1,11 @@
+{
+    "id": "kanataKeymap",
+    "name": "Kanata Keymap",
+    "description": "Toggles the kanata keymap as an overlay: `dms ipc call kanataKeymap toggle`. Layers by number, / to search.",
+    "version": "0.1.0",
+    "author": "hefker",
+    "type": "daemon",
+    "component": "./KeymapDaemon.qml",
+    "icon": "keyboard",
+    "permissions": []
+}
