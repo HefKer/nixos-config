@@ -6,7 +6,7 @@ import Quickshell.Io
 // The kanata keymap, drawn from kanata-keymap-render's keymap-drawer SVG and its key data: one layer at a time,
 // 1-9 h l to switch, / to search every layer. The SVG is restyled here, with DMS's matugen palette as inline
 // attributes, since Qt's SVG renderer ignores keymap-drawer's dominant-baseline and paint-order.
-// Sizes and fonts are literal rather than DMS's Theme, since shell.qml runs it without DMS.
+// Sizes and fonts are literal rather than DMS's Theme, since it runs in a quickshell of its own, without DMS.
 Item {
     id: root
 
@@ -88,7 +88,6 @@ Item {
         return "#" + pa.map((x, i) => Math.round(x + (pb[i] - x) * t).toString(16).padStart(2, "0")).join("");
     }
 
-    // The same mapping as the qutebrowser viewer's theme().
     function themeOf(text) {
         let c = {};
         try {

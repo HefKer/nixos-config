@@ -13,9 +13,3 @@ rest are the plugin manager's clones.
   A click switches to the other account until a Claude is next used; hover
   shows the reset times and the other account's figures.
   [`ClaudeLimitsWidget.qml`](.config/DankMaterialShell/plugins/claudeLimits/ClaudeLimitsWidget.qml)
-- <a id="kanata-keymap-overlay"></a>**The kanata keymap as a shell overlay.**
-  keymap-drawer's SVG of the keymap, recoloured with the matugen palette and
-  shown one layer at a time over the focused screen, with number keys for
-  layers and `/` to find a legend on every layer. Inside DMS it opens in
-  ~25 ms with nothing spawned; run alone with `qs -p` it needs no DMS.
-  [`KeymapView.qml`](.config/DankMaterialShell/plugins/kanataKeymap/KeymapView.qml)
