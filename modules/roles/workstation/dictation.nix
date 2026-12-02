@@ -11,14 +11,15 @@ let
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
-  model = pkgs.fetchurl {
-    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin";
-    hash = "sha256-xhONbVjsyDIgl+D5h8MvG+i7ChhTKj+I9zTRu/nEHl0=";
-  };
+  model = (pkgs.callPackage ../../../pkgs/voxtype-models.nix { })."small.en";
 in
 {
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ voxtype ];
+    # voxtype-compare stays a flake package, so its models (~6 GB) reach the store only when it runs.
+    environment.systemPackages = [
+      voxtype
+      (pkgs.callPackage ../../../pkgs/voxtype-sample { })
+    ];
 
     # The daemon finds models only by name in its data dir; --model takes a path for `transcribe` alone.
     home-manager.users.${consts.username}.xdg.dataFile."voxtype/models/ggml-small.en.bin".source =
@@ -135,9 +136,10 @@ in
       };
     };
 
-    # Ages out day files by mtime alone, so reading the log doesn't extend it.
+    # Ages out day files and samples by mtime alone, so reading them doesn't extend them.
     systemd.user.tmpfiles.users.${consts.username}.rules = [
       "d %S/voxtype/dictations 0700 - - m:30d"
+      "d %S/voxtype/samples 0700 - - m:30d"
     ];
 
     systemd.user.services.voxtype-toast = {

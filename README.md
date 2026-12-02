@@ -496,6 +496,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   terms for consistent mishearings.
   [`pkgs/voxtype-log/`](pkgs/voxtype-log/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-compare"></a>**Pick a dictation model by your own voice.**
+  `voxtype-sample` records the default source as 16 kHz mono WAV into a private
+  dir pruned after 30 days; `nix run ~/nixos#voxtype-compare` runs
+  `voxtype transcribe` on each sample with Whisper small.en, medium.en and
+  large-v3-turbo on Vulkan and Parakeet TDT 0.6b v3 on ONNX, printing each
+  model's text, wall time and transcription time. Every model is pinned by
+  URL and hash but lives only in the flake package, so the ~6 GB reaches the
+  store when the comparison first runs, not with the system.
+  [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),
+  [`pkgs/voxtype-sample/`](pkgs/voxtype-sample/),
+  [`pkgs/voxtype-models.nix`](pkgs/voxtype-models.nix)
 - <a id="say"></a>**A local `say` any script can call.** A user daemon keeps
   sherpa-onnx warm with two pinned voices, Piper for alerts (first audio
   ~0.2 s) and Kokoro for reading (~1 s, loaded on first use and unloaded when
