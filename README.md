@@ -221,7 +221,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`homes/modules/claude-hulio.nix`](homes/modules/claude-hulio.nix) ·
   [35bca13](https://github.com/HefKer/nixos-config/commit/35bca13)
 - <a id="phone-adb"></a>**Agents on your Android phone, no root.** `phone-connect`
-  finds the phone as the tailnet's online Android peer, rediscovers Wireless Debugging's
+  finds the phone as the tailnet's online Android peer, or, when another VPN
+  holds the phone's one VPN slot, at the Wi-Fi address it last saw, port-scanned
+  only if the neighbour table shows the phone's MAC there; rediscovers Wireless Debugging's
   random port with a port scan when it changes, pins adb to 5555 until the
   next reboot, and prints the serial for `ANDROID_SERIAL`. A bundled `phone`
   skill gives agents the toolbox and which actions need a yes first.

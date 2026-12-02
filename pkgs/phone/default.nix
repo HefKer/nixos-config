@@ -4,6 +4,8 @@
   lib,
   nmap,
   coreutils,
+  findutils,
+  iproute2,
   gawk,
   gnugrep,
   jq,
@@ -59,8 +61,10 @@ let
       android-tools
       nmap
       coreutils
+      findutils
       gawk
       gnugrep
+      iproute2
       jq
       tailscale
     ];
