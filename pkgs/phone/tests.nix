@@ -38,6 +38,16 @@ let
     android-tools = fakeAdb;
     tailscale = fakeTailscale;
     nmap = null;
+    baseline.settings = {
+      global = {
+        base_flag = "1";
+        base_unmanaged = null;
+      };
+      secure.base_list.contains = [
+        "vpn"
+        "nfc"
+      ];
+    };
   };
 in
 runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
@@ -149,6 +159,26 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
     # shellcheck disable=SC2086
     if phone-context $bad >/dev/null 2>&1; then echo "FAIL usage accepted: $bad"; fail=1; fi
   done
+
+  if phone-baseline --check >/dev/null; then echo "FAIL --check exits 0 on drift"; fail=1; fi
+  expect "$(phone-baseline --check || true)" $'global base_flag holds \'null\', baseline \'1\'\nsecure base_list lacks nfc,vpn' "--check prints one line per drifted setting"
+  [ ! -e "$PHONE/global/base_flag" ] || { echo "FAIL --check changed the phone"; fail=1; }
+
+  before=$(wc -l <"$journal")
+  phone-baseline >/dev/null
+  expect "$(cat "$PHONE/global/base_flag") $(cat "$PHONE/secure/base_list")" "1 nfc,vpn" "applying sets what drifted"
+  expect "$(entries | tail -n2)" $'global\tbase_flag\tnull\t1\nsecure\tbase_list\tnull\tnfc,vpn' "and journals each change"
+  [ ! -e "$PHONE/global/base_unmanaged" ] || { echo "FAIL a null setting was applied"; fail=1; }
+  expect "$(phone-baseline --check)" "" "--check is silent once the phone holds its baseline"
+  phone-baseline >/dev/null
+  expect "$(wc -l <"$journal")" "$((before + 2))" "applying again changes nothing"
+
+  echo "rotate,vpn,rotate" >"$PHONE/secure/base_list"
+  expect "$(phone-baseline --check || true)" "secure base_list lacks nfc" "entries the phone added to a list are not drift"
+  phone-baseline >/dev/null
+  expect "$(cat "$PHONE/secure/base_list")" "rotate,vpn,rotate,nfc" "applying appends to a list and keeps the phone's entries"
+
+  if phone-baseline --bogus >/dev/null 2>&1; then echo "FAIL phone-baseline accepted --bogus"; fail=1; fi
 
   if [ "$fail" != 0 ]; then exit 1; fi
   touch $out

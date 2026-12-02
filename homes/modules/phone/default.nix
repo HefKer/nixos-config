@@ -25,6 +25,7 @@ in
 
   config = lib.mkIf cfg.enable {
     custom.health.probes.phone-adb.script = automations.adbProbe;
+    custom.health.probes.phone-baseline.script = automations.baselineProbe;
 
     # The phone's Termux can only read what lands under /sdcard, and the vault is the folder already synced there.
     home.activation.phoneTermuxScripts = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

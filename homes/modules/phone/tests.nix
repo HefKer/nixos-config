@@ -2,13 +2,25 @@
   callPackage,
   runCommandLocal,
   shellcheck,
+  symlinkJoin,
   writeShellScriptBin,
 }:
 let
-  # Reaches the phone only while $PHONE/online exists.
-  fakePhone = writeShellScriptBin "phone-connect" ''
-    if [ -e "$PHONE/online" ]; then echo fake:5555; else exit 1; fi
-  '';
+  # Reaches the phone only while $PHONE/online exists, and finds the drift listed in $PHONE/drift.
+  fakePhone = symlinkJoin {
+    name = "fake-phone";
+    paths = [
+      (writeShellScriptBin "phone-connect" ''
+        if [ -e "$PHONE/online" ]; then echo fake:5555; else exit 1; fi
+      '')
+      (writeShellScriptBin "phone-baseline" ''
+        [ "$*" = --check ] && [ "$ANDROID_SERIAL" = fake:5555 ] || exit 2
+        [ -s "$PHONE/drift" ] || exit 0
+        cat "$PHONE/drift"
+        exit 1
+      '')
+    ];
+  };
 
   # Answers every call with $PHONE/history, as `settings get system settings_change_history` does.
   fakeAdb = writeShellScriptBin "adb" ''
@@ -35,6 +47,7 @@ runCommandLocal "phone-automations-tests"
   {
     nativeBuildInputs = [
       automations.adbProbe
+      automations.baselineProbe
       automations.settingsChanges
       automations.termuxDeliver
       fakeBattery
@@ -93,6 +106,15 @@ runCommandLocal "phone-automations-tests"
 
     touch -d '25 hours ago' "$state/unreached-since"
     expect "$(health-probe-phone-adb)" "" "a probe run that reaches the phone is clean"
+
+    echo "secure icon_blacklist lacks vpn" >"$PHONE/drift"
+    expect "$(health-probe-phone-baseline)" "secure icon_blacklist lacks vpn" "baseline drift is a finding"
+    : >"$PHONE/drift"
+    expect "$(health-probe-phone-baseline)" "" "a phone that holds its baseline is clean"
+    echo "secure icon_blacklist lacks vpn" >"$PHONE/drift"
+    rm "$PHONE/online"
+    expect "$(health-probe-phone-baseline)" "" "a phone out of reach has no baseline finding"
+    rm "$state/unreached-since"
 
     shellcheck ${termuxScripts}/*.sh || fail=1
 

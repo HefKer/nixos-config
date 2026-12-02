@@ -241,6 +241,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   change can be reverted after the session that made it is gone. The `phone`
   skill tells agents to change settings no other way.
   [`pkgs/phone/phone-set.sh`](pkgs/phone/phone-set.sh)
+- <a id="phone-baseline"></a>**A settings baseline for an unrooted phone.** The
+  settings worth holding are Nix data, each an exact value or a list of entries
+  a comma list must contain (the phone keeps writing its own). `phone-baseline
+  --check` prints what drifted and runs as a [health](#health) probe;
+  `phone-baseline` reapplies it through the journaling `phone-set`.
+  [`phone/baseline/default.nix`](phone/baseline/default.nix) ·
+  [`pkgs/phone/phone-baseline.sh`](pkgs/phone/phone-baseline.sh)
 - <a id="phone-automations"></a>**Phone automations run from a host.** A
   [health](#health) probe reports once no script has reached the phone over
   adb for a day, counted from the first miss, which also catches the other

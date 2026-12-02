@@ -49,6 +49,15 @@ Without adb, and with the phone out of reach, `phone-context` says what the phon
 - After a change, read the UI back to confirm the app picked it up. Screenshots are taken before display color filters (Eye comfort shield, grayscale), so those need the user's eyes.
 - Services: `cmd notification set_dnd on|off`, `cmd wifi`, `cmd bluetooth_manager`, `cmd statusbar expand-settings|collapse`.
 
+## Baseline
+
+The phone baseline is `phone/baseline/default.nix` in the nixos repo: the settings worth holding, as Nix data.
+
+- `phone-baseline --check` prints one line per setting that has drifted and changes nothing; a health probe on the desktop runs it, so drift arrives as a `phone-baseline` finding.
+- `phone-baseline` brings each drifted setting back through `phone-set`, so every change is in the phone journal. Run it only in a session with the user, after showing them the `--check` output.
+- A setting is either an exact value or `{ contains = [ ... ]; }`, for a comma list the phone also writes to (`icon_blacklist`): only missing entries count as drift, and applying appends them.
+- Add a setting once the user wants it held, not because an errand changed it. Name no payment or health app (ADR 0009). The tools pick up an edit after the user's next switch.
+
 ## Driving the screen
 
 UI work needs the phone awake and unlocked. If `dumpsys window` shows `isKeyguardShowing=true`, ask the user to unlock it; the PIN stays with the user.
