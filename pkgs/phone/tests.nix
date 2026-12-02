@@ -178,6 +178,14 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
   phone-baseline >/dev/null
   expect "$(cat "$PHONE/secure/base_list")" "rotate,vpn,rotate,nfc" "applying appends to a list and keeps the phone's entries"
 
+  echo "rotate,vpn," >"$PHONE/secure/base_list"
+  phone-baseline >/dev/null
+  expect "$(cat "$PHONE/secure/base_list")" "rotate,vpn,nfc" "a list the phone left ending in a comma gains no empty entry"
+
+  status=0
+  (unset ANDROID_SERIAL; phone-baseline --check >/dev/null 2>&1) || status=$?
+  expect "$status" 3 "a phone out of reach exits 3, which --check never uses for drift"
+
   if phone-baseline --bogus >/dev/null 2>&1; then echo "FAIL phone-baseline accepted --bogus"; fail=1; fi
 
   if [ "$fail" != 0 ]; then exit 1; fi

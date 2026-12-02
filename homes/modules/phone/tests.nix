@@ -6,7 +6,7 @@
   writeShellScriptBin,
 }:
 let
-  # Reaches the phone only while $PHONE/online exists, and finds the drift listed in $PHONE/drift.
+  # Reaches the phone only while $PHONE/online exists; its baseline check finds the drift in $PHONE/drift, or loses the phone while $PHONE/drops exists.
   fakePhone = symlinkJoin {
     name = "fake-phone";
     paths = [
@@ -15,6 +15,7 @@ let
       '')
       (writeShellScriptBin "phone-baseline" ''
         [ "$*" = --check ] && [ "$ANDROID_SERIAL" = fake:5555 ] || exit 2
+        [ ! -e "$PHONE/drops" ] || exit 3
         [ -s "$PHONE/drift" ] || exit 0
         cat "$PHONE/drift"
         exit 1
@@ -111,6 +112,9 @@ runCommandLocal "phone-automations-tests"
     expect "$(health-probe-phone-baseline)" "secure icon_blacklist lacks vpn" "baseline drift is a finding"
     : >"$PHONE/drift"
     expect "$(health-probe-phone-baseline)" "" "a phone that holds its baseline is clean"
+    touch "$PHONE/drops"
+    if health-probe-phone-baseline >/dev/null; then echo "FAIL a check that lost the phone midway reads as clean"; fail=1; fi
+    rm "$PHONE/drops"
     echo "secure icon_blacklist lacks vpn" >"$PHONE/drift"
     rm "$PHONE/online"
     expect "$(health-probe-phone-baseline)" "" "a phone out of reach has no baseline finding"

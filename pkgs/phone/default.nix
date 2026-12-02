@@ -14,25 +14,44 @@
   writeTextDir,
 }:
 let
-  # One line per managed setting: namespace, key, kind, value.
-  baselineRows = lib.concatLists (
-    lib.mapAttrsToList (
-      ns:
-      lib.mapAttrsToList (
-        key: value:
-        assert lib.assertMsg (lib.elem ns [
+  # The script passes keys to the phone's shell unquoted and splits rows on tabs and lists on commas, so the data is held to that here.
+  baselineRow =
+    ns: key: value:
+    let
+      plain = pattern: v: lib.isString v && builtins.match pattern v != null;
+      row = kind: v: "${ns}\t${key}\t${kind}\t${v}\n";
+    in
+    assert lib.assertMsg (plain "[A-Za-z0-9_.]+" key)
+      "phone baseline: ${ns}.${key} is not a settings key";
+    if lib.isAttrs value && lib.attrNames value == [ "contains" ] then
+      assert lib.assertMsg (lib.all (plain "[^,\t\n]+") value.contains)
+        "phone baseline: ${ns}.${key}.contains takes strings without commas";
+      row "contains" (lib.concatStringsSep "," value.contains)
+    else
+      assert lib.assertMsg (plain "[^\t\n]*" value)
+        "phone baseline: ${ns}.${key} takes a string or { contains = [ ... ]; }";
+      row "is" value;
+  baselineFile =
+    assert lib.assertMsg (lib.all
+      (
+        ns:
+        lib.elem ns [
           "global"
           "secure"
           "system"
-        ]) "phone baseline: ${ns} is not a settings namespace";
-        if value ? contains then
-          "${ns}\t${key}\tcontains\t${lib.concatStringsSep "," value.contains}"
-        else
-          "${ns}\t${key}\tis\t${value}"
+        ]
       )
-    ) (lib.mapAttrs (_: lib.filterAttrs (_: value: value != null)) baseline.settings)
-  );
-  baselineFile = writeText "phone-baseline.tsv" (lib.concatMapStrings (row: row + "\n") baselineRows);
+      (lib.attrNames baseline.settings)
+    ) "phone baseline: settings takes only global, secure and system";
+    writeText "phone-baseline.tsv" (
+      lib.concatStrings (
+        lib.concatLists (
+          lib.mapAttrsToList (
+            ns: keys: lib.mapAttrsToList (baselineRow ns) (lib.filterAttrs (_: value: value != null) keys)
+          ) baseline.settings
+        )
+      )
+    );
 
   phone-connect = writeShellApplication {
     name = "phone-connect";
