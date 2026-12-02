@@ -507,6 +507,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   the dotfiles.
   [`pkgs/alarm/`](pkgs/alarm/) ·
   [`alarm.nix`](homes/modules/alarm.nix)
+- <a id="gcal-alarms"></a>**Alarms 10 minutes before every calendar event.** An
+  hourly user timer reads Google Calendar's secret iCal address (a sops secret,
+  so no OAuth app), expands today's occurrences with `recurring-ical-events`
+  (repeats, exceptions and moved instances; all-day events skipped) and keeps
+  one `alarm` before each: added, relabelled or removed as the calendar
+  changes, while hand-set alarms are never touched. Each alarm's ID hashes the
+  event and its start, so both machines can run it and write the same bytes
+  into the synced folder, and an unreachable feed changes nothing.
+  [`pkgs/gcal-alarms/`](pkgs/gcal-alarms/)
 - <a id="backlog"></a>**Ideas straight into a project's GitHub backlog.**
   Mod+B picks the project (guessed from the focused window, then the most
   recently used), takes one line, `title // body`, and files it with `gh` in
