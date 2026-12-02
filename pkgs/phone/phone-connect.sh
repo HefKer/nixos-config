@@ -33,7 +33,19 @@ learn() {
   mkdir -p "${lan_cache%/*}"
   echo "$lan $mac" >"$lan_cache"
 }
-found() { learn "$1"; echo "$1"; exit 0; }
+
+# Drops entries that aren't working devices and the phone's other ports, so plain `adb` targets the phone; a healthy device elsewhere stays and is warned of.
+tidy() {
+  local entry
+  adb devices | awk -v ip="$ip" -v keep="$1" '
+    $1 == "List" || $1 == "*" || $2 == "" || $1 == keep {next}
+    $2 != "device" || index($1, ip ":") == 1 {print $1}' |
+    while read -r entry; do adb disconnect "$entry" >/dev/null 2>&1 || true; done
+  if [ -n "$(adb devices | awk -v keep="$1" '$2 == "device" && $1 != keep')" ]; then
+    echo "phone-connect: another adb device is connected, so plain adb is ambiguous: use ANDROID_SERIAL=$1 or adb -s $1" >&2
+  fi
+}
+found() { learn "$1"; tidy "$1"; echo "$1"; exit 0; }
 
 # Drop dead entries left by a reboot or a port change, so `adb devices` stays unambiguous.
 adb devices | awk -v ip="$ip" 'index($1, ip ":") == 1 && $2 != "device" {print $1}' |

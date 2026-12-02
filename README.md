@@ -225,7 +225,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   holds the phone's one VPN slot, at the Wi-Fi address it last saw, port-scanned
   only if the neighbour table shows the phone's MAC there; rediscovers Wireless Debugging's
   random port with a port scan when it changes, pins adb to 5555 until the
-  next reboot, and prints the serial for `ANDROID_SERIAL`. A bundled `phone`
+  next reboot, drops stale adb entries so plain `adb` targets the phone, and prints the serial. A bundled `phone`
   skill gives agents the toolbox and which actions need a yes first.
   [`pkgs/phone/`](pkgs/phone/)
 - <a id="phone-adb-boot"></a>**Wireless Debugging that comes back after a reboot.**
