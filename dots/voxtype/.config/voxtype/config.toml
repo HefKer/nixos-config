@@ -22,6 +22,7 @@ fallback_to_clipboard = true
 # modifiers-up (dictation.nix) waits until no keyboard holds a modifier, without the input group wait_for_modifier_release needs.
 pre_output_command = "modifiers-up"
 pre_type_delay_ms = 50      # margin for niri to take the release modifiers-up saw
+type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by default
 
 [output.notification]
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise

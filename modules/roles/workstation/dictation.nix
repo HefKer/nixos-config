@@ -9,6 +9,8 @@ let
   cfg = config.custom.roles.workstation;
   voxtype = pkgs.voxtype.override { vulkanSupport = true; };
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
+  # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
+  dotoolPipe = "%t/dotool-pipe";
   model = pkgs.fetchurl {
     url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin";
     hash = "sha256-xhONbVjsyDIgl+D5h8MvG+i7ChhTKj+I9zTRu/nEHl0=";
@@ -26,9 +28,28 @@ in
     hardware.uinput.enable = true;
     users.users.${consts.username}.extraGroups = [ "uinput" ];
 
+    systemd.user.services.dotoold = {
+      description = "dotool daemon that voxtype types through";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      environment.DOTOOL_PIPE = dotoolPipe;
+      serviceConfig = {
+        ExecStart = lib.getExe' pkgs.dotool "dotoold";
+        # Its SIGTERM trap exits 143, which would mark every stop as failed.
+        SuccessExitStatus = 143;
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      # dotoold's exit trap runs pkill.
+      path = [ pkgs.procps ];
+    };
+
     systemd.user.services.voxtype = {
       description = "Local speech-to-text daemon behind voxtype record";
       wantedBy = [ "graphical-session.target" ];
+      wants = [ "dotoold.service" ];
+      environment.DOTOOL_PIPE = dotoolPipe;
       partOf = [
         "graphical-session.target"
         "pipewire.service"
