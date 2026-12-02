@@ -21,7 +21,7 @@ case $1 in
   set-mute) echo "$3" >"$FAKE/muted"; echo "mute $3" >>"$FAKE/log" ;;
 esac
 STUB
-# Prints each line of $FAKE/states 0.5s apart, "sleep N" lines pausing longer, then exits as status --follow does when the daemon is gone.
+# Prints each line of $FAKE/states 0.5s apart, "sleep N" lines pausing longer, then exits as status --follow does when it is killed.
 cat >"$work/bin/voxtype" <<'STUB'
 #!/usr/bin/env bash
 while read -r line; do
