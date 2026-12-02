@@ -45,8 +45,11 @@ in
         Restart = "on-failure";
         RestartSec = 2;
       };
-      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up.
-      path = [ modifiersUp ];
+      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up; voxtype runs hooks through sh.
+      path = [
+        pkgs.bash
+        modifiersUp
+      ];
     };
 
     # Answers whether modifiers are up without giving the user the input group, which reads every keystroke.
