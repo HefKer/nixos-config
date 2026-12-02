@@ -213,6 +213,14 @@ Claude Code from Neovim.
   that far. `<leader>ci` on an image link opens the image in a near-fullscreen
   float. `gf` opens it in a buffer, and `gx` opens it in your image viewer.
   [`plugins/snacks.lua`](.config/nvim/lua/plugins/snacks.lua)
+- <a id="gh-images"></a>**Images from private GitHub repos.** Snacks downloads
+  a remote image with plain curl, so one in a private repo is a 404 and an issue
+  that's only a screenshot shows only its link. GitHub file URLs (`blob`, `raw`
+  and `raw.githubusercontent.com`) are fetched through `gh api` with your auth
+  instead, in the background, into a cache keyed by URL, so an issue buffer or
+  markdown file shows them and reopening it doesn't fetch again. A failed fetch
+  warns once a session and leaves the link as it was.
+  [`config/gh_image.lua`](.config/nvim/lua/config/gh_image.lua)
 - <a id="session-cwd"></a>**`<leader>ql` restores this directory's session.**
   LazyVim's binding loads the newest session from any project; here it loads
   the current directory's. Nvim started under `/tmp` saves no session, so
