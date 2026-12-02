@@ -2,6 +2,7 @@
 # Each host's `alarm sync` mirrors the files as transient systemd timers, so a file is the alarm everywhere.
 # A file holds label= and either at= (one ring, epoch) or repeat= (days and HH:MM, an OnCalendar spec) or both:
 # a repeating alarm's at= is a snoozed ring, and handled= is the last occurrence dismissed, snoozed or skipped.
+# source= names the job that set it (alarm add --source), which may replace or remove only its own.
 
 self=$(readlink -f "$0")
 # How long an alarm rings, and how late it may start ringing before it counts as missed.
@@ -11,6 +12,8 @@ usage() {
   cat <<'EOF'
 alarm WHEN [LABEL]         set one: 10m, 1h30m, 90s, 25 (minutes), 7:30, 9pm, tomorrow 8am
 alarm DAYS TIME [LABEL]    set a repeating one: daily, weekdays or mon,wed,fri, then 7:30 or 9pm
+alarm add [--id ID --source NAME] WHEN [LABEL]
+                           for jobs: a fixed ID, replacing that alarm only if NAME set it too
 alarm ls [--json]          list pending alarms, soonest first
 alarm rm ID... | --all     cancel (a repeating alarm's whole series)
 alarm snooze ID [DUR]      push back by DUR (default 5m); a repeating alarm only while it rings
@@ -32,10 +35,10 @@ ids() {
 day_names=(Mon Tue Wed Thu Fri Sat Sun)
 repeat_re='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(,(Mon|Tue|Wed|Thu|Fri|Sat|Sun))* ([01][0-9]|2[0-3]):[0-5][0-9]$'
 
-# Reads alarm $1 into at, label, repeat and handled.
+# Reads alarm $1 into at, label, repeat, handled and source.
 load() {
   local k v
-  at="" label="" repeat="" handled=0
+  at="" label="" repeat="" handled=0 source=
   [ -f "$store/$1" ] || return 1
   while IFS='=' read -r k v; do
     case $k in
@@ -43,6 +46,7 @@ load() {
       label) label=$v ;;
       repeat) repeat=$v ;;
       handled) handled=$v ;;
+      source) source=$v ;;
     esac
   done <"$store/$1"
   [[ $handled =~ ^[0-9]+$ ]] || handled=0
@@ -53,7 +57,7 @@ load() {
   fi
 }
 
-# Writes alarm $1 from at, label, repeat and handled, beside and renamed over, so Syncthing and the
+# Writes alarm $1 from at, label, repeat, handled and source, beside and renamed over, so Syncthing and the
 # path unit never see half a file. A one-shot stays two lines, readable by a host still on the old alarm.
 save() {
   mkdir -p "$store"
@@ -61,6 +65,7 @@ save() {
     [ -z "$at" ] || printf 'at=%s\n' "$at"
     printf 'label=%s\n' "$(tr -d '\t\n' <<<"$label")"
     [ -z "$repeat" ] || printf 'repeat=%s\nhandled=%s\n' "$repeat" "$handled"
+    [ -z "$source" ] || printf 'source=%s\n' "$source"
   } >"$store/.$1.tmp"
   mv -f -- "$store/.$1.tmp" "$store/$1"
 }
@@ -159,7 +164,7 @@ seconds() {
 }
 
 # Sets when (epoch), kind and rest (the label words) from "$@": a duration, or the longest
-# prefix of up to 3 words that date(1) reads as a time, rolled to tomorrow if already past.
+# prefix of up to 3 words that date(1) reads as a time, rolled to tomorrow if already past, or @EPOCH as is.
 # A leading day word sets repeat instead, with when its first ring.
 parse() {
   local now s k spec t
@@ -170,6 +175,13 @@ parse() {
     occurrences
     when=$next kind=alarm
     shift $((1 + time_words))
+    rest=$*
+    return
+  fi
+  if [[ $1 =~ ^@[0-9]+$ ]]; then
+    when=${1#@} kind=alarm
+    [ "$when" -gt "$now" ] || die "$1 is in the past"
+    shift
     rest=$*
     return
   fi
@@ -221,20 +233,34 @@ describe_ring() {
   fi
 }
 
-# id, next ring, label and repeat per pending alarm, tab-separated, soonest first.
+# id, next ring, label, repeat and source per pending alarm, tab-separated, soonest first.
 rows() {
   local id
   for id in $(ids); do
-    load "$id" && printf '%s\t%s\t%s\t%s\n' "$id" "$(next_ring)" "$label" "$repeat"
+    load "$id" && printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$(next_ring)" "$label" "$repeat" "$source"
   done | sort -t$'\t' -k2,2n
 }
 
 cmd_add() {
-  local id line
+  local id="" src="" line
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --id) id=${2:-} ;;
+      --source) src=${2:-} ;;
+      *) break ;;
+    esac
+    shift $(($# < 2 ? $# : 2))
+  done
   [ $# -gt 0 ] || die "usage: alarm WHEN [LABEL] | alarm DAYS TIME [LABEL]"
+  if [ -n "$id$src" ]; then
+    [[ $id =~ ^[0-9a-f]{8}$ && $src =~ ^[a-z0-9-]+$ ]] || die "--id takes 8 hex digits and --source a lowercase name, both together"
+    if [ -e "$store/$id" ] && ! { load "$id" && [ "$source" = "$src" ]; }; then
+      die "alarm $id exists and wasn't set by $src"
+    fi
+  fi
   parse "$@"
-  id=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
-  label=${rest:-$kind} handled=$(date +%s)
+  [ -n "$id" ] || id=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+  label=${rest:-$kind} handled=$(date +%s) source=$src
   if [ -n "$repeat" ]; then at=""; else at=$when; fi
   save "$id"
   # Before sync, which loads every alarm over these globals.
@@ -246,11 +272,12 @@ cmd_add() {
 cmd_ls() {
   if [ "${1:-}" = --json ]; then
     rows | jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t")
-      | {id: .[0], at: (.[1] | tonumber), label: .[2], repeat: (if (.[3] // "") == "" then null else .[3] end)})'
+      | {id: .[0], at: (.[1] | tonumber), label: .[2], repeat: (if (.[3] // "") == "" then null else .[3] end),
+        source: (if (.[4] // "") == "" then null else .[4] end)})'
     return
   fi
   local id at label rep
-  while IFS=$'\t' read -r id at label rep; do
+  while IFS=$'\t' read -r id at label rep _; do
     printf '%s\t%s\t%s\n' "$id" "$(describe_ring "$at" "$rep")" "$label"
   done < <(rows)
 }
@@ -306,7 +333,7 @@ cmd_prompt() {
   # Exact matching, so typing "10m tea" doesn't fuzzy-match a pending "tea"; Shift+Enter always sets.
   # No --accept-nth: fuzzel applies it to typed text too, and a line with no 2nd column comes out as a literal "{2}".
   out=$(
-    while IFS=$'\t' read -r r_id r_at r_label r_repeat; do
+    while IFS=$'\t' read -r r_id r_at r_label r_repeat _; do
       printf '%s  ·  %s\t%s\n' "$r_label" "$(describe_ring "$r_at" "$r_repeat")" "$r_id"
     done < <(rows) | fuzzel --dmenu --match-mode exact --with-nth 1 \
       --prompt "alarm> " --placeholder "10m tea · 7:30 standup · weekdays 7:30 gym · pick one to cancel" --width 60
