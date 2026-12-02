@@ -13,6 +13,7 @@
 -- as field:value (state:closed label:bug milestone:!x), suggested as ghost
 -- text while typed and taken with Tab, and Enter opens each issue selected
 -- with Tab as its own buffer. In the milestone list, <c-x> closes one.
+-- no:milestone and no:label list the issues without one, as on GitHub.
 -- An issue with an open blocker has a lock before its title (blocked:yes
 -- lists them, blocking:yes those holding up an open one), and its buffer
 -- shows Blocked by, Blocking, Parent and Sub-issues rows, whose #n (or
@@ -60,7 +61,7 @@ end
 -- Filters typed as field:value, as in Discord's search, each narrowing the
 -- list (snacks' matcher reads item[field]). Values are matched fuzzily and
 -- stored without spaces, so a completed value stays one word.
-M.fields = { "state", "reason", "label", "milestone", "author", "blocked", "blocking" }
+M.fields = { "state", "reason", "label", "milestone", "author", "blocked", "blocking", "no" }
 
 local function squash(s)
   return s and (s:gsub("%s+", "")) or nil
@@ -70,12 +71,22 @@ end
 -- draws; milestone: matches the squashed title, set on the item itself, which
 -- the matcher reads before falling through to the JSON. blocked: and
 -- blocking: are yes or no, set there too, from what the list call found.
+-- no: lists the empty fields (milestone, label) as GitHub's no:milestone does;
+-- unset until the second call has said whether there is a milestone.
 local function set_extra(item, extra)
   local title = extra and extra.milestone
   item.item.milestone = title and { title = title } or nil
   rawset(item, "milestone", squash(title))
   rawset(item, "blocked", extra and (extra.blocked and "yes" or "no") or nil)
   rawset(item, "blocking", extra and (extra.blocking and "yes" or "no") or nil)
+  local empty = {}
+  if extra and not title then
+    empty[#empty + 1] = "milestone"
+  end
+  if #(item.item.labels or {}) == 0 then
+    empty[#empty + 1] = "label"
+  end
+  rawset(item, "no", (extra or #empty > 0) and table.concat(empty, " ") or nil)
 end
 
 -- snacks matches on text built from gh's raw JSON, which has no "#168" and
@@ -162,6 +173,8 @@ local function values(picker, field)
     return { "completed", "not_planned" }
   elseif field == "blocked" or field == "blocking" then
     return { "yes", "no" }
+  elseif field == "no" then
+    return { "label", "milestone" }
   end
   local seen, ret = {}, {}
   local function add(v)
