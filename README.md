@@ -496,6 +496,18 @@ together](#how-it-fits-together) for what that means when you copy one.
   terms for consistent mishearings.
   [`pkgs/voxtype-log/`](pkgs/voxtype-log/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-call-mute"></a>**Dictate during a call without the call
+  hearing it.** Calls take a soundboard mic fed by a filter chain off the real
+  mic, while voxtype records the real mic directly. A user service follows
+  `voxtype status --follow` and mutes that filter chain's output stream from
+  recording until voxtype is idle again, so soundboard sounds still reach the
+  call. Following state rather than voxtype's hooks covers every ending:
+  typed, cancelled, no speech, errors, a model that fails to load, and the
+  daemon stopping or crashing. It unmutes only a mute it made, gives up after
+  180 s if the daemon hangs, and the stream's mute isn't saved by WirePlumber,
+  so a crash can't leave it muted past the session.
+  [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="voxtype-compare"></a>**Pick a dictation model by your own voice.**
   `voxtype-sample` records the default source as 16 kHz mono WAV into a private
   dir pruned after 30 days; `nix run ~/nixos#voxtype-compare` runs
