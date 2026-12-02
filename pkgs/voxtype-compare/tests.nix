@@ -76,5 +76,7 @@ runCommandLocal "voxtype-compare-tests" { nativeBuildInputs = [ compare ]; } ''
   if grep -q "heard good" <<<"$res"; then echo "FAIL: -m should skip other models"; fail=1; fi
   if [ "$(grep -c '^==' <<<"$res")" != 1 ]; then echo "FAIL: explicit sample only"; fail=1; fi
 
+  if voxtype-compare -m nope >/dev/null 2>&1; then echo "FAIL: unknown -m model should fail"; fail=1; fi
+
   [ "$fail" = 0 ] && touch $out
 ''

@@ -15,6 +15,13 @@ while getopts m:h opt; do
   esac
 done
 shift $((OPTIND - 1))
+for model in ${only//,/ }; do
+  if ! cut -f1 "$VOXTYPE_COMPARE_MODELS" | grep -qxF -- "$model"; then
+    echo "voxtype-compare: unknown model $model" >&2
+    usage >&2
+    exit 2
+  fi
+done
 
 if [ $# -eq 0 ]; then
   shopt -s nullglob
@@ -41,12 +48,12 @@ for sample; do
       end=$(date +%s%N)
       out=$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g')
       text=$(printf '%s\n' "$out" | awk 'seen { print; next } /^$/ { seen = 1 }')
-      took=$(printf '%s\n' "$out" | grep -oi 'transcription completed in [0-9.]*[µm]*s' | awk '{ print $4 }' || true)
-      printf '%-22s wall %5.2fs  transcribe %s\n' "$model" "$(awk -v ns=$((end - start)) 'BEGIN { print ns / 1e9 }')" "${took:-?}"
+      took=$(printf '%s\n' "$out" | grep -oi 'transcription completed in [0-9.]*[µm]*s' | awk 'NR == 1 { print $4 }' || true)
+      LC_ALL=C printf '%-22s wall %5.2fs  transcribe %s\n' "$model" "$(awk -v ns=$((end - start)) 'BEGIN { print ns / 1e9 }')" "${took:-?}"
       printf '%s\n' "${text:-(no text)}" | sed 's/^/  /'
     else
       printf '%-22s failed:\n' "$model"
-      { printf '%s\n' "$out"; cat "$log"; } | tail -n 5 | sed 's/^/  /'
+      { printf '%s\n' "$out"; cat "$log"; } | sed 's/\x1b\[[0-9;]*m//g' | tail -n 5 | sed 's/^/  /'
     fi
   done <"$VOXTYPE_COMPARE_MODELS"
 done

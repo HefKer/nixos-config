@@ -46,19 +46,18 @@ let
       path = models.${e.name};
     }) entries
   );
-  voxtype-compare = writeShellApplication {
-    name = "voxtype-compare";
-    runtimeInputs = [
-      coreutils
-      gawk
-      gnugrep
-      gnused
-    ];
-    runtimeEnv = {
-      VOXTYPE_COMPARE_MODELS = table;
-      VOXTYPE_COMPARE_DATA = data;
-    };
-    text = builtins.readFile ./voxtype-compare.sh;
-  };
 in
-voxtype-compare
+writeShellApplication {
+  name = "voxtype-compare";
+  runtimeInputs = [
+    coreutils
+    gawk
+    gnugrep
+    gnused
+  ];
+  runtimeEnv = {
+    VOXTYPE_COMPARE_MODELS = table;
+    VOXTYPE_COMPARE_DATA = data;
+  };
+  text = builtins.readFile ./voxtype-compare.sh;
+}
