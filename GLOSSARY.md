@@ -53,8 +53,14 @@ _Avoid_: node, box, device
 **Agentspace**:
 A host of its own where agents may run at full load, drive a graphical session
 and break configurations, without touching the session the user is working in.
-Never the hub.
+Never the hub. Agents there still run in an agent box.
 _Avoid_: dev server, dev box, build box
+
+**Agent box**:
+One confined run of one agent on its own clone of a repo, with a home of its
+own, no credentials, and no network beyond the model endpoint unless asked for.
+It confines a run, not a machine: a host is never a box.
+_Avoid_: sandbox (the Nix build sandbox and Claude's `/sandbox` are other things), container, jail
 
 ### Dotfiles
 
