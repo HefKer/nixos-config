@@ -48,6 +48,12 @@ file as it is now and to the commit that added it, which explains why.
   inverts logos but not photos. `,uw` toggles dark mode for the whole host and
   works on the first press. [`appearance.py`](.config/qutebrowser/appearance.py) ·
   [5180c1e](https://github.com/HefKer/dots/commit/5180c1e)
+- <a id="office-cell-cursor"></a>**No yellow-square cursor in Excel Online.**
+  QtWebEngine draws CSS `cursor: cell` from a Chromium bitmap that comes out as
+  a solid yellow square, ignoring the cursor theme. On Office and SharePoint
+  pages `cell` becomes `crosshair`, whether the page sets it inline, in its
+  HTML or from a stylesheet; resize cursors are left alone.
+  [`office-cell-cursor.js`](.config/qutebrowser/greasemonkey/office-cell-cursor.js)
 - <a id="escape-dialogs"></a>**Escape stubborn dialogs.** `;o` hints overlays,
   modals and backdrops, so you can click out of a popup that ignores Escape.
   [`binds.py`](.config/qutebrowser/binds.py)
