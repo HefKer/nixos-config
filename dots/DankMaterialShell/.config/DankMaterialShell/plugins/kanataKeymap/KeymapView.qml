@@ -6,6 +6,7 @@ import Quickshell.Io
 // The kanata keymap, drawn from kanata-keymap-render's keymap-drawer SVG and its key data: one layer at a time,
 // 1-9 h l to switch, / to search every layer. The SVG is restyled here, with DMS's matugen palette as inline
 // attributes, since Qt's SVG renderer ignores keymap-drawer's dominant-baseline and paint-order.
+// Sizes and fonts are literal rather than DMS's Theme, since shell.qml runs it without DMS.
 Item {
     id: root
 
@@ -16,6 +17,7 @@ Item {
 
     property int current: 0
     property alias query: search.text
+    readonly property bool searching: query.trim() !== ""
     readonly property var keymap: {
         try {
             return JSON.parse(keymapJson.text());
@@ -74,6 +76,10 @@ Item {
             keymapJson.reload();
             keymapSvg.reload();
         }
+    }
+
+    function esc(text) {
+        return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     }
 
     function mix(a, b, t) {
@@ -158,9 +164,16 @@ Item {
 
     function restyleText(x, y, cls, content, fill) {
         const a = textAttrs(cls, fill);
+        const line = (ly, c) => `<text x="${x}" y="${ly + a.dy}" font-size="${a.size}" fill="${a.fill}"${a.extra || ' text-anchor="middle"'}>${c}</text>`;
+        // Qt ignores a <tspan>'s x and dy, so a legend keymap-drawer split into lines becomes one <text> per line.
+        const re = /<tspan x="[^"]*" dy="([-\d.]+)em">([\s\S]*?)<\/tspan>/g;
+        let m, ly = +y, out = "";
+        while ((m = re.exec(content)))
+            out += line(ly += m[1] * a.size, m[2]);
+        if (out)
+            return out;
         // A <tspan style="font-size: 64%"> is relative to its <text>, which Qt doesn't resolve.
-        content = content.replace(/style="font-size: ([\d.]+)%"/g, (_, p) => `font-size="${Math.round(a.size * p / 100)}"`);
-        return `<text x="${x}" y="${+y + a.dy}" font-size="${a.size}" fill="${a.fill}"${a.extra || ' text-anchor="middle"'}>${content}</text>`;
+        return line(+y, content.replace(/style="font-size: ([\d.]+)%"/g, (_, p) => `font-size="${Math.round(a.size * p / 100)}"`));
     }
 
     function restyleLayer(li, withLabel) {
@@ -180,7 +193,7 @@ Item {
             out = out.replace(/<text x="([-\d.]+)" y="([-\d.]+)" class="([^"]*)">([\s\S]*?)<\/text>/g, (_, x, y, cls, c) => restyleText(x, y, cls, c, fill));
             // keymap-drawer leaves keys a layer doesn't map blank; they fall through to defsrc, so name it, dimmed.
             if (k.inherited && !/<text/.test(inner))
-                out += restyleText(0, 0, "inherited", k.src.replace(/&/g, "&amp;").replace(/</g, "&lt;"), fill);
+                out += restyleText(0, 0, "inherited", esc(k.src), fill);
             return `<g transform="${transform}">${out}</g>`;
         });
     }
@@ -189,12 +202,10 @@ Item {
         if (!keymap || !drawing || drawing.layers.length !== keymap.layers.length)
             return "";
         const w = drawing.width, open = (y, h) => `<svg xmlns="http://www.w3.org/2000/svg" font-family="${font}" viewBox="0 ${y} ${w} ${h}" width="${w}" height="${h}">`;
-        if (!query.trim()) {
-            // The label is left out: the tabs above name the layer.
+        if (!searching) {
             const l = drawing.layers[current];
             return open(l.y + 46, l.height - 46) + restyleLayer(current, false) + "</svg>";
         }
-        // Search: every layer, those without a hit faded.
         return open(0, drawing.height) + drawing.layers.map((_, i) => `<g opacity="${perLayer[i] ? 1 : 0.3}">${restyleLayer(i, true)}</g>`).join("") + "</svg>";
     }
 
@@ -231,7 +242,7 @@ Item {
                 Rectangle {
                     required property var modelData
                     required property int index
-                    readonly property bool on: index === root.current && !root.query.trim()
+                    readonly property bool on: index === root.current && !root.searching
                     readonly property int count: root.perLayer[index] || 0
                     width: tab.implicitWidth + 16
                     height: tab.implicitHeight + 6
@@ -335,16 +346,16 @@ Item {
 
             Text {
                 width: parent.width
-                visible: !!root.query.trim()
+                visible: root.searching
                 font.family: root.font
                 font.pixelSize: 14
                 textFormat: Text.StyledText
                 color: root.theme.sub
                 text: {
-                    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/ /g, "&nbsp;");
+                    const pre = s => root.esc(s).replace(/ /g, "&nbsp;");
                     if (!root.hits.length)
                         return "no match";
-                    return root.hits.map(h => `<font color="${root.theme.hit}">${esc(h.l.padEnd(11))}</font>&nbsp;` + esc(`${h.k.src.padEnd(5)} ${(h.k.t + (h.k.h ? " / " + h.k.h : "")).padEnd(14)} ${h.k.raw || (h.k.inherited ? "(unmapped: defsrc)" : "")}`)).join("<br>");
+                    return root.hits.map(h => `<font color="${root.theme.hit}">${pre(h.l.padEnd(11))}</font>&nbsp;` + pre(`${h.k.src.padEnd(5)} ${(h.k.t + (h.k.h ? " / " + h.k.h : "")).padEnd(14)} ${h.k.raw || (h.k.inherited ? "(unmapped: defsrc)" : "")}`)).join("<br>");
                 }
             }
 
