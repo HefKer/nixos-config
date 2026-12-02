@@ -4,6 +4,8 @@
   lib,
   makeWrapper,
   python3,
+  quickshell,
+  runtimeShell,
   stdenvNoCC,
   systemd,
 }:
@@ -14,23 +16,31 @@ let
     hash = "sha256-/nkxw7F2i69HlZqWA0M3v6ICWCVKenBr/QW4mQL2FWw=";
   };
   python = python3.withPackages (ps: [ ps.pyyaml ]);
+  qs = lib.getExe' quickshell "qs";
+  # For the overlay, which starts the render service when the cache is missing.
+  systemdBin = lib.makeBinPath [ systemd ];
 in
-# qutebrowser comes from the session's PATH: the system's is an overlay this package can't see.
 stdenvNoCC.mkDerivation {
   pname = "kanata-keymap";
-  version = "0.2.0";
+  version = "0.3.0";
   src = ./.;
   nativeBuildInputs = [ makeWrapper ];
   installPhase = ''
-    install -Dm644 -t $out/share/kanata-keymap keymap_data.py viewer.py page.html
+    install -Dm644 -t $out/share/kanata-keymap keymap_data.py
+    install -Dm644 -t $out/share/kanata-keymap/overlay overlay/*.qml
     makeWrapper ${lib.getExe python} $out/bin/kanata-keymap-render \
       --add-flags $out/share/kanata-keymap/keymap_data.py \
       --set KEYMAP_DRAWER ${lib.getExe' keymap-drawer "keymap"} \
       --set KEYMAP_LAYOUT ${layout}
-    makeWrapper ${lib.getExe python} $out/bin/kanata-keymap \
-      --add-flags $out/share/kanata-keymap/viewer.py \
-      --set KEYMAP_PAGE $out/share/kanata-keymap/page.html \
-      --prefix PATH : ${lib.makeBinPath [ systemd ]}
+    # An open overlay answers IPC and closes; --no-duplicate stops a press landing before it answers from starting a second.
+    cat >$out/bin/kanata-keymap <<EOF
+    #!${runtimeShell}
+    export PATH=${systemdBin}:\$PATH
+    overlay=$out/share/kanata-keymap/overlay
+    ${qs} -p \$overlay ipc call kanataKeymap toggle 2>/dev/null ||
+      exec ${qs} -p \$overlay --no-duplicate --daemonize
+    EOF
+    chmod +x $out/bin/kanata-keymap
   '';
   meta.mainProgram = "kanata-keymap";
 }

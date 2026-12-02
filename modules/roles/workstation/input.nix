@@ -103,7 +103,9 @@ in
 
     environment.systemPackages = [
       # The keymap viewer, for niri's Mod+/ bind; the home layer's render service draws what it shows.
-      (pkgs.callPackage ../../../pkgs/kanata-keymap { })
+      (pkgs.callPackage ../../../pkgs/kanata-keymap {
+        quickshell = config.programs.dux-shell.quickshell.package;
+      })
       # kanata-flag for niri's Mod+Shift+. bind, and the keymap's tests.
       (pkgs.callPackage ../../../pkgs/kanata-misfires {
         inherit keymapDir defcfg;
