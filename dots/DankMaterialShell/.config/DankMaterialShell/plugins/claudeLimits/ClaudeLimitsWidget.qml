@@ -9,6 +9,8 @@ import qs.Modules.Plugins
 // ~/nixos/dots/scripts/claude-limits. It follows the account of the Claude last used; a click
 // (either button) shows the other account until a Claude is next used. Hover shows the reset
 // times and the other account's figures. Hidden until a Claude has rendered its statusline.
+// Shown in the error colour once claude-limits has given no valid reading for `staleAfter`
+// seconds, so a failing script doesn't leave old figures looking current.
 PluginComponent {
     id: root
 
@@ -16,6 +18,11 @@ PluginComponent {
     // The account a click switched to, held while no Claude renders after `pinnedAt`.
     property string pinned: ""
     property real pinnedAt: 0
+    // When claude-limits last gave valid JSON, and the clock the poll timer advances.
+    property real okAt: 0
+    property real now: Date.now() / 1000
+    readonly property int staleAfter: 90
+    readonly property bool stale: okAt > 0 && now - okAt > staleAfter
 
     readonly property var names: Object.keys(limits.accounts)
     readonly property string shown: {
@@ -27,7 +34,10 @@ PluginComponent {
     }
     readonly property var current: shown ? limits.accounts[shown] : null
     readonly property string barText: current ? `${shown} ${current.bar.join(" · ")}` : ""
-    readonly property string tooltipText: [shown, ...names.filter(n => n !== shown)]
+    readonly property string staleText: stale
+        ? `Not updated since ${new Date(okAt * 1000).toLocaleTimeString(Qt.locale(), "HH:mm")}: claude-limits is failing (see journalctl --user)\n\n`
+        : ""
+    readonly property string tooltipText: staleText + [shown, ...names.filter(n => n !== shown)]
         .filter(n => n)
         .map(n => `${n}\n${limits.accounts[n].detail}`)
         .join("\n\n")
@@ -57,6 +67,7 @@ PluginComponent {
                     if (root.pinned && d.at > root.pinnedAt)
                         root.pinned = "";
                     root.limits = d;
+                    root.okAt = Date.now() / 1000;
                 } catch (e) {}
             }
         }
@@ -67,7 +78,11 @@ PluginComponent {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: if (!limitsProc.running) limitsProc.running = true
+        onTriggered: {
+            root.now = Date.now() / 1000;
+            if (!limitsProc.running)
+                limitsProc.running = true;
+        }
     }
 
     Loader {
@@ -107,7 +122,7 @@ PluginComponent {
         StyledText {
             id: label
             text: root.barText
-            color: Theme.surfaceText
+            color: root.stale ? Theme.error : Theme.surfaceText
             font.pixelSize: root.textSize
             Hover {
                 target: label
@@ -124,7 +139,7 @@ PluginComponent {
                 StyledText {
                     required property string modelData
                     text: modelData
-                    color: Theme.surfaceText
+                    color: root.stale ? Theme.error : Theme.surfaceText
                     font.pixelSize: root.textSize
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
