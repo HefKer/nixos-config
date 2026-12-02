@@ -32,6 +32,14 @@ in
       owner = consts.username;
     };
 
+    # gcal-alarms reads the main Google Calendar's secret iCal address here; declared only once the key is in shared.yaml, as a missing key fails the build.
+    sops.secrets.gcal-ics-url =
+      lib.mkIf (lib.hasInfix "\ngcal-ics-url:" "\n${builtins.readFile ../../../secrets/shared.yaml}")
+        {
+          sopsFile = ../../../secrets/shared.yaml;
+          owner = consts.username;
+        };
+
     # sops reads the user's age key from Bitwarden; host keys decrypt at activation without it.
     environment.sessionVariables.SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
 

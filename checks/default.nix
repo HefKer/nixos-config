@@ -214,6 +214,8 @@ in
 
   alarm = pkgs.callPackage ../pkgs/alarm/tests.nix { };
 
+  gcal-alarms = pkgs.callPackage ../pkgs/gcal-alarms/tests.nix { };
+
   # The flake-trap guard (ADR-0001); readlink never follows a link, so the root needn't exist.
   dotfiles = pkgs.runCommandLocal "check-dotfiles" { } ''
     fail=0
