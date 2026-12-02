@@ -6,7 +6,9 @@ in
   imports = [
     ./boot.nix
     ./disks.nix
+    ./flake-update-check.nix
     ./hardware.nix
+    ./peripherals.nix
   ];
 
   system.stateVersion = "25.11";
@@ -17,16 +19,8 @@ in
     roles.workstation = {
       enable = true;
 
-      gaming = {
-        enable = true;
-        tablet.enable = true;
-        wooting.enable = true;
-      };
-
-      development = {
-        enable = true;
-        flake-update-check.enable = true;
-      };
+      gaming.enable = true;
+      development.enable = true;
       local-ai.enable = true;
     };
   };

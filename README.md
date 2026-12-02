@@ -83,7 +83,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   warning, and toasts the outcome. The bumped lock waits on a local
   `flake-update` branch to merge. `flake-update-check [input...]` runs it by
   hand. [`pkgs/flake-update-check/`](pkgs/flake-update-check/),
-  [`modules/roles/workstation/development/flake-update-check.nix`](modules/roles/workstation/development/flake-update-check.nix)
+  [`hosts/desktop/flake-update-check.nix`](hosts/desktop/flake-update-check.nix)
 
 ### Dotfile links
 

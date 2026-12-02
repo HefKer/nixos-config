@@ -46,15 +46,5 @@ in
         "gaming"
         "local-ai"
         "virtualization"
-      ]
-    ++ [
-      {
-        assertion = cfg.gaming.tablet.enable -> cfg.gaming.enable;
-        message = "custom.roles.workstation.gaming.tablet.enable requires custom.roles.workstation.gaming.enable";
-      }
-      {
-        assertion = cfg.development.flake-update-check.enable -> cfg.development.enable;
-        message = "custom.roles.workstation.development.flake-update-check.enable requires custom.roles.workstation.development.enable";
-      }
-    ];
+      ];
 }

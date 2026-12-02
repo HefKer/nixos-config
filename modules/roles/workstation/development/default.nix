@@ -2,7 +2,6 @@
 {
   imports = [
     ./agents.nix
-    ./flake-update-check.nix
     ./packages.nix
     ./phone.nix
   ];
