@@ -247,7 +247,8 @@ Claude Code from Neovim.
   finds `168` or `#168` by number (snacks' own match text leaves the number
   out), and Enter opens each issue picked with Tab as its own buffer. Filters
   are typed as in Discord's search (`state:closed label:bug milestone:!x`,
-  plus `reason:` and `author:`), with the field names and the values the
+  plus `reason:` and `author:`, and `no:milestone` / `no:label` for issues
+  without one), with the field names and the values the
   fetched issues carry suggested as ghost text and taken with Tab. In the
   milestone list, `<c-x>` closes the one under the cursor. An issue with an
   open blocker has a lock before its title, and `blocked:yes` / `blocking:yes`

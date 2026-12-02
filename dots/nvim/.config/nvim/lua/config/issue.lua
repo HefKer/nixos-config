@@ -79,14 +79,15 @@ local function set_extra(item, extra)
   rawset(item, "milestone", squash(title))
   rawset(item, "blocked", extra and (extra.blocked and "yes" or "no") or nil)
   rawset(item, "blocking", extra and (extra.blocking and "yes" or "no") or nil)
+  local milestone_known = extra ~= nil
   local empty = {}
-  if extra and not title then
+  if milestone_known and not title then
     empty[#empty + 1] = "milestone"
   end
   if #(item.item.labels or {}) == 0 then
     empty[#empty + 1] = "label"
   end
-  rawset(item, "no", (extra or #empty > 0) and table.concat(empty, " ") or nil)
+  rawset(item, "no", (milestone_known or #empty > 0) and table.concat(empty, " ") or nil)
 end
 
 -- snacks matches on text built from gh's raw JSON, which has no "#168" and
