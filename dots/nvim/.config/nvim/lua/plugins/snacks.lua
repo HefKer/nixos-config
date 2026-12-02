@@ -92,9 +92,15 @@ return {
     -- Renders markdown images inline and opens image files as images.
     image = {
       enabled = true,
-      -- Obsidian embeds an attachment by name alone (![[name.png]]), so also
-      -- look in the vault's attachment folder; nil falls back to snacks' own lookup.
+      -- GitHub-hosted images (issue attachments in private repos included) come
+      -- from a cache filled with `gh` auth (config.gh_image). Obsidian embeds an
+      -- attachment by name alone (![[name.png]]), so also look in the vault's
+      -- attachment folder; nil falls back to snacks' own lookup.
       resolve = function(file, src)
+        local gh = require("config.gh_image").resolve(src)
+        if gh then
+          return gh
+        end
         local dir = require("config.obsidian").attachment_dir(file)
         local path = dir and dir .. "/" .. src
         return path and vim.uv.fs_stat(path) and path or nil
