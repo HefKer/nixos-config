@@ -29,6 +29,8 @@ on_transcription = false   # the text lands at the cursor; a toast repeating it 
 on_no_speech = false
 
 [text]
+# Raw text of every dictation, before these replacements, is logged 30 days to ~/.local/state/voxtype/dictations/<day>.jsonl (voxtype-log, dictation.nix).
+# To grow this map or initial_prompt, ask an agent to review that log for recurring mishearings.
 replacements = { "herder" = "herdr", "cloud.md" = "CLAUDE.md", "nixOS" = "NixOS", "nicks" = "nix", "nick's" = "nix", "pipe wire" = "PipeWire", "work tree" = "worktree", " dot nix" = ".nix", " slash " = "/" }
 
 [osd]

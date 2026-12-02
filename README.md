@@ -485,6 +485,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   state, so stop, cancel and the duration cap all clear it.
   [`pkgs/voxtype-toast/`](pkgs/voxtype-toast/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-log"></a>**A 30-day log of raw dictations, for growing the
+  fix-up list.** A user service follows voxtype's journal for its
+  `Transcribed:` line, the text Whisper heard before `[text] replacements`,
+  and appends it as JSON lines to a private file per day under
+  `~/.local/state/voxtype/dictations/`, resuming from a saved journal cursor.
+  Typing never waits on it. Each file's mtime is set to its last entry, so a
+  user tmpfiles `m:30d` rule prunes by dictation date and reading the log
+  doesn't extend it. An agent reads the log to propose replacements and prompt
+  terms for consistent mishearings.
+  [`pkgs/voxtype-log/`](pkgs/voxtype-log/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="say"></a>**A local `say` any script can call.** A user daemon keeps
   sherpa-onnx warm with two pinned voices, Piper for alerts (first audio
   ~0.2 s) and Kokoro for reading (~1 s, loaded on first use and unloaded when
