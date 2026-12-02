@@ -216,6 +216,22 @@ in
 
   gcal-alarms = pkgs.callPackage ../pkgs/gcal-alarms/tests.nix { };
 
+  nvim-prompt-table =
+    let
+      nvim = lib.fileset.toSource {
+        root = ../dots/nvim;
+        fileset = lib.fileset.unions [
+          ../dots/nvim/.config/nvim/lua/config/prompt_table.lua
+          ../dots/nvim/tests/prompt_table.lua
+        ];
+      };
+    in
+    pkgs.runCommandLocal "check-nvim-prompt-table" { nativeBuildInputs = [ pkgs.neovim ]; } ''
+      export HOME=$PWD
+      nvim --headless -u NONE -l ${nvim}/tests/prompt_table.lua ${nvim}/.config/nvim
+      touch $out
+    '';
+
   # The flake-trap guard (ADR-0001); readlink never follows a link, so the root needn't exist.
   dotfiles = pkgs.runCommandLocal "check-dotfiles" { } ''
     fail=0

@@ -286,4 +286,22 @@ function M.render(lines, width, opts)
   return out
 end
 
+-- The markdown that viewer row `row` stands for, if a drawn table: a body row as its
+-- table's header, delimiter and that row, so its cells keep their column names; the
+-- header or a rule as the whole table.
+---@param shown { lines: string[], source: table, line: table } render's source and line maps, and its input
+---@param row integer viewer row, 1-based
+---@return string[]?
+function M.row_source(shown, row)
+  local lines, at = shown.lines, shown.source[row]
+  if not at then
+    return nil
+  end
+  local line = shown.line[row]
+  if not line or line == at[1] then
+    return vim.list_slice(lines, at[1], at[2])
+  end
+  return { lines[at[1]], lines[at[1] + 1], lines[line] }
+end
+
 return M
