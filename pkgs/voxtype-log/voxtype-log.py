@@ -87,6 +87,8 @@ def journal(args):
                 yield json.loads(raw)
             except ValueError:
                 continue
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
 def record(rec):
@@ -96,6 +98,8 @@ def record(rec):
         message = bytes(message).decode("utf-8", "replace")
     text = parse(message or "")
     if text is None:
+        if "Transcribed:" in (message or ""):
+            print("voxtype-log: unparsed line:", message, file=sys.stderr)
         return False
     usec = int(rec["__REALTIME_TIMESTAMP"])
     when = datetime.datetime.fromtimestamp(usec / 1e6).astimezone()
@@ -108,14 +112,19 @@ def main():
     os.makedirs(STATE, mode=0o700, exist_ok=True)
     # --follow reads only the journal's active files, so catch up without it.
     last = None
-    for rec in journal(start_args()):
-        record(rec)
-        last = rec["__CURSOR"]
+    try:
+        for rec in journal(start_args()):
+            record(rec)
+            last = rec["__CURSOR"]
+        follow = ["--after-cursor", last] if last else start_args()
+    except subprocess.CalledProcessError:
+        # A cursor journalctl rejects would fail every restart; go on from now.
+        print("voxtype-log: catch-up failed, logging from now",
+              file=sys.stderr)
+        follow = ["--lines", "0"]
     if last:
         save_cursor(last)
-    for rec in journal(["--follow"] + (
-        ["--after-cursor", last] if last else start_args()
-    )):
+    for rec in journal(["--follow"] + follow):
         record(rec)
     # journalctl --follow ends only on error; failing lets systemd restart.
     sys.exit(1)
