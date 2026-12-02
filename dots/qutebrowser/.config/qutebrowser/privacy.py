@@ -19,7 +19,9 @@ config.set("content.cookies.accept", "no-3rdparty")
 # Microsoft sign-in bounces cookies between these domains, and SharePoint (Teams
 # files, OneDrive for work) signs in from its own page; without them it lands
 # on login.microsoftonline.com/cookiesdisabled. qutebrowser's docs list Gmail as
-# broken by no-3rdparty.
+# broken by no-3rdparty. claude.ai is here because a tab keeps the URL it opened
+# with as its first party through redirects: a connector sign-in started on
+# claude.ai reaches Microsoft still judged as claude.ai, so its rules never apply.
 for site in (
     "microsoftonline.com",
     "live.com",
@@ -27,6 +29,7 @@ for site in (
     "cloud.microsoft",
     "sharepoint.com",
     "google.com",
+    "claude.ai",
 ):
     config.set("content.cookies.accept", "all", f"*://*.{site}/*")
 config.set("content.cookies.store", True)
