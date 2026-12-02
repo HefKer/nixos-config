@@ -4,6 +4,7 @@ let
 in
 {
   imports = [
+    ./class-mode.nix
     ./disks.nix
     ./hardware.nix
     ./networking.nix

@@ -315,6 +315,11 @@ in
         touch $out
       '';
 
+  class-mode = pkgs.runCommandLocal "check-class-mode" { } ''
+    bash ${../pkgs/class-mode/test.sh} ${../pkgs/class-mode/class-mode.sh}
+    touch $out
+  '';
+
   call-overlay =
     pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''
