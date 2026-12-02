@@ -121,6 +121,25 @@ in
       };
     };
 
+    systemd.user.services.voxtype-log = {
+      description = "Log each voxtype transcription for review";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      path = [ config.systemd.package ];
+      serviceConfig = {
+        ExecStart = lib.getExe (pkgs.callPackage ../../../pkgs/voxtype-log { });
+        UMask = "0077";
+        Restart = "always";
+        RestartSec = 5;
+      };
+    };
+
+    # Ages out day files by mtime alone, so reading the log doesn't extend it.
+    systemd.user.tmpfiles.users.${consts.username}.rules = [
+      "d %S/voxtype/dictations 0700 - - m:30d"
+    ];
+
     systemd.user.services.voxtype-toast = {
       description = "DMS toast while voxtype records";
       wantedBy = [ "graphical-session.target" ];

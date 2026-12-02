@@ -1,0 +1,134 @@
+"""Append every voxtype transcription to a private per-day log.
+
+Follows the voxtype daemon's journal for its "Transcribed: ..." line, which
+holds Whisper's raw text before [text] replacements, and appends each as a
+JSON line {"time", "text"} to <state>/voxtype/dictations/<day>.jsonl, mode
+0600. Each day file's mtime is set to its last entry, so a tmpfiles age rule
+on the directory prunes by dictation date. The journal cursor is kept beside
+the directory, so a restart resumes without gaps or duplicates.
+"""
+
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+
+STATE = os.path.join(
+    os.environ.get("XDG_STATE_HOME")
+    or os.path.expanduser("~/.local/state"),
+    "voxtype",
+)
+LOG_DIR = os.path.join(STATE, "dictations")
+CURSOR = os.path.join(STATE, "dictations.cursor")
+# On first start, backfill what the journal still holds from the kept window.
+BACKFILL = "-30d"
+
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+LINE = re.compile(r"\bINFO\s+Transcribed: (\".*\")\s*$")
+# tracing logs the text with Rust's {:?}, a quoted string with these escapes.
+ESCAPE = re.compile(r"\\(u\{([0-9a-fA-F]+)\}|.)")
+SIMPLE = {"n": "\n", "r": "\r", "t": "\t", "0": "\0"}
+
+
+def unescape(debug):
+    def one(m):
+        if m.group(2):
+            return chr(int(m.group(2), 16))
+        return SIMPLE.get(m.group(1), m.group(1))
+
+    return ESCAPE.sub(one, debug[1:-1])
+
+
+def parse(message):
+    m = LINE.search(ANSI.sub("", message))
+    return unescape(m.group(1)) if m else None
+
+
+def append(when, text):
+    os.makedirs(LOG_DIR, mode=0o700, exist_ok=True)
+    path = os.path.join(LOG_DIR, when.strftime("%Y-%m-%d") + ".jsonl")
+    entry = {"time": when.isoformat(timespec="seconds"), "text": text}
+    line = json.dumps(entry, ensure_ascii=False) + "\n"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(line)
+    stamp = when.timestamp()
+    os.utime(path, (stamp, stamp))
+
+
+def save_cursor(cursor):
+    tmp = CURSOR + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(cursor)
+    os.replace(tmp, CURSOR)
+
+
+def start_args():
+    try:
+        with open(CURSOR) as f:
+            return ["--after-cursor", f.read().strip()]
+    except FileNotFoundError:
+        return ["--since", BACKFILL]
+
+
+def journal(args):
+    """Yield each voxtype journal record from journalctl's JSON output."""
+    cmd = [
+        "journalctl", "--user", "--unit", "voxtype.service",
+        "--output", "json", "--all", "--no-pager", *args,
+    ]
+    out = subprocess.PIPE
+    with subprocess.Popen(cmd, stdout=out, encoding="utf-8") as proc:
+        for raw in proc.stdout:
+            try:
+                yield json.loads(raw)
+            except ValueError:
+                continue
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
+
+
+def record(rec):
+    """Log rec if it is a transcription; return whether it was."""
+    message = rec.get("MESSAGE")
+    if isinstance(message, list):  # journald's form for non-UTF-8 bytes
+        message = bytes(message).decode("utf-8", "replace")
+    text = parse(message or "")
+    if text is None:
+        if "Transcribed:" in (message or ""):
+            print("voxtype-log: unparsed line:", message, file=sys.stderr)
+        return False
+    usec = int(rec["__REALTIME_TIMESTAMP"])
+    when = datetime.datetime.fromtimestamp(usec / 1e6).astimezone()
+    append(when, text)
+    save_cursor(rec["__CURSOR"])
+    return True
+
+
+def main():
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    # --follow reads only the journal's active files, so catch up without it.
+    last = None
+    try:
+        for rec in journal(start_args()):
+            record(rec)
+            last = rec["__CURSOR"]
+        follow = ["--after-cursor", last] if last else start_args()
+    except subprocess.CalledProcessError:
+        # A cursor journalctl rejects would fail every restart; go on from now.
+        print("voxtype-log: catch-up failed, logging from now",
+              file=sys.stderr)
+        follow = ["--lines", "0"]
+    if last:
+        save_cursor(last)
+    for rec in journal(["--follow"] + follow):
+        record(rec)
+    # journalctl --follow ends only on error; failing lets systemd restart.
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
