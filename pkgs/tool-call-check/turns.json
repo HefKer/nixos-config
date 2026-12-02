@@ -1,0 +1,773 @@
+{
+  "max_tokens": 8192,
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "description": "Current weather for a city.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string",
+              "description": "City name"
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "celsius",
+                "fahrenheit"
+              ]
+            }
+          },
+          "required": [
+            "city"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "search_files",
+        "description": "Find files whose name matches a glob pattern.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "Glob, e.g. *.py"
+            },
+            "path": {
+              "type": "string",
+              "description": "Directory to search under"
+            },
+            "max_results": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "pattern"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculator",
+        "description": "Evaluate an arithmetic expression.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "expression"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_event",
+        "description": "Create a calendar event.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string",
+              "description": "ISO 8601 date-time"
+            },
+            "attendees": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "options": {
+              "type": "object",
+              "properties": {
+                "reminder_minutes": {
+                  "type": "integer"
+                },
+                "location": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "title",
+            "start"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_file",
+        "description": "Write text to a file, replacing it.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "content"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ],
+  "turns": [
+    {
+      "id": "single-weather",
+      "kind": "single",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "What's the weather in Paris right now?"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "paris"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "single-weather-unit",
+      "kind": "single",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Weather in Tokyo, in Fahrenheit please."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "tokyo",
+              "unit": "fahrenheit"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "single-search",
+      "kind": "single",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Find all .nix files under /etc/nixos."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "search_files",
+            "arguments": {
+              "pattern": "\\.nix",
+              "path": "^/etc/nixos/?$"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "single-search-limit",
+      "kind": "single",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "List at most 5 Python files in ~/dev."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "search_files",
+            "arguments": {
+              "pattern": "\\.py",
+              "max_results": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "single-calc",
+      "kind": "single",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Use the calculator: what is 1234 * 5678?"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "calculator",
+            "arguments": {
+              "expression": "1234\\s*([*×x]|,)\\s*5678"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nested-attendees",
+      "kind": "nested",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Create an event 'Design review' on 2026-12-10 at 15:00 with Alice (alice@example.com) and Bob (bob@example.com), reminder 30 minutes before."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "create_event",
+            "arguments": {
+              "title": "design review",
+              "start": "2026-12-10T15:00",
+              "attendees": [
+                {
+                  "name": "alice",
+                  "email": "^alice@example\\.com$"
+                },
+                {
+                  "name": "bob",
+                  "email": "^bob@example\\.com$"
+                }
+              ],
+              "options": {
+                "reminder_minutes": 30
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nested-location",
+      "kind": "nested",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Book 'Lunch' for 2026-12-11T12:30 in room 4.2, no attendees."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "create_event",
+            "arguments": {
+              "title": "lunch",
+              "start": "2026-12-11T12:30",
+              "options": {
+                "location": "4\\.2"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "nested-standup",
+      "kind": "nested",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Schedule 'Standup' at 2026-12-14T09:15 with Carol (carol@example.org) and a 10 minute reminder in the Blue room."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "create_event",
+            "arguments": {
+              "title": "standup",
+              "start": "2026-12-14T09:15",
+              "attendees": [
+                {
+                  "name": "carol",
+                  "email": "^carol@example\\.org$"
+                }
+              ],
+              "options": {
+                "reminder_minutes": 10,
+                "location": "blue"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "parallel-two-cities",
+      "kind": "parallel",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Get the weather in Paris and in London at the same time."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "paris"
+            }
+          },
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "london"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "parallel-mixed",
+      "kind": "parallel",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "In parallel: weather in Berlin, and use the calculator for 2**10."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "berlin"
+            }
+          },
+          {
+            "name": "calculator",
+            "arguments": {
+              "expression": "2\\s*(\\*\\*|\\^|,)\\s*10"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "parallel-three",
+      "kind": "parallel",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Check the weather in Oslo, Rome and Madrid."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "oslo"
+            }
+          },
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "rome"
+            }
+          },
+          {
+            "name": "get_weather",
+            "arguments": {
+              "city": "madrid"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "none-fact",
+      "kind": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "What is the capital of France? Answer in one word."
+        }
+      ],
+      "expect": {
+        "calls": []
+      }
+    },
+    {
+      "id": "none-haiku",
+      "kind": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Write a haiku about autumn leaves."
+        }
+      ],
+      "expect": {
+        "calls": []
+      }
+    },
+    {
+      "id": "none-told",
+      "kind": "none",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Without using any tools, tell me roughly how warm Paris usually is in July."
+        }
+      ],
+      "expect": {
+        "calls": []
+      }
+    },
+    {
+      "id": "followup-answer",
+      "kind": "followup",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "What's the weather in Paris?"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "arguments": "{\"city\": \"Paris\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "{\"temp_c\": 18, \"sky\": \"sunny\"}"
+        }
+      ],
+      "expect": {
+        "calls": []
+      }
+    },
+    {
+      "id": "followup-chain",
+      "kind": "followup",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Find config.kdl under ~/.config, then write the first path you find into /tmp/found.txt."
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_2",
+              "type": "function",
+              "function": {
+                "name": "search_files",
+                "arguments": "{\"pattern\": \"config.kdl\", \"path\": \"~/.config\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_2",
+          "content": "[\"/home/u/.config/niri/config.kdl\"]"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "^/tmp/found\\.txt$",
+              "content": {
+                "$contains": "/home/u/.config/niri/config.kdl"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "followup-parallel-results",
+      "kind": "followup",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Weather in Paris and London?"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_3",
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "arguments": "{\"city\": \"Paris\"}"
+              }
+            },
+            {
+              "id": "call_4",
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "arguments": "{\"city\": \"London\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_3",
+          "content": "{\"temp_c\": 18, \"sky\": \"sunny\"}"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_4",
+          "content": "{\"temp_c\": 11, \"sky\": \"rain\"}"
+        }
+      ],
+      "expect": {
+        "calls": []
+      }
+    },
+    {
+      "id": "long-notes",
+      "kind": "long",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Write exactly this text to /tmp/checklist.md:\n\n01. Item 1: check the backups before the weekly sync.\n02. Item 2: check the certificates before the weekly sync.\n03. Item 3: check the disk usage before the weekly sync.\n04. Item 4: check the mail queue before the weekly sync.\n05. Item 5: check the DNS records before the weekly sync.\n06. Item 6: check the firewall rules before the weekly sync.\n07. Item 7: check the kernel version before the weekly sync.\n08. Item 8: check the SMART data before the weekly sync.\n09. Item 9: check the swap usage before the weekly sync.\n10. Item 10: check the cron jobs before the weekly sync.\n11. Item 11: check the logs before the weekly sync.\n12. Item 12: check the updates before the weekly sync.\n13. Item 13: check the UPS battery before the weekly sync.\n14. Item 14: check the fan speeds before the weekly sync.\n15. Item 15: check the temperatures before the weekly sync.\n16. Item 16: check the RAID state before the weekly sync.\n17. Item 17: check the NTP drift before the weekly sync.\n18. Item 18: check the open ports before the weekly sync.\n19. Item 19: check the user accounts before the weekly sync.\n20. Item 20: check the SSH keys before the weekly sync.\n21. Item 21: check the TLS ciphers before the weekly sync.\n22. Item 22: check the docker images before the weekly sync.\n23. Item 23: check the snapshots before the weekly sync.\n24. Item 24: check the quotas before the weekly sync.\n25. Item 25: check the printer queue before the weekly sync.\n26. Item 26: check the VPN tunnels before the weekly sync.\n27. Item 27: check the proxy cache before the weekly sync.\n28. Item 28: check the LDAP sync before the weekly sync.\n29. Item 29: check the license keys before the weekly sync.\n30. Item 30: check the coffee machine before the weekly sync."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "^/tmp/checklist\\.md$",
+              "content": {
+                "$contains": "30. Item 30: check the coffee machine before the weekly sync."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "long-escapes",
+      "kind": "long",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Save this Python file verbatim to /tmp/parse.py:\n\nimport json, re\n\ndef parse(line):\n    \"\"\"Split \"key = value\" with quotes and a trailing \\\\ continuation.\"\"\"\n    m = re.match(r'^\\s*(\\w+)\\s*=\\s*\"(.*)\"\\s*$', line)\n    return (m.group(1), m.group(2).replace('\\\\\"', '\"')) if m else None\n\nif __name__ == \"__main__\":\n    print(json.dumps({\"a\": \"tab\\there\", \"b\": 'it\\'s'}))\n    print(\"done\\n\")\n"
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "write_file",
+            "arguments": {
+              "path": "^/tmp/parse\\.py$",
+              "content": {
+                "$contains": "print(\"done\\n\")"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "long-attendees",
+      "kind": "long",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a helpful assistant. Use the tools when they help; answer directly when they don't."
+        },
+        {
+          "role": "user",
+          "content": "Create 'All hands' at 2026-12-15T16:00 with Ana (ana@example.com), Ben (ben@example.com), Chloe (chloe@example.com), Dev (dev@example.com), Eli (eli@example.com), Fay (fay@example.com), Gus (gus@example.com), Hana (hana@example.com)."
+        }
+      ],
+      "expect": {
+        "calls": [
+          {
+            "name": "create_event",
+            "arguments": {
+              "title": "all hands",
+              "start": "2026-12-15T16:00",
+              "attendees": [
+                {
+                  "name": "ana",
+                  "email": "^ana@example\\.com$"
+                },
+                {
+                  "name": "ben",
+                  "email": "^ben@example\\.com$"
+                },
+                {
+                  "name": "chloe",
+                  "email": "^chloe@example\\.com$"
+                },
+                {
+                  "name": "dev",
+                  "email": "^dev@example\\.com$"
+                },
+                {
+                  "name": "eli",
+                  "email": "^eli@example\\.com$"
+                },
+                {
+                  "name": "fay",
+                  "email": "^fay@example\\.com$"
+                },
+                {
+                  "name": "gus",
+                  "email": "^gus@example\\.com$"
+                },
+                {
+                  "name": "hana",
+                  "email": "^hana@example\\.com$"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

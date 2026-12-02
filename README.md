@@ -312,6 +312,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   list, so nothing downloads at build or activation time.
   [`modules/roles/workstation/local-ai/serving.nix`](modules/roles/workstation/local-ai/serving.nix),
   [`pkgs/local-models/`](pkgs/local-models/)
+- <a id="tool-call-check"></a>**Count a local model's broken tool calls.**
+  `tool-call-check [model...]` sends a checked-in script of 20 tool-calling
+  turns (single, nested, parallel, none wanted, after a tool result, long
+  arguments) to llama-swap at temperature 0 with a fixed seed, and prints per
+  model how many came back correct, wrong, malformed against the schema,
+  leaked into `content` as call syntax or Harmony tokens, or called when no
+  call was wanted, beside the llama.cpp build. Its port and default models
+  come from the serving module's model set.
+  [`pkgs/tool-call-check/`](pkgs/tool-call-check/)
 
 ### Desktop
 

@@ -346,6 +346,12 @@ in
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };
 
+  # Its unit tests run in the build.
+  tool-call-check = pkgs.callPackage ../pkgs/tool-call-check {
+    port = 1;
+    models = [ "m" ];
+  };
+
   notify-focus =
     pkgs.runCommandLocal "check-notify-focus" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''
