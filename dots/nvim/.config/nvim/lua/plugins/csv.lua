@@ -17,6 +17,30 @@ local function leading_comments(buf, delims)
   return n > 0 and n or nil
 end
 
+-- csvview draws its pinned header and columns as floats showing the csv buffer
+-- itself, and a new window copies the window options of one already showing
+-- that buffer, a local 'winbar' included: the prompt pane's top window gives a
+-- file it shows one. A 1-line float has no room for a winbar, so nvim_open_win
+-- creates the float and then fails with E36; csvview never learns its id, and
+-- every redraw leaves another stale header on screen. So while csvview redraws,
+-- each float opens a line taller, drops the inherited winbar, and shrinks back.
+local function open_without_winbar(fn)
+  return function(...)
+    local open = vim.api.nvim_open_win
+    vim.api.nvim_open_win = function(buf, enter, config)
+      local win = open(buf, enter, vim.tbl_extend("force", config, { height = config.height + 1 }))
+      vim.wo[win][0].winbar = ""
+      vim.api.nvim_win_set_config(win, { height = config.height })
+      return win
+    end
+    local ok, err = pcall(fn, ...)
+    vim.api.nvim_open_win = open
+    if not ok then
+      error(err, 0)
+    end
+  end
+end
+
 return {
   "hat0uma/csvview.nvim",
   cmd = { "CsvViewEnable", "CsvViewDisable", "CsvViewToggle", "CsvViewInfo" },
@@ -29,6 +53,13 @@ return {
         require("csvview").enable(ev.buf, { parser = { comment_lines = leading_comments(ev.buf, delims) } })
       end,
     })
+  end,
+  config = function(_, opts)
+    require("csvview").setup(opts)
+    for _, name in ipairs({ "csvview.sticky_header", "csvview.sticky_columns" }) do
+      local overlay = require(name)
+      overlay.redraw = open_without_winbar(overlay.redraw)
+    end
   end,
   opts = {
     parser = {
