@@ -614,6 +614,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   Steam sets and applies that game's environment and wrappers (mangohud,
   gamemoderun) from a table keyed by app ID, so per-game tweaks live in the
   repo instead of Steam's `localconfig.vdf`, which Steam rewrites.
+  `game-env-apply` sets that launch option on every table game while Steam is
+  closed, writing the file back in Steam's exact layout and refusing a file it
+  wouldn't round-trip; `steam-update` runs it before each start.
   [`pkgs/game-env/`](pkgs/game-env/),
   [`modules/roles/workstation/gaming/game-env.nix`](modules/roles/workstation/gaming/game-env.nix)
 

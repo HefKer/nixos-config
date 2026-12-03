@@ -9,6 +9,11 @@ if pgrep -u "$(id -u)" -x steam >/dev/null; then
   exit 0
 fi
 
+# Steam is closed, so its launch options can be written; game-env-apply comes with the gaming role.
+if command -v game-env-apply >/dev/null; then
+  game-env-apply || echo "game-env-apply failed; starting Steam anyway"
+fi
+
 offset=$(stat -c %s "$log" 2>/dev/null || echo 0)
 
 # Its own unit, so a Steam you take over keeps running after this service exits.
