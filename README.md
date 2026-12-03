@@ -588,6 +588,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   in the dotfiles, so adding one needs no rebuild.
   [`pkgs/backlog/`](pkgs/backlog/) ·
   [`backlog.nix`](homes/modules/backlog.nix)
+- <a id="area-label"></a>**Area labels for new issues, from Jev.** An hourly
+  timer asks TypeSafe's Jev one yes/no question per area label about each
+  open issue that has none, and adds those above 0.7. Each issue is asked
+  about once, so one that no area fits isn't resent; a title about privacy or
+  security never leaves the machine and waits for triage. Against 30
+  hand-labelled issues, Jev beat a local Qwen3.5-4B on precision (0.95 vs
+  0.6). [`pkgs/area-label/`](pkgs/area-label/)
 - <a id="removable-drives"></a>**Removable drives mounted as you.** udisks2
   and a udiskie user service, so FAT and exFAT files aren't owned by root.
   [`modules/roles/workstation/storage.nix`](modules/roles/workstation/storage.nix),

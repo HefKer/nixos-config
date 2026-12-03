@@ -19,3 +19,11 @@ the right-hand column.
 
 `capture` marks a raw idea from backlog quick capture that nobody has reviewed. Remove it in
 the same edit that gives the issue any state other than `needs-triage`, or closes it.
+
+## Area labels
+
+Area labels (`agents`, `nvim`, `homelab`, …) say what part of the setup an issue is about; their
+descriptions on GitHub define them. They stack, and `dots` is only for dotfiles no narrower
+label covers. `area-label` adds them hourly from Jev's answers to an issue with none, except one
+whose title is about security or privacy, which it never sends to TypeSafe. At triage, give an
+issue still without one the labels that fit, or leave it with none if no area does.
