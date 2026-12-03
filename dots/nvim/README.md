@@ -14,6 +14,12 @@ Claude Code from Neovim.
 
 ## Worth stealing
 
+- <a id="csv"></a>**CSV and TSV as a table.** csvview.nvim switched on for
+  every `.csv` and `.tsv`: columns aligned and coloured with virtual text, the
+  header and first column pinned while scrolling, a `.csv`'s delimiter sniffed so
+  `;` exports line up too, `if`/`af` field text objects, and `<Tab>`/`<CR>`
+  moving between cells like a spreadsheet.
+  [`csv.lua`](.config/nvim/lua/plugins/csv.lua)
 - <a id="outline"></a>**`gO` in a picker.** Neovim's `gO` outline opens a
   location-list split; here it opens a snacks picker instead: help, man,
   markdown and checkhealth buffers list their headings (even with an LSP
