@@ -40,6 +40,7 @@ let
     ".config/fastfetch" = "fastfetch/.config/fastfetch";
     ".config/fish" = "fish/.config/fish";
     ".config/fuzzel" = "fuzzel/.config/fuzzel";
+    ".config/go-palette" = "go-palette/.config/go-palette";
     ".config/git/config" = "git/.config/git/config";
     ".config/git/ignore" = "git/.config/git/ignore";
     ".config/herdr/config.toml" = "herdr/.config/herdr/config.toml";
@@ -356,6 +357,9 @@ in
 
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };
+
+  # Its unit tests run in the build.
+  go-palette = pkgs.callPackage ../pkgs/go-palette { scripts = "/scripts"; };
 
   # Its unit tests run in the build.
   tool-call-check = pkgs.callPackage ../pkgs/tool-call-check {

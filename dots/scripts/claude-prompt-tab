@@ -7,6 +7,8 @@
 # With --resume ID CONFIG CWD [DRAFT], by the prompt pane's sessions picker
 # (nvim's lua/config/prompt_stash.lua): Claude resumes session ID under the account
 # whose config dir is CONFIG, in CWD, with DRAFT's text in the prompt.
+# With --cwd DIR, by the Go palette (the nixos flake's go-palette), from outside herdr with
+# HERDR_SOCKET_PATH naming the session: the tab opens in DIR instead.
 # If no Claude shows up, the tab is left on Claude's pane with a notification.
 fail() {
   herdr notification show "New Claude tab" --body "$1" >/dev/null
@@ -15,7 +17,10 @@ fail() {
 
 run=claude
 draft=""
-if [ "$1" != --resume ]; then
+if [ "$1" = --cwd ]; then
+  [ -d "$2" ] || fail "Usage: --cwd DIR"
+  cwd=$2
+elif [ "$1" != --resume ]; then
   cwd=$(herdr pane get "$HERDR_ACTIVE_PANE_ID" | jq -r '.result.pane | .foreground_cwd // .cwd // empty')
   [ -n "$cwd" ] || fail "Can't read the focused pane's directory"
 else

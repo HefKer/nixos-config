@@ -56,6 +56,7 @@ let
     "fastfetch/.config/fastfetch"
     "fish/.config/fish"
     "fuzzel/.config/fuzzel"
+    "go-palette/.config/go-palette"
     # The directory takes git's runtime state (credential-store's secrets, gitk's); git writes through the link.
     "git/.config/git/config"
     "git/.config/git/ignore"

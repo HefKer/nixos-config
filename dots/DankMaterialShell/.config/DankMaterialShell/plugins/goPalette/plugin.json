@@ -1,0 +1,13 @@
+{
+    "id": "goPalette",
+    "name": "Go palette",
+    "description": "Destinations beside the apps: hand-kept one-offs and project agents, qutebrowser's quickmarks and search engines, each gone to focus-first (the nixos flake's go-palette).",
+    "version": "1.0.0",
+    "author": "hefker",
+    "type": "launcher",
+    "capabilities": ["launcher"],
+    "component": "./GoPaletteLauncher.qml",
+    "trigger": "g ",
+    "icon": "near_me",
+    "permissions": []
+}

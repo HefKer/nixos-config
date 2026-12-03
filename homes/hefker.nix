@@ -22,6 +22,7 @@ in
     ./modules/binds.nix
     ./modules/call-overlay.nix
     ./modules/chromium.nix
+    ./modules/go-palette.nix
     ./modules/gui.nix
     ./modules/kanata-keymap.nix
     ./modules/nix-index.nix

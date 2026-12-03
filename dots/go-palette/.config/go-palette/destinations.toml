@@ -1,0 +1,25 @@
+# The Go palette's hand-kept destinations (the nixos flake's go-palette lists them in the
+# shell launcher: Mod+Space, or `g ` to search only these). Edits apply at the next search,
+# no rebuild. Listed first, in this order, before qutebrowser's quickmarks and search engines.
+#
+# A one-off runs its command through sh:
+#   [[oneoff]]
+#   name = "Claude in dots"
+#   command = "wezterm start --cwd ~/nixos/dots -- fish -c claude"
+#
+# A project agent focuses the most recently active Claude tab whose directory is `dir`, in
+# herdr session `session` (default "default"), and that session's WezTerm window; with no
+# such tab, it opens one, as herdr's ctrl+alt+t does.
+
+[[agent]]
+name = "nixos"
+dir = "~/nixos"
+session = "config"
+
+[[agent]]
+name = "osugacha"
+dir = "~/dev/_osu/osugacha"
+
+[[agent]]
+name = "discord"
+dir = "~/dev/vesktop-mods"
