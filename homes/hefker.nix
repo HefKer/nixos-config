@@ -41,7 +41,8 @@ in
   ++ lib.optional isDevelopment ./modules/hunk-extensions.nix
   ++ lib.optional isDevelopment ./modules/phone
   ++ lib.optional isGaming ./modules/game-focus-watcher.nix
-  ++ lib.optional isGaming ./modules/steam-update.nix;
+  ++ lib.optional isGaming ./modules/steam-update.nix
+  ++ lib.optional isGaming ./modules/tml-packs.nix;
 
   home = {
     inherit username;
