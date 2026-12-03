@@ -505,7 +505,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   call. Following state rather than voxtype's hooks covers every ending:
   typed, cancelled, no speech, errors, a model that fails to load, and the
   daemon stopping or crashing. It unmutes only a mute it made, gives up after
-  180 s if the daemon hangs, and the stream's mute isn't saved by WirePlumber,
+  660 s if the daemon hangs, and the stream's mute isn't saved by WirePlumber,
   so a crash can't leave it muted past the session.
   [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
