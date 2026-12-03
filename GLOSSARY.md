@@ -442,6 +442,18 @@ One fuzzy search over every scope's binds, showing each trigger beside its
 action so that searching teaches the bind.
 _Avoid_: command palette (one app's own), cheatsheet
 
+**Go palette**:
+One search over every destination, beside the apps in the shell's launcher.
+Choosing a destination goes to it: focused if it is already open, opened if
+not.
+_Avoid_: system switcher, switcher (the multiplexer's), launcher (the shell's)
+
+**Destination**:
+A place to go to rather than an action to run: a site, a chat, a project's
+agent. It has no trigger of its own, which is what keeps it out of the bind
+palette.
+_Avoid_: target, entry, bookmark (one browser's own)
+
 **Desktop leader**:
 The window manager's leader: the multiplexer's prefix raised one scope.
 It holds rare desktop actions, and app actions reachable over the app's IPC.
