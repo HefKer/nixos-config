@@ -609,6 +609,14 @@ together](#how-it-fits-together) for what that means when you copy one.
   Steam staying resident. [`pkgs/steam-update/`](pkgs/steam-update/),
   [`homes/modules/steam-update.nix`](homes/modules/steam-update.nix)
 
+- <a id="game-env"></a>**Steam launch options as Nix.** Every game's launch
+  option is the same `game-env %command%`; the wrapper reads the `SteamAppId`
+  Steam sets and applies that game's environment and wrappers (mangohud,
+  gamemoderun) from a table keyed by app ID, so per-game tweaks live in the
+  repo instead of Steam's `localconfig.vdf`, which Steam rewrites.
+  [`pkgs/game-env/`](pkgs/game-env/),
+  [`modules/roles/workstation/gaming/game-env.nix`](modules/roles/workstation/gaming/game-env.nix)
+
 - <a id="qutebrowser-caret"></a>**Caret mode on Trusted Types pages.**
   qutebrowser's `caret.js` fills a `<style>` through `innerHTML`, which YouTube,
   Google and GitHub reject, so caret mode never starts there; a `postPatch`

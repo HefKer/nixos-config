@@ -1,6 +1,7 @@
 { lib, ... }:
 {
   imports = [
+    ./game-env.nix
     ./packages.nix
   ];
 

@@ -12,16 +12,7 @@ in
   imports = [ inputs.nix-flatpak.nixosModules.nix-flatpak ];
 
   config = lib.mkIf cfg.enable {
-    /*
-      Launch options for steam:
-      gamemoderun %command%
-      - Launches game with GameMode (temporary CPU/GPU optimizations)
-      mangohud %command%
-      - System resource overlay using Vulkan/OpenGL layer
-      - optionally launch steam with env MANGOHUD=1
-      gamescope %command%
-      - Runs game inside a nested Wayland compositor (forces a resolution/refresh rate, upscaling, session)
-    */
+    # Per-game Steam launch settings (env, mangohud, gamemoderun, gamescope) live in game-env.nix.
     services = {
       flatpak = {
         enable = true;
