@@ -214,6 +214,26 @@ in
 
   alarm = pkgs.callPackage ../pkgs/alarm/tests.nix { };
 
+  gcal-alarms = pkgs.callPackage ../pkgs/gcal-alarms/tests.nix { };
+
+  voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
+
+  nvim-prompt-table =
+    let
+      nvim = lib.fileset.toSource {
+        root = ../dots/nvim;
+        fileset = lib.fileset.unions [
+          ../dots/nvim/.config/nvim/lua/config/prompt_table.lua
+          ../dots/nvim/tests/prompt_table.lua
+        ];
+      };
+    in
+    pkgs.runCommandLocal "check-nvim-prompt-table" { nativeBuildInputs = [ pkgs.neovim ]; } ''
+      export HOME=$PWD
+      nvim --headless -u NONE -l ${nvim}/tests/prompt_table.lua ${nvim}/.config/nvim
+      touch $out
+    '';
+
   # The flake-trap guard (ADR-0001); readlink never follows a link, so the root needn't exist.
   dotfiles = pkgs.runCommandLocal "check-dotfiles" { } ''
     fail=0
@@ -313,6 +333,18 @@ in
         touch $out
       '';
 
+  class-mode = pkgs.runCommandLocal "check-class-mode" { } ''
+    bash ${../pkgs/class-mode/test.sh} ${../pkgs/class-mode/class-mode.sh}
+    touch $out
+  '';
+
+  voxtype-call-mute =
+    pkgs.runCommandLocal "check-voxtype-call-mute" { nativeBuildInputs = [ pkgs.jq ]; }
+      ''
+        bash ${../pkgs/voxtype-call-mute/test.sh} ${../pkgs/voxtype-call-mute/voxtype-call-mute.sh}
+        touch $out
+      '';
+
   call-overlay =
     pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''
@@ -322,6 +354,12 @@ in
 
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };
+
+  # Its unit tests run in the build.
+  tool-call-check = pkgs.callPackage ../pkgs/tool-call-check {
+    port = 1;
+    models = [ "m" ];
+  };
 
   notify-focus =
     pkgs.runCommandLocal "check-notify-focus" { nativeBuildInputs = [ pkgs.python3 ]; }

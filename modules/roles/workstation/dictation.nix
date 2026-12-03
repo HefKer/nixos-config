@@ -9,14 +9,18 @@ let
   cfg = config.custom.roles.workstation;
   voxtype = pkgs.voxtype.override { vulkanSupport = true; };
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
-  model = pkgs.fetchurl {
-    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin";
-    hash = "sha256-xhONbVjsyDIgl+D5h8MvG+i7ChhTKj+I9zTRu/nEHl0=";
-  };
+  voxtypeCallMute = pkgs.callPackage ../../../pkgs/voxtype-call-mute { inherit voxtype; };
+  # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
+  dotoolPipe = "%t/dotool-pipe";
+  model = (pkgs.callPackage ../../../pkgs/voxtype-models.nix { })."small.en";
 in
 {
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ voxtype ];
+    # voxtype-compare stays a flake package, so its models (~6 GB) reach the store only when it runs.
+    environment.systemPackages = [
+      voxtype
+      (pkgs.callPackage ../../../pkgs/voxtype-sample { })
+    ];
 
     # The daemon finds models only by name in its data dir; --model takes a path for `transcribe` alone.
     home-manager.users.${consts.username}.xdg.dataFile."voxtype/models/ggml-small.en.bin".source =
@@ -26,9 +30,28 @@ in
     hardware.uinput.enable = true;
     users.users.${consts.username}.extraGroups = [ "uinput" ];
 
+    systemd.user.services.dotoold = {
+      description = "dotool daemon that voxtype types through";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      environment.DOTOOL_PIPE = dotoolPipe;
+      serviceConfig = {
+        ExecStart = lib.getExe' pkgs.dotool "dotoold";
+        # Its SIGTERM trap exits 143, which would mark every stop as failed.
+        SuccessExitStatus = 143;
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      # dotoold's exit trap runs pkill.
+      path = [ pkgs.procps ];
+    };
+
     systemd.user.services.voxtype = {
       description = "Local speech-to-text daemon behind voxtype record";
       wantedBy = [ "graphical-session.target" ];
+      wants = [ "dotoold.service" ];
+      environment.DOTOOL_PIPE = dotoolPipe;
       partOf = [
         "graphical-session.target"
         "pipewire.service"
@@ -97,6 +120,46 @@ in
         SystemCallArchitectures = "native";
         SystemCallFilter = [ "@system-service" ];
         UMask = "0077";
+      };
+    };
+
+    systemd.user.services.voxtype-log = {
+      description = "Log each voxtype transcription for review";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      path = [ config.systemd.package ];
+      serviceConfig = {
+        ExecStart = lib.getExe (pkgs.callPackage ../../../pkgs/voxtype-log { });
+        UMask = "0077";
+        Restart = "always";
+        RestartSec = 5;
+      };
+    };
+
+    # Ages out day files and samples by mtime alone, so reading them doesn't extend them.
+    systemd.user.tmpfiles.users.${consts.username}.rules = [
+      "d %S/voxtype/dictations 0700 - - m:30d"
+      "d %S/voxtype/samples 0700 - - m:30d"
+    ];
+
+    # Calls take the soundboard mic, voxtype the real mic, so muting the mic's path into the soundboard keeps dictation out of a call.
+    systemd.user.services.voxtype-call-mute = {
+      description = "Mute the mic into the soundboard mic while dictating";
+      wantedBy = [ "graphical-session.target" ];
+      partOf = [ "graphical-session.target" ];
+      after = [
+        "graphical-session.target"
+        "pipewire.service"
+        "voxtype.service"
+      ];
+      serviceConfig = {
+        # 180s: max_duration_secs (120, dots/voxtype config.toml) plus time to transcribe, after which a hung daemon stops muting the call.
+        ExecStart = "${lib.getExe voxtypeCallMute} watch 180";
+        # The script restores on its own only when status --follow ends; a stop or kill skips that.
+        ExecStopPost = "-${lib.getExe voxtypeCallMute} restore";
+        Restart = "always";
+        RestartSec = 2;
       };
     };
 

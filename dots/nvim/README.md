@@ -53,7 +53,9 @@ Claude Code from Neovim.
     pane, so a wide table never breaks mid-row; quoting or yanking one takes its markdown.
   - `<CR>` in the reply quotes the list item, code block, table or paragraph
     under the cursor onto the end of the prompt, wherever its cursor was (a
-    visual selection quotes just that), with an empty line under it to answer on. Quotes in the prompt are dimmed.
+    visual selection quotes just that), with an empty line under it to answer on. On a
+    table's body row it quotes that row under the table's header; on the header or a
+    border, the whole table. Quotes in the prompt are dimmed.
   - `<leader>aq` quotes the whole reply, and `<leader>aQ` strips the quoted
     lines again, leaving only what you wrote.
   - The reply's bar shows the model and effort level (`Opus 5.5 medium`), whether Claude is working, idle or blocked, with the
@@ -213,6 +215,14 @@ Claude Code from Neovim.
   that far. `<leader>ci` on an image link opens the image in a near-fullscreen
   float. `gf` opens it in a buffer, and `gx` opens it in your image viewer.
   [`plugins/snacks.lua`](.config/nvim/lua/plugins/snacks.lua)
+- <a id="gh-images"></a>**Images from private GitHub repos.** Snacks downloads
+  a remote image with plain curl, so one in a private repo is a 404 and an issue
+  that's only a screenshot shows only its link. GitHub file URLs (`blob`, `raw`
+  and `raw.githubusercontent.com`) are fetched through `gh api` with your auth
+  instead, in the background, into a cache keyed by URL, so an issue buffer or
+  markdown file shows them and reopening it doesn't fetch again. A failed fetch
+  warns once a session and leaves the link as it was.
+  [`config/gh_image.lua`](.config/nvim/lua/config/gh_image.lua)
 - <a id="session-cwd"></a>**`<leader>ql` restores this directory's session.**
   LazyVim's binding loads the newest session from any project; here it loads
   the current directory's. Nvim started under `/tmp` saves no session, so
@@ -239,7 +249,8 @@ Claude Code from Neovim.
   finds `168` or `#168` by number (snacks' own match text leaves the number
   out), and Enter opens each issue picked with Tab as its own buffer. Filters
   are typed as in Discord's search (`state:closed label:bug milestone:!x`,
-  plus `reason:` and `author:`), with the field names and the values the
+  plus `reason:` and `author:`, and `no:milestone` / `no:label` for issues
+  without one), with the field names and the values the
   fetched issues carry suggested as ghost text and taken with Tab. In the
   milestone list, `<c-x>` closes the one under the cursor. An issue with an
   open blocker has a lock before its title, and `blocked:yes` / `blocking:yes`

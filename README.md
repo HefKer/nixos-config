@@ -132,9 +132,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   [7cbf756](https://github.com/HefKer/nixos-config/commit/7cbf756)
 - <a id="kanata-keymap"></a>**A searchable keymap viewer that redraws itself.** A path
   unit watches `keymap.kbd` and redraws it with keymap-drawer, and a bind toggles
-  it as a page in a bare qutebrowser window: number keys switch layers, and `/`
+  it as a quickshell overlay on the focused screen, up in ~130 ms and gone on
+  close, so nothing idles between uses: number keys switch layers, and `/`
   finds every key for a legend or alias on every layer. It's colored with DMS's
-  matugen palette and follows theme changes live.
+  matugen palette and follows theme and keymap changes live.
   [`homes/modules/kanata-keymap.nix`](homes/modules/kanata-keymap.nix),
   [`pkgs/kanata-keymap/`](pkgs/kanata-keymap/) ·
   [ad8ab11](https://github.com/HefKer/nixos-config/commit/ad8ab11)
@@ -225,7 +226,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   holds the phone's one VPN slot, at the Wi-Fi address it last saw, port-scanned
   only if the neighbour table shows the phone's MAC there; rediscovers Wireless Debugging's
   random port with a port scan when it changes, pins adb to 5555 until the
-  next reboot, and prints the serial for `ANDROID_SERIAL`. A bundled `phone`
+  next reboot, drops stale adb entries so plain `adb` targets the phone, and prints the serial. A bundled `phone`
   skill gives agents the toolbox and which actions need a yes first.
   [`pkgs/phone/`](pkgs/phone/)
 - <a id="phone-adb-boot"></a>**Wireless Debugging that comes back after a reboot.**
@@ -312,6 +313,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   list, so nothing downloads at build or activation time.
   [`modules/roles/workstation/local-ai/serving.nix`](modules/roles/workstation/local-ai/serving.nix),
   [`pkgs/local-models/`](pkgs/local-models/)
+- <a id="tool-call-check"></a>**Count a local model's broken tool calls.**
+  `tool-call-check [model...]` sends a checked-in script of 20 tool-calling
+  turns (single, nested, parallel, none wanted, after a tool result, long
+  arguments) to llama-swap at temperature 0 with a fixed seed, and prints per
+  model how many came back correct, wrong, malformed against the schema,
+  leaked into `content` as call syntax or Harmony tokens, or called when no
+  call was wanted, beside the llama.cpp build. Its port and default models
+  come from the serving module's model set.
+  [`pkgs/tool-call-check/`](pkgs/tool-call-check/)
 
 ### Desktop
 
@@ -476,6 +486,40 @@ together](#how-it-fits-together) for what that means when you copy one.
   state, so stop, cancel and the duration cap all clear it.
   [`pkgs/voxtype-toast/`](pkgs/voxtype-toast/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-log"></a>**A 30-day log of raw dictations, for growing the
+  fix-up list.** A user service follows voxtype's journal for its
+  `Transcribed:` line, the text Whisper heard before `[text] replacements`,
+  and appends it as JSON lines to a private file per day under
+  `~/.local/state/voxtype/dictations/`, resuming from a saved journal cursor.
+  Typing never waits on it. Each file's mtime is set to its last entry, so a
+  user tmpfiles `m:30d` rule prunes by dictation date and reading the log
+  doesn't extend it. An agent reads the log to propose replacements and prompt
+  terms for consistent mishearings.
+  [`pkgs/voxtype-log/`](pkgs/voxtype-log/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-call-mute"></a>**Dictate during a call without the call
+  hearing it.** Calls take a soundboard mic fed by a filter chain off the real
+  mic, while voxtype records the real mic directly. A user service follows
+  `voxtype status --follow` and mutes that filter chain's output stream from
+  recording until voxtype is idle again, so soundboard sounds still reach the
+  call. Following state rather than voxtype's hooks covers every ending:
+  typed, cancelled, no speech, errors, a model that fails to load, and the
+  daemon stopping or crashing. It unmutes only a mute it made, gives up after
+  180 s if the daemon hangs, and the stream's mute isn't saved by WirePlumber,
+  so a crash can't leave it muted past the session.
+  [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-compare"></a>**Pick a dictation model by your own voice.**
+  `voxtype-sample` records the default source as 16 kHz mono WAV into a private
+  dir pruned after 30 days; `nix run ~/nixos#voxtype-compare` runs
+  `voxtype transcribe` on each sample with Whisper small.en, medium.en and
+  large-v3-turbo on Vulkan and Parakeet TDT 0.6b v3 on ONNX, printing each
+  model's text, wall time and transcription time. Every model is pinned by
+  URL and hash but lives only in the flake package, so the ~6 GB reaches the
+  store when the comparison first runs, not with the system.
+  [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),
+  [`pkgs/voxtype-sample/`](pkgs/voxtype-sample/),
+  [`pkgs/voxtype-models.nix`](pkgs/voxtype-models.nix)
 - <a id="say"></a>**A local `say` any script can call.** A user daemon keeps
   sherpa-onnx warm with two pinned voices, Piper for alerts (first audio
   ~0.2 s) and Kokoro for reading (~1 s, loaded on first use and unloaded when
@@ -490,8 +534,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   Whisper `small.en` on Vulkan as a user daemon (about 0.2 s for a 15 s clip on
   an RX 9070 XT, 0.6 s on an Arc 140V), with the model fetched by the flake
   rather than at runtime. `Mod+'` toggles recording and `Mod+Shift+'` discards
-  it. The text is typed with dotool, whose uinput keyboard kanata is told to
-  leave alone, so dictated text never passes through home-row tap-hold.
+  it. The text is typed through a long-lived `dotoold`, so no dictation waits
+  ~0.7 s for a fresh uinput keyboard, and kanata is told to leave that keyboard
+  alone, so dictated text never passes through home-row tap-hold.
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="alarm"></a>**Timers and alarms that follow you between machines.**
   `alarm 10m tea` or `alarm 7:30 standup` (also from a fuzzel prompt on Mod+A)
@@ -506,6 +551,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   ring. `alarm ls --json` feeds a DMS bar countdown in
   the dotfiles.
   [`pkgs/alarm/`](pkgs/alarm/) ·
+  [`alarm.nix`](homes/modules/alarm.nix)
+- <a id="gcal-alarms"></a>**Alarms 10 minutes before every calendar event.** An
+  hourly user timer reads Google Calendar's secret iCal address (a sops secret,
+  so no OAuth app), expands today's occurrences with `recurring-ical-events`
+  (repeats, exceptions and moved instances; all-day events skipped) and keeps
+  one `alarm` before each: added, relabelled or removed as the calendar
+  changes, while hand-set alarms are never touched. Each alarm's ID hashes the
+  event and its start, so both machines can run it and write the same bytes
+  into the synced folder, and an unreachable feed changes nothing.
+  [`pkgs/gcal-alarms/`](pkgs/gcal-alarms/) ·
   [`alarm.nix`](homes/modules/alarm.nix)
 - <a id="backlog"></a>**Ideas straight into a project's GitHub backlog.**
   Mod+B picks the project (guessed from the focused window, then the most
@@ -599,6 +654,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   at most once an hour; one that fails only through Proton gets a notification
   whose "Go direct" button appends it to the direct list.
   [`homes/modules/privoxy.nix`](homes/modules/privoxy.nix)
+- <a id="class-mode"></a>**Quiet laptop on campus Wi-Fi.** A user service
+  follows `nmcli monitor`; while the campus profile is active, DMS
+  do-not-disturb is on and the default sink is muted, with a toast each way.
+  The prior DND (timed included) and mute state is recorded in
+  `$XDG_STATE_HOME`, so leaving restores it even after a reboot, and only what
+  class mode set is undone: a change made on campus stays. Checking the active
+  connections at start covers logging in already connected.
+  [`pkgs/class-mode/`](pkgs/class-mode/),
+  [`hosts/lenovo/class-mode.nix`](hosts/lenovo/class-mode.nix)
 
 ### Secret management
 

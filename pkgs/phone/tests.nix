@@ -4,9 +4,32 @@
   writeShellScriptBin,
 }:
 let
-  # Holds each setting as the file $PHONE/<namespace>/<key>, and evaluates its arguments as the phone's shell would.
+  # Holds settings as files $PHONE/<namespace>/<key>, devices as $PHONE/devices lines "<serial> <state>", and logs disconnects in $PHONE/disconnected.
   fakeAdb = writeShellScriptBin "adb" ''
-    [ "$1" = -s ] && shift 2
+    serial=
+    [ "$1" = -s ] && { serial=$2; shift 2; }
+    case $1 in
+      devices)
+        echo "List of devices attached"
+        sed 's/ /\t/' "$PHONE/devices"
+        exit 0
+        ;;
+      connect)
+        grep -q "^$2 " "$PHONE/devices" || echo "$2 device" >>"$PHONE/devices"
+        exit 0
+        ;;
+      disconnect)
+        echo "$2" >>"$PHONE/disconnected"
+        sed -i "/^$2 /d" "$PHONE/devices"
+        exit 0
+        ;;
+      get-state)
+        state=$(sed -n "s/^$serial //p" "$PHONE/devices")
+        [ -n "$state" ] || exit 1
+        echo "$state"
+        exit 0
+        ;;
+    esac
     [ "$1" = shell ] && shift
     eval "set -- $*"
     file=$PHONE/$3/$4
@@ -30,6 +53,7 @@ let
 
   # Knows a peer only as the file $PHONE/peers/<address>, which holds its OS.
   fakeTailscale = writeShellScriptBin "tailscale" ''
+    [ "$1 $2 $3" = "ip -4 phone" ] && { echo 100.64.0.2; exit 0; }
     [ "$1 $2" = "whois --json" ] && [ -e "$PHONE/peers/$3" ] || exit 1
     printf '{"Node":{"Hostinfo":{"OS":"%s"}}}\n' "$(cat "$PHONE/peers/$3")"
   '';
@@ -187,6 +211,21 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
   expect "$status" 3 "a phone out of reach exits 3, which --check never uses for drift"
 
   if phone-baseline --bogus >/dev/null 2>&1; then echo "FAIL phone-baseline accepted --bogus"; fail=1; fi
+
+  # phone-connect with PHONE_HOST=phone, which the fake tailscale puts at 100.64.0.2.
+  connect() { PHONE_HOST=phone phone-connect 2>"$PHONE/stderr"; }
+
+  printf '%s\n' "100.64.0.2:5555 device" "100.64.0.2:41234 device" "otherhost:5555 offline" "emulator-5554 device" >"$PHONE/devices"
+  rm -f "$PHONE/disconnected"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is still printed with a stranger on adb"
+  expect "$(sort "$PHONE/disconnected" | tr '\n' ' ')" "100.64.0.2:41234 otherhost:5555 " "the phone's other port and an offline entry elsewhere are disconnected"
+  expect "$(cut -d' ' -f1 "$PHONE/devices" | tr '\n' ' ')" "100.64.0.2:5555 emulator-5554 " "a healthy device on another serial stays"
+  expect "$(grep -c ANDROID_SERIAL "$PHONE/stderr")" 1 "and phone-connect warns that plain adb is ambiguous"
+
+  printf '%s\n' "100.64.0.2:5555 device" "100.64.0.2:41234 device" >"$PHONE/devices"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is printed with only phone entries"
+  expect "$(cut -d' ' -f1 "$PHONE/devices")" "100.64.0.2:5555" "only the chosen serial remains"
+  expect "$(cat "$PHONE/stderr")" "" "and there is no warning"
 
   if [ "$fail" != 0 ]; then exit 1; fi
   touch $out

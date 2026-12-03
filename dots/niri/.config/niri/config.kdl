@@ -300,15 +300,6 @@ window-rule {
     open-floating true
 }
 
-// The kanata keymap viewer (Mod+/), a reminder floating over the windows.
-window-rule {
-    match app-id="^kanata-keymap$"
-    open-floating true
-    default-column-width { proportion 0.5; }
-    // One layer's height at half a 1920 px screen's width; a search's hit list scrolls.
-    default-window-height { fixed 490; }
-}
-
 // Quick run (Mod+;), a one-off command: small, floating, centred.
 window-rule {
     match app-id="^quick-run$"
@@ -423,7 +414,7 @@ binds {
     // Most actions that you can bind here can also be invoked programmatically with
     // `niri msg action do-something`.
 
-    // Toggles the kanata keymap viewer: layers by number key, / to search (from the nixos flake's kanata-keymap module).
+    // Toggles the kanata keymap overlay: layers by number key, / to search (from the nixos flake's kanata-keymap package). Not repeatable: a toggle, so a replay undoes it.
     Mod+Slash hotkey-overlay-title="Show the Keymap" { spawn "kanata-keymap"; }
     // ? for help: search every scope's binds, in place of DMS's cheatsheet (from the nixos flake's bind-palette).
     Mod+Shift+Slash hotkey-overlay-title="Search Binds" { spawn "bind-palette"; }

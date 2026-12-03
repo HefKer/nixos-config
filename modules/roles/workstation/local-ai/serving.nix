@@ -49,6 +49,8 @@ let
     };
   };
 
+  chatModels = lib.attrNames (lib.filterAttrs (_: m: !lib.hasInfix "--embedding" m.args) models);
+
   members = group: lib.attrNames (lib.filterAttrs (_: m: m.group == group) models);
 
   manifest = pkgs.writeText "local-models.tsv" (
@@ -92,6 +94,10 @@ in
 
     environment.systemPackages = [
       (pkgs.callPackage ../../../../pkgs/local-models { inherit manifest modelsDir; })
+      (pkgs.callPackage ../../../../pkgs/tool-call-check {
+        inherit port;
+        models = chatModels;
+      })
     ];
   };
 }

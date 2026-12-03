@@ -83,6 +83,8 @@ in
               "playback.props" = {
                 "node.name" = "soundboard-pass.out";
                 "node.passive" = true;
+                # voxtype-call-mute mutes this stream while dictating; unsaved by WirePlumber, a mute left by a crash ends with the session.
+                "state.restore-props" = false;
                 "audio.rate" = 48000;
                 "target.object" = "soundboard-in";
                 "node.dont-reconnect" = true;

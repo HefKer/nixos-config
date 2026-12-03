@@ -22,12 +22,15 @@ fallback_to_clipboard = true
 # modifiers-up (dictation.nix) waits until no keyboard holds a modifier, without the input group wait_for_modifier_release needs.
 pre_output_command = "modifiers-up"
 pre_type_delay_ms = 50      # margin for niri to take the release modifiers-up saw
+type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by default
 
 [output.notification]
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise
 on_no_speech = false
 
 [text]
+# Raw text of every dictation, before these replacements, is logged 30 days to ~/.local/state/voxtype/dictations/<day>.jsonl (voxtype-log, dictation.nix).
+# To grow this map or initial_prompt, ask an agent to review that log for recurring mishearings.
 replacements = { "herder" = "herdr", "cloud.md" = "CLAUDE.md", "nixOS" = "NixOS", "nicks" = "nix", "nick's" = "nix", "pipe wire" = "PipeWire", "work tree" = "worktree", " dot nix" = ".nix", " slash " = "/" }
 
 [osd]

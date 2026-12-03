@@ -98,6 +98,23 @@ runCommandLocal "alarm-tests"
       echo "FAIL skip on an unknown id fails"; fail=1
     fi
 
+    at=$(epoch '2026-11-25 15:00')
+    expect "$(on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" class | cut -f1)" 0000beef "--id sets the given id"
+    expect "$(field 0000beef at) $(field 0000beef source)" "$at job" "@EPOCH rings then, and source= marks the job"
+    on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" renamed >/dev/null
+    expect "$(field 0000beef label)" renamed "the same source replaces its own alarm"
+    if on '2026-11-25 12:00:00' alarm add --id 0000beef --source other "@$at" x 2>/dev/null; then
+      echo "FAIL another source can't replace it"; fail=1
+    fi
+    if on '2026-11-25 12:00:00' alarm add --id 0000cafe "@$at" x 2>/dev/null; then
+      echo "FAIL --id needs --source"; fail=1
+    fi
+    if on '2026-11-25 12:00:00' alarm add "@$(epoch '2026-11-25 11:00')" x 2>/dev/null; then
+      echo "FAIL a past @EPOCH is refused"; fail=1
+    fi
+    on '2026-11-25 14:59:00' alarm snooze 0000beef >/dev/null
+    expect "$(field 0000beef source)" job "a snooze keeps source="
+
     if [ "$fail" != 0 ]; then exit 1; fi
     touch $out
   ''

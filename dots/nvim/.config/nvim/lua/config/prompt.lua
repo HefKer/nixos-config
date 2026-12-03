@@ -715,7 +715,8 @@ local function draw(lines)
   for _, m in ipairs(drawn.marks) do
     vim.api.nvim_buf_set_extmark(buf, ns_table, m[1], m[2], { end_col = m[3], hl_group = m[4], priority = m[5] })
   end
-  state.shown = { lines = lines, source = drawn.source }
+  state.shown =
+    { lines = lines, source = drawn.source, line = drawn.line, cells = drawn.cells, escaped = drawn.escaped }
 end
 
 -- Redraws the tables for a resized viewer, keeping the view near where it was.
@@ -1143,13 +1144,14 @@ local function insert_quote(lines)
   vim.cmd.startinsert()
 end
 
--- The markdown block under the viewer's cursor: a list item, code block, table or
--- quote as a whole, otherwise the paragraph or heading.
+-- The markdown block under the viewer's cursor: a list item, code block or quote as a
+-- whole, a drawn table's row under its header (tables.row_source), otherwise the
+-- paragraph or heading.
 local function block_at_cursor()
   local row = vim.api.nvim_win_get_cursor(0)[1] - 1
-  local table_at = state.shown.source[row + 1]
-  if table_at then
-    return vim.list_slice(state.shown.lines, table_at[1], table_at[2])
+  local table_rows = tables.row_source(state.shown, row + 1)
+  if table_rows then
+    return table_rows
   end
   pcall(function()
     vim.treesitter.get_parser(0):parse()
@@ -1198,23 +1200,46 @@ local function source_lines(from, to)
   return lines
 end
 
--- A table drawn in the selection is quoted whole, as its markdown.
+-- The text of a charwise selection inside one drawn table cell (tables.cell_text).
+---@param from integer[] { row, col }, 1-based row, 0-based byte col
+---@param to integer[]
+---@return string?
+local function cell_text(from, to)
+  local rows = vim.api.nvim_buf_get_lines(state.viewer.buf, from[1] - 1, to[1], false)
+  return tables.cell_text(state.shown, rows, from, to)
+end
+
+-- A table drawn in the selection is quoted whole, as its markdown, unless a charwise
+-- selection stays inside one cell: then just its text.
 local function quote_selection()
-  local from, to = vim.fn.line("v"), vim.fn.line(".")
+  local mode, v, cur = vim.fn.mode(), vim.fn.getpos("v"), vim.fn.getpos(".")
   vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
+  if mode == "v" then
+    local a, b = { v[2], v[3] - 1 }, { cur[2], cur[3] - 1 }
+    if b[1] < a[1] or b[1] == a[1] and b[2] < a[2] then
+      a, b = b, a
+    end
+    local text = cell_text(a, b)
+    if text then
+      return insert_quote(quote_lines({ text }))
+    end
+  end
+  local from, to = v[2], cur[2]
   from, to = math.min(from, to), math.max(from, to)
   insert_quote(quote_lines((source_lines(from, to))))
 end
 
 -- A yank touching a drawn table copies its markdown instead of the box grid, so
 -- pasted elsewhere it renders as a table, and no ~ pairs up across rows into a
--- strikethrough. The yank turns linewise, as a table is only whole in lines.
+-- strikethrough. The yank turns linewise, as a table is only whole in lines. A
+-- charwise yank inside one cell keeps just the cell's text instead.
 local function yank_source()
   local ev = vim.v.event
   if ev.operator ~= "y" or ev.visual and ev.regtype:sub(1, 1) == "\22" then
     return
   end
-  local from, to = vim.fn.line("'["), vim.fn.line("']")
+  local first, last = vim.api.nvim_buf_get_mark(0, "["), vim.api.nvim_buf_get_mark(0, "]")
+  local from, to = first[1], last[1]
   local touched = false
   for row = from, to do
     touched = touched or state.shown.source[row] ~= nil
@@ -1222,7 +1247,8 @@ local function yank_source()
   if not touched then
     return
   end
-  local lines = source_lines(from, to)
+  local text = ev.regtype == "v" and cell_text(first, last)
+  local lines, regtype = text and { text } or source_lines(from, to), text and "v" or "V"
   local regs = { ev.regname == "" and '"' or ev.regname }
   if ev.regname == "" then
     -- unnamed yanks also land in 0, and in + under clipboard=unnamedplus
@@ -1234,7 +1260,7 @@ local function yank_source()
     end
   end
   for _, r in ipairs(regs) do
-    vim.fn.setreg(r, lines, "V")
+    vim.fn.setreg(r, lines, regtype)
   end
 end
 
