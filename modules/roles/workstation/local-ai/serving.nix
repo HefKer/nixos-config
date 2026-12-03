@@ -8,6 +8,7 @@
 let
   cfg = config.custom.roles.workstation.local-ai;
 
+  # Vulkan over ROCm: 17-34% faster generation on every model, same tool calls; ROCm won only the coder's prompt processing (HefKer/nixos-issues#264).
   llama-server = lib.getExe' pkgs.llama-cpp-vulkan "llama-server";
 
   # GGUFs are 1-20 GB each, so they stay out of the store; local-models fetches them here.
@@ -28,6 +29,7 @@ let
       repo = "unsloth/gpt-oss-20b-GGUF";
       file = "gpt-oss-20b-Q4_K_M.gguf";
       sha256 = "c27536640e410032865dc68781d80a08b98f8db5e93575919af8ccc0568aeb4f";
+      # Fills VRAM beside utility, about 1 GiB spilling to GTT; makes only the first of several parallel calls (3 of 20 tool-call turns wrong).
       args = "--jinja -c 32768 -ngl 99";
       group = "large";
       ttl = 900;
