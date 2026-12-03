@@ -154,8 +154,8 @@ in
         "voxtype.service"
       ];
       serviceConfig = {
-        # 180s: max_duration_secs (120, dots/voxtype config.toml) plus time to transcribe, after which a hung daemon stops muting the call.
-        ExecStart = "${lib.getExe voxtypeCallMute} watch 180";
+        # 660s: max_duration_secs (600, dots/voxtype config.toml) plus a minute to transcribe, after which a hung daemon stops muting the call.
+        ExecStart = "${lib.getExe voxtypeCallMute} watch 660";
         # The script restores on its own only when status --follow ends; a stop or kill skips that.
         ExecStopPost = "-${lib.getExe voxtypeCallMute} restore";
         Restart = "always";

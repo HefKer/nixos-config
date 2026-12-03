@@ -43,7 +43,7 @@ restore() {
 
 # Driven by voxtype's state rather than its hooks: post_output_command skips some endings (a model that fails to load) and no hook runs when the daemon stops or crashes, while status --follow reports every return to idle and prints stopped once the daemon is gone.
 watch() {
-  local limit=${1:-180} phase=idle since=0 state last="" status
+  local limit=${1:-660} phase=idle since=0 state last="" status
   restore
   exec 3< <(voxtype status --follow)
   while :; do

@@ -8,10 +8,12 @@ enabled = false            # niri binds call `voxtype record`; no input group ne
 
 [audio]
 device = "default"         # PipeWire's default source: the real mic, never soundboard-mic
-max_duration_secs = 120
+# Hitting the cap types the text wherever focus is, so it sits past any real dictation; the call-mute watchdog (dictation.nix) is this plus a margin.
+max_duration_secs = 600
 
 [whisper]
 model = "small.en"
+# No eager_processing: with [vad] off its silent chunks come back as "Thank you." and the like, and one pass at stop keeps long pauses whole.
 initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, git worktree, home-manager, Claude, CLAUDE.md, AGENTS.md, dots, dots-issues."
 
 [output]
