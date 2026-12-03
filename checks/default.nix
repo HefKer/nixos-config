@@ -218,6 +218,8 @@ in
 
   gcal-alarms = pkgs.callPackage ../pkgs/gcal-alarms/tests.nix { };
 
+  area-label = pkgs.callPackage ../pkgs/area-label/tests.nix { };
+
   voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
 
   nvim-prompt-table =

@@ -31,6 +31,7 @@ in
     ./modules/syncthing
     ./modules/udiskie.nix
   ]
+  ++ lib.optional isDevelopment ./modules/area-label.nix
   ++ lib.optional isDevelopment ./modules/attention.nix
   ++ lib.optional isDevelopment ./modules/claude-hulio.nix
   ++ lib.optional isDevelopment ./modules/collie.nix
