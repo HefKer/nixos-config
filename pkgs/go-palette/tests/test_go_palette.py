@@ -91,6 +91,7 @@ class Engines(unittest.TestCase):
     def test_url(self):
         url = sources.search_url("https://www.youtube.com/results?search_query={}", "cats & dogs/x")
         self.assertEqual(url, "https://www.youtube.com/results?search_query=cats%20%26%20dogs%2Fx")
+        self.assertEqual(sources.search_url("https://x/?a={unquoted}&b={}", "{} a"), "https://x/?a={} a&b=%7B%7D%20a")
         self.assertEqual(sources.base_url("https://www.google.com/maps?q={}"), "https://www.google.com/")
 
 

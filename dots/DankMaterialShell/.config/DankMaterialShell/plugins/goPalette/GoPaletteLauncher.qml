@@ -13,8 +13,11 @@ QtObject {
     signal itemsChanged
 
     property var rows: []
-    property var engines: ({})
     property double asked: 0
+    // The search row `go-palette search` gave for searchedFor, the query it last resolved.
+    property var searchRow: null
+    property string searchedFor: ""
+    property string searchWanted: ""
 
     readonly property var icons: ({
             "oneoff": "material:bolt",
@@ -29,24 +32,55 @@ QtObject {
         stdout: StdioCollector {
             onStreamFinished: {
                 const next = [];
-                const engines = {};
                 for (const line of text.split("\n")) {
-                    if (!line)
-                        continue;
                     try {
-                        const row = JSON.parse(line);
-                        next.push(row);
-                        if (row.kind === "engine")
-                            engines[row.name] = true;
+                        if (line)
+                            next.push(JSON.parse(line));
                     } catch (e) {}
                 }
                 root.rows = next;
-                root.engines = engines;
-                root.itemsChanged();
-                if (root.pluginService && typeof root.pluginService.requestLauncherUpdate === "function")
-                    root.pluginService.requestLauncherUpdate("goPalette");
+                root.updated();
             }
         }
+    }
+
+    property Process searcher: Process {
+        property string query: ""
+        command: ["go-palette", "search", query]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let row = null;
+                try {
+                    if (text.trim())
+                        row = JSON.parse(text);
+                } catch (e) {}
+                root.searchRow = row;
+                root.searchedFor = root.searcher.query;
+                root.updated();
+            }
+        }
+        onExited: root.search(root.searchWanted)
+    }
+
+    function updated() {
+        itemsChanged();
+        if (pluginService && typeof pluginService.requestLauncherUpdate === "function")
+            pluginService.requestLauncherUpdate("goPalette");
+    }
+
+    // One resolve at a time; a query typed meanwhile is resolved once the running one ends.
+    function search(q) {
+        searchWanted = q;
+        if (searcher.running || q === searchedFor)
+            return;
+        // Only `<engine> <text>` can search, so a query without a space needs no process.
+        if (!/\s/.test(q)) {
+            searchRow = null;
+            searchedFor = q;
+            return;
+        }
+        searcher.query = q;
+        searcher.running = true;
     }
 
     function refresh() {
@@ -71,15 +105,9 @@ QtObject {
         const q = (query || "").trim();
         const items = [];
 
-        // `<engine> <text>` searches; text without a known engine prefix never does.
-        const m = q.match(/^(\S+)\s+(.+)$/);
-        if (m && engines[m[1]])
-            items.push(item({
-                "kind": "search",
-                "name": "Search " + m[1] + ": " + m[2],
-                "detail": "in qutebrowser",
-                "id": "search:" + m[1] + " " + m[2]
-            }));
+        search(q);
+        if (searchRow && searchedFor === q)
+            items.push(item(searchRow));
 
         const tokens = q.toLowerCase().split(/\s+/).filter(t => t);
         const byName = [];
@@ -91,8 +119,8 @@ QtObject {
                 continue;
             (tokens.every(t => name.includes(t)) ? byName : byDetail).push(row);
         }
-        // Kinds stay in the listed order; within one, a name match comes before a match on its detail.
-        const kinds = ["oneoff", "agent", "quickmark", "engine"];
+        // Kinds stay in the order go-palette lists them; within one, a name match comes before a match on its detail.
+        const kinds = [...new Set(rows.map(r => r.kind))];
         for (const kind of kinds) {
             for (const row of byName)
                 if (row.kind === kind)

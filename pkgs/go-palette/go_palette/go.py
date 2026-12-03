@@ -35,9 +35,6 @@ def focus_window(window_id):
     run("niri", "msg", "action", "focus-window", "--id", str(window_id))
 
 
-# -- qutebrowser
-
-
 def qutebrowser(command):
     """Runs command in the open qutebrowser and brings its window to focus, or starts one running it."""
     windows = [w for w in niri_windows() if w.get("app_id") == QUTE]
@@ -48,9 +45,6 @@ def qutebrowser(command):
     # summon cycles when qutebrowser already has focus; the IPC went to that window anyway.
     if not any(w.get("is_focused") for w in windows):
         run("summon", QUTE, "qutebrowser")
-
-
-# -- project agents
 
 
 def client_session(argv):
@@ -128,7 +122,8 @@ def focus_client(session):
         mapping = match_windows([p["window_id"] for p in panes], [w["id"] for w in niri_windows() if w.get("pid") == gui])
         if pane["window_id"] in mapping:
             focus_window(mapping[pane["window_id"]])
-        else:
+        elif not any(w.get("is_focused") for w in niri_windows() if w.get("pid") == gui):
+            # summon cycles when WezTerm already has focus, and a repeat mustn't move off the tab just shown.
             run("summon", "org.wezfurlong.wezterm", "wezterm")
         return True
     return False
@@ -170,7 +165,7 @@ def agent(entry, scripts):
     directory = os.path.normpath(os.path.expanduser(entry["dir"]))
     if not os.path.isdir(directory):
         raise Fail(f"{directory} doesn't exist")
-    session = entry.get("session", "default")
+    session = entry["session"]
     env, running = herdr_env(session)
     shown = running and focus_client(session)
     if not shown:
@@ -196,15 +191,12 @@ def agent(entry, scripts):
         run("herdr", "pane", "zoom", prompt, "--on", env=env)
 
 
-# -- dispatch
-
-
 def go(ident, config=None, scripts=None):
     config = config or sources.config_home()
     scripts = scripts or os.environ["GO_PALETTE_SCRIPTS"]
     kind, _, name = ident.partition(":")
     if kind == "oneoff" or kind == "agent":
-        oneoffs, agents = sources.hand_kept((config / "go-palette" / "destinations.toml").read_text())
+        oneoffs, agents = sources.hand_kept(sources.hand_kept_path(config).read_text())
         entries = oneoffs if kind == "oneoff" else agents
         entry = next((e for e in entries if e["name"] == name), None)
         if entry is None:
@@ -214,7 +206,7 @@ def go(ident, config=None, scripts=None):
         else:
             agent(entry, scripts)
     elif kind == "quickmark":
-        if name not in sources.quickmarks((config / "qutebrowser" / "quickmarks").read_text()):
+        if name not in sources.quickmarks(sources.quickmarks_path(config).read_text()):
             raise Fail(f"no quickmark named {name}")
         qutebrowser(f":quickmark-load -t {name}")
     elif kind == "engine":

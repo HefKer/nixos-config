@@ -32,6 +32,7 @@ stdenvNoCC.mkDerivation {
         lib.makeBinPath [
           libnotify
           niri
+          (callPackage ../repeat { })
           (callPackage ../summon { })
         ]
       }

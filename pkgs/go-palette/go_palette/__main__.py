@@ -39,6 +39,7 @@ def main(argv):
             notify(str(err))
             print(f"go-palette: {err}", file=sys.stderr)
             return 1
+        subprocess.run(["repeat", "record", "go-palette", "go", argv[1]], capture_output=True, check=False)
         return 0
     print(__doc__, file=sys.stderr)
     return 2

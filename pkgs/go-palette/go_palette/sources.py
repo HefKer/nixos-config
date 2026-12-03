@@ -2,13 +2,11 @@
 
 import ast
 import os
+import re
 import sys
 import tomllib
 from pathlib import Path
 from urllib.parse import quote, urlsplit
-
-KINDS = ("oneoff", "agent", "quickmark", "engine")
-
 
 def row(kind, name, detail, ident):
     return {"kind": kind, "name": name, "detail": detail, "id": f"{kind}:{ident}"}
@@ -16,6 +14,14 @@ def row(kind, name, detail, ident):
 
 def config_home():
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
+
+def hand_kept_path(config):
+    return config / "go-palette" / "destinations.toml"
+
+
+def quickmarks_path(config):
+    return config / "qutebrowser" / "quickmarks"
 
 
 def warn(source, err):
@@ -92,12 +98,8 @@ def resolve(query, engines):
 
 def search_url(template, text):
     """The engine's URL for text, filled in the way qutebrowser fills its placeholders."""
-    return (
-        template.replace("{unquoted}", text)
-        .replace("{semiquoted}", quote(text, safe="/"))
-        .replace("{quoted}", quote(text, safe=""))
-        .replace("{}", quote(text, safe=""))
-    )
+    fills = {"{unquoted}": text, "{semiquoted}": quote(text, safe="/"), "{quoted}": quote(text, safe=""), "{}": quote(text, safe="")}
+    return re.sub(r"\{(?:unquoted|semiquoted|quoted|)\}", lambda m: fills[m.group(0)], template)
 
 
 def base_url(template):
@@ -110,14 +112,14 @@ def load(config=None):
     config = config or config_home()
     rows = []
     try:
-        oneoffs, agents = hand_kept((config / "go-palette" / "destinations.toml").read_text())
+        oneoffs, agents = hand_kept(hand_kept_path(config).read_text())
     except (OSError, tomllib.TOMLDecodeError) as err:
         warn("destinations.toml", err)
         oneoffs, agents = [], []
     rows += [row("oneoff", o["name"], o["command"], o["name"]) for o in oneoffs]
     rows += [row("agent", a["name"], f"{a['dir']} · {a['session']}", a["name"]) for a in agents]
     try:
-        marks = quickmarks((config / "qutebrowser" / "quickmarks").read_text())
+        marks = quickmarks(quickmarks_path(config).read_text())
     except OSError as err:
         warn("quickmarks", err)
         marks = {}
