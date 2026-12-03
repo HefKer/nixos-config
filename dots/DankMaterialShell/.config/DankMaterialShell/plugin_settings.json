@@ -27,5 +27,8 @@
   },
   "claudeLimits": {
     "enabled": true
+  },
+  "goPalette": {
+    "enabled": true
   }
 }

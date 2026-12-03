@@ -444,6 +444,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   file hide whole families (`~^kanata\t`). `bind-palette list` prints the
   shown rows as TSV, `list --all` every row.
   [`pkgs/bind-palette/`](pkgs/bind-palette/)
+- <a id="go-palette"></a>**Go to places from the shell's launcher.** A DMS
+  launcher plugin puts destinations beside the apps in `Mod+Space`: hand-kept
+  one-offs and project agents, then every qutebrowser quickmark and search
+  engine, read from its config without running it. `yt cats` offers a YouTube
+  search; plain text never becomes one. Going is focus-first: a quickmark
+  lands on its open tab, and a project agent on its directory's latest Claude
+  tab in its herdr session, with that session's WezTerm window raised, or a
+  fresh Claude tab when there is none. The plugin only displays; `go-palette
+  list` and `go-palette go ID` do the work, so the list loads in the
+  background. [`pkgs/go-palette/`](pkgs/go-palette/),
+  [`GoPaletteLauncher.qml`](dots/DankMaterialShell/.config/DankMaterialShell/plugins/goPalette/GoPaletteLauncher.qml)
 - <a id="window-volume"></a>**Volume keys for the focused window.**
   `window-volume up|down|mute` finds the PipeWire streams of the app in niri's
   focused window, including browsers' and Electron's child processes, and steps
