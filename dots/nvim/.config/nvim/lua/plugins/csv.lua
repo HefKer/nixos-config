@@ -60,6 +60,21 @@ return {
       local overlay = require(name)
       overlay.redraw = open_without_winbar(overlay.redraw)
     end
+
+    -- Snacks.bufdelete (<leader>bd and kin) puts another buffer in every window
+    -- showing the deleted one, csvview's floats included. In the prompt pane
+    -- that buffer is the reply, whose winbar won't fit a 1-line float, so the
+    -- swap failed with E36 before the buffer was deleted. Close the floats
+    -- first; csvview opens them again on its next redraw where still wanted.
+    local delete = Snacks.bufdelete.delete
+    Snacks.bufdelete.delete = function(...)
+      for _, win in ipairs(vim.api.nvim_list_wins()) do
+        if vim.w[win].csvview_sticky_header_win or vim.w[win].csvview_sticky_columns_win then
+          pcall(vim.api.nvim_win_close, win, true)
+        end
+      end
+      return delete(...)
+    end
   end,
   opts = {
     parser = {
