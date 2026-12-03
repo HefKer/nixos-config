@@ -84,6 +84,8 @@ let
     "swayimg/.config/swayimg"
     # The directory holds only config.toml; the page cache lives in ~/.cache/tealdeer.
     "tealdeer/.config/tealdeer"
+    # The parent holds tModLoader's mods, worlds and players; build.sh writes the packs there, not into the repo.
+    "tmodloader/.local/share/Terraria/tModLoader/modpacks-src"
     # The directory also holds session data and the DMS-generated themes/; Vesktop and Vencord write these in place, not by rename.
     "vesktop/.config/vesktop/settings.json"
     "vesktop/.config/vesktop/settings"

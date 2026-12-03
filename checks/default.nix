@@ -60,6 +60,8 @@ let
     ".config/starship.toml" = "starship/.config/starship.toml";
     ".config/swayimg" = "swayimg/.config/swayimg";
     ".config/tealdeer" = "tealdeer/.config/tealdeer";
+    ".local/share/Terraria/tModLoader/modpacks-src" =
+      "tmodloader/.local/share/Terraria/tModLoader/modpacks-src";
     ".config/vesktop/settings.json" = "vesktop/.config/vesktop/settings.json";
     ".config/vesktop/settings" = "vesktop/.config/vesktop/settings";
     ".config/voxtype" = "voxtype/.config/voxtype";

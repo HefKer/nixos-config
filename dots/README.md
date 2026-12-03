@@ -76,6 +76,7 @@ stealing list][nixos-worth-stealing].
 | [fastfetch](fastfetch/) | System info in Everforest, with icon keys in a frame | [screenshot](fastfetch/screenshots/fastfetch.png) |
 | [btop](btop/) | Resource monitor, Everforest soft | |
 | [atuin](atuin/) | Shell history search | |
+| [tmodloader](tmodloader/) | Terraria mod packs (visuals and QOL, client and shared) built from a list of workshop IDs | [README](tmodloader/README.md) |
 | [tealdeer](tealdeer/) | tldr pages, refreshing themselves; fish's Alt+T shows one for the command being typed | |
 | [pi](pi/) | Coding agent for local models: its provider entry for the desktop's llama-swap | |
 | [bind-palette](bind-palette/) | Rows the bind palette (`s k` on the desktop leader) hides: Alt+H in it hides a row, Alt+Shift+H shows the hidden ones; `~regex` lines hide whole families | |
