@@ -1,6 +1,22 @@
 -- CSV and TSV files open as a table: columns aligned with virtual text (the file
 -- itself is untouched), each column its own colour, the header row pinned while
 -- scrolling. :CsvViewToggle shows the raw text; :CsvViewInfo the detected layout.
+
+-- The count of leading # lines with no delimiter in them: prose above the
+-- table, laid out as comments. A # line that does split into fields is the
+-- table's header written as a comment (`# id<TAB>name`), so it stays a row
+-- and can be pinned.
+local function leading_comments(buf, delims)
+  local n = 0
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, 100, false)) do
+    if not vim.startswith(line, "#") or line:find(delims) then
+      break
+    end
+    n = n + 1
+  end
+  return n > 0 and n or nil
+end
+
 return {
   "hat0uma/csvview.nvim",
   cmd = { "CsvViewEnable", "CsvViewDisable", "CsvViewToggle", "CsvViewInfo" },
@@ -9,7 +25,8 @@ return {
       group = vim.api.nvim_create_augroup("csvview_auto", { clear = true }),
       pattern = { "csv", "tsv" },
       callback = function(ev)
-        require("csvview").enable(ev.buf)
+        local delims = vim.bo[ev.buf].filetype == "tsv" and "\t" or "[,;|\t]"
+        require("csvview").enable(ev.buf, { parser = { comment_lines = leading_comments(ev.buf, delims) } })
       end,
     })
   end,
@@ -18,7 +35,6 @@ return {
       -- Only tsv is fixed: a .csv is sniffed, so ;-separated exports from
       -- European spreadsheets line up too.
       delimiter = { ft = { tsv = "\t" } },
-      comments = { "#" },
     },
     view = {
       display_mode = "border",
