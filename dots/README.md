@@ -80,6 +80,7 @@ stealing list][nixos-worth-stealing].
 | [tealdeer](tealdeer/) | tldr pages, refreshing themselves; fish's Alt+T shows one for the command being typed | |
 | [pi](pi/) | Coding agent for local models: its provider entry for the desktop's llama-swap | |
 | [bind-palette](bind-palette/) | Rows the bind palette (`s k` on the desktop leader) hides: Alt+H in it hides a row, Alt+Shift+H shows the hidden ones; `~regex` lines hide whole families | |
+| [go-palette](go-palette/) | The Go palette's one-offs and project agents, listed in the shell launcher before qutebrowser's quickmarks and search engines | |
 | [backlog](backlog/) | Projects the `backlog` quick capture (Mod+B) files ideas into, one GitHub tracker each | |
 | [fuzzel](fuzzel/) | App launcher and picker for the qutebrowser session scripts | |
 | [marksman](marksman/) | Markdown language server for nvim: notes named by file name, as Obsidian does, so `[[links]]` stay unambiguous | |
