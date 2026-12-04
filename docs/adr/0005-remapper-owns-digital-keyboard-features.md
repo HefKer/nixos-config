@@ -8,7 +8,8 @@ lenovo's built-in keyboard had none of them and got a host-wide xkb
 kanata, applied to every keyboard on a workstation; each keyboard's firmware
 keeps only its onboard features. For the Wooting that means actuation, rapid
 trigger, and selecting its stored profiles from the physical Fn key. Its
-profiles are reset to stock remaps and differ only in analog settings.
+profiles are reset to stock remaps, but for the thumb keys' keycodes (below),
+and differ only in analog settings.
 
 ## Considered options
 

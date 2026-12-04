@@ -52,13 +52,15 @@ times a guess until the real windows are measured.
   sit under the right hand, and `s` is Esc. Space pressed mid-word stays Space, and tapping it
   then holding it repeats Space. [`keymap.kbd`](keymap.kbd)
 - <a id="passthrough"></a>**A passthrough layer for games.** It drops the
-  tap-hold delays so key timing is exact. A watcher switches to it
-  automatically, and both shifts + Esc toggle it by hand.
+  tap-hold delays (the Wooting's [thumb keys](#thumb-keys) aside) so key
+  timing is exact. A watcher switches to it automatically, and both shifts +
+  Esc toggle it by hand.
   [d608f70](https://github.com/HefKer/dots/commit/d608f70),
   [e3891cf](https://github.com/HefKer/dots/commit/e3891cf)
 - <a id="game-layer"></a>**A game layer with arrows on the right modifiers.**
-  Stock keys with no tap-hold, plus arrows on `/`, right Alt, Super, Menu and
-  Ctrl, for games that want both WASD and arrows. The same watcher switches to
+  Stock keys with no tap-hold (the Wooting's [thumb keys](#thumb-keys) aside),
+  plus arrows on `/`, right Alt, Super, Menu and Ctrl, for games that want
+  both WASD and arrows. The same watcher switches to
   it while a Steam game has focus, and passthrough stays for osu.
   [`keymap.kbd`](keymap.kbd)
 - <a id="stardew-layer"></a>**A per-game layer: Stardew Valley's animation

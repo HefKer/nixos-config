@@ -98,7 +98,6 @@ kanata_rows() {
       name["@nve"] = "Change the word (with f: to the line end)"
       name["@nvy"] = "Copy the line"
       name["@fnl"] = "Fn Lock"
-      # Shifted keys in the Symbol layer, named by the character they type.
       name["S-grv"] = "~"; name["S-\\"] = "|"; name["S-["] = "{"; name["S-]"] = "}"
     }
     # No match() here: the home-row loop below relies on its RSTART.
@@ -132,8 +131,8 @@ kanata_rows() {
       sub(/\)[[:space:]]*$/, "")
       for (i = 1; i < NF; i += 2) {
         src = $i; dst = $(i + 1)
-        # ___ maps every other key: XX in the Symbol layer, keys that do nothing.
-        if ((dst ~ /^@/ && !(dst in name)) || src == dst || src == "___") continue
+        # _ and ___ map every other key: XX in the Symbol layer, keys that do nothing.
+        if ((dst ~ /^@/ && !(dst in name)) || src == dst || src ~ /^_+$/) continue
         printf "kanata\t%s+%s\t%s\t\n", layer, key(src), key(dst)
       }
     }' "$kanata_keymap"
