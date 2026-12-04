@@ -36,9 +36,9 @@ eq("prefix of a branch isn't it", M.worktree_of(porcelain, "fea"), nil)
 -- setup: a merge's success callback, run from a fast event as gh's exit runs it,
 -- syncs the PR's base once; other actions don't sync.
 local synced = {}
-M.sync = function(repo, base)
+M.sync = function(pr)
 	vim.fn.getcwd() -- errors in a fast event
-	synced[#synced + 1] = repo .. " " .. base
+	synced[#synced + 1] = pr.repo .. " " .. pr.base
 end
 local Api = {
 	cmd = function(cb)

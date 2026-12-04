@@ -4,6 +4,9 @@
 -- commit or a dirty tree in the way leaves the branch alone with a warning.
 -- Where the base is checked out (any worktree) it's pulled there; checked out
 -- nowhere, `git fetch origin base:base` moves it without a checkout.
+-- The PR's branch, if it exists locally, is then deleted, but only when every
+-- commit on it is in what GitHub merged (its tip is the PR's head or behind it),
+-- and only when no worktree has it checked out.
 local M = {}
 
 --- "owner/name" from a GitHub remote URL (ssh or https), or nil.
@@ -35,23 +38,58 @@ local function warn(msg)
   vim.notify(msg, vim.log.levels.WARN, { title = "PR merge" })
 end
 
---- Fast-forwards the local `base` branch of `repo` ("owner/name") if cwd is in it.
-function M.sync(repo, base)
+local function update_base(base, wt, cwd)
+  local args = wt and { "pull", "--ff-only", "origin", base } or { "fetch", "origin", base .. ":" .. base }
+  git(args, wt or cwd, function(done, _, err)
+    if done then
+      vim.notify(("Local %s updated%s"):format(base, wt and (" in " .. vim.fn.fnamemodify(wt, ":~")) or ""))
+    else
+      warn(("Local %s not updated: %s"):format(base, err:match("[^\n]*$")))
+    end
+  end)
+end
+
+local function delete_head(head, oid, wt, cwd)
+  git({ "rev-parse", "--verify", "--quiet", "refs/heads/" .. head }, cwd, function(exists)
+    if not exists then
+      return -- never had it locally
+    end
+    if wt then
+      return warn(("Branch %s kept: checked out in %s"):format(head, vim.fn.fnamemodify(wt, ":~")))
+    end
+    if not oid then
+      return warn(("Branch %s kept: the PR's head commit is unknown"):format(head))
+    end
+    -- Fails too when oid isn't in the local repo: then the branch can't be checked.
+    git({ "merge-base", "--is-ancestor", "refs/heads/" .. head, oid }, cwd, function(merged)
+      if not merged then
+        return warn(("Branch %s kept: it has commits the PR didn't merge"):format(head))
+      end
+      -- -D, as -d refuses a squashed or rebased branch, whose commits aren't on base.
+      git({ "branch", "-D", head }, cwd, function(done, _, err)
+        if done then
+          vim.notify(("Branch %s deleted"):format(head))
+        else
+          warn(("Branch %s kept: %s"):format(head, err:match("[^\n]*$")))
+        end
+      end)
+    end)
+  end)
+end
+
+--- After `pr` ({ repo = "owner/name", base, head?, oid? }) merged: fast-forwards
+--- the local base branch and deletes the local head branch, if cwd is in the repo.
+function M.sync(pr)
   local cwd = vim.fn.getcwd()
   git({ "remote", "get-url", "origin" }, cwd, function(ok, url)
-    if not ok or (M.repo_of(url) or ""):lower() ~= repo:lower() then
+    if not ok or (M.repo_of(url) or ""):lower() ~= pr.repo:lower() then
       return -- not this repo's PR
     end
     git({ "worktree", "list", "--porcelain" }, cwd, function(_, porcelain)
-      local wt = M.worktree_of(porcelain, base)
-      local args = wt and { "pull", "--ff-only", "origin", base } or { "fetch", "origin", base .. ":" .. base }
-      git(args, wt or cwd, function(done, _, err)
-        if done then
-          vim.notify(("Local %s updated%s"):format(base, wt and (" in " .. vim.fn.fnamemodify(wt, ":~")) or ""))
-        else
-          warn(("Local %s not updated: %s"):format(base, err:match("[^\n]*$")))
-        end
-      end)
+      update_base(pr.base, M.worktree_of(porcelain, pr.base), cwd)
+      if pr.head and pr.head ~= pr.base then
+        delete_head(pr.head, pr.oid, M.worktree_of(porcelain, pr.head), cwd)
+      end
     end)
   end)
 end
@@ -75,7 +113,12 @@ function M.setup()
         cb(...)
         -- The callback runs in a fast event (gh's exit), where vim.fn is off limits.
         vim.schedule(function()
-          M.sync(item.repo, item.baseRefName or "main")
+          M.sync({
+            repo = item.repo,
+            base = item.baseRefName or "main",
+            head = item.headRefName,
+            oid = item.headRefOid,
+          })
         end)
       end, opts)
     end

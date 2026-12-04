@@ -33,7 +33,9 @@ Claude Code from Neovim.
   fast-forwards to GitHub's: pulled in whichever worktree has it checked out,
   or moved with `git fetch origin main:main` where none does. Only for the
   repo nvim is in; a diverged branch or a dirty tree in the way is left alone
-  with a warning.
+  with a warning. The PR's branch, if you have it locally, is deleted too,
+  but only when every commit on it went into the PR and no worktree has it
+  checked out.
   [`pr_merge.lua`](.config/nvim/lua/config/pr_merge.lua)
 - <a id="clipboard-timeout"></a>**Clipboard that can't freeze nvim.** nvim's
   wl-clipboard provider waits on `wl-paste` forever, so an app that owns the
