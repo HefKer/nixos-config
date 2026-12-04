@@ -54,7 +54,8 @@ times a guess until the real windows are measured.
 - <a id="passthrough"></a>**A passthrough layer for games.** It drops the
   tap-hold delays (the Wooting's [thumb keys](#thumb-keys) aside) so key
   timing is exact. A watcher switches to it automatically, and both shifts +
-  Esc toggle it by hand.
+  Esc toggle it by hand. Caps still holds Fn1 there, minus its bottom row, so a
+  pinky slipping onto Caps can't screenshot, press Enter or mute the mic.
   [d608f70](https://github.com/HefKer/dots/commit/d608f70),
   [e3891cf](https://github.com/HefKer/dots/commit/e3891cf)
 - <a id="game-layer"></a>**A game layer with arrows on the right modifiers.**

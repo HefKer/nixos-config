@@ -46,3 +46,12 @@ out: a<bspace>
 # Fn1's f is f again: Caps tap is Esc.
 in: d:caps t:250 d:f t:30 u:f t:30 u:caps
 out: f
+
+# Game layers: Caps still holds Fn1 for arrows and F-keys, but z x c v do nothing, so a pinky
+# slipping onto Caps can't screenshot (Print), press Enter or mute the mic mid-game.
+in: ls:passthrough d:caps t:30 d:a t:30 u:a t:30 d:z t:30 u:z d:x t:30 u:x d:c t:30 u:c d:v t:30 u:v t:30 d:1 t:30 u:1 t:30 u:caps
+out: <left><f1>
+in: ls:game d:caps t:30 d:x t:30 u:x t:30 d:d t:30 u:d t:30 u:caps
+out: <right>
+in: ls:stardew d:caps t:30 d:x t:30 u:x t:30 d:d t:30 u:d t:30 u:caps
+out: <right>
