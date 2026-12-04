@@ -11,14 +11,21 @@ let
   # A dotfile, so `lrld` applies an edit without a rebuild (ADR-0005).
   keymapDir = "${config.home-manager.extraSpecialArgs.dotfilesRoot}/kanata";
 
-  wooting = "Wooting Wooting 60HE (ARM)";
-  # Its other interfaces carry no remappable keys, so neither instance grabs them.
-  wootingInterfaces = map (suffix: "${wooting}${suffix}") [
-    ""
-    " System Control"
-    " Consumer Control"
-    " Mouse"
+  # Its firmware renamed it from "(ARM)" to "v2"; both stay, so a firmware that flips back still lands in its instance.
+  wooting = [
+    "Wooting Wooting 60HE v2"
+    "Wooting Wooting 60HE (ARM)"
   ];
+  # Its other interfaces carry no remappable keys, so neither instance grabs them.
+  wootingInterfaces = lib.concatMap (
+    name:
+    map (suffix: "${name}${suffix}") [
+      ""
+      " System Control"
+      " Consumer Control"
+      " Mouse"
+    ]
+  ) wooting;
   # Unverified guesses: confirm against /proc/bus/input/devices with it plugged in.
   chorders = [
     "CharaChorder CharaChorder One"
@@ -57,7 +64,7 @@ let
   instances = lib.mapAttrs instance {
     wooting = {
       port = 6661;
-      devices = "linux-dev-names-include (${quoted [ wooting ]})";
+      devices = "linux-dev-names-include (${quoted wooting})";
     };
     other = {
       port = 6662;
