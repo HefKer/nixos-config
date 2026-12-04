@@ -58,6 +58,7 @@ let
     "fuzzel/.config/fuzzel"
     "go-palette/.config/go-palette"
     # The directory takes git's runtime state (credential-store's secrets, gitk's); git writes through the link.
+    "git/.config/git/allowed_signers"
     "git/.config/git/config"
     "git/.config/git/ignore"
     # The directory also holds herdr's sockets, session and logs; herdr writes this file in place, not by rename.

@@ -1,6 +1,8 @@
 [user]
 	name = hefker
 	email = nelson@hefker.dev
+	# Each host signs with its own key at this one path; GitHub has both as signing keys (HefKer/nixos-issues#239).
+	signingkey = ~/.ssh/id_ed25519.pub
 
 [init]
 	defaultBranch = main
@@ -11,3 +13,13 @@
 # Drop origin/<branch> refs for branches deleted on GitHub (merged PRs delete theirs).
 [fetch]
 	prune = true
+
+# Sign commits and tags with SSH, so GitHub marks them Verified; allowed_signers lets git check them locally.
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = ~/.config/git/allowed_signers
+[commit]
+	gpgsign = true
+[tag]
+	gpgsign = true

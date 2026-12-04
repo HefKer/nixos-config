@@ -41,6 +41,7 @@ let
     ".config/fish" = "fish/.config/fish";
     ".config/fuzzel" = "fuzzel/.config/fuzzel";
     ".config/go-palette" = "go-palette/.config/go-palette";
+    ".config/git/allowed_signers" = "git/.config/git/allowed_signers";
     ".config/git/config" = "git/.config/git/config";
     ".config/git/ignore" = "git/.config/git/ignore";
     ".config/herdr/config.toml" = "herdr/.config/herdr/config.toml";

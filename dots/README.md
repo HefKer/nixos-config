@@ -155,7 +155,7 @@ reading their config) rather than loudly.
 | [`nvim`](nvim/) | Neovim | `~/.config/nvim/` | [LazyVim](https://www.lazyvim.org/) base. User plugins in `lua/plugins/`, config in `lua/config/`. |
 | [`wezterm`](wezterm/) | [WezTerm](https://wezterm.org/) | `~/.config/wezterm/` | `wezterm.lua` loads `keys.lua` and sets `color_scheme = "dank-theme"` from `colors/dank-theme.toml`. |
 | [`herdr`](herdr/) | [herdr](https://herdr.dev) agent multiplexer | `config.toml`, the hunk-diff and herdr-resurrect plugin configs, and `~/.config/herdr-auto-title/config.env` | See note below; auto-title's directory also holds its state, so only `config.env` is linked. |
-| [`git`](git/) | git | `config` and `ignore` only | The directory takes git's runtime state (credential store, gitk), so the two files are linked alone. |
+| [`git`](git/) | git | `config`, `ignore` and `allowed_signers` only | The directory takes git's runtime state (credential store, gitk), so the three files are linked alone. |
 | [`qutebrowser`](qutebrowser/) | [qutebrowser](https://qutebrowser.org/) | `~/.config/qutebrowser/`, plus `userscripts/` | Multi-file config split across `appearance`, `privacy`, `filepicker`, `binds`, `search_engines`. Themes under `themes/`. Only `userscripts/` is linked under `~/.local/share/qutebrowser`, whose history and caches stay out of here. See deps below. |
 | [`mgba`](mgba/) | [mGBA](https://mgba.io/) | `config.ini` only | The directory also holds the game library databases and `qt.ini`; mGBA writes `config.ini` in place, so the file link survives. It also records window size and last folder. |
 | [`mpv`](mpv/) | [mpv](https://mpv.io/) | `~/.config/mpv/` | `mpv.conf`, `input.conf`, and `script-opts/` for the scripts the flake installs. |
