@@ -6,14 +6,15 @@
 }:
 let
   cfg = config.custom.roles.workstation;
-  micMuteWarn = pkgs.callPackage ../../../pkgs/mic-mute-warn {
+  micWatch = pkgs.callPackage ../../../pkgs/mic-watch {
     dms = config.programs.dux-shell.package;
+    mic-voice = pkgs.callPackage ../../../pkgs/mic-voice { };
   };
 in
 {
   config = lib.mkIf cfg.enable {
-    systemd.user.services.mic-mute-warn = {
-      description = "Toast when an app starts recording from a muted mic";
+    systemd.user.services.mic-watch = {
+      description = "Toast when an app starts recording from a muted mic; turn the mic voice off when one starts recording the soundboard mic";
       wantedBy = [ "graphical-session.target" ];
       partOf = [
         "graphical-session.target"
@@ -24,7 +25,7 @@ in
         "pipewire.service"
       ];
       serviceConfig = {
-        ExecStart = lib.getExe micMuteWarn;
+        ExecStart = lib.getExe micWatch;
         Restart = "always";
         RestartSec = 2;
       };

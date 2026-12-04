@@ -229,13 +229,16 @@ in
         root = ../dots/nvim;
         fileset = lib.fileset.unions [
           ../dots/nvim/.config/nvim/lua/config/prompt_table.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt_wire.lua
           ../dots/nvim/tests/prompt_table.lua
+          ../dots/nvim/tests/prompt_wire.lua
         ];
       };
     in
     pkgs.runCommandLocal "check-nvim-prompt-table" { nativeBuildInputs = [ pkgs.neovim ]; } ''
       export HOME=$PWD
       nvim --headless -u NONE -l ${nvim}/tests/prompt_table.lua ${nvim}/.config/nvim
+      nvim --headless -u NONE -l ${nvim}/tests/prompt_wire.lua ${nvim}/.config/nvim
       touch $out
     '';
 

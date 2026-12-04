@@ -8,6 +8,7 @@ local tables = require("config.prompt_table")
 local queue = require("config.prompt_queue")
 local handoff = require("config.prompt_handoff")
 local pending = require("config.prompt_pending")
+local wire = require("config.prompt_wire").wire
 
 local ns = vim.api.nvim_create_namespace("claude_prompt_quote")
 local ns_table = vim.api.nvim_create_namespace("claude_prompt_table")
@@ -1723,7 +1724,7 @@ end
 local function send_item(agent, item, cb)
   local function prompt(text)
     vim.system(
-      { "herdr", "agent", "prompt", agent.pane_id, text },
+      { "herdr", "agent", "prompt", agent.pane_id, wire(text) },
       { text = true },
       vim.schedule_wrap(function(sent)
         cb(sent.code ~= 0 and herdr_error(sent) or nil)
@@ -2016,7 +2017,7 @@ local function send()
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, {})
   save_draft()
   vim.system(
-    { "herdr", "agent", "prompt", agent.pane_id, text },
+    { "herdr", "agent", "prompt", agent.pane_id, wire(text) },
     { text = true },
     vim.schedule_wrap(function(sent)
       if sent.code ~= 0 then

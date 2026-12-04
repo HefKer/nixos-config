@@ -6,6 +6,8 @@
 }:
 let
   cfg = config.custom.roles.workstation;
+  micVoice = pkgs.callPackage ../../../pkgs/mic-voice { };
+  voiceGraph = micVoice.graph "gain:Out";
 in
 {
   config = lib.mkIf cfg.enable {
@@ -43,7 +45,7 @@ in
             };
           }
           {
-            # DeepFilterNet then gain on the mic alone, so voice chat's noise filter can be off and stop eating the sounds.
+            # DeepFilterNet then gain on the mic alone, so voice chat's noise filter can be off and stop eating the sounds; then the mic voices (pkgs/mic-voice), picked by mixer gains.
             name = "libpipewire-module-filter-chain";
             args = {
               "node.description" = "Mic into soundboard";
@@ -65,13 +67,17 @@ in
                     # Output = input x Mult; 4.0 is +12 dB, set so friends no longer boost the mic (and the sounds with it) by 200%.
                     control.Mult = 4.0;
                   }
-                ];
+                ]
+                ++ voiceGraph.nodes;
                 links = [
                   {
                     output = "denoise:Audio Out";
                     input = "gain:In";
                   }
-                ];
+                ]
+                ++ voiceGraph.links;
+                inputs = [ "denoise:Audio In" ];
+                outputs = [ voiceGraph.output ];
               };
               # Passive, so the real mic stays suspended until something records the soundboard mic.
               "capture.props" = {
@@ -94,6 +100,9 @@ in
         ];
       };
     };
+
+    # mic-voice, for the desktop leader's m v / m V and the bar's mic widget.
+    environment.systemPackages = [ micVoice ];
 
     security.rtkit.enable = true;
   };
