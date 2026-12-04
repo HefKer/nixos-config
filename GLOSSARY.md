@@ -161,14 +161,15 @@ backtick and pipe, under the left hand while the right thumb holds it.
 _Avoid_: sym layer, punctuation layer
 
 **Passthrough layer**:
-The remapper layer in which every key is stock, for a game that needs keys
-unprocessed (osu). Switched on while such a game has focus.
+The remapper layer in which every key is stock, but for the Wooting's thumb
+keys, for a game that needs keys unprocessed (osu). Switched on while such a
+game has focus.
 _Avoid_: game mode, bypass
 
 **Game layer**:
 The remapper layer for every other game: stock keys plus arrows on the
 right-hand modifier cluster. Switched on while a game has focus. Distinct from
-the passthrough layer, which changes nothing.
+the passthrough layer, which changes nothing but those thumb keys.
 _Avoid_: gaming layer, passthrough
 
 ### Secrets

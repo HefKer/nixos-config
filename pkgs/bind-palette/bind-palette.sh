@@ -81,7 +81,7 @@ fish_rows() {
     $1 ~ / / || key in bound { printf "fish\t%s\t%s\t\n", $1, $2 }' "$list"
 }
 
-# kanata's home-row mods and held layers: Fn1 is Caps held, Fn2 is Tab inside Fn1, Nav is Space held. Aliases (@...) without a name below and keys mapped to themselves are skipped.
+# kanata's home-row mods and held layers: Fn1 is Caps held, Fn2 is Tab inside Fn1, Nav is Space held, Symbol is the Wooting's right space held. Aliases (@...) without a name below and keys mapped to themselves are skipped.
 kanata_rows() {
   [[ -r $kanata_keymap ]] || return 0
   awk '
@@ -98,6 +98,7 @@ kanata_rows() {
       name["@nve"] = "Change the word (with f: to the line end)"
       name["@nvy"] = "Copy the line"
       name["@fnl"] = "Fn Lock"
+      name["S-grv"] = "~"; name["S-\\"] = "|"; name["S-["] = "{"; name["S-]"] = "}"
     }
     # No match() here: the home-row loop below relies on its RSTART.
     function key(k,   mods, m) {
@@ -122,6 +123,7 @@ kanata_rows() {
     /^\(deflayermap \(fn1\)/ { layer = "Fn1"; next }
     /^\(deflayermap \(fn2\)/ { layer = "Fn1+Tab"; next }
     /^\(deflayermap \(nav\)/ { layer = "Space"; next }
+    /^\(deflayermap \(symbol\)/ { layer = "RightSpace"; next }
     # Any other top-level form ends the layer: a defalias after it is not its keys.
     /^\(/ { layer = ""; next }
     layer == "" || /^[[:space:]]*;/ { next }
@@ -129,7 +131,8 @@ kanata_rows() {
       sub(/\)[[:space:]]*$/, "")
       for (i = 1; i < NF; i += 2) {
         src = $i; dst = $(i + 1)
-        if ((dst ~ /^@/ && !(dst in name)) || src == dst) continue
+        # _ and ___ map every other key: XX in the Symbol layer, keys that do nothing.
+        if ((dst ~ /^@/ && !(dst in name)) || src == dst || src ~ /^_+$/) continue
         printf "kanata\t%s+%s\t%s\t\n", layer, key(src), key(dst)
       }
     }' "$kanata_keymap"

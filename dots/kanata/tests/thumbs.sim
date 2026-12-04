@@ -1,0 +1,32 @@
+# The Wooting 60HE v2's thumb keys: right space (F24) and the middle key (F23).
+
+# Right space tap: Backspace.
+in: d:f24 t:50 u:f24
+out: <bspace>
+# Tap then hold within 200 ms: Backspace again, held (the OS repeats it), not the Symbol layer.
+in: d:f24 t:50 u:f24 t:50 d:f24 t:600 u:f24
+out: <bspace><bspace>
+# Right space hold: the Symbol layer under the left hand.
+in: d:f24 t:250 d:q t:30 u:q t:30 d:w t:30 u:w t:30 d:e t:30 u:e t:30 d:r t:30 u:r t:30 d:a t:30 u:a t:30 d:s t:30 u:s t:30 d:d t:30 u:d t:30 d:f t:30 u:f t:30 u:f24
+out: `~\|{[]}
+# Any other key in the Symbol layer does nothing.
+in: d:f24 t:250 d:j t:30 u:j t:30 d:spc t:30 u:spc t:30 u:f24
+out: 
+# Pressed and released inside the hold, before its timeout: still the Symbol layer.
+in: d:f24 t:50 d:s t:30 u:s t:30 u:f24
+out: [
+
+# Middle key tap: F16, which niri binds to the Go palette.
+in: d:f23 t:50 u:f23
+out: <f16>
+# Middle key held as another key goes down: Fn1.
+in: d:f23 t:50 d:s t:30 u:s t:30 u:f23
+out: <down>
+
+# The same in the passthrough and game layers, which the game focus watcher switches to; a held f is just f there.
+in: ls:passthrough d:f t:300 d:j t:30 u:j t:30 u:f t:300 d:f24 t:50 u:f24 t:300 d:f24 t:250 d:a t:30 u:a t:30 u:f24 t:300 d:f23 t:50 u:f23 t:300 d:f23 t:50 d:s t:30 u:s t:30 u:f23
+out: fj<bspace>{<f16><down>
+in: ls:game d:f t:300 d:j t:30 u:j t:30 u:f t:300 d:f24 t:50 u:f24 t:300 d:f24 t:250 d:a t:30 u:a t:30 u:f24 t:300 d:f23 t:50 u:f23 t:300 d:f23 t:50 d:s t:30 u:s t:30 u:f23
+out: fj<bspace>{<f16><down>
+in: ls:stardew d:f t:300 d:j t:30 u:j t:30 u:f t:300 d:f24 t:50 u:f24 t:300 d:f24 t:250 d:a t:30 u:a t:30 u:f24 t:300 d:f23 t:50 u:f23 t:300 d:f23 t:50 d:s t:30 u:s t:30 u:f23
+out: fj<bspace>{<f16><down>

@@ -22,6 +22,8 @@ binds {
     XF86AudioPlay allow-when-locked=true { spawn "dms" "ipc" "call" "mpris" "playPause"; }
     XF86AudioPrev allow-when-locked=true { spawn "dms" "ipc" "call" "mpris" "previous"; }
     XF86AudioRaiseVolume allow-when-locked=true { spawn "dms" "ipc" "call" "audio" "increment" "3"; }
+    // Not a repeatable action: it opens a menu, and a replay would toggle it shut. Kanata's Wooting middle-key tap sends it (F16).
+    XF86Launch7 hotkey-overlay-title="Go Palette" { spawn "dms" "ipc" "call" "spotlight" "toggleQuery" "g "; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "dms" "ipc" "call" "brightness" "decrement" "5" ""; }
     XF86MonBrightnessUp allow-when-locked=true { spawn "dms" "ipc" "call" "brightness" "increment" "5" ""; }
     Mod+1 { focus-workspace 1; }

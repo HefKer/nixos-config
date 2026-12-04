@@ -16,6 +16,11 @@ but decide when kanata sees a key go down and up, so misfire hunting starts here
   exact value isn't recorded yet. Target for the home-row mods `a s d f j k l ;`:
   0.3–0.5 mm, so a slight lift mid-hold isn't a release and a new press. Once
   it's set in Wootility, write both values here and re-run `kanata-typetest`.
+- **Thumb keys:** the 60HE v2's split spacebar sends Space from both halves
+  and nothing from the key between them, so in Wootility, in every profile,
+  the middle key is remapped to **F23** and right space to **F24**: the only
+  remap kept in its firmware, since only the firmware can tell the keys apart.
+  `keymap.kbd` decides what they do; no other keyboard sends them.
 
 Short windows make a key nested inside a mod's hold common, and a lift can
 become a tap; [`tests/lift.sim`](tests/lift.sim) pins what kanata does then.
@@ -47,19 +52,29 @@ times a guess until the real windows are measured.
   sit under the right hand, and `s` is Esc. Space pressed mid-word stays Space, and tapping it
   then holding it repeats Space. [`keymap.kbd`](keymap.kbd)
 - <a id="passthrough"></a>**A passthrough layer for games.** It drops the
-  tap-hold delays so key timing is exact. A watcher switches to it
-  automatically, and both shifts + Esc toggle it by hand.
+  tap-hold delays (the Wooting's [thumb keys](#thumb-keys) aside) so key
+  timing is exact. A watcher switches to it automatically, and both shifts +
+  Esc toggle it by hand.
   [d608f70](https://github.com/HefKer/dots/commit/d608f70),
   [e3891cf](https://github.com/HefKer/dots/commit/e3891cf)
 - <a id="game-layer"></a>**A game layer with arrows on the right modifiers.**
-  Stock keys with no tap-hold, plus arrows on `/`, right Alt, Super, Menu and
-  Ctrl, for games that want both WASD and arrows. The same watcher switches to
+  Stock keys with no tap-hold (the Wooting's [thumb keys](#thumb-keys) aside),
+  plus arrows on `/`, right Alt, Super, Menu and Ctrl, for games that want
+  both WASD and arrows. The same watcher switches to
   it while a Steam game has focus, and passthrough stays for osu.
   [`keymap.kbd`](keymap.kbd)
 - <a id="stardew-layer"></a>**A per-game layer: Stardew Valley's animation
   cancel on Space.** The game layer, with Space pressing Right Shift, Delete
   and R together, so one tool does all remapping instead of xremap beside
   kanata. The watcher picks it by the game's app id. [`keymap.kbd`](keymap.kbd)
+- <a id="thumb-keys"></a>**A split spacebar's spare thumb keys as a
+  Symbol layer and a palette key.** The firmware gives the right space and the
+  key between the halves keycodes of their own (F24, F23), and kanata does the
+  rest. Right space taps Backspace, and held puts `` ` ~ \ | `` and `{ [ ] }`
+  under `q w e r` and `a s d f`; every other key in the layer does nothing, so
+  a misjudged hold types no letter. The middle key taps F16, which niri binds
+  to the shell launcher with `g ` typed, and held is Fn1 as soon as another key
+  goes down. [`keymap.kbd`](keymap.kbd)
 - <a id="viewer"></a>**An on-screen keymap viewer.** `Mod+/` in niri toggles a
   [keymap-drawer](https://github.com/caksoylar/keymap-drawer) render of the layers.
   [`keymap-drawer.yaml`](keymap-drawer.yaml) supplies legends for the aliases its

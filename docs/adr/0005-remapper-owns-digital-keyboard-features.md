@@ -8,7 +8,8 @@ lenovo's built-in keyboard had none of them and got a host-wide xkb
 kanata, applied to every keyboard on a workstation; each keyboard's firmware
 keeps only its onboard features. For the Wooting that means actuation, rapid
 trigger, and selecting its stored profiles from the physical Fn key. Its
-profiles are reset to stock remaps and differ only in analog settings.
+profiles are reset to stock remaps, but for the thumb keys' keycodes (below),
+and differ only in analog settings.
 
 ## Considered options
 
@@ -36,6 +37,11 @@ profiles are reset to stock remaps and differ only in analog settings.
   `steam_app_` ids and a list of other games to the game layer.
 - Chording keyboards (the CharaChorder) are excluded by device name: their
   output is bursts of keystrokes that tap-hold keys would corrupt.
+- The one remap the Wooting's firmware keeps gives a physical key a keycode of
+  its own, in every profile: stock firmware sends Space from both halves of the
+  60HE v2's split spacebar and nothing from the key between them, and only the
+  firmware can tell physical keys apart. The middle key sends F23 and right
+  space F24; what they do is the remapper's.
 - The keymap is a dotfile, linked out-of-store, so the kanata service's
   `ProtectHome` is loosened to read-only. Tuning tap-hold timings is
   iterative, and live reload beats a rebuild per change.

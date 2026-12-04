@@ -22,3 +22,8 @@ parse_config:
     f15: {t: Win Vol+}
     micmute: {t: Mic Mute}
     "@acn": {t: Anim Cancel, s: "⇧ Del R"}
+    grv: {t: "`"}
+    S-grv: {t: "~"}
+    S-\: {t: "|"}
+    S-[: {t: "{"}
+    S-]: {t: "}"}
