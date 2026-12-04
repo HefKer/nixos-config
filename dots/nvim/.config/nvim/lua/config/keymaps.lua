@@ -76,6 +76,9 @@ require("config.reload")
 -- Issue buffers show blockers, blocked issues, parent and sub-issues (config/issue.lua).
 require("config.issue").setup()
 
+-- A PR merged from Snacks.gh fast-forwards the local base branch (config/pr_merge.lua).
+require("config.pr_merge").setup()
+
 -- gx on an issue ref (dots-issues#67, hefker/nixos-issues#155) opens the issue on
 -- GitHub; anything else falls through to the built-in gx (urls, paths).
 local function issue_ref_url(text)

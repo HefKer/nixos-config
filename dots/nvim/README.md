@@ -28,6 +28,13 @@ Claude Code from Neovim.
   the window it was opened from, not the one snacks would choose, so split
   layouts stay put.
   [`outline.lua`](.config/nvim/lua/config/outline.lua)
+- <a id="pr-merge"></a>**Merging a PR updates local `main`.** Merge, squash or
+  rebase-merge a PR from Snacks.gh's actions menu and the local base branch
+  fast-forwards to GitHub's: pulled in whichever worktree has it checked out,
+  or moved with `git fetch origin main:main` where none does. Only for the
+  repo nvim is in; a diverged branch or a dirty tree in the way is left alone
+  with a warning.
+  [`pr_merge.lua`](.config/nvim/lua/config/pr_merge.lua)
 - <a id="clipboard-timeout"></a>**Clipboard that can't freeze nvim.** nvim's
   wl-clipboard provider waits on `wl-paste` forever, so an app that owns the
   selection but never sends its data hangs every nvim reading `+` or `*`.

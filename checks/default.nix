@@ -230,8 +230,10 @@ in
         fileset = lib.fileset.unions [
           ../dots/nvim/.config/nvim/lua/config/prompt_table.lua
           ../dots/nvim/.config/nvim/lua/config/prompt_wire.lua
+          ../dots/nvim/.config/nvim/lua/config/pr_merge.lua
           ../dots/nvim/tests/prompt_table.lua
           ../dots/nvim/tests/prompt_wire.lua
+          ../dots/nvim/tests/pr_merge.lua
         ];
       };
     in
@@ -239,6 +241,7 @@ in
       export HOME=$PWD
       nvim --headless -u NONE -l ${nvim}/tests/prompt_table.lua ${nvim}/.config/nvim
       nvim --headless -u NONE -l ${nvim}/tests/prompt_wire.lua ${nvim}/.config/nvim
+      nvim --headless -u NONE -l ${nvim}/tests/pr_merge.lua ${nvim}/.config/nvim
       touch $out
     '';
 
