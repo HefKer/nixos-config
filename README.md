@@ -483,13 +483,26 @@ together](#how-it-fits-together) for what that means when you copy one.
   [jpierre-7/nixos-config](https://github.com/jpierre-7/nixos-config).
   [`homes/modules/call-overlay.nix`](homes/modules/call-overlay.nix),
   [`pkgs/call-overlay/`](pkgs/call-overlay/)
-- <a id="mic-mute-warn"></a>**A toast when an app records a muted mic.** A
+- <a id="mic-watch"></a>**A toast when an app records a muted mic.** A
   user service watches `pw-dump --monitor` for capture streams linking to a
   real `Audio/Source`; if the source it links to (not necessarily the default)
   is muted, a DMS warn toast names the app, once per stream. Monitor captures
-  link from a sink, so visualizers and screen recorders never trip it.
+  link from a sink, so visualizers and screen recorders never trip it. The same
+  watcher turns a [mic voice](#mic-voices) off when a new stream records the
+  soundboard mic.
   [`pkgs/mic-watch/`](pkgs/mic-watch/),
   [`modules/roles/workstation/mic-watch.nix`](modules/roles/workstation/mic-watch.nix)
+- <a id="mic-voices"></a>**A voice changer that never drops the call's
+  stream.** Every voice (webcam, blown-out, pitch up/down, robot, radio) runs
+  as a branch of the soundboard mic's PipeWire filter chain, built from
+  LADSPA plugins in nixpkgs; a builtin `mixer` picks one by its gains, set
+  with a single `pw-cli set-param`, so nothing relinks and the recording app
+  hears no gap. A voice is one entry in a list. `mic-voice` toggles, picks in
+  fuzzel (with an audition row to hear it yourself) and drives a DMS bar
+  widget; a new app recording, or a new session, turns it back off with a
+  toast, and soundboard sounds and the raw mic are never changed.
+  [`pkgs/mic-voice/`](pkgs/mic-voice/),
+  [`modules/roles/workstation/audio.nix`](modules/roles/workstation/audio.nix)
 - <a id="voxtype-toast"></a>**A DMS toast that stays up while dictation
   records.** A user service follows `voxtype status --follow`; while it reads
   `recording` it re-posts a categorised DMS error toast every 3s, which DMS
