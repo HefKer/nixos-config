@@ -28,6 +28,10 @@ vim.keymap.set("i", "<C-j>", from_insert("move_cursor_down"), { desc = "Go to Lo
 vim.keymap.set("i", "<C-k>", from_insert("move_cursor_up"), { desc = "Go to Upper Window/Pane" })
 vim.keymap.set("i", "<C-l>", from_insert("move_cursor_right"), { desc = "Go to Right Window/Pane" })
 
+-- Ctrl+Backspace deletes the word before the cursor, as elsewhere. WezTerm's kitty
+-- keyboard protocol (through herdr) delivers it as <C-BS>, which unmapped falls back to <BS>.
+vim.keymap.set({ "i", "c" }, "<C-BS>", "<C-w>", { desc = "Delete Word Back" })
+
 vim.keymap.set("n", "<C-A-h>", splits("resize_left"), { desc = "Resize Window Left" })
 vim.keymap.set("n", "<C-A-j>", splits("resize_down"), { desc = "Resize Window Down" })
 vim.keymap.set("n", "<C-A-k>", splits("resize_up"), { desc = "Resize Window Up" })
