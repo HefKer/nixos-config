@@ -11,6 +11,9 @@
   caps a    s    d    f    g    h    j    k    l    ;    '    ret
   lsft z    x    c    v    b    n    m    ,    .    /    rsft
   lctl lmet lalt           spc            ralt rmet menu rctl
+  ;; The Wooting 60HE v2's split spacebar: its middle key and right space, which its firmware
+  ;; sends as F23 and F24 in every profile. No other keyboard has them.
+  f23 f24
 )
 
 ;; The layer a manual passthrough-off or Fn Lock-off returns to.
@@ -46,7 +49,7 @@
 
 ;; First layer defined, so the one kanata starts on.
 (deflayermap (hrm)
-  esc @esc  caps @cap  spc @spc
+  esc @esc  caps @cap  spc @spc  f23 @mid  f24 @rsp
   a @hra  s @hrs  d @hrd  f @hrf
   j @hrj  k @hrk  l @hrl  ; @hr;)
 
@@ -62,15 +65,21 @@
         ((and (input real lsft) (input real rsft))) (layer-switch passthrough) break
         () esc break)
   fn2 (layer-while-held fn2)
+  ;; Right space (Wooting only): Backspace on tap, the Symbol layer on hold. Tap then hold within 200 ms
+  ;; holds Backspace, so the OS repeats it, as Space does.
+  rsp (tap-hold-release 200 200 bspc (layer-while-held symbol))
+  ;; Middle thumb key (Wooting only): tap opens the Go palette (F16, which niri binds), Fn1 as soon
+  ;; as another key goes down while it is held.
+  mid (tap-hold-press 200 200 f16 (layer-while-held fn1))
   ;; Fn Lock: keeps Fn1 on until pressed again.
   fnl (switch
         ((base-layer fn1)) (layer-switch $home) break
         () (layer-switch fn1) break)
 )
 
-;; Stock keys except Caps; unmapped keys fall through to defsrc.
+;; Stock keys except Caps and the thumb keys; unmapped keys fall through to defsrc.
 (deflayermap (base)
-  esc @esc  caps @cap  spc @spc)
+  esc @esc  caps @cap  spc @spc  f23 @mid  f24 @rsp)
 
 ;; Hold Caps. Ported from the Wootility "Typing Profile".
 (deflayermap (fn1)
@@ -105,6 +114,13 @@
   h left  j down  k up  l rght  ; ret
   n bspc  m pgdn  , del)
 
+;; Hold right space. Symbols that sit far from the home row, under the left hand; every other key
+;; does nothing, so a misjudged hold types no letter.
+(deflayermap (symbol)
+  q grv  w S-grv  e \  r S-\
+  a S-[  s [  d ]  f S-]
+  ___ XX)
+
 ;; Hold Tab inside Fn1.
 (deflayermap (fn2)
   esc ret  1 prev  2 pp  3 next
@@ -115,19 +131,20 @@
   rsft @fnl)
 
 ;; Every key stock, no tap-hold; the game focus watcher's target for osu. Esc keeps the manual toggle.
+;; Except the Wooting's thumb keys, which keep their tap-hold in every game layer: no game wants the right thumb.
 ;; Caps is a plain hold for Fn1 (WASD arrows, F-keys): no tap-hold, so no delay, and a stray tap does nothing.
 (deflayermap (passthrough)
-  esc @esc  caps (layer-while-held fn1))
+  esc @esc  caps (layer-while-held fn1)  f23 @mid  f24 @rsp)
 
 ;; Passthrough plus Fn2's arrows on the right modifier cluster; the game focus watcher's target for every other game.
 ;; Fn1's / types /, which the arrows take here.
 (deflayermap (game)
-  esc @esc  caps (layer-while-held fn1)
+  esc @esc  caps (layer-while-held fn1)  f23 @mid  f24 @rsp
   / up  ralt left  rmet down  menu down  rctl rght)
 
 ;; Stardew Valley: the game layer, with Space as the animation cancel (Right Shift + Delete + R at once).
 (defalias acn (multi rsft del r))
 (deflayermap (stardew)
-  esc @esc  caps (layer-while-held fn1)
+  esc @esc  caps (layer-while-held fn1)  f23 @mid  f24 @rsp
   / up  ralt left  rmet down  menu down  rctl rght
   spc @acn)

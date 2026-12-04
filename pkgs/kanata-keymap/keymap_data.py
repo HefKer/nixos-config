@@ -24,12 +24,19 @@ CANON = (
 ).split()
 # Its 60% has grv where the Wooting has esc, and ralt rmet menu rctl where the Wooting has ralt rctl menu Fn.
 RENAME = {"esc": "grv", "rctl": "rmet", "rmet": "rctl"}
+# The Wooting's split-spacebar thumb keys have no place on the 60%, and keymap-drawer rejects a defsrc it can't place.
+OFF_LAYOUT = r"f23|f24"
 
 
 def drawing_kbd(text):
-    """keymap.kbd with the renames, for keymap-drawer's parser: an alias definition is followed by "(", layer keys by two spaces."""
+    """keymap.kbd with the renames, for keymap-drawer's parser: an alias definition is followed by "(", layer keys by two spaces.
+
+    Keys off the 60% are dropped, from defsrc and with their action from each layer.
+    """
     out = []
     for line in text.splitlines():
+        if not line.lstrip().startswith(";;"):
+            line = re.sub(rf"\s*(?<![\w-])(?:{OFF_LAYOUT})(?: (?!{OFF_LAYOUT})[^\s()]+)?(?![\w-])", "", line)
         line = re.sub(r"^(\s*)esc (\s*[^ (])", r"\1grv \2", line)
         line = re.sub(r"(^|  )rctl ", r"\1@swap@ ", line)
         line = re.sub(r"(^|  )rmet ", r"\1rctl ", line)
@@ -79,7 +86,7 @@ def join(kbd_text, parsed):
     held on that layer: keymap-drawer only sees a layer-while-held written in the layer itself.
     """
     src, kbd_layers, aliases = _kbd(kbd_text)
-    pos_of = {name: CANON.index(RENAME.get(name, name)) for name in src}
+    pos_of = {name: CANON.index(RENAME.get(name, name)) for name in src if not re.fullmatch(OFF_LAYOUT, name)}
     name_at = {p: n for n, p in pos_of.items()}
 
     def expand(raw):
@@ -88,6 +95,8 @@ def join(kbd_text, parsed):
     holds = {}
     for mapped in kbd_layers.values():
         for name, raw in mapped.items():
+            if name not in pos_of:
+                continue
             for target in re.findall(r"\(layer-while-held (\S+?)\)", expand(raw)):
                 holds.setdefault(target, set()).add(pos_of[name])
 
@@ -98,7 +107,8 @@ def join(kbd_text, parsed):
         for pos, v in enumerate(legends):
             leg = v if isinstance(v, dict) else ({"t": v} if v else {})
             sname = name_at.get(pos, CANON[pos])
-            raw = mapped.get(sname, "")
+            # A layer's ___ (or _) maps every key it leaves unmapped, as XX does in the Symbol layer.
+            raw = mapped.get(sname, mapped.get("___", mapped.get("_", "")))
             held = leg.get("type") == "held" or pos in holds.get(lname, ())
             inherited = not raw and not held
             tap = sname if inherited else str(leg.get("t", ""))
