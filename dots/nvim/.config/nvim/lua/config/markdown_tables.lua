@@ -4,7 +4,9 @@
 -- replaces render-markdown's tables, which pad every row to its widest cell and break
 -- mid-row under soft wrap. Hidden rows follow 'conceallevel', so they disappear with
 -- render-markdown's other conceals when it is toggled off. The cursor can't be seen
--- on a hidden row, so the grid row of the cursor's source line is highlighted instead.
+-- on a hidden row, so the grid row of the cursor's source line is highlighted instead,
+-- and the row stays hidden while the cursor is on it although render-markdown shows
+-- every other cursor line raw.
 local M = {}
 
 local tables = require("config.prompt_table")
@@ -106,6 +108,27 @@ function M.draw(buf)
   end
 end
 
+-- render-markdown lifts conceal on the cursor line ('concealcursor' "c"), which would
+-- show a table's source row raw beside its grid, so the current window keeps it ("nc")
+-- while the cursor is on a table. render-markdown puts back "c" on each update, which
+-- fires OptionSet and comes back here.
+local function keep_hidden()
+  local win = vim.api.nvim_get_current_win()
+  local cocu = vim.wo[win].concealcursor
+  if cocu ~= "c" and cocu ~= "nc" then
+    return
+  end
+  local row = vim.api.nvim_win_get_cursor(win)[1] - 1
+  local marks = vim.api.nvim_buf_get_extmarks(0, ns, { row, 0 }, { row, -1 }, { overlap = true, details = true })
+  local on_table = vim.iter(marks):any(function(m)
+    return m[4].conceal_lines ~= nil
+  end)
+  local want = on_table and "nc" or "c"
+  if cocu ~= want then
+    vim.wo[win].concealcursor = want
+  end
+end
+
 function M.setup()
   local group = vim.api.nvim_create_augroup("markdown_tables", { clear = true })
   local pending = {}
@@ -139,6 +162,7 @@ function M.setup()
           if row ~= last then
             last = row
             M.draw(ev.buf)
+            keep_hidden()
           end
         end,
       })
@@ -161,6 +185,15 @@ function M.setup()
         if vim.bo[buf].filetype == "markdown" then
           schedule(buf)
         end
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd("OptionSet", {
+    group = group,
+    pattern = "concealcursor",
+    callback = function()
+      if vim.bo.filetype == "markdown" then
+        keep_hidden()
       end
     end,
   })
