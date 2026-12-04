@@ -7,3 +7,7 @@
 
 [pull]
 	rebase = false
+
+# Drop origin/<branch> refs for branches deleted on GitHub (merged PRs delete theirs).
+[fetch]
+	prune = true
