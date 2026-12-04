@@ -155,6 +155,11 @@ workstation except those whose output it would corrupt, such as a chording
 keyboard.
 _Avoid_: keyboard daemon, key mapper
 
+**Symbol layer**:
+The remapper layer that puts hard-to-reach symbols, such as brackets, braces,
+backtick and pipe, under the left hand while the right thumb holds it.
+_Avoid_: sym layer, punctuation layer
+
 **Passthrough layer**:
 The remapper layer in which every key is stock, for a game that needs keys
 unprocessed (osu). Switched on while such a game has focus.
