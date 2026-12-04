@@ -20,6 +20,11 @@ in
     environment.systemPackages = [
       voxtype
       (pkgs.callPackage ../../../pkgs/voxtype-sample { })
+      # niri's Mod+' runs it in place of voxtype record toggle.
+      (pkgs.callPackage ../../../pkgs/voxtype-dictate {
+        inherit voxtype;
+        dms = config.programs.dux-shell.package;
+      })
     ];
 
     # The daemon finds models only by name in its data dir; --model takes a path for `transcribe` alone.

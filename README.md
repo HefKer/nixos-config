@@ -505,10 +505,14 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`modules/roles/workstation/audio.nix`](modules/roles/workstation/audio.nix)
 - <a id="voxtype-toast"></a>**A DMS toast that stays up while dictation
   records.** A user service follows `voxtype status --follow`; while it reads
-  `recording` it re-posts a categorised DMS error toast every 3s, which DMS
+  `recording` it re-posts a categorised DMS error toast every second, which DMS
   updates in place instead of letting it expire, and dismisses it on any other
-  state, so stop, cancel and the duration cap all clear it.
+  state, so stop, cancel and the duration cap all clear it. Each re-post checks
+  the default source, so muting mid-take turns it into `Recording: MIC MUTED`
+  within a second; the `Mod+'` wrapper `voxtype-dictate` refuses to start a
+  take at all while the mic is muted, so no silent take gets recorded.
   [`pkgs/voxtype-toast/`](pkgs/voxtype-toast/),
+  [`pkgs/voxtype-dictate/`](pkgs/voxtype-dictate/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="voxtype-log"></a>**A 30-day log of raw dictations, for growing the
   fix-up list.** A user service follows voxtype's journal for its
