@@ -73,7 +73,10 @@ function M.setup()
     Api.cmd = function(cb, opts)
       return cmd(function(...)
         cb(...)
-        M.sync(item.repo, item.baseRefName or "main")
+        -- The callback runs in a fast event (gh's exit), where vim.fn is off limits.
+        vim.schedule(function()
+          M.sync(item.repo, item.baseRefName or "main")
+        end)
       end, opts)
     end
     local ok, err = pcall(run, ctx, force)

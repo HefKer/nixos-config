@@ -33,6 +33,39 @@ eq("base in another worktree", M.worktree_of(porcelain, "feat"), "/home/u/nixos-
 eq("base checked out nowhere", M.worktree_of(porcelain, "dev"), nil)
 eq("prefix of a branch isn't it", M.worktree_of(porcelain, "fea"), nil)
 
+-- setup: a merge's success callback, run from a fast event as gh's exit runs it,
+-- syncs the PR's base once; other actions don't sync.
+local synced = {}
+M.sync = function(repo, base)
+	vim.fn.getcwd() -- errors in a fast event
+	synced[#synced + 1] = repo .. " " .. base
+end
+local Api = {
+	cmd = function(cb)
+		local timer = vim.uv.new_timer()
+		timer:start(0, 0, function()
+			timer:close()
+			cb()
+		end)
+	end,
+}
+package.loaded["snacks.gh.api"] = Api
+package.loaded["snacks.gh.actions"] = {
+	_run = function()
+		Api.cmd(function() end)
+	end,
+}
+M.setup()
+M.setup() -- a config reload runs it again; it must not wrap twice
+local run = package.loaded["snacks.gh.actions"]._run
+run({ item = { type = "pr", repo = "o/r", baseRefName = "dev" }, opts = { cmd = "merge" } })
+run({ item = { type = "pr", repo = "o/r" }, opts = { cmd = "close" } })
+vim.wait(1000, function()
+	return #synced > 0
+end)
+vim.wait(50)
+eq("merge syncs base once", table.concat(synced, ","), "o/r dev")
+
 if failed > 0 then
 	os.exit(1)
 end
