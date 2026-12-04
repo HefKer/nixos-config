@@ -20,7 +20,7 @@ in
     enabledExtensions = with spicePkgs.extensions; [
       keyboardShortcut
       shuffle
-      beautifulLyrics
+      # No beautifulLyrics: its loader fetches extensions.socalifornian.live, now NXDOMAIN, and stacks a 1s retry loop every 15 min, flooding DNS (HefKer/nixos-issues#130).
       wikify
       madeForYouShortcut
       aiBandBlocker
