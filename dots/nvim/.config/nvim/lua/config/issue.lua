@@ -8,7 +8,8 @@
 -- agent pane sharing this herdr tab ("#155 ..."), else the newest one the
 -- branch's commits reference (owner/repo#155). With no number, the picker,
 -- which <leader>gI opens outright, <leader>ga over closed issues too, and
--- <leader>gt and <leader>gm narrow to one label or milestone first.
+-- <leader>gt and <leader>gm narrow to labels (several marked with Tab: issues
+-- with all of them) or a milestone first.
 -- Every list matches 168 or #168 by number as well as by title, filters typed
 -- as field:value (state:closed label:bug milestone:!x), suggested as ghost
 -- text while typed and taken with Tab, and Enter opens each issue selected
@@ -333,8 +334,9 @@ function M.all()
   M.pick({ state = "all", limit = 1000, title = "  Issues · all" })
 end
 
---- Pick one of the labels the tracker's open issues carry, most used first,
---- then its issues. A label on none of them isn't offered: its list is empty.
+--- Pick labels the tracker's open issues carry, most used first, then the
+--- issues carrying all of them: Tab marks several (gh's --label takes them
+--- comma-joined and ANDs them). A label on none of them isn't offered.
 function M.by_label()
   local repo = M.repo()
   local jq = '[.[].labels[].name] | group_by(.) | sort_by(-length)[] | "\\(.[0])\t\\(length)"'
@@ -345,18 +347,27 @@ function M.by_label()
       if res.code ~= 0 then
         return Snacks.notify.error(vim.trim(res.stderr or "gh issue list failed"))
       end
-      local labels = vim.split(vim.trim(res.stdout), "\n", { trimempty = true })
-      vim.ui.select(labels, {
-        prompt = "Issues labelled",
-        format_item = function(line)
-          return (line:gsub("\t", "  "))
+      local items = {}
+      for name, count in res.stdout:gmatch("([^\t\n]+)\t(%d+)") do
+        items[#items + 1] = { text = name, count = tonumber(count) }
+      end
+      Snacks.picker({
+        title = "Issues labelled",
+        items = items,
+        layout = { preset = "select" },
+        format = function(item)
+          return { { item.text }, { ("  %d"):format(item.count), "SnacksPickerComment" } }
         end,
-      }, function(line)
-        local label = line and line:match("^[^\t]+")
-        if label then
-          M.pick({ label = label, title = "  Issues · " .. label })
-        end
-      end)
+        confirm = function(picker)
+          local labels = vim.tbl_map(function(item)
+            return item.text
+          end, picker:selected({ fallback = true }))
+          picker:close()
+          if #labels > 0 then
+            M.pick({ label = table.concat(labels, ","), title = "  Issues · " .. table.concat(labels, " + ") })
+          end
+        end,
+      })
     end)
   end)
 end
