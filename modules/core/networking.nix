@@ -18,6 +18,7 @@
 
     tailscale = {
       enable = true;
+      # SSH access is the tailnet policy's call (admin console): `accept`, not the 12h `check`, as nonroot only, since Tailscale SSH bypasses sshd's PermitRootLogin (nixos-issues#140).
       extraSetFlags = [ "--ssh" ];
     };
   };

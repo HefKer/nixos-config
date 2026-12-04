@@ -119,6 +119,11 @@ return {
       },
 
       sources = {
+        -- A PR's diff opens full screen: long lines need the width, and
+        -- maximize's <A-m> is taken by WezTerm.
+        gh_diff = {
+          layout = { fullscreen = true },
+        },
         files = {
           hidden = true,
           ignored = true,
