@@ -488,8 +488,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   real `Audio/Source`; if the source it links to (not necessarily the default)
   is muted, a DMS warn toast names the app, once per stream. Monitor captures
   link from a sink, so visualizers and screen recorders never trip it.
-  [`pkgs/mic-mute-warn/`](pkgs/mic-mute-warn/),
-  [`modules/roles/workstation/mic-mute-warn.nix`](modules/roles/workstation/mic-mute-warn.nix)
+  [`pkgs/mic-watch/`](pkgs/mic-watch/),
+  [`modules/roles/workstation/mic-watch.nix`](modules/roles/workstation/mic-watch.nix)
 - <a id="voxtype-toast"></a>**A DMS toast that stays up while dictation
   records.** A user service follows `voxtype status --follow`; while it reads
   `recording` it re-posts a categorised DMS error toast every 3s, which DMS

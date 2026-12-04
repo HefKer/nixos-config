@@ -6,7 +6,7 @@
   writeShellApplication,
 }:
 writeShellApplication {
-  name = "mic-mute-warn";
+  name = "mic-watch";
   # The jq filter is single-quoted on purpose; its $vars are jq's, not the shell's.
   excludeShellChecks = [ "SC2016" ];
   runtimeInputs = [
