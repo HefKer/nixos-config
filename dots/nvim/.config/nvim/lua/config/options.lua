@@ -28,6 +28,9 @@ vim.opt.listchars = { tab = "> ", trail = "·", nbsp = "␣" } -- trail: -|·|�
 -- Inside herdr or over SSH a yank goes out as OSC 52 instead, which herdr
 -- forwards to whichever terminal is attached: wl-copy would fill this host's
 -- clipboard, not that of the machine typing. Pastes still read this host's.
+-- Pastes ask for text: left to pick, wl-paste hands over an image's PNG bytes,
+-- which p then put in the buffer as binary. With only an image there's no text,
+-- so p errors instead; markdown's p pastes the image (plugins/img-clip.lua).
 local osc52 = vim.env.HERDR_ENV or vim.env.SSH_TTY
 vim.g.clipboard = {
   name = osc52 and "osc52-copy-wl-paste" or "wl-clipboard-timeout",
@@ -39,8 +42,8 @@ vim.g.clipboard = {
     ["*"] = { "wl-copy", "--primary", "--type", "text/plain" },
   },
   paste = {
-    ["+"] = { "timeout", "1", "wl-paste", "--no-newline" },
-    ["*"] = { "timeout", "1", "wl-paste", "--no-newline", "--primary" },
+    ["+"] = { "timeout", "1", "wl-paste", "--no-newline", "--type", "text" },
+    ["*"] = { "timeout", "1", "wl-paste", "--no-newline", "--primary", "--type", "text" },
   },
   cache_enabled = 1,
 }

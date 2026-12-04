@@ -1,5 +1,26 @@
 -- Ctrl+V in a markdown buffer pastes a clipboard image as a file next to the
 -- note, the way the Obsidian app does; any other clipboard content pastes as text.
+-- p and P do the same from the + register (the default one, clipboard=unnamedplus),
+-- the embed going below or above the line; anything else goes to yanky's put.
+local put_image_or = function(key, after)
+  return {
+    key,
+    function()
+      if vim.v.register == "+" and require("img-clip.clipboard").content_is_image() then
+        return "<Cmd>lua require('img-clip').paste_image({ insert_template_after_cursor = "
+          .. tostring(after)
+          .. ", insert_mode_after_paste = false })<CR>"
+      end
+      return after and "<Plug>(YankyPutAfter)" or "<Plug>(YankyPutBefore)"
+    end,
+    mode = "n",
+    ft = "markdown",
+    expr = true,
+    remap = true,
+    desc = after and "Put Image or Text After Cursor" or "Put Image or Text Before Cursor",
+  }
+end
+
 local in_vault = function()
   return require("config.obsidian").vault(vim.api.nvim_buf_get_name(0)) ~= nil
 end
@@ -21,6 +42,8 @@ return {
       ft = "markdown",
       desc = "Paste Image or Text",
     },
+    put_image_or("p", true),
+    put_image_or("P", false),
   },
   opts = {
     custom = {
