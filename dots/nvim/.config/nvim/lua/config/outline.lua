@@ -24,7 +24,16 @@ local toc = {
     require("man").show_toc()
   end,
 }
-M.filetypes = vim.tbl_keys(toc)
+
+-- A compound filetype's first part picks it: Snacks.gh's issue and PR buffers
+-- are markdown.gh, and the runtime loads markdown's ftplugin (and its gO) for them.
+local function toc_for(ft)
+  return toc[ft:match("^[^.]*")]
+end
+
+function M.has_toc(ft)
+  return toc_for(ft) ~= nil
+end
 
 local function headings(fill)
   local src = vim.api.nvim_get_current_win()
@@ -59,7 +68,7 @@ local function headings(fill)
 end
 
 function M.open()
-  local fill = toc[vim.bo.filetype]
+  local fill = toc_for(vim.bo.filetype)
   if fill then
     return headings(fill)
   end

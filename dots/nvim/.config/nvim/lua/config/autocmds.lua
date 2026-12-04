@@ -11,16 +11,18 @@
 local outline = require("config.outline")
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("outline_picker", { clear = true }),
-  pattern = outline.filetypes,
   -- Scheduled, so it runs after the ftplugin however the autocmds are ordered.
   callback = function(ev)
+    if not outline.has_toc(ev.match) then
+      return
+    end
     vim.schedule(function()
       outline.unmap(ev.buf)
     end)
   end,
 })
 for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-  if vim.tbl_contains(outline.filetypes, vim.bo[buf].filetype) then
+  if outline.has_toc(vim.bo[buf].filetype) then
     outline.unmap(buf)
   end
 end
