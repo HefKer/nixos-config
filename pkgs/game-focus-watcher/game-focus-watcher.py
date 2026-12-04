@@ -33,8 +33,8 @@ class KanataConnection:
 
     `saved` is the layer to restore once the game loses focus. It outlives a
     dropped connection, so a restore missed while disconnected still lands.
-    `base` is the last layer seen that isn't held: what `current` falls back
-    to once every layer key is released.
+    `base` is the last layer seen or sent that isn't held: what `current`
+    falls back to once every layer key is released.
     """
 
     def __init__(self, port, watcher):
@@ -57,6 +57,10 @@ class KanataConnection:
             log(f"kanata:{self.port}: send failed: {err}")
 
     def change_layer(self, layer):
+        # Sent under a held layer, the change goes unannounced: take it as
+        # the base now, or a game entered before the key's release saves the
+        # old one.
+        self.base = layer
         self.send({"ChangeLayer": {"new": layer}})
 
     def enter(self, layer):

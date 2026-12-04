@@ -20,31 +20,37 @@ HELD = ["fn1", "fn2"]
 
 
 class FakeConnection(watcher.KanataConnection):
+    """Models kanata's default layer apart from the watcher's idea of it."""
+
     def __init__(self, w):
         super().__init__(0, w)
         self.sock = object()
         self.track("hrm")
         self.sent = []
+        self.default = "hrm"
         self.held = None
 
     def send(self, message):
         self.sent.append(message)
         if "ChangeLayer" in message:
-            self.layer_change(message["ChangeLayer"]["new"], self.held)
+            self.default = message["ChangeLayer"]["new"]
+            self.announce()
 
     def hold(self, layer):
-        """Press (a layer) or release (None) a layer key, as kanata reports it."""
-        self.layer_change(self.base, layer)
+        """Press (a layer) or release (None) a layer key."""
+        self.held = layer
+        self.announce()
 
-    def layer_change(self, base, held):
-        # kanata reports a held layer over the base one, and only on a change.
-        before = self.current
-        self.held = held
-        now = held or base
-        if now != before:
+    def switch(self, layer):
+        """A layer-switch key, as the user's manual passthrough."""
+        self.default = layer
+        self.announce()
+
+    def announce(self):
+        # kanata reports a held layer over the default one, and only on a change.
+        now = self.held or self.default
+        if now != self.current:
             self.handle({"LayerChange": {"new": now}}, False)
-        else:
-            self.base = base
 
 
 def windows(*app_ids, focused=0):
@@ -100,7 +106,7 @@ class Test(unittest.TestCase):
 
     def test_manual_layer_survives(self):
         for manual in ("passthrough", "base"):
-            self.k.track(manual)
+            self.k.switch(manual)
             self.w.update(focus(2))
             self.assertEqual(self.k.current, "game")
             self.w.update(focus(0))
@@ -121,6 +127,18 @@ class Test(unittest.TestCase):
         self.w.update(focus(0))
         self.assertEqual(self.k.current, "fn1")
         self.k.hold(None)
+        self.assertEqual(self.k.current, "hrm")
+
+    def test_restore_under_held_layer_is_remembered(self):
+        # Fn1 held across a quick out-and-back: the restore landed under it
+        # unannounced, so "game" was saved as the user's layer and every later
+        # restore went back to it.
+        self.w.update(focus(2))
+        self.k.hold("fn1")
+        self.w.update(focus(0))
+        self.w.update(focus(2))
+        self.k.hold(None)
+        self.w.update(focus(0))
         self.assertEqual(self.k.current, "hrm")
 
     def test_held_layer_on_connect_restores_start_layer(self):
