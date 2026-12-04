@@ -125,8 +125,5 @@ writeShellApplication {
     controls=(${lib.escapeShellArgs (lib.genList control (lib.length names))})
   ''
   + builtins.readFile ./mic-voice.sh;
-  passthru = {
-    inherit graph;
-    voices = names;
-  };
+  passthru = { inherit graph; };
 }

@@ -82,9 +82,13 @@ audition() {
         echo "mic-voice: no default output" >&2
         return 1
       }
+      src=$(first_port -o "$output:")
+      [ -n "$src" ] || {
+        echo "mic-voice: no $output stream to hear" >&2
+        return 1
+      }
       mkdir -p "$run"
       echo "$sink" >"$auditioning"
-      src=$(first_port -o "$output:")
       while read -r port; do
         pw-link "$src" "$port" 2>/dev/null || true
       done < <(ports -i "$sink:playback_")
