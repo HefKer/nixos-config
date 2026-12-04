@@ -13,7 +13,7 @@ in
     ./display.nix
     ./fonts.nix
     ./input.nix
-    ./mic-mute-warn.nix
+    ./mic-watch.nix
     ./networking.nix
     ./packages.nix
     ./printing.nix

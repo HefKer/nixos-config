@@ -137,6 +137,12 @@ menu:
       - key: x
         desc: Stop the sound
         cmd: sound-stop
+      - key: v
+        desc: Toggle the mic voice (normal / last picked)
+        cmd: mic-voice toggle
+      - key: V
+        desc: Pick a mic voice
+        cmd: mic-voice pick
       - key: r
         desc: Browse recordings
         cmd: wezterm start --class yazi -- yazi ~/Videos/Recordings
