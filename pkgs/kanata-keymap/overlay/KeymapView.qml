@@ -4,7 +4,8 @@ import QtQuick.Window
 import Quickshell.Io
 
 // The kanata keymap, drawn from kanata-keymap-render's keymap-drawer SVG and its key data: one layer at a time,
-// 1-9 h l to switch, / to search every layer. The SVG is restyled here, with DMS's matugen palette as inline
+// 1-9 h l to switch, / to search every layer, and it follows kanata's layer as it changes, so holding a layer key
+// shows that layer and releasing it shows the one under it. The SVG is restyled here, with DMS's matugen palette as inline
 // attributes, since Qt's SVG renderer ignores keymap-drawer's dominant-baseline and paint-order.
 // Sizes and fonts are literal rather than DMS's Theme, since it runs in a quickshell of its own, without DMS.
 Item {
@@ -75,6 +76,19 @@ Item {
         onExited: {
             keymapJson.reload();
             keymapSvg.reload();
+        }
+    }
+
+    // kanata-keymap-follow prints each layer kanata changes to.
+    Process {
+        command: [Quickshell.env("KANATA_KEYMAP_FOLLOW") || "kanata-keymap-follow"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                const i = root.keymap ? root.keymap.layers.findIndex(l => l.name === line.trim()) : -1;
+                if (i >= 0)
+                    root.current = i;
+            }
         }
     }
 
@@ -321,7 +335,7 @@ Item {
             font.family: root.font
             font.pixelSize: 12
             color: root.theme.dim
-            text: "1-9 h l: layer · / search · Enter: next layer with hits · Esc: clear / close"
+            text: "1-9 h l: layer (or hold its key) · / search · Enter: next layer with hits · Esc: clear / close"
         }
     }
 

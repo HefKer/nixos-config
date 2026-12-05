@@ -8,6 +8,8 @@
   runtimeShell,
   # Draw the Wooting 60HE v2's split spacebar (left space, middle key, right space) instead of a 60%'s one.
   splitSpacebar ? false,
+  # Each kanata instance's TCP port, for the viewer to follow the layer it's on.
+  ports ? [ ],
   stdenvNoCC,
   systemd,
 }:
@@ -28,16 +30,19 @@ stdenvNoCC.mkDerivation {
   src = ./.;
   nativeBuildInputs = [ makeWrapper ];
   installPhase = ''
-    install -Dm644 -t $out/share/kanata-keymap keymap_data.py
+    install -Dm644 -t $out/share/kanata-keymap keymap_data.py follow.py
     install -Dm644 -t $out/share/kanata-keymap/overlay overlay/*.qml
     makeWrapper ${lib.getExe python} $out/bin/kanata-keymap-render \
       --add-flags $out/share/kanata-keymap/keymap_data.py \
       --set KEYMAP_DRAWER ${lib.getExe' keymap-drawer "keymap"} \
       --set KEYMAP_LAYOUT ${layout}${lib.optionalString splitSpacebar " --set KEYMAP_SPLIT 1"}
+    makeWrapper ${lib.getExe python} $out/bin/kanata-keymap-follow \
+      --add-flags "$out/share/kanata-keymap/follow.py ${lib.concatMapStringsSep " " toString ports}"
     # An open overlay answers IPC and closes; --no-duplicate stops a press landing before it answers from starting a second.
     cat >$out/bin/kanata-keymap <<EOF
     #!${runtimeShell}
     export PATH=${systemdBin}:\$PATH
+    export KANATA_KEYMAP_FOLLOW=$out/bin/kanata-keymap-follow
     overlay=$out/share/kanata-keymap/overlay
     ${qs} -p \$overlay ipc call kanataKeymap toggle 2>/dev/null ||
       exec ${qs} -p \$overlay --no-duplicate --daemonize

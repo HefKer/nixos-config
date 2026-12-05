@@ -81,4 +81,7 @@ times a guess until the real windows are measured.
   [`keymap-drawer.yaml`](keymap-drawer.yaml) supplies legends for the aliases its
   parser can't read. On a host with the Wooting it draws the split spacebar,
   so the thumb keys' layers show; the drawing's widths follow Wooting's note that
-  the halves take a stock set's Shifts. [58ba1b1](https://github.com/HefKer/dots/commit/58ba1b1)
+  the halves take a stock set's Shifts. While it's open it follows kanata's
+  layer over its TCP server, so holding Caps or Space shows that layer and
+  letting go snaps back. [`pkgs/kanata-keymap/`](../../pkgs/kanata-keymap/) ·
+  [58ba1b1](https://github.com/HefKer/dots/commit/58ba1b1)
