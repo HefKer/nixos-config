@@ -1,3 +1,24 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 1610e2f..eef671e 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -2,7 +2,7 @@
+ 
+ Herdr Auto Title — a Herdr plugin, written in Go, that generates tab titles from
+ each tab's current context. Long-running process that polls the Herdr session,
+-no LLM and no external service.
++with no external service unless a model is configured to label Claude tabs.
+ 
+ ## Repository layout
+ 
+@@ -14,6 +14,7 @@ internal/state        a session snapshot turned into what each tab is doing
+ internal/reads        what a snapshot cannot say about a pane, once per poll
+ internal/resolver     that state turned into a title, one source at a time
+ internal/labels       that title put on, unless the label is the user's own
++internal/label        a Claude tab's title written by a model, off the poll path
+ internal/claude       what a Claude Code session is about, from its transcript
+ internal/codex        what a Codex session is about, from its rollout and index
+ internal/antigravity  what an Antigravity CLI session is about, from its annotation
 diff --git a/README.md b/README.md
 index a693f09..d64bbed 100644
 --- a/README.md
@@ -13,16 +34,21 @@ index a693f09..d64bbed 100644
  
  On Windows Herdr reports only the shell or a recognised agent per pane, so this setting and the built-in herdr-mirror check may not detect a label-owning program there.
 diff --git a/docs/architecture/poll-loop.md b/docs/architecture/poll-loop.md
-index 9dc446e..0e8418c 100644
+index 9dc446e..cda305b 100644
 --- a/docs/architecture/poll-loop.md
 +++ b/docs/architecture/poll-loop.md
-@@ -11,7 +11,8 @@ generated: { by: claude-code/opus-5, at: 2026-08-25T12:46:22+03:00 }
+@@ -11,7 +11,13 @@ generated: { by: claude-code/opus-5, at: 2026-08-25T12:46:22+03:00 }
  
  Auto Title is one long-lived process that reads the whole Herdr session twice a
  second and renames the tabs whose titles no longer fit. There is no scrollback
 -scanning, no LLM and no external service.
 +scanning, and no external service unless `HERDR_AUTO_TITLE_LABEL_URL` names a
-+model to label Claude tabs, which is asked off the poll path (`internal/label`).
++model to label Claude tabs. That model is asked off the poll path
++(`internal/label`): a poll takes the label a tab has now, one call at a time
++goes out, and its answer lands on a later poll. With no answer that fits in
++1-2 words and the tab bar's width after one retry, or no answer within the
++timeout, the tab keeps its cut title; a label already naming the same title
++outlives a failed call.
  
  ```
                      every 500 ms
@@ -47,7 +73,7 @@ index d830a87..6e42e33 100644
  `HERDR_AUTO_TITLE_POSITION=false` drops the decorator.
  
 diff --git a/internal/app/app.go b/internal/app/app.go
-index c269c8f..a2144d2 100644
+index c269c8f..bbafa7d 100644
 --- a/internal/app/app.go
 +++ b/internal/app/app.go
 @@ -10,6 +10,7 @@ import (
@@ -58,17 +84,19 @@ index c269c8f..a2144d2 100644
  	"github.com/kryptamine/herdr-auto-title/internal/labels"
  	"github.com/kryptamine/herdr-auto-title/internal/reads"
  	"github.com/kryptamine/herdr-auto-title/internal/resolver"
-@@ -99,7 +100,8 @@ func New(
+@@ -99,9 +100,8 @@ func New(
  }
  
  // Resolvers builds what the configuration asks titles to be resolved by: the
 -// shipped chain, icons, the agent status and then its position in front when
-+// shipped chain, a model-written label for a Claude Code tab when a model is
-+// configured, icons, the agent status and then its position in front when
- // asked, panes named unless that is turned off with icons and then their IDs in
- // front when asked, and topics reported unless that is turned off.
+-// asked, panes named unless that is turned off with icons and then their IDs in
+-// front when asked, and topics reported unless that is turned off.
++// chain, a model's label, icons, status and position on tabs as configured;
++// panes unless off, with icons and IDs; and topics unless off.
  func Resolvers(
-@@ -116,6 +118,15 @@ func Resolvers(
+ 	cfg Config,
+ ) (resolver.TitleResolver, resolver.PaneResolver, *resolver.Topics) {
+@@ -116,6 +116,15 @@ func Resolvers(
  	})
  
  	var titles resolver.TitleResolver = chain
@@ -84,7 +112,7 @@ index c269c8f..a2144d2 100644
  	if cfg.ShowIcons {
  		titles = resolver.NewIconedTitles(titles, cfg.MaxLength)
  	}
-@@ -125,7 +136,7 @@ func Resolvers(
+@@ -125,7 +134,7 @@ func Resolvers(
  	}
  
  	if cfg.ShowPosition {
@@ -565,18 +593,13 @@ index c757870..f72474f 100644
  // commandPattern matches the marker Claude Code wraps a slash command in.
 diff --git a/internal/label/label.go b/internal/label/label.go
 new file mode 100644
-index 0000000..10dc9b9
+index 0000000..b05a6a7
 --- /dev/null
 +++ b/internal/label/label.go
-@@ -0,0 +1,379 @@
-+// Package label names an agent's tab in a word or two, written by a language
-+// model from what the agent's conversation is about. The resolver cuts a title
-+// to the tab bar's width and keeps its first words, which often do not name the
-+// topic, and an agent's title does not move on when the conversation does.
-+//
-+// The model is asked off the poll path: a poll is handed whatever label the
-+// tab has now, and an answer lands on a later poll. With no model, a slow one
-+// or an answer that does not fit, a tab keeps the resolver's own title.
+@@ -0,0 +1,384 @@
++// Package label names a Claude tab in a word or two a language model writes,
++// asked off the poll path so an answer lands on a later poll; without one that
++// fits, the tab keeps the resolver's cut title (docs/architecture/poll-loop.md).
 +package label
 +
 +import (
@@ -658,6 +681,8 @@ index 0000000..10dc9b9
 +type tab struct {
 +	// label is what the tab is called, "" while it has none of its own.
 +	label string
++	// labelTitle is the title label was written for.
++	labelTitle string
 +	// title and count are the input the last ask was made from.
 +	title string
 +	count int
@@ -774,7 +799,13 @@ index 0000000..10dc9b9
 +
 +	switch {
 +	case err != nil:
-+		held.label, held.failedAt = "", l.now()
++		// A label still naming this title outlives a call that failed, so a
++		// blip at the model does not rename the tab twice.
++		held.failedAt = l.now()
++		if held.labelTitle != in.Title {
++			held.label = ""
++		}
++
 +		l.log.Debug("the model could not label a tab", "tab_id", tabID, "error", err)
 +	case answer == "":
 +		held.label = ""
@@ -782,8 +813,10 @@ index 0000000..10dc9b9
 +	case !strings.EqualFold(answer, held.label):
 +		// A label differing only in case is the same name, and keeping it
 +		// spares the tab a rename.
-+		held.label = answer
++		held.label, held.labelTitle = answer, in.Title
 +		l.log.Debug("tab labelled", "tab_id", tabID, "label", answer)
++	default:
++		held.labelTitle = in.Title
 +	}
 +}
 +
@@ -950,10 +983,10 @@ index 0000000..10dc9b9
 +}
 diff --git a/internal/label/label_test.go b/internal/label/label_test.go
 new file mode 100644
-index 0000000..4251ba1
+index 0000000..8fdc134
 --- /dev/null
 +++ b/internal/label/label_test.go
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,348 @@
 +package label
 +
 +import (
@@ -1269,6 +1302,37 @@ index 0000000..4251ba1
 +		if got != test.want || ok != test.ok {
 +			t.Errorf("Fit(%q) = %q, %v, want %q, %v", test.answer, got, ok, test.want, test.ok)
 +		}
++	}
++}
++
++func TestAFailedRelabelKeepsTheLabelOfTheSameTitle(t *testing.T) {
++	t.Parallel()
++
++	m := &model{answers: []string{"Solar costs"}}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 50 * time.Millisecond}, nil)
++
++	settled(l, "t1", solar)
++
++	m.mu.Lock()
++	m.delay = time.Second
++	m.mu.Unlock()
++
++	busy := solar
++	busy.PromptCount += Relabel
++
++	if got := settled(l, "t1", busy); got != "Solar costs" {
++		t.Errorf("label = %q, want it kept through a failed call", got)
++	}
++
++	// Under a new title the old label names the wrong thing.
++	renamed := busy
++	renamed.Title = "Rewrite git history"
++
++	if got := settled(l, "t1", renamed); got != "" {
++		t.Errorf("label = %q, want none once the title moved on", got)
 +	}
 +}
 diff --git a/internal/label/titles.go b/internal/label/titles.go
