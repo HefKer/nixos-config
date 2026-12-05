@@ -22,6 +22,8 @@ config.set("content.cookies.accept", "no-3rdparty")
 # broken by no-3rdparty. claude.ai is here because a tab keeps the URL it opened
 # with as its first party through redirects: a connector sign-in started on
 # claude.ai reaches Microsoft still judged as claude.ai, so its rules never apply.
+# virustotal.com embeds reCAPTCHA from google.com, which without its cookies
+# scores the visit as a bot: "reCAPTCHA validation failed" on sign-up.
 for site in (
     "microsoftonline.com",
     "live.com",
@@ -30,6 +32,7 @@ for site in (
     "sharepoint.com",
     "google.com",
     "claude.ai",
+    "virustotal.com",
 ):
     config.set("content.cookies.accept", "all", f"*://*.{site}/*")
 config.set("content.cookies.store", True)
