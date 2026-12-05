@@ -525,6 +525,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   terms for consistent mishearings.
   [`pkgs/voxtype-log/`](pkgs/voxtype-log/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-take-audio"></a>**The audio of every dictation, exactly as
+  Whisper heard it.** A small patch to the nixpkgs voxtype writes each
+  transcribed take's sample buffer, the one passed to Whisper, as a 16 kHz
+  mono float WAV under `~/.local/state/voxtype/takes/` (mode 0600, on a
+  blocking thread so typing never waits), and logs its path just before the
+  `Transcribed:` line, which `voxtype-log` adds as the entry's `audio` field.
+  Cancelled and empty takes leave nothing; a tmpfiles `m:30d` rule
+  prunes them. `voxtype transcribe` on a file reproduces its logged text, so
+  misheard takes become test cases for another model or prompt.
+  [`pkgs/voxtype-take-audio/`](pkgs/voxtype-take-audio/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows
@@ -537,6 +548,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   so a crash can't leave it muted past the session.
   [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-command"></a>**Spoken commands on their own bind.**
+  `Mod+Ctrl+'` records a voxtype take with `--file`, so its text is never
+  typed; the second press runs `voxtype record stop --wait`, which blocks on
+  voxtype's completion sidecar, and runs the shell command whose phrase
+  matches what was heard ("meme save" runs `meme-add`). Matching ignores case,
+  spaces and punctuation and allows one edit per four letters, a tie being no
+  match, and a miss toasts `No command: <text>`. The phrase map is a
+  hand-edited `commands.toml` in the dotfiles, read on every take. A take
+  started from dictation's bind has no file, so the same press just stops it.
+  [`pkgs/voxtype-command/`](pkgs/voxtype-command/),
+  [`dots/voxtype/.config/voxtype/commands.toml`](dots/voxtype/.config/voxtype/commands.toml)
 - <a id="voxtype-compare"></a>**Pick a dictation model by your own voice.**
   `voxtype-sample` records the default source as 16 kHz mono WAV into a private
   dir pruned after 30 days; `nix run ~/nixos#voxtype-compare` runs

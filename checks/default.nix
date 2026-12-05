@@ -357,12 +357,24 @@ in
         touch $out
       '';
 
+  voxtype-log = pkgs.runCommandLocal "check-voxtype-log" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    python3 ${../pkgs/voxtype-log/test.py} ${../pkgs/voxtype-log/voxtype-log.py}
+    touch $out
+  '';
+
   call-overlay =
     pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''
         python3 ${../pkgs/call-overlay/test.py} ${../pkgs/call-overlay/call_overlay.py}
         touch $out
       '';
+
+  # Its unit tests run in the build; they test matching alone, so the tools it runs are stand-ins.
+  voxtype-command = pkgs.callPackage ../pkgs/voxtype-command {
+    dms = pkgs.hello;
+    voxtype = pkgs.hello;
+    voxtype-dictate = pkgs.hello;
+  };
 
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };

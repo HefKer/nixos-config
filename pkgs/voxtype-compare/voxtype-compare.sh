@@ -2,10 +2,12 @@ usage() {
   echo "Usage: voxtype-compare [-m MODEL[,MODEL...]] [SAMPLE.wav...]"
   echo "Transcribes each sample (default: all of $samples_dir) with every model,"
   echo "printing its text, wall time (model load included) and voxtype's own transcription time."
+  echo "Every dictation's audio is kept in $takes_dir, and each log entry's \"audio\" names its file; pass any of them."
   echo "Models: $(cut -f1 "$VOXTYPE_COMPARE_MODELS" | paste -sd' ')"
 }
 
 samples_dir="${XDG_STATE_HOME:-$HOME/.local/state}/voxtype/samples"
+takes_dir="${XDG_STATE_HOME:-$HOME/.local/state}/voxtype/takes"
 only=""
 while getopts m:h opt; do
   case $opt in
@@ -29,7 +31,7 @@ if [ $# -eq 0 ]; then
   shopt -u nullglob
 fi
 if [ $# -eq 0 ]; then
-  echo "voxtype-compare: no samples in $samples_dir; record one with voxtype-sample" >&2
+  echo "voxtype-compare: no samples in $samples_dir; record one with voxtype-sample, or pass a dictation from $takes_dir" >&2
   exit 1
 fi
 

@@ -452,6 +452,9 @@ binds {
     // Not repeatable: a replay would start a new recording. Shift discards the one in progress. A muted mic refuses to start one.
     Mod+Apostrophe repeat=false hotkey-overlay-title="Dictate" { spawn "voxtype-dictate"; }
     Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn "voxtype" "record" "cancel"; }
+    // Spoken command: the same press, speak, press, but the words run a command from ~/.config/voxtype/commands.toml and are never typed.
+    // Ticket-chosen Ctrl, beside dictation. Not repeatable: a replay would start a new recording; the command it runs records its own replay.
+    Mod+Ctrl+Apostrophe repeat=false hotkey-overlay-title="Spoken Command" { spawn "voxtype-command"; }
     // vim's . for the desktop: replays the last repeatable action (a meme or sound pick, backlog into the same project, a meme/sound save
     // of the clipboard) with no menu (from the nixos flake's repeat package). Took the key from DMS's expel, which Mod+[ / Mod+] cover.
     Mod+Period repeat=false hotkey-overlay-title="Repeat the Last Action" { spawn "repeat"; }
