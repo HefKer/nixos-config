@@ -33,6 +33,45 @@ index a693f09..d64bbed 100644
  | `HERDR_AUTO_TITLE_FOREIGN_PROCESSES` | none                                 | Programs that own their tab and pane labels, so Auto Title leaves them alone; herdr-mirror's streamer is built in. `:`-separated |
  
  On Windows Herdr reports only the shell or a recognised agent per pane, so this setting and the built-in herdr-mirror check may not detect a label-owning program there.
+diff --git a/docs/architecture/manual-rename-protection.md b/docs/architecture/manual-rename-protection.md
+index 6ce658e..9ff9d1c 100644
+--- a/docs/architecture/manual-rename-protection.md
++++ b/docs/architecture/manual-rename-protection.md
+@@ -149,14 +149,32 @@ a worse surprise than the plugin briefly stopping. Locks are therefore persisted
+ 
+ But Herdr's tab ids belong to a session, so a stored `wE:t2` may be an unrelated
+ tab by the time it is read back. **A lock records the label it was taken with**
+-and is released if the tab no longer carries it (`claims.retain`, which also
+-drops everything about tabs the session no longer holds).
++(less a tab's position, below) and is released if the tab no longer carries
++it (`claims.retain`, which also drops everything about tabs the session no
++longer holds).
+ 
+ The cost of that guard is stated plainly: **a rename made while the plugin is
+ not running is not remembered.** It cannot be told apart from an id reused by a
+ different session, and wrongly locking a stranger's tab is worse than forgetting
+ a rename made in the seconds the plugin was down.
+ 
++## A claimed tab keeps its position current
++
++With positions on (`HERDR_AUTO_TITLE_POSITION`), a tab's number is its place,
++not part of what anyone called it. So a tab lock holds the **name without its
++position** (`kind.nameOf`, which takes off any `N · ` in front, whatever number
++it says), and every poll puts the tab's current position back in front of that
++name (`Pass.Renumber`), in the poll that takes the lock too. Typing `7 · foo`
++on the second tab claims `foo` and shows `2 · foo`; typing `foo` shows
++`2 · foo` as well; moving the tab, or opening or closing one before it,
++renumbers it within a poll.
++
++`retain` compares names, so a renumbered label keeps its lock, and so does one
++renumbered late by a rename that got no answer. A store written while locks
++held whole labels loads each as its name. A position typed with nothing after
++it names nothing and locks nothing. With positions off a claimed tab is left
++exactly as typed.
++
+ ## Handing a tab back
+ 
+ **Clear the tab's name and Auto Title takes it again**, on the next poll, with
 diff --git a/docs/architecture/poll-loop.md b/docs/architecture/poll-loop.md
 index 9dc446e..cda305b 100644
 --- a/docs/architecture/poll-loop.md
@@ -73,7 +112,7 @@ index d830a87..6e42e33 100644
  `HERDR_AUTO_TITLE_POSITION=false` drops the decorator.
  
 diff --git a/internal/app/app.go b/internal/app/app.go
-index c269c8f..bbafa7d 100644
+index c269c8f..c24c561 100644
 --- a/internal/app/app.go
 +++ b/internal/app/app.go
 @@ -10,6 +10,7 @@ import (
@@ -84,7 +123,25 @@ index c269c8f..bbafa7d 100644
  	"github.com/kryptamine/herdr-auto-title/internal/labels"
  	"github.com/kryptamine/herdr-auto-title/internal/reads"
  	"github.com/kryptamine/herdr-auto-title/internal/resolver"
-@@ -99,9 +100,8 @@ func New(
+@@ -44,6 +45,9 @@ type App struct {
+ 	panes resolver.PaneResolver
+ 	// preferAgent names a tab after its agent pane rather than its focused one.
+ 	preferAgent bool
++	// numbered keeps a tab the user named showing its position too, as every
++	// title does when ShowPosition is on.
++	numbered bool
+ 	// topics says what each workspace's active tab is doing, and is nil when the
+ 	// user turned that off.
+ 	topics   *resolver.Topics
+@@ -80,6 +84,7 @@ func New(
+ 		topics:      topics,
+ 		reported:    newTopicReports(),
+ 		preferAgent: cfg.PreferAgentPane,
++		numbered:    cfg.ShowPosition,
+ 		changes:     state.NewChanges(),
+ 		labels: labels.Load(
+ 			cfg.ManualPath,
+@@ -99,9 +104,8 @@ func New(
  }
  
  // Resolvers builds what the configuration asks titles to be resolved by: the
@@ -96,7 +153,7 @@ index c269c8f..bbafa7d 100644
  func Resolvers(
  	cfg Config,
  ) (resolver.TitleResolver, resolver.PaneResolver, *resolver.Topics) {
-@@ -116,6 +116,15 @@ func Resolvers(
+@@ -116,6 +120,15 @@ func Resolvers(
  	})
  
  	var titles resolver.TitleResolver = chain
@@ -112,7 +169,7 @@ index c269c8f..bbafa7d 100644
  	if cfg.ShowIcons {
  		titles = resolver.NewIconedTitles(titles, cfg.MaxLength)
  	}
-@@ -125,7 +134,7 @@ func Resolvers(
+@@ -125,7 +138,7 @@ func Resolvers(
  	}
  
  	if cfg.ShowPosition {
@@ -121,6 +178,37 @@ index c269c8f..bbafa7d 100644
  	}
  
  	topics := topicsFor(cfg)
+@@ -420,15 +433,23 @@ func (a *App) nameTab(
+ 	poll *reads.Poll,
+ 	tab state.TabState,
+ ) {
+-	if pass.TabLocked(tab.ID) || !a.readAll(ctx, poll, tab) || pass.TabOwned(tab) {
+-		return
+-	}
++	if !pass.TabLocked(tab.ID) {
++		if !a.readAll(ctx, poll, tab) || pass.TabOwned(tab) {
++			return
++		}
+ 
+-	// Read here rather than during assembly: the reads are what a poll
+-	// spends, and only a tab that will be renamed is worth them.
+-	poll.Fill(ctx, tab.Context)
++		// Read here rather than during assembly: the reads are what a poll
++		// spends, and only a tab that will be renamed is worth them.
++		poll.Fill(ctx, tab.Context)
+ 
+-	pass.Tab(ctx, tab, a.titles.Resolve(tab))
++		pass.Tab(ctx, tab, a.titles.Resolve(tab))
++	}
++
++	// Claimed before this poll or by it, the name is the user's and the number
++	// in front of it the tab's place, which a move changes.
++	if a.numbered {
++		pass.Renumber(ctx, tab)
++	}
+ }
+ 
+ // namePanes labels every pane of a tab, which is what Herdr's goto panel lists
 diff --git a/internal/app/config.go b/internal/app/config.go
 index f722f92..53f2831 100644
 --- a/internal/app/config.go
@@ -348,6 +436,148 @@ index a5ab130..b0a2e83 100644
  			"dashbo",
  		},
  		{
+diff --git a/internal/app/renumber_test.go b/internal/app/renumber_test.go
+new file mode 100644
+index 0000000..5da805e
+--- /dev/null
++++ b/internal/app/renumber_test.go
+@@ -0,0 +1,136 @@
++package app
++
++import (
++	"testing"
++
++	"github.com/kryptamine/herdr-auto-title/internal/herdr"
++	"github.com/kryptamine/herdr-auto-title/internal/herdr/herdrtest"
++)
++
++// numberedTabs starts a session of one dashboard tab per id, in that order,
++// titled with their positions in front.
++func numberedTabs(t *testing.T, ids ...string) *harness {
++	t.Helper()
++
++	tabs := make([]herdr.TabInfo, 0, len(ids))
++	panes := make([]herdr.PaneInfo, 0, len(ids))
++
++	for _, id := range ids {
++		tabs = append(tabs, herdr.TabInfo{TabID: id, WorkspaceID: "wE", Label: ""})
++		panes = append(panes, herdr.PaneInfo{PaneID: id + "p", TabID: id, CWD: dashboard, Focused: true})
++	}
++
++	cfg := testConfig()
++	cfg.ShowPosition = true
++
++	return &harness{t: t, app: appFromConfig(t, cfg), client: herdrtest.New(tabs, panes), instance: &fakeInstance{}}
++}
++
++// lastLabelOf is the label the plugin last gave the tab, or "" if none.
++func lastLabelOf(h *harness, id string) string {
++	label := ""
++
++	for _, call := range h.client.Renames() {
++		if call.TabID == id {
++			label = call.Label
++		}
++	}
++
++	return label
++}
++
++func TestATabTheUserNamedFollowsItsPosition(t *testing.T) {
++	t.Parallel()
++
++	h := numberedTabs(t, "wE:t1")
++	h.poll()
++
++	h.client.SetTab(herdr.TabInfo{TabID: "wE:t1", WorkspaceID: "wE", Label: "1 · mine"})
++	h.poll()
++
++	// Two tabs open ahead of it, which the snapshot lists first: it is third.
++	for _, id := range []string{"wE:t0a", "wE:t0b"} {
++		h.client.SetTab(herdr.TabInfo{TabID: id, WorkspaceID: "wE"})
++		h.client.SetPane(herdr.PaneInfo{PaneID: id + "p", TabID: id, CWD: api, Focused: true})
++	}
++	h.poll()
++
++	if got := lastLabelOf(h, "wE:t1"); got != "3 · mine" {
++		t.Errorf("label = %q, want the name the user gave it at its new position", got)
++	}
++
++	// The renumbered label is still the user's: the context moves on, the name
++	// does not.
++	h.client.SetPane(herdr.PaneInfo{PaneID: "wE:t1p", TabID: "wE:t1", CWD: api, Focused: true, Revision: 2})
++	h.polls(2)
++
++	if got := lastLabelOf(h, "wE:t1"); got != "3 · mine" {
++		t.Errorf("label = %q, want the tab left the user's", got)
++	}
++}
++
++func TestATypedPositionIsTakenAsTheTabsOwn(t *testing.T) {
++	t.Parallel()
++
++	h := numberedTabs(t, "wE:t1", "wE:t2")
++	h.poll()
++
++	h.client.SetTab(herdr.TabInfo{TabID: "wE:t2", WorkspaceID: "wE", Label: "7 · foo"})
++	h.poll()
++
++	if got := lastLabelOf(h, "wE:t2"); got != "2 · foo" {
++		t.Errorf("label = %q, want %q", got, "2 · foo")
++	}
++}
++
++func TestANameTypedWithoutAPositionGainsOne(t *testing.T) {
++	t.Parallel()
++
++	h := numberedTabs(t, "wE:t1", "wE:t2")
++	h.poll()
++
++	h.client.SetTab(herdr.TabInfo{TabID: "wE:t2", WorkspaceID: "wE", Label: "foo"})
++	h.polls(2)
++
++	if got := lastLabelOf(h, "wE:t2"); got != "2 · foo" {
++		t.Errorf("label = %q, want %q", got, "2 · foo")
++	}
++}
++
++func TestClearingARenumberedNameHandsTheTabBack(t *testing.T) {
++	t.Parallel()
++
++	h := numberedTabs(t, "wE:t1")
++	h.poll()
++
++	h.client.SetTab(herdr.TabInfo{TabID: "wE:t1", WorkspaceID: "wE", Label: "mine"})
++	h.poll()
++
++	if got := lastLabelOf(h, "wE:t1"); got != "1 · mine" {
++		t.Fatalf("label = %q, want the name numbered", got)
++	}
++
++	h.client.SetTab(herdr.TabInfo{TabID: "wE:t1", WorkspaceID: "wE", Label: ""})
++	h.poll()
++
++	if got := lastLabelOf(h, "wE:t1"); got != "1 · dashboard" {
++		t.Errorf("label = %q, want the tab named again", got)
++	}
++}
++
++func TestANamedTabIsLeftAsTypedWithPositionsOff(t *testing.T) {
++	t.Parallel()
++
++	h := start(t,
++		[]herdr.TabInfo{{TabID: "wE:t1", WorkspaceID: "wE", Label: "1"}},
++		[]herdr.PaneInfo{{PaneID: "wE:p1", TabID: "wE:t1", CWD: dashboard, Focused: true}},
++	)
++	h.poll()
++
++	h.client.SetTab(herdr.TabInfo{TabID: "wE:t1", WorkspaceID: "wE", Label: "7 · foo"})
++	h.polls(2)
++
++	if got := lastLabelOf(h, "wE:t1"); got != "dashboard" {
++		t.Errorf("label = %q, want the typed one left alone", got)
++	}
++}
 diff --git a/internal/claude/prompts_test.go b/internal/claude/prompts_test.go
 new file mode 100644
 index 0000000..9cb6c58
@@ -1482,6 +1712,229 @@ index 0000000..a58650d
 +		}
 +	}
 +}
+diff --git a/internal/labels/claims.go b/internal/labels/claims.go
+index c20c937..4a20ac3 100644
+--- a/internal/labels/claims.go
++++ b/internal/labels/claims.go
+@@ -12,8 +12,9 @@ type claims struct {
+ 	labels *Labels
+ 	kind   kind
+ 	seen   map[string]seenLabels
+-	// locked is the label a thing carried when the user claimed it. The label,
+-	// not the id, is what makes a reloaded lock safe: Herdr reuses ids.
++	// locked is the name a thing carried when the user claimed it: its label,
++	// less a tab's position (kind.nameOf). The name, not the id, is what makes
++	// a reloaded lock safe: Herdr reuses ids.
+ 	locked map[string]string
+ 	// departed is the labels of things gone unclaimed since the last poll that
+ 	// saw everything; a poll cut short must not lose them.
+@@ -59,6 +60,16 @@ func (c *claims) isLocked(id string) bool {
+ 	return locked
+ }
+ 
++// lockedName is the name the user claimed this one with, if they have.
++func (c *claims) lockedName(id string) (string, bool) {
++	c.labels.mu.Lock()
++	defer c.labels.mu.Unlock()
++
++	name, locked := c.locked[id]
++
++	return name, locked
++}
++
+ // sighting is what one poll saw of a tab or a pane: the label it
+ // carries, the name chosen for it, and what Herdr names one nobody has claimed.
+ type sighting struct {
+@@ -146,7 +157,7 @@ func (c *claims) ownedNow(id string) {
+ }
+ 
+ // retain drops everything about what the session no longer holds, and releases
+-// a lock whose owner now carries a different label — which is what stops a
++// a lock whose owner now carries a different name — which is what stops a
+ // reloaded lock from claiming an unrelated tab or pane that inherited its id.
+ func (c *claims) retain(live map[string]string) {
+ 	l := c.labels
+@@ -160,8 +171,8 @@ func (c *claims) retain(live map[string]string) {
+ 		c.keepDeparted(live)
+ 	}
+ 
+-	for id, label := range c.locked {
+-		if current, alive := live[id]; !alive || current != label {
++	for id, name := range c.locked {
++		if current, alive := live[id]; !alive || c.kind.nameOf(current) != name {
+ 			delete(c.locked, id)
+ 
+ 			changed = true
+@@ -229,7 +240,13 @@ func (c *claims) claimedOnChange(s sighting, previous seenLabels, known, ours bo
+ }
+ 
+ func (c *claims) claim(s sighting) verdict {
+-	c.locked[s.id] = s.current
++	name := c.kind.nameOf(s.current)
++	if name == "" {
++		// A position typed with nothing after it names nothing.
++		return verdictName
++	}
++
++	c.locked[s.id] = name
+ 
+ 	c.labels.saveLocked()
+ 
+diff --git a/internal/labels/claims_test.go b/internal/labels/claims_test.go
+index 07957a5..dc1a945 100644
+--- a/internal/labels/claims_test.go
++++ b/internal/labels/claims_test.go
+@@ -490,3 +490,59 @@ func TestATabIsNotFollowedAcrossIDs(t *testing.T) {
+ 		t.Error("a tab was taken as moved")
+ 	}
+ }
++
++func TestATabLockKeepsTheNameWithoutItsPosition(t *testing.T) {
++	t.Parallel()
++
++	// The number in front is the tab's place, put back as it moves, so a lock
++	// taken on `7 · mine` holds `mine` and still holds once the tab is third.
++	path := filepath.Join(t.TempDir(), "manual-names.json")
++
++	l := load(path)
++	l.settle()
++	l.tabs.observe(tabSighting("1"))
++	l.tabs.observe(tabSighting("7 · mine"))
++
++	if name, _ := l.tabs.lockedName("wE:t1"); name != "mine" {
++		t.Errorf("locked name = %q, want %q", name, "mine")
++	}
++
++	raw, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatalf("read: %v", err)
++	}
++
++	if !strings.Contains(string(raw), `"wE:t1": "mine"`) {
++		t.Errorf("store = %s, want the name without its position", raw)
++	}
++
++	l.tabs.retain(map[string]string{"wE:t1": "3 · mine"})
++
++	if !l.tabs.isLocked("wE:t1") {
++		t.Error("a lock was released for a tab that only moved")
++	}
++}
++
++func TestAStoredLabelWithAPositionLoadsAsItsName(t *testing.T) {
++	t.Parallel()
++
++	path := filepath.Join(t.TempDir(), "manual-names.json")
++	if err := os.WriteFile(path, []byte(`{"locked_tabs": {"wE:t1": "1 · mine"}}`), 0o600); err != nil {
++		t.Fatalf("write: %v", err)
++	}
++
++	if name, _ := load(path).tabs.lockedName("wE:t1"); name != "mine" {
++		t.Errorf("locked name = %q, want %q", name, "mine")
++	}
++}
++
++func TestAPositionTypedAloneLocksNothing(t *testing.T) {
++	t.Parallel()
++
++	l := settledLabels(t)
++	l.tabs.observe(tabSighting("1"))
++
++	if l.tabs.observe(tabSighting("7 · ")) != verdictName {
++		t.Error("a position with no name after it locked the tab")
++	}
++}
+diff --git a/internal/labels/labels.go b/internal/labels/labels.go
+index 695ebfe..55ee816 100644
+--- a/internal/labels/labels.go
++++ b/internal/labels/labels.go
+@@ -52,7 +52,11 @@ func Load(path string, owners Owners, log *slog.Logger) *Labels {
+ 		return l
+ 	}
+ 
+-	maps.Copy(l.tabs.locked, stored.Locked)
++	// A stored lock may still carry a position; nameOf reads either.
++	for id, label := range stored.Locked {
++		l.tabs.locked[id] = tabKind.nameOf(label)
++	}
++
+ 	maps.Copy(l.panes.locked, stored.LockedPanes)
+ 
+ 	return l
+@@ -111,6 +115,25 @@ func (p *Pass) Tab(ctx context.Context, tab state.TabState, decision resolver.De
+ 	p.apply(ctx, claims, sightingOfTab(tab, decision.Name), decision)
+ }
+ 
++// Renumber puts a claimed tab's current position back in front of the name the
++// user gave it, which a tab moved, or one before it closed or opened, has
++// left showing the old one. Nothing else about the label is touched.
++func (p *Pass) Renumber(ctx context.Context, tab state.TabState) {
++	claims := p.labels.tabs
++
++	name, locked := claims.lockedName(tab.ID)
++	if !locked {
++		return
++	}
++
++	want := resolver.WithPosition(tab.Position, name)
++	if want == tab.CurrentName {
++		return
++	}
++
++	p.send(ctx, claims, sightingOfTab(tab, want), resolver.Decision{Name: want, Reason: "position"})
++}
++
+ // Pane gives a pane the name chosen for it, on the terms Tab gives a tab its.
+ func (p *Pass) Pane(ctx context.Context, pane *state.PaneState, decision resolver.Decision) {
+ 	claims := p.labels.panes
+@@ -181,6 +204,21 @@ func (p *Pass) apply(
+ 		return
+ 	}
+ 
++	p.send(ctx, claims, seen, decision)
++}
++
++// send renames a thing to the name decided for it and records what became of
++// the call. Nothing that goes wrong is worth cutting the poll short.
++func (p *Pass) send(
++	ctx context.Context,
++	claims *claims,
++	seen sighting,
++	decision resolver.Decision,
++) {
++	kind := claims.kind
++	log := p.labels.log
++	idKey := kind.noun + "_id"
++
+ 	if err := kind.rename(ctx, p.client, seen.id, decision.Name); err != nil {
+ 		if herdr.ErrorCode(err) == kind.gone {
+ 			log.Debug(kind.noun+" closed before it could be renamed", idKey, seen.id)
+@@ -220,6 +258,10 @@ type kind struct {
+ 	// the same one, moved. Only a pane: Herdr moves one across workspaces under
+ 	// a new id, label intact, while a moved tab keeps its id.
+ 	followsMoves bool
++	// nameOf is what of a label the user claims. A tab's position in front is
++	// not theirs: it is put back as the tab moves (Pass.Renumber), so a typed
++	// one is taken as that prefix, whatever number it says.
++	nameOf func(label string) string
+ }
+ 
+ var (
+@@ -227,12 +269,14 @@ var (
+ 		noun:   "tab",
+ 		rename: herdr.RenameTab,
+ 		gone:   herdr.CodeTabNotFound,
++		nameOf: resolver.WithoutPosition,
+ 	}
+ 	paneKind = kind{
+ 		noun:         "pane",
+ 		rename:       herdr.RenamePane,
+ 		gone:         herdr.CodePaneNotFound,
+ 		followsMoves: true,
++		nameOf:       func(label string) string { return label },
+ 	}
+ )
+ 
 diff --git a/internal/reads/reads.go b/internal/reads/reads.go
 index 9c9ad37..c642f1d 100644
 --- a/internal/reads/reads.go
@@ -1571,10 +2024,18 @@ index 3fce6e5..17dd4c0 100644
  	}
  }
 diff --git a/internal/resolver/position.go b/internal/resolver/position.go
-index ecc5844..d19986c 100644
+index ecc5844..a00b0d9 100644
 --- a/internal/resolver/position.go
 +++ b/internal/resolver/position.go
-@@ -14,35 +14,26 @@ const positionMark = " · "
+@@ -2,6 +2,7 @@ package resolver
+ 
+ import (
+ 	"strconv"
++	"strings"
+ 
+ 	"github.com/kryptamine/herdr-auto-title/internal/state"
+ )
+@@ -14,35 +15,46 @@ const positionMark = " · "
  // Numbered prefixes every title with its tab's position, which is the key that
  // switches to that tab. It wraps a resolver rather than being part of one: the
  // position says nothing about what a tab holds, so no source can supply it.
@@ -1615,12 +2076,32 @@ index ecc5844..d19986c 100644
 -	// The name arrives sanitized, so only the fitting is left.
 -	decision.Name = withPrefix(strconv.Itoa(tab.Position)+positionMark, decision.Name, n.maxLength)
 +	// The prefix goes in front so every number sits in one column.
-+	decision.Name = strconv.Itoa(tab.Position) + positionMark + decision.Name
++	decision.Name = WithPosition(tab.Position, decision.Name)
  
  	return decision
  }
++
++// WithPosition is name with position in front, as Numbered writes it.
++func WithPosition(position int, name string) string {
++	return strconv.Itoa(position) + positionMark + name
++}
++
++// WithoutPosition is label without the position in front of it, when it has
++// one: whatever number it carries, which need no longer be the tab's.
++func WithoutPosition(label string) string {
++	digits := 0
++	for digits < len(label) && label[digits] >= '0' && label[digits] <= '9' {
++		digits++
++	}
++
++	if digits == 0 || !strings.HasPrefix(label[digits:], positionMark) {
++		return label
++	}
++
++	return label[digits+len(positionMark):]
++}
 diff --git a/internal/resolver/position_test.go b/internal/resolver/position_test.go
-index eb88d56..5dfd9c2 100644
+index eb88d56..fc3725b 100644
 --- a/internal/resolver/position_test.go
 +++ b/internal/resolver/position_test.go
 @@ -1,18 +1,15 @@
@@ -1698,23 +2179,42 @@ index eb88d56..5dfd9c2 100644
  	want := Decision{
  		Name:       "4 · release notes",
  		Confidence: ConfidenceAgent,
-@@ -131,16 +98,3 @@ func TestAnyResolverCanBeNumbered(t *testing.T) {
- 		t.Errorf("decision = %+v, want %+v", got, want)
+@@ -132,15 +99,28 @@ func TestAnyResolverCanBeNumbered(t *testing.T) {
  	}
  }
--
+ 
 -// Making room for the position is the one thing Numbered does to a name, and a
 -// cut that lands on a separator says a part was lost without saying which.
 -func TestANumberedTitleLeavesNoDanglingSeparator(t *testing.T) {
--	t.Parallel()
--
++func TestWithoutPositionTakesOffAnyNumberInFront(t *testing.T) {
+ 	t.Parallel()
+ 
 -	inner := fixedResolver{decision: Decision{Name: "dashboard › nvim"}}
--
++	tests := map[string]string{
++		"3 · mine":   "mine",
++		"12 · mine":  "mine",
++		"7 · ⌫ mine": "⌫ mine",
++		"mine":       "mine",
++		"3":          "3",
++		"3 mine":     "3 mine",
++		"v2 · mine":  "v2 · mine",
++		" · mine":    " · mine",
++		"":           "",
++	}
++
++	for label, want := range tests {
++		if got := WithoutPosition(label); got != want {
++			t.Errorf("WithoutPosition(%q) = %q, want %q", label, got, want)
++		}
+ 
 -	got := NewNumbered(inner, 16).Resolve(atPosition(1, dashboard))
 -	if got.Name != "1 · dashboard" {
 -		t.Errorf("name = %q, want %q", got.Name, "1 · dashboard")
--	}
--}
++		if got := WithoutPosition(WithPosition(4, want)); got != want {
++			t.Errorf("WithoutPosition(WithPosition(4, %q)) = %q", want, got)
++		}
+ 	}
+ }
 diff --git a/internal/resolver/resolver.go b/internal/resolver/resolver.go
 index 1c177ba..035febd 100644
 --- a/internal/resolver/resolver.go

@@ -51,13 +51,15 @@ def marked_label(position, numbered, body):
 
 
 def named_by_hand(tab):
-    """Whether herdr-auto-title holds the tab's label as one the user gave it (its manual-names.json)."""
+    """Whether herdr-auto-title holds the tab's label as one the user gave it (its manual-names.json).
+    It stores the name, without the position it keeps current, though a stored one may still carry it."""
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     try:
         locked = json.loads((base / "herdr-auto-title/manual-names.json").read_text(encoding="utf-8")).get("locked_tabs") or {}
     except (OSError, ValueError, AttributeError):
         return False
-    return bool(tab.get("label")) and locked.get(tab["tab_id"]) == tab.get("label")
+    label = tab.get("label")
+    return bool(label) and locked.get(tab["tab_id"]) in (label, unmarked(label)[1])
 
 
 def candidates(snap, agents, open_ids, mark_key):
