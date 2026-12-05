@@ -1,3 +1,57 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 1610e2f..eef671e 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -2,7 +2,7 @@
+ 
+ Herdr Auto Title — a Herdr plugin, written in Go, that generates tab titles from
+ each tab's current context. Long-running process that polls the Herdr session,
+-no LLM and no external service.
++with no external service unless a model is configured to label Claude tabs.
+ 
+ ## Repository layout
+ 
+@@ -14,6 +14,7 @@ internal/state        a session snapshot turned into what each tab is doing
+ internal/reads        what a snapshot cannot say about a pane, once per poll
+ internal/resolver     that state turned into a title, one source at a time
+ internal/labels       that title put on, unless the label is the user's own
++internal/label        a Claude tab's title written by a model, off the poll path
+ internal/claude       what a Claude Code session is about, from its transcript
+ internal/codex        what a Codex session is about, from its rollout and index
+ internal/antigravity  what an Antigravity CLI session is about, from its annotation
+diff --git a/README.md b/README.md
+index a693f09..d64bbed 100644
+--- a/README.md
++++ b/README.md
+@@ -148,6 +148,9 @@ not read.
+ | `HERDR_AUTO_TITLE_WORKSPACES`   | `true`                                   | Report what each workspace's active tab is doing as its `topic`    |
+ | `HERDR_AUTO_TITLE_WORKSPACE_MAX_LENGTH` | none: Herdr fits it              | Longest topic, in columns                                          |
+ | `HERDR_AUTO_TITLE_CLAUDE_DIRS`  | none                                     | Extra Claude config homes to search, `:`-separated                 |
++| `HERDR_AUTO_TITLE_LABEL_URL`    | none                                     | OpenAI-compatible API base (`http://localhost:11435/v1`) a Claude tab's 1-2 word label is asked of; empty keeps the cut title |
++| `HERDR_AUTO_TITLE_LABEL_MODEL`  | `utility`                                | Model that writes tab labels                                       |
++| `HERDR_AUTO_TITLE_LABEL_TIMEOUT_MS` | `2000`                               | Longest one label call may take; past it the cut title stays       |
+ | `HERDR_AUTO_TITLE_FOREIGN_PROCESSES` | none                                 | Programs that own their tab and pane labels, so Auto Title leaves them alone; herdr-mirror's streamer is built in. `:`-separated |
+ 
+ On Windows Herdr reports only the shell or a recognised agent per pane, so this setting and the built-in herdr-mirror check may not detect a label-owning program there.
+diff --git a/docs/architecture/poll-loop.md b/docs/architecture/poll-loop.md
+index 9dc446e..cda305b 100644
+--- a/docs/architecture/poll-loop.md
++++ b/docs/architecture/poll-loop.md
+@@ -11,7 +11,13 @@ generated: { by: claude-code/opus-5, at: 2026-08-25T12:46:22+03:00 }
+ 
+ Auto Title is one long-lived process that reads the whole Herdr session twice a
+ second and renames the tabs whose titles no longer fit. There is no scrollback
+-scanning, no LLM and no external service.
++scanning, and no external service unless `HERDR_AUTO_TITLE_LABEL_URL` names a
++model to label Claude tabs. That model is asked off the poll path
++(`internal/label`): a poll takes the label a tab has now, one call at a time
++goes out, and its answer lands on a later poll. With no answer that fits in
++1-2 words and the tab bar's width after one retry, or no answer within the
++timeout, the tab keeps its cut title; a label already naming the same title
++outlives a failed call.
+ 
+ ```
+                     every 500 ms
 diff --git a/docs/architecture/title-resolution.md b/docs/architecture/title-resolution.md
 index d830a87..6e42e33 100644
 --- a/docs/architecture/title-resolution.md
@@ -19,10 +73,46 @@ index d830a87..6e42e33 100644
  `HERDR_AUTO_TITLE_POSITION=false` drops the decorator.
  
 diff --git a/internal/app/app.go b/internal/app/app.go
-index c269c8f..11af1a3 100644
+index c269c8f..bbafa7d 100644
 --- a/internal/app/app.go
 +++ b/internal/app/app.go
-@@ -125,7 +125,7 @@ func Resolvers(
+@@ -10,6 +10,7 @@ import (
+ 	"time"
+ 
+ 	"github.com/kryptamine/herdr-auto-title/internal/herdr"
++	"github.com/kryptamine/herdr-auto-title/internal/label"
+ 	"github.com/kryptamine/herdr-auto-title/internal/labels"
+ 	"github.com/kryptamine/herdr-auto-title/internal/reads"
+ 	"github.com/kryptamine/herdr-auto-title/internal/resolver"
+@@ -99,9 +100,8 @@ func New(
+ }
+ 
+ // Resolvers builds what the configuration asks titles to be resolved by: the
+-// shipped chain, icons, the agent status and then its position in front when
+-// asked, panes named unless that is turned off with icons and then their IDs in
+-// front when asked, and topics reported unless that is turned off.
++// chain, a model's label, icons, status and position on tabs as configured;
++// panes unless off, with icons and IDs; and topics unless off.
+ func Resolvers(
+ 	cfg Config,
+ ) (resolver.TitleResolver, resolver.PaneResolver, *resolver.Topics) {
+@@ -116,6 +116,15 @@ func Resolvers(
+ 	})
+ 
+ 	var titles resolver.TitleResolver = chain
++	if labels := label.New(label.Config{
++		URL:       cfg.LabelURL,
++		Model:     cfg.LabelModel,
++		Timeout:   cfg.LabelTimeout,
++		MaxLength: cfg.MaxLength,
++	}, nil); labels != nil {
++		titles = label.NewTitles(titles, chain, labels)
++	}
++
+ 	if cfg.ShowIcons {
+ 		titles = resolver.NewIconedTitles(titles, cfg.MaxLength)
+ 	}
+@@ -125,7 +134,7 @@ func Resolvers(
  	}
  
  	if cfg.ShowPosition {
@@ -31,6 +121,217 @@ index c269c8f..11af1a3 100644
  	}
  
  	topics := topicsFor(cfg)
+diff --git a/internal/app/config.go b/internal/app/config.go
+index f722f92..53f2831 100644
+--- a/internal/app/config.go
++++ b/internal/app/config.go
+@@ -12,6 +12,7 @@ import (
+ 
+ 	"github.com/joho/godotenv"
+ 
++	"github.com/kryptamine/herdr-auto-title/internal/label"
+ 	"github.com/kryptamine/herdr-auto-title/internal/resolver"
+ )
+ 
+@@ -40,6 +41,10 @@ const (
+ 	EnvWorkspaceMaxLength = "HERDR_AUTO_TITLE_WORKSPACE_MAX_LENGTH"
+ 
+ 	EnvClaudeDirs = "HERDR_AUTO_TITLE_CLAUDE_DIRS"
++
++	EnvLabelURL     = "HERDR_AUTO_TITLE_LABEL_URL"
++	EnvLabelModel   = "HERDR_AUTO_TITLE_LABEL_MODEL"
++	EnvLabelTimeout = "HERDR_AUTO_TITLE_LABEL_TIMEOUT_MS"
+ )
+ 
+ // EnvClaudeConfigDir is Claude Code's own variable, not one of ours: it names
+@@ -135,6 +140,12 @@ type Config struct {
+ 	// Title leaves them alone. herdr-mirror is built in, so this only adds to
+ 	// it.
+ 	ForeignProcesses []string
++	// LabelURL is an OpenAI-compatible API a Claude Code tab's label is asked
++	// of, LabelModel the model asked and LabelTimeout how long one call may
++	// take. Empty, the default, leaves every tab to the resolver.
++	LabelURL     string
++	LabelModel   string
++	LabelTimeout time.Duration
+ }
+ 
+ // LoadConfig reads configuration from the configuration file and the
+@@ -168,6 +179,8 @@ func LoadConfig() (Config, []string) {
+ 		CodexHome:        codexHome(),
+ 		GrokHome:         grokHome(),
+ 		Home:             userHome(),
++		LabelModel:       label.DefaultModel,
++		LabelTimeout:     label.DefaultTimeout,
+ 		// ShowAgentName stays false: most sessions run one agent, whose name
+ 		// would repeat on every tab.
+ 	}
+@@ -201,6 +214,13 @@ func LoadConfig() (Config, []string) {
+ 		cfg.ManualPath = raw
+ 	}
+ 
++	cfg.LabelURL = os.Getenv(EnvLabelURL)
++	if raw := os.Getenv(EnvLabelModel); raw != "" {
++		cfg.LabelModel = raw
++	}
++
++	cfg.LabelTimeout = fromEnv(&warnings, EnvLabelTimeout, cfg.LabelTimeout, milliseconds)
++
+ 	if raw := os.Getenv(EnvForeignProcesses); raw != "" {
+ 		cfg.ForeignProcesses = filepath.SplitList(raw)
+ 	}
+diff --git a/internal/app/config_test.go b/internal/app/config_test.go
+index 8876a85..7a9dd20 100644
+--- a/internal/app/config_test.go
++++ b/internal/app/config_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"testing"
+ 	"time"
+ 
++	"github.com/kryptamine/herdr-auto-title/internal/label"
+ 	"github.com/kryptamine/herdr-auto-title/internal/resolver"
+ )
+ 
+@@ -41,7 +42,7 @@ func isolate(t *testing.T) {
+ 		// Claude Code's own variable is cleared with ours: it now decides a
+ 		// Config field, so a developer's real home would otherwise be read.
+ 		EnvClaudeDirs, EnvClaudeConfigDir, EnvCodexHome, EnvForeignProcesses,
+-		EnvGrokConfigDir,
++		EnvGrokConfigDir, EnvLabelURL, EnvLabelModel, EnvLabelTimeout,
+ 	}
+ 
+ 	for _, name := range names {
+@@ -126,6 +127,10 @@ func TestLoadConfigDefaults(t *testing.T) {
+ 		t.Error("agent status is shown by default")
+ 	}
+ 
++	if cfg.LabelURL != "" || cfg.LabelModel != label.DefaultModel || cfg.LabelTimeout != label.DefaultTimeout {
++		t.Errorf("label = %q, %q, %s, want no URL and the defaults", cfg.LabelURL, cfg.LabelModel, cfg.LabelTimeout)
++	}
++
+ 	if home, _ := os.UserHomeDir(); cfg.Home != home {
+ 		t.Errorf("home = %q, want %q", cfg.Home, home)
+ 	}
+@@ -667,3 +672,20 @@ func TestForeignProcessesFromEnv(t *testing.T) {
+ 		t.Errorf("ForeignProcesses = %v, want %v", cfg.ForeignProcesses, want)
+ 	}
+ }
++
++func TestLoadConfigReadsTheLabelModel(t *testing.T) {
++	isolate(t)
++	t.Setenv(EnvLabelURL, "http://localhost:11435/v1")
++	t.Setenv(EnvLabelModel, "small")
++	t.Setenv(EnvLabelTimeout, "500")
++
++	cfg, warnings := LoadConfig()
++	if len(warnings) != 0 {
++		t.Errorf("warnings = %v, want none", warnings)
++	}
++
++	if cfg.LabelURL != "http://localhost:11435/v1" || cfg.LabelModel != "small" ||
++		cfg.LabelTimeout != 500*time.Millisecond {
++		t.Errorf("label = %q, %q, %s, want what was set", cfg.LabelURL, cfg.LabelModel, cfg.LabelTimeout)
++	}
++}
+diff --git a/internal/app/label_test.go b/internal/app/label_test.go
+new file mode 100644
+index 0000000..1daee3c
+--- /dev/null
++++ b/internal/app/label_test.go
+@@ -0,0 +1,93 @@
++package app
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/kryptamine/herdr-auto-title/internal/herdr"
++	"github.com/kryptamine/herdr-auto-title/internal/herdr/herdrtest"
++)
++
++// labelModel answers every chat completion with answer.
++func labelModel(t *testing.T, answer string) string {
++	t.Helper()
++
++	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
++		_ = json.NewEncoder(w).Encode(map[string]any{
++			"choices": []any{map[string]any{"message": map[string]string{"content": answer}}},
++		})
++	}))
++	t.Cleanup(server.Close)
++
++	return server.URL + "/v1"
++}
++
++func TestAModelLabelNamesTheTabAndNothingElse(t *testing.T) {
++	t.Parallel()
++
++	const title = "Ready for human backlog planning"
++
++	cfg := paneConfig()
++	cfg.MaxLength = 12
++	cfg.ShowPosition = true
++	cfg.HideDirectory = true
++	cfg.ReportWorkspaces = true
++	cfg.LabelURL = labelModel(t, "Backlog")
++	cfg.LabelTimeout = time.Second
++
++	client := herdrtest.New(
++		[]herdr.TabInfo{{TabID: "wE:t1", WorkspaceID: "wE", Label: "1"}},
++		[]herdr.PaneInfo{{
++			PaneID: "wE:p1", TabID: "wE:t1", CWD: dashboard, Focused: true,
++			Agent: "claude", Title: title,
++		}},
++	)
++	client.SetWorkspaces(herdr.WorkspaceInfo{WorkspaceID: "wE", Label: "api", ActiveTabID: "wE:t1"})
++	app := appFromConfig(t, cfg)
++
++	// The first poll names the tab by its cut title; the label lands on a
++	// later one.
++	var tab string
++
++	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); {
++		app.poll(t.Context(), client)
++
++		if renames := client.Renames(); len(renames) > 0 {
++			tab = renames[len(renames)-1].Label
++			if tab == "1 · Backlog" {
++				break
++			}
++		}
++
++		time.Sleep(10 * time.Millisecond)
++	}
++
++	if renames := client.Renames(); len(renames) < 2 || renames[0].Label != "1 · Ready for" || tab != "1 · Backlog" {
++		t.Errorf("tab renames = %v, want the cut title and then the label", renames)
++	}
++
++	panes := client.PaneRenames()
++	if len(panes) == 0 {
++		t.Fatal("no pane labelled")
++	}
++
++	for _, call := range panes {
++		if call.Label != title {
++			t.Errorf("pane = %q, want the whole title", call.Label)
++		}
++	}
++
++	reports := client.WorkspaceReports()
++	if len(reports) == 0 {
++		t.Fatal("no topic reported")
++	}
++
++	for _, report := range reports {
++		if topic := report.Tokens["topic"]; topic == nil || *topic != title {
++			t.Errorf("topic = %v, want the whole title", topic)
++		}
++	}
++}
 diff --git a/internal/app/panes_test.go b/internal/app/panes_test.go
 index a5ab130..b0a2e83 100644
 --- a/internal/app/panes_test.go
@@ -47,6 +348,1176 @@ index a5ab130..b0a2e83 100644
  			"dashbo",
  		},
  		{
+diff --git a/internal/claude/prompts_test.go b/internal/claude/prompts_test.go
+new file mode 100644
+index 0000000..9cb6c58
+--- /dev/null
++++ b/internal/claude/prompts_test.go
+@@ -0,0 +1,119 @@
++package claude
++
++import (
++	"slices"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++// The lines Claude Code writes as the user that the user did not type.
++func meta(text string) string {
++	return `{"type":"user","isMeta":true,"origin":{"kind":"human"},"message":{"role":"user","content":"` + text + `"}}`
++}
++
++// compactSummary carries a human origin, which Claude Code does not write, so
++// the test holds even if it starts to.
++func compactSummary(text string) string {
++	return `{"type":"user","isCompactSummary":true,"isVisibleInTranscriptOnly":true,"origin":{"kind":"human"},"message":{"role":"user","content":"` + text + `"}}`
++}
++
++func builtinCommand(name, args string) string {
++	return expanded(`<command-name>/` + name + `</command-name>\n<command-message>` + name +
++		`</command-message>\n<command-args>` + args + `</command-args>`)
++}
++
++func TestOnlyWhatTheUserTypedIsAPrompt(t *testing.T) {
++	t.Parallel()
++
++	p := newProject(t)
++	p.write(
++		human("fix the redirect"),
++		human(`<command-message>triage</command-message>\n<command-name>/triage</command-name>\n<command-args>#175 tab labels</command-args>`),
++		expanded("Base directory for this skill: /skills/triage"),
++		meta("Base directory for this skill: /skills/grilling"),
++		meta("<system-reminder>stay focused</system-reminder>"),
++		meta("<local-command-stdout>Set model to opus</local-command-stdout>"),
++		builtinCommand("model", "opus"),
++		builtinCommand("clear", ""),
++		compactSummary("This session is being continued from a previous conversation."),
++		toolResult(),
++		human("now the solar payback"),
++	)
++
++	got := p.reader().Topic(session, started)
++
++	want := []string{"fix the redirect", "/triage #175 tab labels", "now the solar payback"}
++	if !slices.Equal(got.Prompts, want) {
++		t.Errorf("prompts = %q, want %q", got.Prompts, want)
++	}
++
++	if got.PromptCount != len(want) {
++		t.Errorf("count = %d, want %d", got.PromptCount, len(want))
++	}
++}
++
++func TestAPastedPromptKeepsItsTextWithoutTheTags(t *testing.T) {
++	t.Parallel()
++
++	p := newProject(t)
++	p.write(human(`\n\n<pasted_content id=\"a753\">\n> two issues ready\n</pasted_content id=\"a753\">\nmove to triage\n`))
++
++	got := p.reader().Topic(session, started).Prompts
++	if want := []string{"> two issues ready move to triage"}; !slices.Equal(got, want) {
++		t.Errorf("prompts = %q, want %q", got, want)
++	}
++}
++
++func TestOnlyTheLatestPromptsAreKeptEachCut(t *testing.T) {
++	t.Parallel()
++
++	lines := make([]string, 0, MaxPrompts+3)
++	for i := range MaxPrompts + 3 {
++		lines = append(lines, human("prompt "+strconv.Itoa(i)))
++	}
++
++	lines = append(lines, human(strings.Repeat("a", MaxPrompt+50)))
++
++	p := newProject(t)
++	p.write(lines...)
++
++	got := p.reader().Topic(session, started)
++	if len(got.Prompts) != MaxPrompts {
++		t.Fatalf("kept %d prompts, want %d", len(got.Prompts), MaxPrompts)
++	}
++
++	if got.Prompts[0] != "prompt 4" {
++		t.Errorf("oldest kept = %q, want %q", got.Prompts[0], "prompt 4")
++	}
++
++	if last := got.Prompts[MaxPrompts-1]; len([]rune(last)) != MaxPrompt {
++		t.Errorf("last prompt is %d runes, want %d", len([]rune(last)), MaxPrompt)
++	}
++
++	if got.PromptCount != MaxPrompts+4 {
++		t.Errorf("count = %d, want %d", got.PromptCount, MaxPrompts+4)
++	}
++}
++
++func TestPromptsTypedLaterAreReadOnTheNextPoll(t *testing.T) {
++	t.Parallel()
++
++	p := newProject(t)
++	p.write(human("first"))
++
++	r := p.reader()
++	before := r.Topic(session, started)
++
++	p.appendLines(human("second"))
++
++	after := r.Topic(session, started)
++	if !slices.Equal(after.Prompts, []string{"first", "second"}) || after.PromptCount != 2 {
++		t.Errorf("after = %q (%d), want both prompts", after.Prompts, after.PromptCount)
++	}
++
++	// A topic already handed out is not changed by a later read.
++	if !slices.Equal(before.Prompts, []string{"first"}) {
++		t.Errorf("before = %q, want it unchanged", before.Prompts)
++	}
++}
+diff --git a/internal/claude/transcript.go b/internal/claude/transcript.go
+index c757870..f72474f 100644
+--- a/internal/claude/transcript.go
++++ b/internal/claude/transcript.go
+@@ -7,6 +7,7 @@ import (
+ 	"encoding/json"
+ 	"path/filepath"
+ 	"regexp"
++	"slices"
+ 	"strings"
+ 	"sync"
+ 	"time"
+@@ -33,8 +34,21 @@ type Topic struct {
+ 	// Dir is where the agent was last working, which is its own directory and
+ 	// not the pane's: an agent sent into a worktree stays there.
+ 	Dir string
++	// Prompts are the last MaxPrompts things the user typed, oldest first, each
++	// cut to MaxPrompt runes: what a model is shown to name the tab by, since
++	// Title stays what the first prompt was about.
++	Prompts []string
++	// PromptCount is how many prompts the user has typed since the transcript
++	// was first read, which is how a label tells it has fallen behind.
++	PromptCount int
+ }
+ 
++// MaxPrompts is how many of the user's latest prompts a topic keeps.
++const MaxPrompts = 12
++
++// MaxPrompt bounds one kept prompt, in runes.
++const MaxPrompt = 300
++
+ // Text is what the topic contributes to a title: the name the session was
+ // given, then the generated one, then how it opened.
+ func (t Topic) Text() string {
+@@ -160,11 +174,16 @@ func (s *followed) read() {
+ // timestamps, token counts, the whole assistant turn — and none of it says what
+ // the session is about.
+ type entry struct {
+-	Type        string `json:"type"`
+-	CWD         string `json:"cwd"`
+-	AITitle     string `json:"aiTitle"`
+-	CustomTitle string `json:"customTitle"`
+-	Origin      *struct {
++	Type string `json:"type"`
++	// IsMeta marks a line Claude Code wrote into the conversation as the user:
++	// a skill's body, a reminder, a command's output.
++	IsMeta bool `json:"isMeta"`
++	// IsCompactSummary marks the summary a compacted conversation goes on from.
++	IsCompactSummary bool   `json:"isCompactSummary"`
++	CWD              string `json:"cwd"`
++	AITitle          string `json:"aiTitle"`
++	CustomTitle      string `json:"customTitle"`
++	Origin           *struct {
+ 		Kind string `json:"kind"`
+ 	} `json:"origin"`
+ 	Message struct {
+@@ -197,9 +216,59 @@ func (s *followed) absorb(line string) {
+ 		s.topic.Custom = read.CustomTitle
+ 	case read.Type == "ai-title" && read.AITitle != "":
+ 		s.topic.Title = read.AITitle
+-	case read.Type == "user" && s.topic.Opening == "" && read.Origin != nil && read.Origin.Kind == humanOrigin:
+-		s.topic.Opening = opening(read.Message.Content)
++	case read.Type == "user" && read.Origin != nil && read.Origin.Kind == humanOrigin:
++		if s.topic.Opening == "" {
++			s.topic.Opening = opening(read.Message.Content)
++		}
++
++		if !read.IsMeta && !read.IsCompactSummary {
++			s.topic.typed(prompt(read.Message.Content))
++		}
++	}
++}
++
++// typed records one prompt the user typed. The list is built anew rather than
++// appended to, so a topic already handed out never changes under its reader.
++func (t *Topic) typed(text string) {
++	if text == "" {
++		return
+ 	}
++
++	t.PromptCount++
++
++	kept := t.Prompts
++	if len(kept) >= MaxPrompts {
++		kept = kept[len(kept)-MaxPrompts+1:]
++	}
++
++	t.Prompts = append(slices.Clone(kept), text)
++}
++
++// pastedPattern matches the tags the prompt pane wraps pasted text in; what is
++// between them was still put there by the user.
++var pastedPattern = regexp.MustCompile(`</?pasted_content[^>]*>`)
++
++// prompt reduces a message the user typed to what it says: a slash command as
++// its name and arguments, anything else with Claude Code's markup taken out,
++// on one line.
++func prompt(content json.RawMessage) string {
++	text, ok := transcript.TextOf(content)
++	if !ok {
++		return ""
++	}
++
++	if command := commandPattern.FindStringSubmatch(text); command != nil {
++		called := "/" + command[1]
++		if args := argsPattern.FindStringSubmatch(text); args != nil {
++			called += " " + args[1]
++		}
++
++		text = called
++	} else {
++		text = markupPattern.ReplaceAllString(pastedPattern.ReplaceAllString(text, " "), " ")
++	}
++
++	return transcript.Truncate(strings.Join(strings.Fields(text), " "), MaxPrompt)
+ }
+ 
+ // commandPattern matches the marker Claude Code wraps a slash command in.
+diff --git a/internal/label/label.go b/internal/label/label.go
+new file mode 100644
+index 0000000..b05a6a7
+--- /dev/null
++++ b/internal/label/label.go
+@@ -0,0 +1,384 @@
++// Package label names a Claude tab in a word or two a language model writes,
++// asked off the poll path so an answer lands on a later poll; without one that
++// fits, the tab keeps the resolver's cut title (docs/architecture/poll-loop.md).
++package label
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"log/slog"
++	"net/http"
++	"regexp"
++	"strings"
++	"sync"
++	"time"
++	"unicode"
++
++	"github.com/rivo/uniseg"
++)
++
++// DefaultModel is the model asked when the configuration names none.
++const DefaultModel = "utility"
++
++// DefaultTimeout bounds one call to the model.
++const DefaultTimeout = 2 * time.Second
++
++// Relabel is how many prompts the user types before a tab is labelled again
++// under an unchanged title.
++const Relabel = 5
++
++// RetryAfter is how long a tab whose model could not be reached waits before
++// asking again, when nothing else has changed.
++const RetryAfter = time.Minute
++
++// forgetAfter is how long a tab no poll has asked about keeps its label.
++const forgetAfter = 10 * time.Minute
++
++// Config says where the model is and what fits the tab bar.
++type Config struct {
++	// URL is an OpenAI-compatible API's base, such as http://localhost:11435/v1.
++	URL   string
++	Model string
++	// Timeout bounds one call; zero or less takes DefaultTimeout.
++	Timeout time.Duration
++	// MaxLength is the widest label, in columns.
++	MaxLength int
++}
++
++// Input is what a tab's label is written from.
++type Input struct {
++	// Title is what the agent calls its conversation, uncut.
++	Title string
++	// Prompts are what the user typed last, oldest first.
++	Prompts []string
++	// PromptCount is how many prompts the conversation has had, which says
++	// when the label has fallen behind.
++	PromptCount int
++}
++
++// Labeller keeps one label per tab, asking the model again only when the tab's
++// title changes or the user has typed Relabel more prompts.
++type Labeller struct {
++	cfg      Config
++	endpoint string
++	client   *http.Client
++	log      *slog.Logger
++	now      func() time.Time
++	// slot lets one call at a time reach the model: a session's worth of tabs
++	// asked at once would queue there anyway, and each would time out.
++	slot chan struct{}
++
++	mu        sync.Mutex
++	tabs      map[string]*tab
++	lastSweep time.Time
++	// asking counts calls in flight, which tests wait out.
++	asking sync.WaitGroup
++}
++
++// tab is what one tab was last asked about and answered.
++type tab struct {
++	// label is what the tab is called, "" while it has none of its own.
++	label string
++	// labelTitle is the title label was written for.
++	labelTitle string
++	// title and count are the input the last ask was made from.
++	title string
++	count int
++	asked bool
++	// pending is an ask in flight; failedAt when the last one could not reach
++	// the model, zero otherwise.
++	pending  bool
++	failedAt time.Time
++	seenAt   time.Time
++}
++
++// New builds a labeller, or returns nil when cfg names no model to ask.
++func New(cfg Config, log *slog.Logger) *Labeller {
++	if cfg.URL == "" {
++		return nil
++	}
++
++	if cfg.Model == "" {
++		cfg.Model = DefaultModel
++	}
++
++	if cfg.Timeout <= 0 {
++		cfg.Timeout = DefaultTimeout
++	}
++
++	if log == nil {
++		log = slog.Default()
++	}
++
++	return &Labeller{
++		cfg:      cfg,
++		endpoint: strings.TrimRight(cfg.URL, "/") + "/chat/completions",
++		client:   &http.Client{},
++		log:      log,
++		now:      time.Now,
++		slot:     make(chan struct{}, 1),
++		tabs:     make(map[string]*tab),
++	}
++}
++
++// Label reports the label tabID has, "" while it has none, and asks the model
++// for a new one in the background when in says the label is due. It never
++// waits on the model.
++func (l *Labeller) Label(tabID string, in Input) string {
++	l.mu.Lock()
++	defer l.mu.Unlock()
++
++	now := l.now()
++	l.sweep(now)
++
++	held, known := l.tabs[tabID]
++	if !known {
++		held = &tab{}
++		l.tabs[tabID] = held
++	}
++
++	held.seenAt = now
++
++	if !held.pending && held.due(in, now) {
++		held.pending, held.asked = true, true
++		held.title, held.count = in.Title, in.PromptCount
++
++		l.asking.Add(1)
++
++		go l.ask(tabID, held, in)
++	}
++
++	return held.label
++}
++
++// due reports whether in has moved far enough from what was last asked.
++func (t *tab) due(in Input, now time.Time) bool {
++	switch {
++	case !t.asked, in.Title != t.title:
++		return true
++	case in.PromptCount < t.count:
++		// Fewer prompts than before is another conversation in the same tab.
++		return true
++	case in.PromptCount-t.count >= Relabel:
++		return true
++	default:
++		return !t.failedAt.IsZero() && now.Sub(t.failedAt) >= RetryAfter
++	}
++}
++
++// sweep forgets the tabs no poll has asked about for a while: they closed.
++func (l *Labeller) sweep(now time.Time) {
++	if now.Sub(l.lastSweep) < time.Minute {
++		return
++	}
++
++	l.lastSweep = now
++
++	for id, held := range l.tabs {
++		if !held.pending && now.Sub(held.seenAt) > forgetAfter {
++			delete(l.tabs, id)
++		}
++	}
++}
++
++// ask has the model label one tab and records the answer for the next poll.
++func (l *Labeller) ask(tabID string, held *tab, in Input) {
++	defer l.asking.Done()
++
++	l.slot <- struct{}{}
++	answer, err := l.write(in)
++	<-l.slot
++
++	l.mu.Lock()
++	defer l.mu.Unlock()
++
++	held.pending = false
++	held.failedAt = time.Time{}
++
++	switch {
++	case err != nil:
++		// A label still naming this title outlives a call that failed, so a
++		// blip at the model does not rename the tab twice.
++		held.failedAt = l.now()
++		if held.labelTitle != in.Title {
++			held.label = ""
++		}
++
++		l.log.Debug("the model could not label a tab", "tab_id", tabID, "error", err)
++	case answer == "":
++		held.label = ""
++		l.log.Debug("no label fit, so the title is cut", "tab_id", tabID, "title", in.Title)
++	case !strings.EqualFold(answer, held.label):
++		// A label differing only in case is the same name, and keeping it
++		// spares the tab a rename.
++		held.label, held.labelTitle = answer, in.Title
++		l.log.Debug("tab labelled", "tab_id", tabID, "label", answer)
++	default:
++		held.labelTitle = in.Title
++	}
++}
++
++// write asks for a label, and once more when the first does not fit. It
++// reports "" when neither does, and an error when the model could not answer.
++func (l *Labeller) write(in Input) (string, error) {
++	messages := []message{
++		{Role: "system", Content: systemPrompt(l.cfg.MaxLength)},
++		{Role: "user", Content: userPrompt(in)},
++	}
++
++	for range 2 {
++		answer, err := l.call(messages)
++		if err != nil {
++			return "", err
++		}
++
++		if label, ok := Fit(answer, l.cfg.MaxLength); ok {
++			return label, nil
++		}
++
++		l.log.Debug("the model's label does not fit", "answer", answer)
++
++		// Told why, the model shortens; asked the same at temperature zero,
++		// it would answer the same.
++		messages = append(messages,
++			message{Role: "assistant", Content: answer},
++			message{Role: "user", Content: correction(answer, l.cfg.MaxLength)},
++		)
++	}
++
++	return "", nil
++}
++
++// correction says what was wrong with an answer that did not fit. Counted out
++// for it, the model shortens a label it otherwise repeats.
++func correction(answer string, maxLength int) string {
++	answer = strings.TrimSpace(answer)
++	if answer == "" {
++		return "Reply with the label only: 1-2 words."
++	}
++
++	return fmt.Sprintf("%q is %d characters in %d words, over the limit of %d characters "+
++		"and 2 words. Reply with a shorter label: one word if two do not fit.",
++		answer, uniseg.StringWidth(answer), len(strings.Fields(answer)), maxLength)
++}
++
++func systemPrompt(maxLength int) string {
++	return fmt.Sprintf("You name terminal tabs. Given what a coding-agent conversation is about, "+
++		"reply with a label of 1-2 words, at most %d characters, naming its topic. "+
++		"Keep issue numbers like #175 if present. Reply with the label only.", maxLength)
++}
++
++func userPrompt(in Input) string {
++	var text strings.Builder
++
++	text.WriteString("Conversation title: " + in.Title)
++
++	if len(in.Prompts) > 0 {
++		text.WriteString("\n\nThe user's latest prompts, oldest first:")
++
++		for _, prompt := range in.Prompts {
++			text.WriteString("\n- " + prompt)
++		}
++	}
++
++	return text.String()
++}
++
++type message struct {
++	Role    string `json:"role"`
++	Content string `json:"content"`
++}
++
++type request struct {
++	Model       string    `json:"model"`
++	Messages    []message `json:"messages"`
++	Temperature float64   `json:"temperature"`
++	MaxTokens   int       `json:"max_tokens"`
++}
++
++type response struct {
++	Choices []struct {
++		Message message `json:"message"`
++	} `json:"choices"`
++}
++
++// errNoChoice is an answer with nothing in it.
++var errNoChoice = errors.New("the model answered with no choice")
++
++// call sends one chat completion and returns what the model said.
++func (l *Labeller) call(messages []message) (string, error) {
++	body, err := json.Marshal(request{
++		Model:       l.cfg.Model,
++		Messages:    messages,
++		Temperature: 0,
++		MaxTokens:   20,
++	})
++	if err != nil {
++		return "", err
++	}
++
++	ctx, cancel := context.WithTimeout(context.Background(), l.cfg.Timeout)
++	defer cancel()
++
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, l.endpoint, bytes.NewReader(body))
++	if err != nil {
++		return "", err
++	}
++
++	req.Header.Set("Content-Type", "application/json")
++
++	resp, err := l.client.Do(req)
++	if err != nil {
++		return "", err
++	}
++	defer func() { _ = resp.Body.Close() }()
++
++	if resp.StatusCode != http.StatusOK {
++		return "", fmt.Errorf("the model answered %s", resp.Status)
++	}
++
++	var answer response
++	if err := json.NewDecoder(resp.Body).Decode(&answer); err != nil {
++		return "", err
++	}
++
++	if len(answer.Choices) == 0 {
++		return "", errNoChoice
++	}
++
++	return answer.Choices[0].Message.Content, nil
++}
++
++// thinkingPattern matches the reasoning a model may put before its answer.
++var thinkingPattern = regexp.MustCompile(`(?s)<think>.*?</think>`)
++
++// Fit reduces a model's answer to a label, and reports false when what is left
++// is empty, more than two words or wider than maxLength columns. The model is
++// told the bounds but does not keep them, so they are kept here.
++func Fit(answer string, maxLength int) (string, bool) {
++	answer = thinkingPattern.ReplaceAllString(answer, "")
++
++	line := ""
++	for candidate := range strings.SplitSeq(answer, "\n") {
++		if line = strings.TrimSpace(candidate); line != "" {
++			break
++		}
++	}
++
++	line = strings.Trim(line, "\"'`*.:")
++	words := strings.Fields(line)
++
++	if len(words) == 0 || len(words) > 2 || strings.ContainsFunc(line, unicode.IsControl) {
++		return "", false
++	}
++
++	label := strings.Join(words, " ")
++	if uniseg.StringWidth(label) > maxLength {
++		return "", false
++	}
++
++	return label, true
++}
+diff --git a/internal/label/label_test.go b/internal/label/label_test.go
+new file mode 100644
+index 0000000..8fdc134
+--- /dev/null
++++ b/internal/label/label_test.go
+@@ -0,0 +1,348 @@
++package label
++
++import (
++	"encoding/json"
++	"net"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++)
++
++// model is a chat endpoint that answers from a script, its last answer again
++// once the script runs out, and remembers what it was asked.
++type model struct {
++	mu      sync.Mutex
++	answers []string
++	delay   time.Duration
++	asked   [][]message
++}
++
++func (m *model) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	var req request
++	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
++		http.Error(w, err.Error(), http.StatusBadRequest)
++		return
++	}
++
++	m.mu.Lock()
++	m.asked = append(m.asked, req.Messages)
++	answer := m.answers[0]
++	if len(m.answers) > 1 {
++		m.answers = m.answers[1:]
++	}
++	delay := m.delay
++	m.mu.Unlock()
++
++	if delay > 0 {
++		select {
++		case <-time.After(delay):
++		case <-r.Context().Done():
++			return
++		}
++	}
++
++	_ = json.NewEncoder(w).Encode(map[string]any{
++		"choices": []any{map[string]any{"message": map[string]string{
++			"role": "assistant", "content": answer,
++		}}},
++	})
++}
++
++func (m *model) calls() int {
++	m.mu.Lock()
++	defer m.mu.Unlock()
++
++	return len(m.asked)
++}
++
++// serve starts a model answering answers and a labeller asking it.
++func serve(t *testing.T, answers ...string) (*model, *Labeller) {
++	t.Helper()
++
++	m := &model{answers: answers}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	return m, New(Config{URL: server.URL + "/v1", MaxLength: 12}, nil)
++}
++
++// settled asks for tab's label, waits for the model, and asks again: the
++// label a poll after the answer sees.
++func settled(l *Labeller, tab string, in Input) string {
++	l.Label(tab, in)
++	l.asking.Wait()
++
++	return l.Label(tab, in)
++}
++
++var solar = Input{Title: "Ready for human backlog planning", Prompts: []string{"solar payback?"}, PromptCount: 1}
++
++func TestALabelArrivesOnALaterPoll(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs")
++
++	if got := l.Label("t1", solar); got != "" {
++		t.Errorf("first poll = %q, want no label before the model answered", got)
++	}
++
++	l.asking.Wait()
++
++	if got := l.Label("t1", solar); got != "Solar costs" {
++		t.Errorf("label = %q, want %q", got, "Solar costs")
++	}
++
++	asked := m.asked[0]
++	if asked[0].Role != "system" || !strings.Contains(asked[0].Content, "at most 12 characters") {
++		t.Errorf("system prompt = %q, want the bound in it", asked[0].Content)
++	}
++
++	if !strings.Contains(asked[1].Content, solar.Title) || !strings.Contains(asked[1].Content, "solar payback?") {
++		t.Errorf("user prompt = %q, want the title and the prompts", asked[1].Content)
++	}
++}
++
++func TestNoURLIsNoLabeller(t *testing.T) {
++	t.Parallel()
++
++	if l := New(Config{MaxLength: 12}, nil); l != nil {
++		t.Errorf("labeller = %+v, want nil", l)
++	}
++}
++
++func TestATooLongAnswerIsAskedAgainOnce(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar panel payback period", "Solar costs")
++
++	if got := settled(l, "t1", solar); got != "Solar costs" {
++		t.Errorf("label = %q, want the second answer", got)
++	}
++
++	if m.calls() != 2 {
++		t.Fatalf("calls = %d, want 2", m.calls())
++	}
++
++	// The retry tells the model what it answered and why that will not do.
++	retry := m.asked[1]
++	if len(retry) != 4 || retry[2].Content != "Solar panel payback period" || !strings.Contains(retry[3].Content, "26 characters in 4 words, over the limit of 12") {
++		t.Errorf("retry = %+v, want the first answer and a correction", retry)
++	}
++}
++
++func TestTwoAnswersThatDoNotFitLeaveNoLabel(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar panel payback period")
++
++	if got := settled(l, "t1", solar); got != "" {
++		t.Errorf("label = %q, want none, so the title is cut instead", got)
++	}
++
++	if m.calls() != 2 {
++		t.Errorf("calls = %d, want one retry and no more", m.calls())
++	}
++}
++
++func TestAnEmptyAnswerLeavesNoLabel(t *testing.T) {
++	t.Parallel()
++
++	_, l := serve(t, "  ")
++
++	if got := settled(l, "t1", solar); got != "" {
++		t.Errorf("label = %q, want none", got)
++	}
++}
++
++func TestALabelIsAskedForAgainOnlyWhenDue(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs", "Backlog", "Git history")
++
++	settled(l, "t1", solar)
++
++	// A poll that changes nothing, and four more prompts, ask nothing.
++	quiet := solar
++	quiet.PromptCount += Relabel - 1
++
++	if got := settled(l, "t1", quiet); got != "Solar costs" || m.calls() != 1 {
++		t.Fatalf("label = %q after %d calls, want the first label and one call", got, m.calls())
++	}
++
++	// The fifth prompt since the label was written asks again.
++	busy := solar
++	busy.PromptCount += Relabel
++
++	if got := settled(l, "t1", busy); got != "Backlog" || m.calls() != 2 {
++		t.Fatalf("label = %q after %d calls, want a new label", got, m.calls())
++	}
++
++	// So does a new title, however few prompts came with it.
++	renamed := busy
++	renamed.Title = "Rewrite git history"
++
++	if got := settled(l, "t1", renamed); got != "Git history" || m.calls() != 3 {
++		t.Fatalf("label = %q after %d calls, want a new label", got, m.calls())
++	}
++}
++
++func TestEachTabHasItsOwnLabel(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs", "Backlog")
++
++	settled(l, "t1", solar)
++
++	if got := settled(l, "t2", solar); got != "Backlog" || m.calls() != 2 {
++		t.Errorf("t2 = %q after %d calls, want a label of its own", got, m.calls())
++	}
++
++	if got := l.Label("t1", solar); got != "Solar costs" {
++		t.Errorf("t1 = %q, want its own label kept", got)
++	}
++}
++
++func TestAnAnswerDifferingOnlyInCaseKeepsTheLabel(t *testing.T) {
++	t.Parallel()
++
++	_, l := serve(t, "Solar costs", "solar Costs")
++
++	settled(l, "t1", solar)
++
++	busy := solar
++	busy.PromptCount += Relabel
++
++	if got := settled(l, "t1", busy); got != "Solar costs" {
++		t.Errorf("label = %q, want the label kept as it was", got)
++	}
++}
++
++func TestAModelThatIsDownLeavesNoLabel(t *testing.T) {
++	t.Parallel()
++
++	// A port nothing listens on: taken, then let go.
++	listener, err := net.Listen("tcp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	url := "http://" + listener.Addr().String() + "/v1"
++	_ = listener.Close()
++
++	l := New(Config{URL: url, MaxLength: 12}, nil)
++
++	if got := settled(l, "t1", solar); got != "" {
++		t.Errorf("label = %q, want none", got)
++	}
++}
++
++func TestASlowModelNeverHoldsUpAPoll(t *testing.T) {
++	t.Parallel()
++
++	m := &model{answers: []string{"Solar costs"}, delay: 2 * time.Second}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 300 * time.Millisecond}, nil)
++
++	// Waiting on the model would take its whole timeout.
++	start := time.Now()
++	l.Label("t1", solar)
++
++	if took := time.Since(start); took > 100*time.Millisecond {
++		t.Errorf("a poll took %v, want it not to wait on the model", took)
++	}
++
++	l.asking.Wait()
++
++	if got := l.Label("t1", solar); got != "" {
++		t.Errorf("label = %q, want none from a model past its timeout", got)
++	}
++}
++
++func TestAFailedTabIsAskedAgainAfterAWhile(t *testing.T) {
++	t.Parallel()
++
++	m := &model{answers: []string{"Solar costs"}, delay: time.Second}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 20 * time.Millisecond}, nil)
++
++	now := time.Unix(1_000_000, 0)
++	l.now = func() time.Time { return now }
++
++	settled(l, "t1", solar)
++
++	m.mu.Lock()
++	m.delay = 0
++	m.mu.Unlock()
++
++	if got := settled(l, "t1", solar); got != "" || m.calls() != 1 {
++		t.Fatalf("label = %q after %d calls, want no second ask yet", got, m.calls())
++	}
++
++	now = now.Add(RetryAfter)
++
++	if got := settled(l, "t1", solar); got != "Solar costs" {
++		t.Errorf("label = %q, want the retry's answer", got)
++	}
++}
++
++func TestFit(t *testing.T) {
++	t.Parallel()
++
++	for _, test := range []struct {
++		answer string
++		want   string
++		ok     bool
++	}{
++		{"Solar costs", "Solar costs", true},
++		{"  \"Solar costs.\"\n", "Solar costs", true},
++		{"<think>\nhmm\n</think>\n\nBacklog", "Backlog", true},
++		{"#175 labels", "#175 labels", true},
++		{"Tab labels #175", "", false},
++		{"Solar costing", "", false},
++		{"", "", false},
++		{"Solar\x07bell", "", false},
++	} {
++		got, ok := Fit(test.answer, 12)
++		if got != test.want || ok != test.ok {
++			t.Errorf("Fit(%q) = %q, %v, want %q, %v", test.answer, got, ok, test.want, test.ok)
++		}
++	}
++}
++
++func TestAFailedRelabelKeepsTheLabelOfTheSameTitle(t *testing.T) {
++	t.Parallel()
++
++	m := &model{answers: []string{"Solar costs"}}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 50 * time.Millisecond}, nil)
++
++	settled(l, "t1", solar)
++
++	m.mu.Lock()
++	m.delay = time.Second
++	m.mu.Unlock()
++
++	busy := solar
++	busy.PromptCount += Relabel
++
++	if got := settled(l, "t1", busy); got != "Solar costs" {
++		t.Errorf("label = %q, want it kept through a failed call", got)
++	}
++
++	// Under a new title the old label names the wrong thing.
++	renamed := busy
++	renamed.Title = "Rewrite git history"
++
++	if got := settled(l, "t1", renamed); got != "" {
++		t.Errorf("label = %q, want none once the title moved on", got)
++	}
++}
+diff --git a/internal/label/titles.go b/internal/label/titles.go
+new file mode 100644
+index 0000000..bbb1af0
+--- /dev/null
++++ b/internal/label/titles.go
+@@ -0,0 +1,56 @@
++package label
++
++import (
++	"github.com/kryptamine/herdr-auto-title/internal/claude"
++	"github.com/kryptamine/herdr-auto-title/internal/resolver"
++	"github.com/kryptamine/herdr-auto-title/internal/state"
++)
++
++// Reason is the rename reason a model-written label carries.
++const Reason = "model_label"
++
++// Activities says what a pane is doing, uncut. *resolver.Deterministic is one.
++type Activities interface {
++	Activity(pane *state.PaneState) string
++}
++
++// Titles names a Claude Code tab by its model-written label, and every other
++// tab, or one without a label yet, as inner does. It wraps inner, under any
++// icon, status or position, which go on top of the label as on any title.
++type Titles struct {
++	inner      resolver.TitleResolver
++	activities Activities
++	labels     *Labeller
++}
++
++var _ resolver.TitleResolver = (*Titles)(nil)
++
++// NewTitles wraps inner. activities reads the title a label is written from.
++func NewTitles(inner resolver.TitleResolver, activities Activities, labels *Labeller) *Titles {
++	return &Titles{inner: inner, activities: activities, labels: labels}
++}
++
++func (t *Titles) Resolve(tab state.TabState) resolver.Decision {
++	decision := t.inner.Resolve(tab)
++
++	pane := tab.Context
++	if pane == nil || pane.Agent != claude.Agent {
++		return decision
++	}
++
++	title := t.activities.Activity(pane)
++	if title == "" {
++		return decision
++	}
++
++	name := t.labels.Label(tab.ID, Input{
++		Title:       title,
++		Prompts:     pane.AgentPrompts,
++		PromptCount: pane.AgentPromptCount,
++	})
++	if name != "" {
++		decision.Name, decision.Reason = name, Reason
++	}
++
++	return decision
++}
+diff --git a/internal/label/titles_test.go b/internal/label/titles_test.go
+new file mode 100644
+index 0000000..a58650d
+--- /dev/null
++++ b/internal/label/titles_test.go
+@@ -0,0 +1,79 @@
++package label
++
++import (
++	"testing"
++
++	"github.com/kryptamine/herdr-auto-title/internal/resolver"
++	"github.com/kryptamine/herdr-auto-title/internal/state"
++)
++
++// cut stands in for the resolver: every tab gets the same cut title.
++type cut struct{}
++
++func (cut) Resolve(state.TabState) resolver.Decision {
++	return resolver.Decision{Name: "Ready for", Confidence: resolver.ConfidenceAgent, Reason: "agent"}
++}
++
++// uncut says every pane is doing the same thing, at length.
++type uncut string
++
++func (u uncut) Activity(*state.PaneState) string { return string(u) }
++
++func tabRunning(agent string) state.TabState {
++	pane := &state.PaneState{ID: "p1", Agent: agent, AgentPrompts: []string{"solar payback?"}, AgentPromptCount: 1}
++
++	return state.TabState{ID: "t1", Position: 5, Panes: []*state.PaneState{pane}, Context: pane}
++}
++
++func TestAClaudeTabIsNamedByItsLabel(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs")
++	titles := NewTitles(cut{}, uncut("Ready for human backlog planning"), l)
++
++	tab := tabRunning("claude")
++	if got := titles.Resolve(tab); got.Name != "Ready for" {
++		t.Errorf("before the answer = %q, want the cut title", got.Name)
++	}
++
++	l.asking.Wait()
++
++	got := titles.Resolve(tab)
++	if got.Name != "Solar costs" || got.Reason != Reason || got.Confidence != resolver.ConfidenceAgent {
++		t.Errorf("decision = %+v, want the label in the cut title's place", got)
++	}
++
++	if prompt := m.asked[0][1].Content; prompt != "Conversation title: Ready for human backlog planning\n\nThe user's latest prompts, oldest first:\n- solar payback?" {
++		t.Errorf("asked %q, want the uncut title and the prompts", prompt)
++	}
++}
++
++func TestTheLabelTakesThePositionInFront(t *testing.T) {
++	t.Parallel()
++
++	_, l := serve(t, "Solar costs")
++	titles := resolver.NewNumbered(NewTitles(cut{}, uncut("Ready for human backlog planning"), l))
++
++	titles.Resolve(tabRunning("claude"))
++	l.asking.Wait()
++
++	if got := titles.Resolve(tabRunning("claude")).Name; got != "5 · Solar costs" {
++		t.Errorf("name = %q, want %q", got, "5 · Solar costs")
++	}
++}
++
++func TestOnlyAClaudeTabIsLabelled(t *testing.T) {
++	t.Parallel()
++
++	for _, agent := range []string{"", "codex"} {
++		m, l := serve(t, "Solar costs")
++		titles := NewTitles(cut{}, uncut("Ready for human backlog planning"), l)
++
++		titles.Resolve(tabRunning(agent))
++		l.asking.Wait()
++
++		if got := titles.Resolve(tabRunning(agent)).Name; got != "Ready for" || m.calls() != 0 {
++			t.Errorf("agent %q: name = %q after %d calls, want the cut title and no call", agent, got, m.calls())
++		}
++	}
++}
+diff --git a/internal/reads/reads.go b/internal/reads/reads.go
+index 9c9ad37..c642f1d 100644
+--- a/internal/reads/reads.go
++++ b/internal/reads/reads.go
+@@ -120,6 +120,7 @@ func (p *Poll) Fill(ctx context.Context, pane *state.PaneState) bool {
+ 	// the agent is working, and that is where the branch is read from.
+ 	topic := p.reader.topic(ctx, pane, dir)
+ 	pane.AgentTopic = topic.text
++	pane.AgentPrompts, pane.AgentPromptCount = topic.prompts, topic.promptCount
+ 	pane.Git = p.checkout(ctx, dir)
+ 	pane.AgentGit = p.checkout(ctx, topic.dir)
+ 	pane.AgentDir = topic.dir
+@@ -189,6 +190,9 @@ func (p *Poll) checkout(ctx context.Context, dir string) git.Checkout {
+ type sessionTopic struct {
+ 	text string
+ 	dir  string
++	// prompts and promptCount are what the user typed, for a tab label.
++	prompts     []string
++	promptCount int
+ }
+ 
+ // topic reports what the session the pane's agent is holding says it is about.
+@@ -223,7 +227,12 @@ func (r *Reader) topic(ctx context.Context, pane *state.PaneState, dir string) s
+ 	case claude.Agent:
+ 		topic := r.claudeTopics.Topic(sessionID, dir)
+ 
+-		return sessionTopic{text: topic.Text(), dir: topic.Dir}
++		return sessionTopic{
++			text:        topic.Text(),
++			dir:         topic.Dir,
++			prompts:     topic.Prompts,
++			promptCount: topic.PromptCount,
++		}
+ 	case antigravity.Agent:
+ 		// An annotation says nothing of where the agent works, so the pane's own
+ 		// directory keeps the branch.
 diff --git a/internal/resolver/handle_test.go b/internal/resolver/handle_test.go
 index d0a2182..d8675ed 100644
 --- a/internal/resolver/handle_test.go
@@ -245,10 +1716,23 @@ index eb88d56..5dfd9c2 100644
 -	}
 -}
 diff --git a/internal/resolver/resolver.go b/internal/resolver/resolver.go
-index 1c177ba..536f4bc 100644
+index 1c177ba..035febd 100644
 --- a/internal/resolver/resolver.go
 +++ b/internal/resolver/resolver.go
-@@ -248,7 +248,13 @@ func (d *Deterministic) nameUnder(
+@@ -197,6 +197,12 @@ func (d *Deterministic) Resolve(tab state.TabState) Decision {
+ 	return d.nameUnder(d.collect(tab.Context), tab.WorkspaceName, true)
+ }
+ 
++// Activity is what the chain says a pane is doing, uncut: the title a tab label
++// is written from.
++func (d *Deterministic) Activity(pane *state.PaneState) string {
++	return d.collect(pane).parts.Activity
++}
++
+ // ResolvePanes names each pane of a tab by what tells it from that tab. The row
+ // above a pane is the tab's parts, not its finished title, for the reason in
+ // docs/architecture/title-resolution.md.
+@@ -248,7 +254,13 @@ func (d *Deterministic) nameUnder(
  		parts = withoutAbove(withoutRepetition(parts), Parts{Context: workspace})
  	}
  
@@ -321,3 +1805,19 @@ index c3dd380..d1abacb 100644
  		{maxLen: 8, want: "claude"},
  	} {
  		bounded := NewTopics(Options{BranchMax: DefaultBranchMaxLength}, test.maxLen)
+diff --git a/internal/state/tab.go b/internal/state/tab.go
+index e6e26f2..0dc877f 100644
+--- a/internal/state/tab.go
++++ b/internal/state/tab.go
+@@ -38,6 +38,11 @@ type PaneState struct {
+ 	// the transcript Herdr pointed at. Empty unless the agent's integration
+ 	// hook is installed — see docs/architecture/title-resolution.md.
+ 	AgentTopic string
++	// AgentPrompts are the last things the user typed to the agent, oldest
++	// first, and AgentPromptCount how many it has been told in all: what a
++	// model labels the pane's tab from. Read only for Claude Code.
++	AgentPrompts     []string
++	AgentPromptCount int
+ 	// AgentSession names the conversation that agent holds, which is how the
+ 	// transcript behind AgentTopic is found. Nil until the agent's integration
+ 	// reports one.
