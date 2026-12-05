@@ -367,6 +367,16 @@ mic, such as a bad webcam microphone or a lower pitch. At most one is active;
 with none, the voice is normal. Soundboard sounds are never changed by it.
 _Avoid_: voice changer, filter, preset
 
+**Dictation**:
+Speech turned into text and typed at the cursor, as if the user had typed it.
+_Avoid_: transcription, speech-to-text, STT
+
+**Spoken command**:
+A phrase the user says to run an action instead of having it typed. It has
+its own trigger, so speech meant for dictation never runs anything, and a
+phrase matching no command does nothing.
+_Avoid_: voice command, voice macro
+
 ### Browser proxy
 
 **Direct list**:
