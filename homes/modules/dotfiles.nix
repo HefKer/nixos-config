@@ -91,7 +91,7 @@ let
     # The directory also holds session data and the DMS-generated themes/; Vesktop and Vencord write these in place, not by rename.
     "vesktop/.config/vesktop/settings.json"
     "vesktop/.config/vesktop/settings"
-    # The directory holds only config.toml; voxtype keeps models and state in ~/.local/share and $XDG_RUNTIME_DIR.
+    # The directory holds config.toml and voxtype-command's commands.toml; voxtype keeps models and state in ~/.local/share and $XDG_RUNTIME_DIR.
     "voxtype/.config/voxtype"
     "wezterm/.config/wezterm"
     "wlr-which-key/.config/wlr-which-key"

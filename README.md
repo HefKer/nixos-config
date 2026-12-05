@@ -537,6 +537,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   so a crash can't leave it muted past the session.
   [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-command"></a>**Spoken commands on their own bind.**
+  `Mod+Ctrl+'` records a voxtype take with `--file`, so its text is never
+  typed; the second press runs `voxtype record stop --wait`, which blocks on
+  voxtype's completion sidecar, and runs the shell command whose phrase
+  matches what was heard ("meme save" runs `meme-add`). Matching ignores case,
+  spaces and punctuation and allows one edit per four letters, a tie being no
+  match, and a miss toasts `No command: <text>`. The phrase map is a
+  hand-edited `commands.toml` in the dotfiles, read on every take. A take
+  started from dictation's bind has no file, so the same press just stops it.
+  [`pkgs/voxtype-command/`](pkgs/voxtype-command/),
+  [`dots/voxtype/.config/voxtype/commands.toml`](dots/voxtype/.config/voxtype/commands.toml)
 - <a id="voxtype-compare"></a>**Pick a dictation model by your own voice.**
   `voxtype-sample` records the default source as 16 kHz mono WAV into a private
   dir pruned after 30 days; `nix run ~/nixos#voxtype-compare` runs

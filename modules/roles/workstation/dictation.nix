@@ -13,6 +13,10 @@ let
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
   model = (pkgs.callPackage ../../../pkgs/voxtype-models.nix { })."small.en";
+  voxtypeDictate = pkgs.callPackage ../../../pkgs/voxtype-dictate {
+    inherit voxtype;
+    dms = config.programs.dux-shell.package;
+  };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -21,8 +25,11 @@ in
       voxtype
       (pkgs.callPackage ../../../pkgs/voxtype-sample { })
       # niri's Mod+' runs it in place of voxtype record toggle.
-      (pkgs.callPackage ../../../pkgs/voxtype-dictate {
+      voxtypeDictate
+      # niri's Mod+Ctrl+' runs it: a take whose text runs a command from dots/voxtype commands.toml.
+      (pkgs.callPackage ../../../pkgs/voxtype-command {
         inherit voxtype;
+        voxtype-dictate = voxtypeDictate;
         dms = config.programs.dux-shell.package;
       })
     ];

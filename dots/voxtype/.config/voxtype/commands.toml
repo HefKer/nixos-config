@@ -1,0 +1,3 @@
+# Spoken commands: Mod+Ctrl+' starts a take, Mod+Ctrl+' again runs the command whose phrase was said, instead of typing it (voxtype-command, from the nixos flake).
+# A phrase matches with case, spaces and punctuation ignored, and one misheard letter per four; read on every take, so an edit needs no rebuild.
+memesave = "meme-add"
