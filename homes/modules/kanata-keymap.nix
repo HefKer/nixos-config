@@ -1,11 +1,15 @@
 {
   dotfilesRoot,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
 let
-  keymap = pkgs.callPackage ../../pkgs/kanata-keymap { };
+  # The Wooting is the only keyboard with a split spacebar, so a host that has it draws one.
+  keymap = pkgs.callPackage ../../pkgs/kanata-keymap {
+    splitSpacebar = osConfig.hardware.wooting.enable or false;
+  };
   keymapDir = "${dotfilesRoot}/kanata";
 in
 {

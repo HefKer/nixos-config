@@ -13,6 +13,8 @@ parse_config:
     "@esc": {t: Esc, s: "⇧+⇧: passthru"}
     "@fnl": {t: Fn Lock}
     "@spc": {t: Space, h: Nav}
+    "@mid": {t: Launcher, h: Fn1}
+    "@rsp": {t: bspc, h: Symbol}
     "@nva": {t: "o", s: "⇧: O"}
     "@nvx": {t: "dd", s: "⇧: D"}
     "@nve": {t: "ciw", s: "⇧: C"}

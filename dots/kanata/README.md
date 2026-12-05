@@ -79,4 +79,6 @@ times a guess until the real windows are measured.
 - <a id="viewer"></a>**An on-screen keymap viewer.** `Mod+/` in niri toggles a
   [keymap-drawer](https://github.com/caksoylar/keymap-drawer) render of the layers.
   [`keymap-drawer.yaml`](keymap-drawer.yaml) supplies legends for the aliases its
-  parser can't read. [58ba1b1](https://github.com/HefKer/dots/commit/58ba1b1)
+  parser can't read. On a host with the Wooting it draws the split spacebar,
+  so the thumb keys' layers show; the drawing's widths follow Wooting's note that
+  the halves take a stock set's Shifts. [58ba1b1](https://github.com/HefKer/dots/commit/58ba1b1)

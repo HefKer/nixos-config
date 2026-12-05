@@ -6,6 +6,8 @@
   python3,
   quickshell,
   runtimeShell,
+  # Draw the Wooting 60HE v2's split spacebar (left space, middle key, right space) instead of a 60%'s one.
+  splitSpacebar ? false,
   stdenvNoCC,
   systemd,
 }:
@@ -31,7 +33,7 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${lib.getExe python} $out/bin/kanata-keymap-render \
       --add-flags $out/share/kanata-keymap/keymap_data.py \
       --set KEYMAP_DRAWER ${lib.getExe' keymap-drawer "keymap"} \
-      --set KEYMAP_LAYOUT ${layout}
+      --set KEYMAP_LAYOUT ${layout}${lib.optionalString splitSpacebar " --set KEYMAP_SPLIT 1"}
     # An open overlay answers IPC and closes; --no-duplicate stops a press landing before it answers from starting a second.
     cat >$out/bin/kanata-keymap <<EOF
     #!${runtimeShell}

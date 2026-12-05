@@ -13,6 +13,8 @@ import yaml
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kanata-keymap"
 DRAWER = os.environ["KEYMAP_DRAWER"]
 LAYOUT = os.environ["KEYMAP_LAYOUT"]
+# Set on hosts with the Wooting: draw its split spacebar instead of the 60%'s single one.
+SPLIT = bool(os.environ.get("KEYMAP_SPLIT"))
 
 # keymap-drawer's 60% places keys by name, in this order.
 CANON = (
@@ -22,9 +24,15 @@ CANON = (
     "lsft z x c v b n m , . / rsft "
     "lctl lmet lalt spc ralt rmet menu rctl"
 ).split()
+# The Wooting's split-spacebar thumb keys: its middle key and right space, which its firmware sends as F23 and F24.
+THUMBS = ("f23", "f24")
+SPC = CANON.index("spc")
+if SPLIT:
+    CANON[SPC + 1:SPC + 1] = THUMBS
 # Its 60% has grv where the Wooting has esc, and ralt rmet menu rctl where the Wooting has ralt rctl menu Fn.
 RENAME = {"esc": "grv", "rctl": "rmet", "rmet": "rctl"}
-# The Wooting's split-spacebar thumb keys have no place on the 60%, and keymap-drawer rejects a defsrc it can't place.
+# keymap-drawer's kanata parser has no layout with both a 60% and F23/F24 and rejects a defsrc it can't place,
+# so they're dropped before parsing and, when SPLIT, their legends spliced in after.
 OFF_LAYOUT = r"f23|f24"
 
 
@@ -86,7 +94,7 @@ def join(kbd_text, parsed):
     held on that layer: keymap-drawer only sees a layer-while-held written in the layer itself.
     """
     src, kbd_layers, aliases = _kbd(kbd_text)
-    pos_of = {name: CANON.index(RENAME.get(name, name)) for name in src if not re.fullmatch(OFF_LAYOUT, name)}
+    pos_of = {name: CANON.index(RENAME.get(name, name)) for name in src if name in CANON or RENAME.get(name) in CANON}
     name_at = {p: n for n, p in pos_of.items()}
 
     def expand(raw):
@@ -125,6 +133,37 @@ def join(kbd_text, parsed):
     return {"layers": layers}
 
 
+def split_layout(layout):
+    """The 60%'s QMK layout with its 6.25u Space cut into the Wooting's three thumb keys.
+
+    Wooting says the halves take a stock set's Shifts: left space a 2.75u right Shift, right
+    space a 2.25u left Shift, which leaves 1.25u for the key between.
+    """
+    name, spec = next(iter(layout["layouts"].items()))
+    keys = spec["layout"]
+    spc = keys[SPC]
+    x, y = spc["x"], spc["y"]
+    keys[SPC:SPC + 1] = [
+        {"x": x, "y": y, "w": 2.75},
+        {"x": x + 2.75, "y": y, "w": 1.25},
+        {"x": x + 4, "y": y, "w": 2.25},
+    ]
+    return {"layouts": {name: {"layout": keys}}}
+
+
+def splice_thumbs(kbd_text, parsed, binding_map):
+    """The parsed layers with a legend for each thumb key, from the drawer config's binding map or the raw action."""
+    _, kbd_layers, _ = _kbd(kbd_text)
+    for lname, legends in parsed["layers"].items():
+        mapped = kbd_layers.get(lname, {})
+        thumbs = []
+        for name in THUMBS:
+            raw = mapped.get(name, mapped.get("___", mapped.get("_", "")))
+            thumbs.append(binding_map.get(raw, "" if raw in ("", "XX", "_") else raw))
+        legends[SPC + 1:SPC + 1] = thumbs
+    return parsed
+
+
 def _write(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_bytes(data)
@@ -142,8 +181,16 @@ def render(keymap_dir):
         yml = Path(tmp) / "keymap.yaml"
         svg = Path(tmp) / "keymap.svg"
         subprocess.run([DRAWER, "-c", config, "parse", "-k", kbd, "-o", yml], check=True)
-        subprocess.run([DRAWER, "-c", config, "draw", "-j", LAYOUT, yml, "-o", svg], check=True)
-        data = join(kbd_text, yaml.safe_load(yml.read_text()))
+        layout = LAYOUT
+        parsed = yaml.safe_load(yml.read_text())
+        if SPLIT:
+            binding_map = yaml.safe_load(config.read_text())["parse_config"]["raw_binding_map"]
+            parsed = splice_thumbs(kbd_text, parsed, binding_map)
+            yml.write_text(yaml.safe_dump(parsed, allow_unicode=True))
+            layout = Path(tmp) / "layout.json"
+            layout.write_text(json.dumps(split_layout(json.loads(Path(LAYOUT).read_text()))))
+        subprocess.run([DRAWER, "-c", config, "draw", "-j", layout, yml, "-o", svg], check=True)
+        data = join(kbd_text, parsed)
         CACHE.mkdir(parents=True, exist_ok=True)
         _write(CACHE / "keymap.svg", svg.read_bytes())
         _write(CACHE / "keymap.json", json.dumps(data).encode())
