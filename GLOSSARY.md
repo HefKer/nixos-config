@@ -270,6 +270,12 @@ days and that holds nothing else alive. It is marked before it is closed, and
 closing it loses nothing: its Claude session can be resumed.
 _Avoid_: dead tab, old tab
 
+**Tab label**:
+What a tab shows in herdr's tab bar: its position, then a name of a word or
+two for what its agent is working on now. Short so many fit to a row; the
+agent's full title stays in the sidebar and goto, where tabs are found.
+_Avoid_: tab title, tab name
+
 **Claude session**:
 One conversation with Claude, resumable by its id under the account that holds
 it. It outlives the pane it ran in.
