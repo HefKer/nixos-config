@@ -1,0 +1,68 @@
+--- a/src/daemon.rs
++++ b/src/daemon.rs
+@@ -112,6 +112,55 @@
+     }
+ }
+ 
++/// Keep a transcribed take's audio, the exact samples Whisper got, as a
++/// 16 kHz mono float WAV in $VOXTYPE_TAKE_AUDIO_DIR (unset: keep nothing).
++/// Logs "Take audio: <path>" just before the take's "Transcribed:" line and
++/// writes on a blocking thread, so typing never waits on the disk.
++fn keep_take_audio(audio: &[f32]) {
++    let Some(dir) = std::env::var_os("VOXTYPE_TAKE_AUDIO_DIR") else {
++        return;
++    };
++    if audio.is_empty() {
++        return;
++    }
++    let stamp = chrono::Local::now().format("%Y-%m-%dT%H%M%S%.3f");
++    let path = PathBuf::from(dir).join(format!("{}.wav", stamp));
++    tracing::info!("Take audio: {:?}", path);
++    let audio = audio.to_vec();
++    tokio::task::spawn_blocking(move || {
++        if let Err(e) = write_take_audio(&path, &audio) {
++            tracing::warn!("Could not keep take audio {:?}: {}", path, e);
++        }
++    });
++}
++
++fn write_take_audio(
++    path: &Path,
++    audio: &[f32],
++) -> std::result::Result<(), Box<dyn std::error::Error>> {
++    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
++    if let Some(dir) = path.parent() {
++        std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
++    }
++    let file = std::fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .mode(0o600)
++        .open(path)?;
++    let spec = hound::WavSpec {
++        channels: 1,
++        sample_rate: 16000,
++        bits_per_sample: 32,
++        sample_format: hound::SampleFormat::Float,
++    };
++    let mut writer = hound::WavWriter::new(std::io::BufWriter::new(file), spec)?;
++    for &sample in audio {
++        writer.write_sample(sample)?;
++    }
++    writer.finalize()?;
++    Ok(())
++}
++
+ /// Whether a transcription task's `JoinError` means the engine that ran it
+ /// is suspect. A `JoinError` has exactly two causes: the daemon aborted the
+ /// task (a cancel — our own doing, the engine is fine) or the task panicked
+@@ -3359,6 +3408,9 @@
+                     tracing::debug!("Transcription was empty");
+                     self.reset_to_idle(state).await;
+                 } else {
++                    if let State::Transcribing { audio } = &*state {
++                        keep_take_audio(audio);
++                    }
+                     tracing::info!("Transcribed: {:?}", text);
+ 
+                     // Apply text processing (replacements, punctuation)
