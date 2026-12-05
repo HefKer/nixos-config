@@ -17,6 +17,10 @@ in
       flatpak = {
         enable = true;
         packages = [ "com.usebottles.bottles" ];
+        # Read-only, so a game installed from a download can't tamper with the other downloads.
+        overrides."com.usebottles.bottles".Context.filesystems = [
+          "${config.services.qbittorrent.serverConfig.BitTorrent.Session.DefaultSavePath}:ro"
+        ];
         # Nothing else updates the flatpaks.
         update.onActivation = true;
       };

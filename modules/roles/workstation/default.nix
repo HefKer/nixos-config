@@ -24,6 +24,7 @@ in
     ./stale-apps-notify.nix
     ./storage.nix
     ./syncthing.nix
+    ./torrent-scan.nix
     ./vpn.nix
     ./window-volume.nix
     ./gaming

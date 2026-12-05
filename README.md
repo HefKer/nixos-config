@@ -688,6 +688,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   qBittorrent's listening port, so seeding works. A Torrents launcher entry
   starts it, waits for the WebUI and opens it, with a Stop action.
   [`modules/roles/workstation/vpn.nix`](modules/roles/workstation/vpn.nix)
+- <a id="torrent-scan"></a>**Scan each finished torrent.** qBittorrent's
+  run-on-finish only drops the path in a queue folder, so its sandbox stays
+  shut; a user path unit then runs ClamAV and looks up each executable and
+  archive's hash on VirusTotal through the VPN proxy, and notifies the verdict.
+  [`modules/roles/workstation/torrent-scan.nix`](modules/roles/workstation/torrent-scan.nix),
+  [`pkgs/torrent-scan/default.nix`](pkgs/torrent-scan/default.nix)
 - <a id="vpn-browsing"></a>**Browsing through the VPN, with per-site
   exceptions.** The same namespace serves a SOCKS5 proxy, and a Privoxy user
   service in front of it sends everything there except a list of direct
