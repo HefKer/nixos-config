@@ -186,7 +186,7 @@ def render(keymap_dir):
         if SPLIT:
             binding_map = yaml.safe_load(config.read_text())["parse_config"]["raw_binding_map"]
             parsed = splice_thumbs(kbd_text, parsed, binding_map)
-            yml.write_text(yaml.safe_dump(parsed, allow_unicode=True))
+            yml.write_text(yaml.safe_dump(parsed, allow_unicode=True, sort_keys=False))
             layout = Path(tmp) / "layout.json"
             layout.write_text(json.dumps(split_layout(json.loads(Path(LAYOUT).read_text()))))
         subprocess.run([DRAWER, "-c", config, "draw", "-j", layout, yml, "-o", svg], check=True)
