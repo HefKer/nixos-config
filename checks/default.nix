@@ -261,6 +261,22 @@ in
       touch $out
     '';
 
+  # The script is loose (ADR-0010) and deletes branches and worktrees, so what it keeps is pinned here.
+  git-prune-merged =
+    let
+      scripts = lib.fileset.toSource {
+        root = ../dots/scripts;
+        fileset = lib.fileset.unions [
+          ../dots/scripts/git-prune-merged
+          ../dots/scripts/tests/git-prune-merged
+        ];
+      };
+    in
+    pkgs.runCommandLocal "check-git-prune-merged" { nativeBuildInputs = [ pkgs.git ]; } ''
+      bash ${scripts}/tests/git-prune-merged
+      touch $out
+    '';
+
   # The flake-trap guard (ADR-0001); readlink never follows a link, so the root needn't exist.
   dotfiles = pkgs.runCommandLocal "check-dotfiles" { } ''
     fail=0

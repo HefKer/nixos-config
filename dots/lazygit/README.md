@@ -14,8 +14,9 @@ sidebar pane loads this file first, then lays its own layout and keys over it.
   [`config.yml`](.config/lazygit/config.yml)
 - <a id="prune-merged"></a>**`X` deletes every branch merged into main, and
   its worktree.** It asks first, then reports each deletion in a popup. A
-  worktree with changes or a branch with unmerged commits is kept, by git's own
-  checks.
+  branch stays, with its worktree, when the worktree holds anything
+  uncommitted, untracked or ignored, or when the branch was never committed
+  to: git calls a branch just created at main merged.
   [`git-prune-merged`](../scripts/git-prune-merged)
 - <a id="ai-commit"></a>**`C` commits with an AI-written message, even
   outside herdr.** It runs herdr-lazygit's picker full-screen, where Haiku

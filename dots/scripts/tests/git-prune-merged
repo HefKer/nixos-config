@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Runs git-prune-merged in a throwaway repo holding one branch per case it must
+# keep or delete. Run: scripts/tests/git-prune-merged
+set -uo pipefail
+
+prune=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../git-prune-merged
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export HOME=$tmp GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+fails=0
+
+cd "$tmp" && git init -q -b main repo && cd repo || exit 1
+printf 'cache/\n' >.gitignore
+echo base >file
+git add . && git commit -qm base
+
+# branch <name>: a branch with a worktree at ../<name>, created at main and never committed to.
+branch() { git worktree add -q -b "$1" "../$1" main; }
+# worked <name>: the same, with a commit of its own.
+worked() {
+	branch "$1"
+	echo "$1" >"../$1/$1.txt"
+	git -C "../$1" add . && git -C "../$1" commit -qm "$1"
+}
+# merged <name> [merge flag]: a worked branch merged into main.
+merged() {
+	worked "$1"
+	git merge -q "${2:---no-ff}" -m "merge $1" "$1"
+}
+
+merged clean
+merged fast-forwarded --ff-only
+merged modified && echo more >>../modified/file
+merged staged && echo new >../staged/new && git -C ../staged add new
+merged untracked && echo new >../untracked/new
+merged ignored && mkdir ../ignored/cache && echo notes >../ignored/cache/notes
+merged no-worktree && git worktree remove ../no-worktree
+git branch empty-no-worktree
+branch fresh
+worked unmerged
+
+out=$(bash "$prune" 2>&1)
+
+gone() {
+	if git show-ref --verify --quiet "refs/heads/$1" || [[ -e ../$1 ]]; then
+		echo "FAIL: $1 survived"
+		fails=$((fails + 1))
+	fi
+}
+# stays <name> [file that must survive in its worktree]
+stays() {
+	if ! git show-ref --verify --quiet "refs/heads/$1" || [[ ! -e ../$1/${2:-file} ]]; then
+		echo "FAIL: $1 or its worktree was deleted"
+		fails=$((fails + 1))
+	fi
+}
+
+gone clean
+gone fast-forwarded
+gone no-worktree
+gone empty-no-worktree
+stays modified
+stays staged new
+stays untracked new
+stays ignored cache/notes
+stays fresh
+stays unmerged
+[[ $out == *"4 deleted, 5 kept"* ]] || {
+	echo "FAIL: wrong tally"
+	fails=$((fails + 1))
+}
+
+((fails == 0)) && echo "ok: git-prune-merged" || echo "$out"
+((fails == 0))

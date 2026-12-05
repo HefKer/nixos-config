@@ -202,7 +202,7 @@ customCommands:
       prompts:
           - type: confirm
             title: Delete merged branches
-            body: Delete every local branch already merged into main (or master), removing its worktree first? Git keeps any branch with unmerged commits and any worktree with changes.
+            body: Delete every local branch already merged into main (or master), removing its worktree first? A branch with a worktree stays when the worktree holds anything uncommitted, untracked or ignored, or when the branch was never committed to.
       command: ~/nixos/dots/scripts/git-prune-merged
       output: popup
       outputTitle: Deleted merged branches
