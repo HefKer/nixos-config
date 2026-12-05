@@ -1,5 +1,18 @@
 return {
   "folke/snacks.nvim",
+  -- Upstream bug (snacks 882c996): :bd clears the buffer's vars, so snacks
+  -- forgets it attached its inline image manager, but keeps the manager's
+  -- buffer-local autocmds. Reopening the file attaches a second manager, and
+  -- both place the image: it's drawn twice (inline mode only, e.g. in herdr).
+  -- Dropping the old manager's augroup on unload leaves one.
+  init = function()
+    vim.api.nvim_create_autocmd("BufUnload", {
+      group = vim.api.nvim_create_augroup("snacks_image_inline_unload", { clear = true }),
+      callback = function(ev)
+        pcall(vim.api.nvim_del_augroup_by_name, "snacks.image.inline." .. ev.buf)
+      end,
+    })
+  end,
   keys = {
     -- One note per project and filetype, across branches and worktrees (config.scratch)
     {
