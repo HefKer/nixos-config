@@ -364,6 +364,13 @@ in
         touch $out
       '';
 
+  # Its unit tests run in the build; they test matching alone, so the tools it runs are stand-ins.
+  voxtype-command = pkgs.callPackage ../pkgs/voxtype-command {
+    dms = pkgs.hello;
+    voxtype = pkgs.hello;
+    voxtype-dictate = pkgs.hello;
+  };
+
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };
 
