@@ -3,8 +3,10 @@
 Follows the voxtype daemon's journal for its "Transcribed: ..." line, which
 holds Whisper's raw text before [text] replacements, and appends each as a
 JSON line {"time", "text"} to <state>/voxtype/dictations/<day>.jsonl, mode
-0600. Each day file's mtime is set to its last entry, so a tmpfiles age rule
-on the directory prunes by dictation date. The journal cursor is kept beside
+0600. The patched daemon logs "Take audio: <path>" just before a take's
+"Transcribed:" line; that path becomes the entry's "audio" field. Each day
+file's mtime is set to its last entry, so a tmpfiles age rule on the
+directory prunes by dictation date. The journal cursor is kept beside
 the directory, so a restart resumes without gaps or duplicates.
 """
 
@@ -27,6 +29,7 @@ BACKFILL = "-30d"
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 LINE = re.compile(r"\bINFO\s+Transcribed: (\".*\")\s*$")
+AUDIO = re.compile(r"\bINFO\s+Take audio: (\".*\")\s*$")
 # tracing logs the text with Rust's {:?}, a quoted string with these escapes.
 ESCAPE = re.compile(r"\\(u\{([0-9a-fA-F]+)\}|.)")
 SIMPLE = {"n": "\n", "r": "\r", "t": "\t", "0": "\0"}
@@ -41,15 +44,17 @@ def unescape(debug):
     return ESCAPE.sub(one, debug[1:-1])
 
 
-def parse(message):
-    m = LINE.search(ANSI.sub("", message))
+def parse(message, line=LINE):
+    m = line.search(ANSI.sub("", message))
     return unescape(m.group(1)) if m else None
 
 
-def append(when, text):
+def append(when, text, audio=None):
     os.makedirs(LOG_DIR, mode=0o700, exist_ok=True)
     path = os.path.join(LOG_DIR, when.strftime("%Y-%m-%d") + ".jsonl")
     entry = {"time": when.isoformat(timespec="seconds"), "text": text}
+    if audio:
+        entry["audio"] = audio
     line = json.dumps(entry, ensure_ascii=False) + "\n"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -91,19 +96,30 @@ def journal(args):
         raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
+# The last "Take audio:" path, waiting for its take's "Transcribed:" line.
+pending_audio = None
+
+
 def record(rec):
     """Log rec if it is a transcription; return whether it was."""
-    message = rec.get("MESSAGE")
+    global pending_audio
+    message = rec.get("MESSAGE") or ""
     if isinstance(message, list):  # journald's form for non-UTF-8 bytes
         message = bytes(message).decode("utf-8", "replace")
-    text = parse(message or "")
+    audio = parse(message, AUDIO)
+    if audio is not None:
+        pending_audio = audio
+        return False
+    text = parse(message)
     if text is None:
-        if "Transcribed:" in (message or ""):
+        if "Transcribed:" in message:
             print("voxtype-log: unparsed line:", message, file=sys.stderr)
+            pending_audio = None
         return False
     usec = int(rec["__REALTIME_TIMESTAMP"])
     when = datetime.datetime.fromtimestamp(usec / 1e6).astimezone()
-    append(when, text)
+    append(when, text, pending_audio)
+    pending_audio = None
     save_cursor(rec["__CURSOR"])
     return True
 

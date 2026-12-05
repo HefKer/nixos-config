@@ -357,6 +357,11 @@ in
         touch $out
       '';
 
+  voxtype-log = pkgs.runCommandLocal "check-voxtype-log" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    python3 ${../pkgs/voxtype-log/test.py} ${../pkgs/voxtype-log/voxtype-log.py}
+    touch $out
+  '';
+
   call-overlay =
     pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''

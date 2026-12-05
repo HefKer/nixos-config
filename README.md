@@ -525,6 +525,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   terms for consistent mishearings.
   [`pkgs/voxtype-log/`](pkgs/voxtype-log/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-take-audio"></a>**The audio of every dictation, exactly as
+  Whisper heard it.** A small patch to the nixpkgs voxtype writes each
+  transcribed take's sample buffer, the one passed to Whisper, as a 16 kHz
+  mono float WAV under `~/.local/state/voxtype/takes/` (mode 0600, on a
+  blocking thread so typing never waits), and logs its path just before the
+  `Transcribed:` line, which `voxtype-log` adds as the entry's `audio` field.
+  Cancelled and empty takes leave nothing; a tmpfiles `m:30d` rule
+  prunes them. `voxtype transcribe` on a file reproduces its logged text, so
+  misheard takes become test cases for another model or prompt.
+  [`pkgs/voxtype-take-audio/`](pkgs/voxtype-take-audio/),
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows

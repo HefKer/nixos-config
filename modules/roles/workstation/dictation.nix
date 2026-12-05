@@ -7,11 +7,14 @@
 }:
 let
   cfg = config.custom.roles.workstation;
-  voxtype = pkgs.voxtype.override { vulkanSupport = true; };
+  voxtype = pkgs.callPackage ../../../pkgs/voxtype-take-audio {
+    voxtype = pkgs.voxtype.override { vulkanSupport = true; };
+  };
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
   voxtypeCallMute = pkgs.callPackage ../../../pkgs/voxtype-call-mute { inherit voxtype; };
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
+  takesDir = "%S/voxtype/takes";
   model = (pkgs.callPackage ../../../pkgs/voxtype-models.nix { })."small.en";
   voxtypeDictate = pkgs.callPackage ../../../pkgs/voxtype-dictate {
     inherit voxtype;
@@ -63,7 +66,10 @@ in
       description = "Local speech-to-text daemon behind voxtype record";
       wantedBy = [ "graphical-session.target" ];
       wants = [ "dotoold.service" ];
-      environment.DOTOOL_PIPE = dotoolPipe;
+      environment = {
+        DOTOOL_PIPE = dotoolPipe;
+        VOXTYPE_TAKE_AUDIO_DIR = takesDir;
+      };
       partOf = [
         "graphical-session.target"
         "pipewire.service"
@@ -149,9 +155,10 @@ in
       };
     };
 
-    # Ages out day files and samples by mtime alone, so reading them doesn't extend them.
+    # Ages out day files, take audio and samples by mtime alone, so reading them doesn't extend them.
     systemd.user.tmpfiles.users.${consts.username}.rules = [
       "d %S/voxtype/dictations 0700 - - m:30d"
+      "d ${takesDir} 0700 - - m:30d"
       "d %S/voxtype/samples 0700 - - m:30d"
     ];
 
