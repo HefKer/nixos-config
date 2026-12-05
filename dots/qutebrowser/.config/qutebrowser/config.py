@@ -42,6 +42,8 @@ c.editor.command = [
     "wezterm",
     "start",
     "--always-new-process",
+    "--class",
+    "qute-editor",
     "--",
     "nvim",
     "+call cursor({line}, {column})",

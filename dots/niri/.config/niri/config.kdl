@@ -316,6 +316,15 @@ window-rule {
     default-window-height { fixed 560; }
 }
 
+// qutebrowser's external editor (Ctrl-E in a text field): nvim floating over the browser, so
+// editing a field feels inline rather than opening a new column.
+window-rule {
+    match app-id="^qute-editor$"
+    open-floating true
+    default-column-width { fixed 1100; }
+    default-window-height { fixed 560; }
+}
+
 // Throwaway windows an agent opens to screenshot a config, floating so the columns don't
 // shift and unfocused so typing carries on in the window you were in.
 window-rule {
