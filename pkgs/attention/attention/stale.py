@@ -52,7 +52,7 @@ def marked_label(position, numbered, body):
 
 def named_by_hand(tab):
     """Whether herdr-auto-title holds the tab's label as one the user gave it (its manual-names.json).
-    It stores the name without the position, which it keeps current; a store from before holds both."""
+    It stores the name, without the position it keeps current, though a stored one may still carry it."""
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     try:
         locked = json.loads((base / "herdr-auto-title/manual-names.json").read_text(encoding="utf-8")).get("locked_tabs") or {}

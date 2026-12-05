@@ -1845,16 +1845,15 @@ index 07957a5..dc1a945 100644
 +	}
 +}
 diff --git a/internal/labels/labels.go b/internal/labels/labels.go
-index 695ebfe..8e24471 100644
+index 695ebfe..55ee816 100644
 --- a/internal/labels/labels.go
 +++ b/internal/labels/labels.go
-@@ -52,7 +52,12 @@ func Load(path string, owners Owners, log *slog.Logger) *Labels {
+@@ -52,7 +52,11 @@ func Load(path string, owners Owners, log *slog.Logger) *Labels {
  		return l
  	}
  
 -	maps.Copy(l.tabs.locked, stored.Locked)
-+	// A store written before tab locks kept names alone holds the label with
-+	// the position it had then; nameOf reads either.
++	// A stored lock may still carry a position; nameOf reads either.
 +	for id, label := range stored.Locked {
 +		l.tabs.locked[id] = tabKind.nameOf(label)
 +	}
@@ -1862,7 +1861,7 @@ index 695ebfe..8e24471 100644
  	maps.Copy(l.panes.locked, stored.LockedPanes)
  
  	return l
-@@ -111,6 +116,25 @@ func (p *Pass) Tab(ctx context.Context, tab state.TabState, decision resolver.De
+@@ -111,6 +115,25 @@ func (p *Pass) Tab(ctx context.Context, tab state.TabState, decision resolver.De
  	p.apply(ctx, claims, sightingOfTab(tab, decision.Name), decision)
  }
  
@@ -1888,7 +1887,7 @@ index 695ebfe..8e24471 100644
  // Pane gives a pane the name chosen for it, on the terms Tab gives a tab its.
  func (p *Pass) Pane(ctx context.Context, pane *state.PaneState, decision resolver.Decision) {
  	claims := p.labels.panes
-@@ -181,6 +205,21 @@ func (p *Pass) apply(
+@@ -181,6 +204,21 @@ func (p *Pass) apply(
  		return
  	}
  
@@ -1910,7 +1909,7 @@ index 695ebfe..8e24471 100644
  	if err := kind.rename(ctx, p.client, seen.id, decision.Name); err != nil {
  		if herdr.ErrorCode(err) == kind.gone {
  			log.Debug(kind.noun+" closed before it could be renamed", idKey, seen.id)
-@@ -220,6 +259,10 @@ type kind struct {
+@@ -220,6 +258,10 @@ type kind struct {
  	// the same one, moved. Only a pane: Herdr moves one across workspaces under
  	// a new id, label intact, while a moved tab keeps its id.
  	followsMoves bool
@@ -1921,7 +1920,7 @@ index 695ebfe..8e24471 100644
  }
  
  var (
-@@ -227,12 +270,14 @@ var (
+@@ -227,12 +269,14 @@ var (
  		noun:   "tab",
  		rename: herdr.RenameTab,
  		gone:   herdr.CodeTabNotFound,
