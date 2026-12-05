@@ -18,7 +18,7 @@ buildGoModule rec {
 
   subPackages = [ "cmd/herdr-auto-title" ];
 
-  # MAX_LENGTH bounds only tab titles, cut at a word, with the position on top, and a model can label a Claude tab instead; goto's pane labels keep the whole title.
+  # MAX_LENGTH bounds only tab titles, cut at a word, with the position on top, and a model can label a Claude tab instead; goto's pane labels keep the whole title; a tab named by hand keeps its position current.
   patches = [ ./tab-labels.patch ];
 
   # subPackages limits the check to the command; the patch's tests live under internal/.

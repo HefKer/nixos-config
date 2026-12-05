@@ -169,7 +169,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   12-column cap fits many tabs to a row. A local model can name a Claude tab
   instead, in a word or two from its title and latest prompts, asked off the
   poll loop and falling back to the cut title. Pane labels, which herdr's goto
-  panel lists, keep the whole title while icons and pane IDs are off.
+  panel lists, keep the whole title while icons and pane IDs are off. A tab
+  named by hand keeps its name, with its position kept current in front.
   [`pkgs/herdr-auto-title/tab-labels.patch`](pkgs/herdr-auto-title/tab-labels.patch)
 - <a id="attention"></a>**One bind to whatever needs you most.** `attention
   next` jumps to the top of a queue ranked in fixed bands: Urgent, blocked
