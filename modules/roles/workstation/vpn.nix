@@ -55,6 +55,22 @@ let
       done
     '';
   };
+
+  webui = "http://127.0.0.1:${toString webuiPort}";
+
+  openTorrents = pkgs.writeShellApplication {
+    name = "torrents";
+    runtimeInputs = with pkgs; [
+      curl
+      xdg-utils
+    ];
+    text = ''
+      systemctl start qbittorrent
+      curl --silent --output /dev/null \
+        --retry 15 --retry-connrefused --retry-delay 1 ${webui}
+      xdg-open ${webui}
+    '';
+  };
 in
 {
   imports = [ inputs.vpn-confinement.nixosModules.default ];
@@ -154,6 +170,25 @@ in
         group = "qbittorrent";
       };
     };
+
+    environment.systemPackages = [
+      openTorrents
+      (pkgs.makeDesktopItem {
+        name = "torrents";
+        desktopName = "Torrents";
+        genericName = "BitTorrent client (through Proton VPN)";
+        icon = "${pkgs.vuetorrent}/share/vuetorrent/public/icon.svg";
+        exec = lib.getExe openTorrents;
+        categories = [
+          "Network"
+          "P2P"
+        ];
+        actions.stop = {
+          name = "Stop qBittorrent";
+          exec = "systemctl stop qbittorrent";
+        };
+      })
+    ];
 
     users.users.${consts.username}.extraGroups = [ "qbittorrent" ];
 

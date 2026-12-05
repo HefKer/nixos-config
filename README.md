@@ -685,7 +685,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   out is a Proton WireGuard tunnel from sops, started on demand without sudo
   through a polkit rule and torn down when it stops. A sidecar renews Proton's
   NAT-PMP port every 45s, opens it in the namespace firewall and sets it as
-  qBittorrent's listening port, so seeding works.
+  qBittorrent's listening port, so seeding works. A Torrents launcher entry
+  starts it, waits for the WebUI and opens it, with a Stop action.
   [`modules/roles/workstation/vpn.nix`](modules/roles/workstation/vpn.nix)
 - <a id="vpn-browsing"></a>**Browsing through the VPN, with per-site
   exceptions.** The same namespace serves a SOCKS5 proxy, and a Privoxy user
