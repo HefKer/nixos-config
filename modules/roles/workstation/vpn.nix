@@ -56,7 +56,8 @@ let
     '';
   };
 
-  webui = "http://127.0.0.1:${toString webuiPort}";
+  # From the host the WebUI is only reachable at the namespace's address; 127.0.0.1 here is the host's own loopback.
+  webui = "http://${config.vpnNamespaces.${netns}.namespaceAddress}:${toString webuiPort}";
 
   openTorrents = pkgs.writeShellApplication {
     name = "torrents";
