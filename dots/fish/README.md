@@ -92,10 +92,10 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
   answer outgrew the model's context, so a caller can retry on a larger one.
   [`ask_local.fish`](.config/fish/functions/ask_local.fish)
 - <a id="commit-draft"></a>**`commit_draft`: a local model drafts the commit message.**
-  It sends the staged diff and the last 15 subjects, as style examples, to the
+  It sends the staged diff and recent commit subjects, as style examples, to the
   local `utility` model and opens its one-line draft in `git commit`'s editor;
   arguments pass on to `git commit`. A diff too large to send whole is
-  summarised file by file first.
+  summarized file by file first.
   [`commit_draft.fish`](.config/fish/functions/commit_draft.fish)
 
 ### Shell
