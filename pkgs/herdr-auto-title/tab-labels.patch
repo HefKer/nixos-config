@@ -290,6 +290,699 @@ index c757870..f72474f 100644
  }
  
  // commandPattern matches the marker Claude Code wraps a slash command in.
+diff --git a/internal/label/label.go b/internal/label/label.go
+new file mode 100644
+index 0000000..49a20ad
+--- /dev/null
++++ b/internal/label/label.go
+@@ -0,0 +1,365 @@
++// Package label names an agent's tab in a word or two, written by a language
++// model from what the agent's conversation is about. The resolver cuts a title
++// to the tab bar's width and keeps its first words, which often do not name the
++// topic, and an agent's title does not move on when the conversation does.
++//
++// The model is asked off the poll path: a poll is handed whatever label the
++// tab has now, and an answer lands on a later poll. With no model, a slow one
++// or an answer that does not fit, a tab keeps the resolver's own title.
++package label
++
++import (
++	"bytes"
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"log/slog"
++	"net/http"
++	"regexp"
++	"strings"
++	"sync"
++	"time"
++	"unicode"
++
++	"github.com/rivo/uniseg"
++)
++
++// DefaultModel is the model asked when the configuration names none.
++const DefaultModel = "utility"
++
++// DefaultTimeout bounds one call to the model.
++const DefaultTimeout = 2 * time.Second
++
++// Relabel is how many prompts the user types before a tab is labelled again
++// under an unchanged title.
++const Relabel = 5
++
++// RetryAfter is how long a tab whose model could not be reached waits before
++// asking again, when nothing else has changed.
++const RetryAfter = time.Minute
++
++// forgetAfter is how long a tab no poll has asked about keeps its label.
++const forgetAfter = 10 * time.Minute
++
++// Config says where the model is and what fits the tab bar.
++type Config struct {
++	// URL is an OpenAI-compatible API's base, such as http://localhost:11435/v1.
++	URL   string
++	Model string
++	// Timeout bounds one call; zero or less takes DefaultTimeout.
++	Timeout time.Duration
++	// MaxLength is the widest label, in columns.
++	MaxLength int
++}
++
++// Input is what a tab's label is written from.
++type Input struct {
++	// Title is what the agent calls its conversation, uncut.
++	Title string
++	// Prompts are what the user typed last, oldest first.
++	Prompts []string
++	// PromptCount is how many prompts the conversation has had, which says
++	// when the label has fallen behind.
++	PromptCount int
++}
++
++// Labeller keeps one label per tab, asking the model again only when the tab's
++// title changes or the user has typed Relabel more prompts.
++type Labeller struct {
++	cfg      Config
++	endpoint string
++	client   *http.Client
++	log      *slog.Logger
++	now      func() time.Time
++	// slot lets one call at a time reach the model: a session's worth of tabs
++	// asked at once would queue there anyway, and each would time out.
++	slot chan struct{}
++
++	mu        sync.Mutex
++	tabs      map[string]*tab
++	lastSweep time.Time
++	// asking counts calls in flight, which tests wait out.
++	asking sync.WaitGroup
++}
++
++// tab is what one tab was last asked about and answered.
++type tab struct {
++	// label is what the tab is called, "" while it has none of its own.
++	label string
++	// title and count are the input the last ask was made from.
++	title string
++	count int
++	asked bool
++	// pending is an ask in flight; failedAt when the last one could not reach
++	// the model, zero otherwise.
++	pending  bool
++	failedAt time.Time
++	seenAt   time.Time
++}
++
++// New builds a labeller, or returns nil when cfg names no model to ask.
++func New(cfg Config, log *slog.Logger) *Labeller {
++	if cfg.URL == "" {
++		return nil
++	}
++
++	if cfg.Model == "" {
++		cfg.Model = DefaultModel
++	}
++
++	if cfg.Timeout <= 0 {
++		cfg.Timeout = DefaultTimeout
++	}
++
++	if log == nil {
++		log = slog.Default()
++	}
++
++	return &Labeller{
++		cfg:      cfg,
++		endpoint: strings.TrimRight(cfg.URL, "/") + "/chat/completions",
++		client:   &http.Client{},
++		log:      log,
++		now:      time.Now,
++		slot:     make(chan struct{}, 1),
++		tabs:     make(map[string]*tab),
++	}
++}
++
++// Label reports the label tabID has, "" while it has none, and asks the model
++// for a new one in the background when in says the label is due. It never
++// waits on the model.
++func (l *Labeller) Label(tabID string, in Input) string {
++	l.mu.Lock()
++	defer l.mu.Unlock()
++
++	now := l.now()
++	l.sweep(now)
++
++	held, known := l.tabs[tabID]
++	if !known {
++		held = &tab{}
++		l.tabs[tabID] = held
++	}
++
++	held.seenAt = now
++
++	if !held.pending && held.due(in, now) {
++		held.pending, held.asked = true, true
++		held.title, held.count = in.Title, in.PromptCount
++
++		l.asking.Add(1)
++
++		go l.ask(tabID, held, in)
++	}
++
++	return held.label
++}
++
++// due reports whether in has moved far enough from what was last asked.
++func (t *tab) due(in Input, now time.Time) bool {
++	switch {
++	case !t.asked, in.Title != t.title:
++		return true
++	case in.PromptCount < t.count:
++		// Fewer prompts than before is another conversation in the same tab.
++		return true
++	case in.PromptCount-t.count >= Relabel:
++		return true
++	default:
++		return !t.failedAt.IsZero() && now.Sub(t.failedAt) >= RetryAfter
++	}
++}
++
++// sweep forgets the tabs no poll has asked about for a while: they closed.
++func (l *Labeller) sweep(now time.Time) {
++	if now.Sub(l.lastSweep) < time.Minute {
++		return
++	}
++
++	l.lastSweep = now
++
++	for id, held := range l.tabs {
++		if !held.pending && now.Sub(held.seenAt) > forgetAfter {
++			delete(l.tabs, id)
++		}
++	}
++}
++
++// ask has the model label one tab and records the answer for the next poll.
++func (l *Labeller) ask(tabID string, held *tab, in Input) {
++	defer l.asking.Done()
++
++	l.slot <- struct{}{}
++	answer, err := l.write(in)
++	<-l.slot
++
++	l.mu.Lock()
++	defer l.mu.Unlock()
++
++	held.pending = false
++	held.failedAt = time.Time{}
++
++	switch {
++	case err != nil:
++		held.label, held.failedAt = "", l.now()
++		l.log.Debug("the model could not label a tab", "tab_id", tabID, "error", err)
++	case answer == "":
++		held.label = ""
++		l.log.Debug("the model's label did not fit", "tab_id", tabID, "title", in.Title)
++	case !strings.EqualFold(answer, held.label):
++		// A label differing only in case is the same name, and keeping it
++		// spares the tab a rename.
++		held.label = answer
++		l.log.Debug("tab labelled", "tab_id", tabID, "label", answer)
++	}
++}
++
++// write asks for a label, and once more when the first does not fit. It
++// reports "" when neither does, and an error when the model could not answer.
++func (l *Labeller) write(in Input) (string, error) {
++	messages := []message{
++		{Role: "system", Content: systemPrompt(l.cfg.MaxLength)},
++		{Role: "user", Content: userPrompt(in)},
++	}
++
++	for range 2 {
++		answer, err := l.call(messages)
++		if err != nil {
++			return "", err
++		}
++
++		if label, ok := Fit(answer, l.cfg.MaxLength); ok {
++			return label, nil
++		}
++
++		// Told why, the model shortens; asked the same at temperature zero,
++		// it would answer the same.
++		messages = append(messages,
++			message{Role: "assistant", Content: answer},
++			message{Role: "user", Content: fmt.Sprintf(
++				"Too long. Reply with 1-2 words, at most %d characters in all.", l.cfg.MaxLength)},
++		)
++	}
++
++	return "", nil
++}
++
++func systemPrompt(maxLength int) string {
++	return fmt.Sprintf("You name terminal tabs. Given what a coding-agent conversation is about, "+
++		"reply with a label of 1-2 words, at most %d characters, naming its topic. "+
++		"Keep issue numbers like #175 if present. Reply with the label only.", maxLength)
++}
++
++func userPrompt(in Input) string {
++	var text strings.Builder
++
++	text.WriteString("Conversation title: " + in.Title)
++
++	if len(in.Prompts) > 0 {
++		text.WriteString("\n\nThe user's latest prompts, oldest first:")
++
++		for _, prompt := range in.Prompts {
++			text.WriteString("\n- " + prompt)
++		}
++	}
++
++	return text.String()
++}
++
++type message struct {
++	Role    string `json:"role"`
++	Content string `json:"content"`
++}
++
++type request struct {
++	Model       string    `json:"model"`
++	Messages    []message `json:"messages"`
++	Temperature float64   `json:"temperature"`
++	MaxTokens   int       `json:"max_tokens"`
++}
++
++type response struct {
++	Choices []struct {
++		Message message `json:"message"`
++	} `json:"choices"`
++}
++
++// errNoChoice is an answer with nothing in it.
++var errNoChoice = errors.New("the model answered with no choice")
++
++// call sends one chat completion and returns what the model said.
++func (l *Labeller) call(messages []message) (string, error) {
++	body, err := json.Marshal(request{
++		Model:       l.cfg.Model,
++		Messages:    messages,
++		Temperature: 0,
++		MaxTokens:   20,
++	})
++	if err != nil {
++		return "", err
++	}
++
++	ctx, cancel := context.WithTimeout(context.Background(), l.cfg.Timeout)
++	defer cancel()
++
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, l.endpoint, bytes.NewReader(body))
++	if err != nil {
++		return "", err
++	}
++
++	req.Header.Set("Content-Type", "application/json")
++
++	resp, err := l.client.Do(req)
++	if err != nil {
++		return "", err
++	}
++	defer func() { _ = resp.Body.Close() }()
++
++	if resp.StatusCode != http.StatusOK {
++		return "", fmt.Errorf("the model answered %s", resp.Status)
++	}
++
++	var answer response
++	if err := json.NewDecoder(resp.Body).Decode(&answer); err != nil {
++		return "", err
++	}
++
++	if len(answer.Choices) == 0 {
++		return "", errNoChoice
++	}
++
++	return answer.Choices[0].Message.Content, nil
++}
++
++// thinkingPattern matches the reasoning a model may put before its answer.
++var thinkingPattern = regexp.MustCompile(`(?s)<think>.*?</think>`)
++
++// Fit reduces a model's answer to a label, and reports false when what is left
++// is empty, more than two words or wider than maxLength columns. The model is
++// told the bounds but does not keep them, so they are kept here.
++func Fit(answer string, maxLength int) (string, bool) {
++	answer = thinkingPattern.ReplaceAllString(answer, "")
++
++	line := ""
++	for candidate := range strings.SplitSeq(answer, "\n") {
++		if line = strings.TrimSpace(candidate); line != "" {
++			break
++		}
++	}
++
++	line = strings.Trim(line, "\"'`*.:")
++	words := strings.Fields(line)
++
++	if len(words) == 0 || len(words) > 2 || strings.ContainsFunc(line, unicode.IsControl) {
++		return "", false
++	}
++
++	label := strings.Join(words, " ")
++	if uniseg.StringWidth(label) > maxLength {
++		return "", false
++	}
++
++	return label, true
++}
+diff --git a/internal/label/label_test.go b/internal/label/label_test.go
+new file mode 100644
+index 0000000..04790dc
+--- /dev/null
++++ b/internal/label/label_test.go
+@@ -0,0 +1,316 @@
++package label
++
++import (
++	"encoding/json"
++	"net"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++)
++
++// model is a chat endpoint that answers from a script, its last answer again
++// once the script runs out, and remembers what it was asked.
++type model struct {
++	mu      sync.Mutex
++	answers []string
++	delay   time.Duration
++	asked   [][]message
++}
++
++func (m *model) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	var req request
++	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
++		http.Error(w, err.Error(), http.StatusBadRequest)
++		return
++	}
++
++	m.mu.Lock()
++	m.asked = append(m.asked, req.Messages)
++	answer := m.answers[0]
++	if len(m.answers) > 1 {
++		m.answers = m.answers[1:]
++	}
++	delay := m.delay
++	m.mu.Unlock()
++
++	if delay > 0 {
++		select {
++		case <-time.After(delay):
++		case <-r.Context().Done():
++			return
++		}
++	}
++
++	_ = json.NewEncoder(w).Encode(map[string]any{
++		"choices": []any{map[string]any{"message": map[string]string{
++			"role": "assistant", "content": answer,
++		}}},
++	})
++}
++
++func (m *model) calls() int {
++	m.mu.Lock()
++	defer m.mu.Unlock()
++
++	return len(m.asked)
++}
++
++// serve starts a model answering answers and a labeller asking it.
++func serve(t *testing.T, answers ...string) (*model, *Labeller) {
++	t.Helper()
++
++	m := &model{answers: answers}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	return m, New(Config{URL: server.URL + "/v1", MaxLength: 12}, nil)
++}
++
++// settled asks for tab's label, waits for the model, and asks again: the
++// label a poll after the answer sees.
++func settled(l *Labeller, tab string, in Input) string {
++	l.Label(tab, in)
++	l.asking.Wait()
++
++	return l.Label(tab, in)
++}
++
++var solar = Input{Title: "Ready for human backlog planning", Prompts: []string{"solar payback?"}, PromptCount: 1}
++
++func TestALabelArrivesOnALaterPoll(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs")
++
++	if got := l.Label("t1", solar); got != "" {
++		t.Errorf("first poll = %q, want no label before the model answered", got)
++	}
++
++	l.asking.Wait()
++
++	if got := l.Label("t1", solar); got != "Solar costs" {
++		t.Errorf("label = %q, want %q", got, "Solar costs")
++	}
++
++	asked := m.asked[0]
++	if asked[0].Role != "system" || !strings.Contains(asked[0].Content, "at most 12 characters") {
++		t.Errorf("system prompt = %q, want the bound in it", asked[0].Content)
++	}
++
++	if !strings.Contains(asked[1].Content, solar.Title) || !strings.Contains(asked[1].Content, "solar payback?") {
++		t.Errorf("user prompt = %q, want the title and the prompts", asked[1].Content)
++	}
++}
++
++func TestNoURLIsNoLabeller(t *testing.T) {
++	t.Parallel()
++
++	if l := New(Config{MaxLength: 12}, nil); l != nil {
++		t.Errorf("labeller = %+v, want nil", l)
++	}
++}
++
++func TestATooLongAnswerIsAskedAgainOnce(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar panel payback period", "Solar costs")
++
++	if got := settled(l, "t1", solar); got != "Solar costs" {
++		t.Errorf("label = %q, want the second answer", got)
++	}
++
++	if m.calls() != 2 {
++		t.Fatalf("calls = %d, want 2", m.calls())
++	}
++
++	// The retry tells the model what it answered and why that will not do.
++	retry := m.asked[1]
++	if len(retry) != 4 || retry[2].Content != "Solar panel payback period" || !strings.Contains(retry[3].Content, "Too long") {
++		t.Errorf("retry = %+v, want the first answer and a correction", retry)
++	}
++}
++
++func TestTwoAnswersThatDoNotFitLeaveNoLabel(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar panel payback period")
++
++	if got := settled(l, "t1", solar); got != "" {
++		t.Errorf("label = %q, want none, so the title is cut instead", got)
++	}
++
++	if m.calls() != 2 {
++		t.Errorf("calls = %d, want one retry and no more", m.calls())
++	}
++}
++
++func TestAnEmptyAnswerLeavesNoLabel(t *testing.T) {
++	t.Parallel()
++
++	_, l := serve(t, "  ")
++
++	if got := settled(l, "t1", solar); got != "" {
++		t.Errorf("label = %q, want none", got)
++	}
++}
++
++func TestALabelIsAskedForAgainOnlyWhenDue(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs", "Backlog", "Git history")
++
++	settled(l, "t1", solar)
++
++	// A poll that changes nothing, and four more prompts, ask nothing.
++	quiet := solar
++	quiet.PromptCount += Relabel - 1
++
++	if got := settled(l, "t1", quiet); got != "Solar costs" || m.calls() != 1 {
++		t.Fatalf("label = %q after %d calls, want the first label and one call", got, m.calls())
++	}
++
++	// The fifth prompt since the label was written asks again.
++	busy := solar
++	busy.PromptCount += Relabel
++
++	if got := settled(l, "t1", busy); got != "Backlog" || m.calls() != 2 {
++		t.Fatalf("label = %q after %d calls, want a new label", got, m.calls())
++	}
++
++	// So does a new title, however few prompts came with it.
++	renamed := busy
++	renamed.Title = "Rewrite git history"
++
++	if got := settled(l, "t1", renamed); got != "Git history" || m.calls() != 3 {
++		t.Fatalf("label = %q after %d calls, want a new label", got, m.calls())
++	}
++}
++
++func TestEachTabHasItsOwnLabel(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs", "Backlog")
++
++	settled(l, "t1", solar)
++
++	if got := settled(l, "t2", solar); got != "Backlog" || m.calls() != 2 {
++		t.Errorf("t2 = %q after %d calls, want a label of its own", got, m.calls())
++	}
++
++	if got := l.Label("t1", solar); got != "Solar costs" {
++		t.Errorf("t1 = %q, want its own label kept", got)
++	}
++}
++
++func TestAnAnswerDifferingOnlyInCaseKeepsTheLabel(t *testing.T) {
++	t.Parallel()
++
++	_, l := serve(t, "Solar costs", "solar Costs")
++
++	settled(l, "t1", solar)
++
++	busy := solar
++	busy.PromptCount += Relabel
++
++	if got := settled(l, "t1", busy); got != "Solar costs" {
++		t.Errorf("label = %q, want the label kept as it was", got)
++	}
++}
++
++func TestAModelThatIsDownLeavesNoLabel(t *testing.T) {
++	t.Parallel()
++
++	// A port nothing listens on: taken, then let go.
++	listener, err := net.Listen("tcp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	url := "http://" + listener.Addr().String() + "/v1"
++	_ = listener.Close()
++
++	l := New(Config{URL: url, MaxLength: 12}, nil)
++
++	if got := settled(l, "t1", solar); got != "" {
++		t.Errorf("label = %q, want none", got)
++	}
++}
++
++func TestASlowModelNeverHoldsUpAPoll(t *testing.T) {
++	t.Parallel()
++
++	m := &model{answers: []string{"Solar costs"}, delay: time.Second}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 50 * time.Millisecond}, nil)
++
++	start := time.Now()
++	l.Label("t1", solar)
++
++	if took := time.Since(start); took > 20*time.Millisecond {
++		t.Errorf("a poll took %v, want it not to wait on the model", took)
++	}
++
++	l.asking.Wait()
++
++	if got := l.Label("t1", solar); got != "" {
++		t.Errorf("label = %q, want none from a model past its timeout", got)
++	}
++}
++
++func TestAFailedTabIsAskedAgainAfterAWhile(t *testing.T) {
++	t.Parallel()
++
++	m := &model{answers: []string{"Solar costs"}, delay: time.Second}
++	server := httptest.NewServer(m)
++	t.Cleanup(server.Close)
++
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 20 * time.Millisecond}, nil)
++
++	now := time.Unix(1_000_000, 0)
++	l.now = func() time.Time { return now }
++
++	settled(l, "t1", solar)
++
++	m.mu.Lock()
++	m.delay = 0
++	m.mu.Unlock()
++
++	if got := settled(l, "t1", solar); got != "" || m.calls() != 1 {
++		t.Fatalf("label = %q after %d calls, want no second ask yet", got, m.calls())
++	}
++
++	now = now.Add(RetryAfter)
++
++	if got := settled(l, "t1", solar); got != "Solar costs" {
++		t.Errorf("label = %q, want the retry's answer", got)
++	}
++}
++
++func TestFit(t *testing.T) {
++	t.Parallel()
++
++	for _, test := range []struct {
++		answer string
++		want   string
++		ok     bool
++	}{
++		{"Solar costs", "Solar costs", true},
++		{"  \"Solar costs.\"\n", "Solar costs", true},
++		{"<think>\nhmm\n</think>\n\nBacklog", "Backlog", true},
++		{"#175 labels", "#175 labels", true},
++		{"Tab labels #175", "", false},
++		{"Solar costing", "", false},
++		{"", "", false},
++		{"Solar\x07bell", "", false},
++	} {
++		got, ok := Fit(test.answer, 12)
++		if got != test.want || ok != test.ok {
++			t.Errorf("Fit(%q) = %q, %v, want %q, %v", test.answer, got, ok, test.want, test.ok)
++		}
++	}
++}
 diff --git a/internal/resolver/handle_test.go b/internal/resolver/handle_test.go
 index d0a2182..d8675ed 100644
 --- a/internal/resolver/handle_test.go
