@@ -565,10 +565,10 @@ index c757870..f72474f 100644
  // commandPattern matches the marker Claude Code wraps a slash command in.
 diff --git a/internal/label/label.go b/internal/label/label.go
 new file mode 100644
-index 0000000..49a20ad
+index 0000000..10dc9b9
 --- /dev/null
 +++ b/internal/label/label.go
-@@ -0,0 +1,365 @@
+@@ -0,0 +1,379 @@
 +// Package label names an agent's tab in a word or two, written by a language
 +// model from what the agent's conversation is about. The resolver cuts a title
 +// to the tab bar's width and keeps its first words, which often do not name the
@@ -778,7 +778,7 @@ index 0000000..49a20ad
 +		l.log.Debug("the model could not label a tab", "tab_id", tabID, "error", err)
 +	case answer == "":
 +		held.label = ""
-+		l.log.Debug("the model's label did not fit", "tab_id", tabID, "title", in.Title)
++		l.log.Debug("no label fit, so the title is cut", "tab_id", tabID, "title", in.Title)
 +	case !strings.EqualFold(answer, held.label):
 +		// A label differing only in case is the same name, and keeping it
 +		// spares the tab a rename.
@@ -805,16 +805,30 @@ index 0000000..49a20ad
 +			return label, nil
 +		}
 +
++		l.log.Debug("the model's label does not fit", "answer", answer)
++
 +		// Told why, the model shortens; asked the same at temperature zero,
 +		// it would answer the same.
 +		messages = append(messages,
 +			message{Role: "assistant", Content: answer},
-+			message{Role: "user", Content: fmt.Sprintf(
-+				"Too long. Reply with 1-2 words, at most %d characters in all.", l.cfg.MaxLength)},
++			message{Role: "user", Content: correction(answer, l.cfg.MaxLength)},
 +		)
 +	}
 +
 +	return "", nil
++}
++
++// correction says what was wrong with an answer that did not fit. Counted out
++// for it, the model shortens a label it otherwise repeats.
++func correction(answer string, maxLength int) string {
++	answer = strings.TrimSpace(answer)
++	if answer == "" {
++		return "Reply with the label only: 1-2 words."
++	}
++
++	return fmt.Sprintf("%q is %d characters in %d words, over the limit of %d characters "+
++		"and 2 words. Reply with a shorter label: one word if two do not fit.",
++		answer, uniseg.StringWidth(answer), len(strings.Fields(answer)), maxLength)
 +}
 +
 +func systemPrompt(maxLength int) string {
@@ -936,10 +950,10 @@ index 0000000..49a20ad
 +}
 diff --git a/internal/label/label_test.go b/internal/label/label_test.go
 new file mode 100644
-index 0000000..04790dc
+index 0000000..4251ba1
 --- /dev/null
 +++ b/internal/label/label_test.go
-@@ -0,0 +1,316 @@
+@@ -0,0 +1,317 @@
 +package label
 +
 +import (
@@ -1070,7 +1084,7 @@ index 0000000..04790dc
 +
 +	// The retry tells the model what it answered and why that will not do.
 +	retry := m.asked[1]
-+	if len(retry) != 4 || retry[2].Content != "Solar panel payback period" || !strings.Contains(retry[3].Content, "Too long") {
++	if len(retry) != 4 || retry[2].Content != "Solar panel payback period" || !strings.Contains(retry[3].Content, "26 characters in 4 words, over the limit of 12") {
 +		t.Errorf("retry = %+v, want the first answer and a correction", retry)
 +	}
 +}
@@ -1184,16 +1198,17 @@ index 0000000..04790dc
 +func TestASlowModelNeverHoldsUpAPoll(t *testing.T) {
 +	t.Parallel()
 +
-+	m := &model{answers: []string{"Solar costs"}, delay: time.Second}
++	m := &model{answers: []string{"Solar costs"}, delay: 2 * time.Second}
 +	server := httptest.NewServer(m)
 +	t.Cleanup(server.Close)
 +
-+	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 50 * time.Millisecond}, nil)
++	l := New(Config{URL: server.URL, MaxLength: 12, Timeout: 300 * time.Millisecond}, nil)
 +
++	// Waiting on the model would take its whole timeout.
 +	start := time.Now()
 +	l.Label("t1", solar)
 +
-+	if took := time.Since(start); took > 20*time.Millisecond {
++	if took := time.Since(start); took > 100*time.Millisecond {
 +		t.Errorf("a poll took %v, want it not to wait on the model", took)
 +	}
 +
