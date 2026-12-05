@@ -79,8 +79,8 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
   [`lowpri.fish`](.config/fish/functions/lowpri.fish)
 - <a id="yt"></a>**`yt_summarize` / `yt_chat`: talk about a YouTube video.**
   These fetch a video's transcript. `yt_summarize` has the local `utility`
-  model summarize it, falling back to `gpt-oss-20b` for a transcript too long
-  for it, so injected text in the captions meets a model with no tools;
+  model summarize it, falling back to `gpt-oss-20b` (which unloads `coder`)
+  for a transcript too long for it, so injected text in the captions meets a model with no tools;
   `--claude` sends it to Claude Haiku instead. `yt_chat` opens a Claude Code
   session about it.
   [`yt_summarize.fish`](.config/fish/functions/yt_summarize.fish),
@@ -88,8 +88,8 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
 - <a id="ask-local"></a>**`ask_local`: pipe text to a local model.**
   `ask_local [-m model] <instruction> < input` sends the instruction as the
   system message and stdin as the user message to llama-swap's
-  OpenAI-compatible API, printing the reply; exit status 2 means the input
-  outgrew the model's context, so a caller can retry on a larger one.
+  OpenAI-compatible API, printing the reply; exit status 2 means the input and
+  answer outgrew the model's context, so a caller can retry on a larger one.
   [`ask_local.fish`](.config/fish/functions/ask_local.fish)
 
 ### Shell
