@@ -47,6 +47,249 @@ index a5ab130..b0a2e83 100644
  			"dashbo",
  		},
  		{
+diff --git a/internal/claude/prompts_test.go b/internal/claude/prompts_test.go
+new file mode 100644
+index 0000000..9cb6c58
+--- /dev/null
++++ b/internal/claude/prompts_test.go
+@@ -0,0 +1,119 @@
++package claude
++
++import (
++	"slices"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++// The lines Claude Code writes as the user that the user did not type.
++func meta(text string) string {
++	return `{"type":"user","isMeta":true,"origin":{"kind":"human"},"message":{"role":"user","content":"` + text + `"}}`
++}
++
++// compactSummary carries a human origin, which Claude Code does not write, so
++// the test holds even if it starts to.
++func compactSummary(text string) string {
++	return `{"type":"user","isCompactSummary":true,"isVisibleInTranscriptOnly":true,"origin":{"kind":"human"},"message":{"role":"user","content":"` + text + `"}}`
++}
++
++func builtinCommand(name, args string) string {
++	return expanded(`<command-name>/` + name + `</command-name>\n<command-message>` + name +
++		`</command-message>\n<command-args>` + args + `</command-args>`)
++}
++
++func TestOnlyWhatTheUserTypedIsAPrompt(t *testing.T) {
++	t.Parallel()
++
++	p := newProject(t)
++	p.write(
++		human("fix the redirect"),
++		human(`<command-message>triage</command-message>\n<command-name>/triage</command-name>\n<command-args>#175 tab labels</command-args>`),
++		expanded("Base directory for this skill: /skills/triage"),
++		meta("Base directory for this skill: /skills/grilling"),
++		meta("<system-reminder>stay focused</system-reminder>"),
++		meta("<local-command-stdout>Set model to opus</local-command-stdout>"),
++		builtinCommand("model", "opus"),
++		builtinCommand("clear", ""),
++		compactSummary("This session is being continued from a previous conversation."),
++		toolResult(),
++		human("now the solar payback"),
++	)
++
++	got := p.reader().Topic(session, started)
++
++	want := []string{"fix the redirect", "/triage #175 tab labels", "now the solar payback"}
++	if !slices.Equal(got.Prompts, want) {
++		t.Errorf("prompts = %q, want %q", got.Prompts, want)
++	}
++
++	if got.PromptCount != len(want) {
++		t.Errorf("count = %d, want %d", got.PromptCount, len(want))
++	}
++}
++
++func TestAPastedPromptKeepsItsTextWithoutTheTags(t *testing.T) {
++	t.Parallel()
++
++	p := newProject(t)
++	p.write(human(`\n\n<pasted_content id=\"a753\">\n> two issues ready\n</pasted_content id=\"a753\">\nmove to triage\n`))
++
++	got := p.reader().Topic(session, started).Prompts
++	if want := []string{"> two issues ready move to triage"}; !slices.Equal(got, want) {
++		t.Errorf("prompts = %q, want %q", got, want)
++	}
++}
++
++func TestOnlyTheLatestPromptsAreKeptEachCut(t *testing.T) {
++	t.Parallel()
++
++	lines := make([]string, 0, MaxPrompts+3)
++	for i := range MaxPrompts + 3 {
++		lines = append(lines, human("prompt "+strconv.Itoa(i)))
++	}
++
++	lines = append(lines, human(strings.Repeat("a", MaxPrompt+50)))
++
++	p := newProject(t)
++	p.write(lines...)
++
++	got := p.reader().Topic(session, started)
++	if len(got.Prompts) != MaxPrompts {
++		t.Fatalf("kept %d prompts, want %d", len(got.Prompts), MaxPrompts)
++	}
++
++	if got.Prompts[0] != "prompt 4" {
++		t.Errorf("oldest kept = %q, want %q", got.Prompts[0], "prompt 4")
++	}
++
++	if last := got.Prompts[MaxPrompts-1]; len([]rune(last)) != MaxPrompt {
++		t.Errorf("last prompt is %d runes, want %d", len([]rune(last)), MaxPrompt)
++	}
++
++	if got.PromptCount != MaxPrompts+4 {
++		t.Errorf("count = %d, want %d", got.PromptCount, MaxPrompts+4)
++	}
++}
++
++func TestPromptsTypedLaterAreReadOnTheNextPoll(t *testing.T) {
++	t.Parallel()
++
++	p := newProject(t)
++	p.write(human("first"))
++
++	r := p.reader()
++	before := r.Topic(session, started)
++
++	p.appendLines(human("second"))
++
++	after := r.Topic(session, started)
++	if !slices.Equal(after.Prompts, []string{"first", "second"}) || after.PromptCount != 2 {
++		t.Errorf("after = %q (%d), want both prompts", after.Prompts, after.PromptCount)
++	}
++
++	// A topic already handed out is not changed by a later read.
++	if !slices.Equal(before.Prompts, []string{"first"}) {
++		t.Errorf("before = %q, want it unchanged", before.Prompts)
++	}
++}
+diff --git a/internal/claude/transcript.go b/internal/claude/transcript.go
+index c757870..f72474f 100644
+--- a/internal/claude/transcript.go
++++ b/internal/claude/transcript.go
+@@ -7,6 +7,7 @@ import (
+ 	"encoding/json"
+ 	"path/filepath"
+ 	"regexp"
++	"slices"
+ 	"strings"
+ 	"sync"
+ 	"time"
+@@ -33,8 +34,21 @@ type Topic struct {
+ 	// Dir is where the agent was last working, which is its own directory and
+ 	// not the pane's: an agent sent into a worktree stays there.
+ 	Dir string
++	// Prompts are the last MaxPrompts things the user typed, oldest first, each
++	// cut to MaxPrompt runes: what a model is shown to name the tab by, since
++	// Title stays what the first prompt was about.
++	Prompts []string
++	// PromptCount is how many prompts the user has typed since the transcript
++	// was first read, which is how a label tells it has fallen behind.
++	PromptCount int
+ }
+ 
++// MaxPrompts is how many of the user's latest prompts a topic keeps.
++const MaxPrompts = 12
++
++// MaxPrompt bounds one kept prompt, in runes.
++const MaxPrompt = 300
++
+ // Text is what the topic contributes to a title: the name the session was
+ // given, then the generated one, then how it opened.
+ func (t Topic) Text() string {
+@@ -160,11 +174,16 @@ func (s *followed) read() {
+ // timestamps, token counts, the whole assistant turn — and none of it says what
+ // the session is about.
+ type entry struct {
+-	Type        string `json:"type"`
+-	CWD         string `json:"cwd"`
+-	AITitle     string `json:"aiTitle"`
+-	CustomTitle string `json:"customTitle"`
+-	Origin      *struct {
++	Type string `json:"type"`
++	// IsMeta marks a line Claude Code wrote into the conversation as the user:
++	// a skill's body, a reminder, a command's output.
++	IsMeta bool `json:"isMeta"`
++	// IsCompactSummary marks the summary a compacted conversation goes on from.
++	IsCompactSummary bool   `json:"isCompactSummary"`
++	CWD              string `json:"cwd"`
++	AITitle          string `json:"aiTitle"`
++	CustomTitle      string `json:"customTitle"`
++	Origin           *struct {
+ 		Kind string `json:"kind"`
+ 	} `json:"origin"`
+ 	Message struct {
+@@ -197,9 +216,59 @@ func (s *followed) absorb(line string) {
+ 		s.topic.Custom = read.CustomTitle
+ 	case read.Type == "ai-title" && read.AITitle != "":
+ 		s.topic.Title = read.AITitle
+-	case read.Type == "user" && s.topic.Opening == "" && read.Origin != nil && read.Origin.Kind == humanOrigin:
+-		s.topic.Opening = opening(read.Message.Content)
++	case read.Type == "user" && read.Origin != nil && read.Origin.Kind == humanOrigin:
++		if s.topic.Opening == "" {
++			s.topic.Opening = opening(read.Message.Content)
++		}
++
++		if !read.IsMeta && !read.IsCompactSummary {
++			s.topic.typed(prompt(read.Message.Content))
++		}
++	}
++}
++
++// typed records one prompt the user typed. The list is built anew rather than
++// appended to, so a topic already handed out never changes under its reader.
++func (t *Topic) typed(text string) {
++	if text == "" {
++		return
+ 	}
++
++	t.PromptCount++
++
++	kept := t.Prompts
++	if len(kept) >= MaxPrompts {
++		kept = kept[len(kept)-MaxPrompts+1:]
++	}
++
++	t.Prompts = append(slices.Clone(kept), text)
++}
++
++// pastedPattern matches the tags the prompt pane wraps pasted text in; what is
++// between them was still put there by the user.
++var pastedPattern = regexp.MustCompile(`</?pasted_content[^>]*>`)
++
++// prompt reduces a message the user typed to what it says: a slash command as
++// its name and arguments, anything else with Claude Code's markup taken out,
++// on one line.
++func prompt(content json.RawMessage) string {
++	text, ok := transcript.TextOf(content)
++	if !ok {
++		return ""
++	}
++
++	if command := commandPattern.FindStringSubmatch(text); command != nil {
++		called := "/" + command[1]
++		if args := argsPattern.FindStringSubmatch(text); args != nil {
++			called += " " + args[1]
++		}
++
++		text = called
++	} else {
++		text = markupPattern.ReplaceAllString(pastedPattern.ReplaceAllString(text, " "), " ")
++	}
++
++	return transcript.Truncate(strings.Join(strings.Fields(text), " "), MaxPrompt)
+ }
+ 
+ // commandPattern matches the marker Claude Code wraps a slash command in.
 diff --git a/internal/resolver/handle_test.go b/internal/resolver/handle_test.go
 index d0a2182..d8675ed 100644
 --- a/internal/resolver/handle_test.go
