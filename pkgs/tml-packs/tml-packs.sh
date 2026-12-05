@@ -9,8 +9,7 @@ dl=$HOME/.local/share/tml-workshop
 content=$dl/steamapps/workshop/content/1281930
 steam=${STEAM_ROOT:-$HOME/.local/share/Steam}
 
-# steamcmd's wrapper repoints ~/.steam/root at its own root when that root doesn't exist yet.
-mkdir -p "$dl/steamcmd" "$mods"
+mkdir -p "$mods"
 exec 9>"$dl/.lock"
 flock -n 9 || { echo "tml-packs is already running" >&2; exit 0; }
 if pgrep -f tModLoader.dll >/dev/null; then
@@ -44,7 +43,9 @@ done
 
 args=(+force_install_dir "$dl" +login anonymous)
 for id in "${all[@]}"; do args+=(+workshop_download_item 1281930 "$id"); done
-steamcmd "${args[@]}" +quit || echo "steamcmd exited $?; checking what it downloaded" >&2
+# steamcmd gets its own HOME: given the real one, it follows ~/.steam/steam into the Steam client's
+# root and rewrites its libraryfolders.vdf with only its own folder, dropping every other library.
+HOME=$dl/home steamcmd "${args[@]}" +quit || echo "steamcmd exited $?; checking what it downloaded" >&2
 
 # The tModLoader build, e.g. 2026.10: each workshop item keeps one folder per build it targets.
 tml=9999.0

@@ -14,7 +14,7 @@ writeShellApplication {
     gnugrep
     jq
     procps
-    (steamcmd.override { steamRoot = "$HOME/.local/share/tml-workshop/steamcmd"; })
+    steamcmd
     util-linux
   ];
   text = builtins.readFile ./tml-packs.sh;
