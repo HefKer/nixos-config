@@ -487,7 +487,7 @@
         "narHash": "sha256-ZdCQFZhqu1o0OnxcQVpad2MXnSGscikBQUzQwmdWUbU=",
         "owner": "HefKer",
         "repo": "vc-actions",
-        "rev": "0eb1ff8ef5c62539cb6d1eec482bdc1c6eee4e83",
+        "rev": "651c18470e7b4cc96380aa37360a664ef7f92e42",
         "type": "github"
       },
       "original": {
@@ -503,7 +503,7 @@
         "narHash": "sha256-f/IVZ5yc6ZtLweLipYD6TrTEv4P6xIEO2irntm/wvGs=",
         "owner": "HefKer",
         "repo": "vc-presets",
-        "rev": "1e8158fd59d710de09436949f42000ee1b864dac",
+        "rev": "c971ba7582ccd2745cffd3c4551ae185b7549d55",
         "type": "github"
       },
       "original": {
@@ -519,7 +519,7 @@
         "narHash": "sha256-vs3kHgl0dn6gNA6tf3ZJ2hUsE1h0XiSkWlhieveMmKg=",
         "owner": "HefKer",
         "repo": "vc-shrink",
-        "rev": "526267c7ce8095a12eea7d99631eb0bf48d91005",
+        "rev": "2181a4416a766a6131a273d4206d6afa3f1c1ea7",
         "type": "github"
       },
       "original": {
