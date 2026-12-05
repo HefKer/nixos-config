@@ -685,7 +685,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   out is a Proton WireGuard tunnel from sops, started on demand without sudo
   through a polkit rule and torn down when it stops. A sidecar renews Proton's
   NAT-PMP port every 45s, opens it in the namespace firewall and sets it as
-  qBittorrent's listening port, so seeding works. A Torrents launcher entry
+  qBittorrent's listening port, so seeding works. A qBittorrent launcher entry
   starts it, waits for the WebUI and opens it, with a Stop action.
   [`modules/roles/workstation/vpn.nix`](modules/roles/workstation/vpn.nix)
 - <a id="torrent-scan"></a>**Scan each finished torrent.** qBittorrent's

@@ -175,8 +175,12 @@ in
       openTorrents
       (pkgs.makeDesktopItem {
         name = "torrents";
-        desktopName = "Torrents";
-        genericName = "BitTorrent client (through Proton VPN)";
+        desktopName = "qBittorrent";
+        genericName = "Torrents through Proton VPN";
+        keywords = [
+          "torrent"
+          "vuetorrent"
+        ];
         icon = "${pkgs.vuetorrent}/share/vuetorrent/public/icon.svg";
         exec = lib.getExe openTorrents;
         categories = [

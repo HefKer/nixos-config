@@ -22,6 +22,9 @@
     };
   };
 
+  # Bottles keeps its bottles on /games (its data.yml custom_bottles_path), not the whole drive.
+  services.flatpak.overrides."com.usebottles.bottles".Context.filesystems = [ "/games/bottles" ];
+
   swapDevices = [
     { device = "/dev/disk/by-uuid/dfdb6027-c9b0-43c9-aa2a-063274b49864"; }
   ];
