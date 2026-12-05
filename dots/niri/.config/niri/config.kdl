@@ -436,10 +436,10 @@ binds {
     Mod+Ctrl+Space hotkey-overlay-title="Desktop Leader" { spawn "wlr-which-key"; }
     // Lists every open window in fuzzel and focuses the pick (from the nixos flake's window-pick).
     Mod+P hotkey-overlay-title="Pick a Window" { spawn "window-pick"; }
-    // Searches ~/memes and copies the pick; adding and sounds are on the desktop leader (from the nixos flake's memes package).
-    Mod+G hotkey-overlay-title="Pick a Meme" { spawn "meme-pick"; }
-    // Used often enough for rung 1; Shift is meme-pick's counterpart (sounds beside memes).
-    Mod+Shift+G hotkey-overlay-title="Play a Sound" { spawn "sound-pick"; }
+    // Plays a sound clip into the call; Mod+G as it's used more than meme-pick (from the nixos flake's memes package).
+    Mod+G hotkey-overlay-title="Play a Sound" { spawn "sound-pick"; }
+    // Searches ~/memes and copies the pick; Shift is sound-pick's counterpart. Adding memes and sounds is on the desktop leader.
+    Mod+Shift+G hotkey-overlay-title="Pick a Meme" { spawn "meme-pick"; }
     // Type "10m tea", "7:30 standup" or "weekdays 7:30 gym" to set a timer, alarm or repeating alarm, or pick a pending one to cancel or snooze; synced across hosts (from the nixos flake's alarm package).
     Mod+A hotkey-overlay-title="Set an Alarm" { spawn "alarm" "prompt"; }
     // Pick the project (guessed from this window), type "title // body"; filed as a GitHub issue in the background, queued if offline (from the nixos flake's backlog package).
