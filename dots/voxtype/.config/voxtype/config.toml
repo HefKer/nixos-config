@@ -1,4 +1,5 @@
 # Dictation: Whisper small.en on Vulkan, toggled by niri binds (Mod+' / Mod+Shift+' cancels).
+# Mod+Ctrl+' takes a spoken command instead, mapped in commands.toml beside this file.
 # The model file is linked into ~/.local/share/voxtype/models by the nixos flake, which fetches it.
 state_file = "auto"
 engine = "whisper"
