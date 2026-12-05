@@ -139,6 +139,7 @@ in
         };
       })
       signal-desktop
+      fluxer-bin # Discord-like chat (fluxer.app)
       teams-for-linux
       zoom-us
       super-productivity
