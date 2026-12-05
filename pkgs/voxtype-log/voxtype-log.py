@@ -103,17 +103,18 @@ pending_audio = None
 def record(rec):
     """Log rec if it is a transcription; return whether it was."""
     global pending_audio
-    message = rec.get("MESSAGE")
+    message = rec.get("MESSAGE") or ""
     if isinstance(message, list):  # journald's form for non-UTF-8 bytes
         message = bytes(message).decode("utf-8", "replace")
-    audio = parse(message or "", AUDIO)
+    audio = parse(message, AUDIO)
     if audio is not None:
         pending_audio = audio
         return False
-    text = parse(message or "")
+    text = parse(message)
     if text is None:
-        if "Transcribed:" in (message or ""):
+        if "Transcribed:" in message:
             print("voxtype-log: unparsed line:", message, file=sys.stderr)
+            pending_audio = None
         return False
     usec = int(rec["__REALTIME_TIMESTAMP"])
     when = datetime.datetime.fromtimestamp(usec / 1e6).astimezone()

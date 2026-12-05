@@ -531,7 +531,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   mono float WAV under `~/.local/state/voxtype/takes/` (mode 0600, on a
   blocking thread so typing never waits), and logs its path just before the
   `Transcribed:` line, which `voxtype-log` adds as the entry's `audio` field.
-  Cancelled and empty takes leave nothing; the same `m:30d` tmpfiles rule
+  Cancelled and empty takes leave nothing; a tmpfiles `m:30d` rule
   prunes them. `voxtype transcribe` on a file reproduces its logged text, so
   misheard takes become test cases for another model or prompt.
   [`pkgs/voxtype-take-audio/`](pkgs/voxtype-take-audio/),

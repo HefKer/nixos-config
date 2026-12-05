@@ -14,6 +14,7 @@ let
   voxtypeCallMute = pkgs.callPackage ../../../pkgs/voxtype-call-mute { inherit voxtype; };
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
+  takesDir = "%S/voxtype/takes";
   model = (pkgs.callPackage ../../../pkgs/voxtype-models.nix { })."small.en";
   voxtypeDictate = pkgs.callPackage ../../../pkgs/voxtype-dictate {
     inherit voxtype;
@@ -67,7 +68,7 @@ in
       wants = [ "dotoold.service" ];
       environment = {
         DOTOOL_PIPE = dotoolPipe;
-        VOXTYPE_TAKE_AUDIO_DIR = "%S/voxtype/takes";
+        VOXTYPE_TAKE_AUDIO_DIR = takesDir;
       };
       partOf = [
         "graphical-session.target"
@@ -157,7 +158,7 @@ in
     # Ages out day files, take audio and samples by mtime alone, so reading them doesn't extend them.
     systemd.user.tmpfiles.users.${consts.username}.rules = [
       "d %S/voxtype/dictations 0700 - - m:30d"
-      "d %S/voxtype/takes 0700 - - m:30d"
+      "d ${takesDir} 0700 - - m:30d"
       "d %S/voxtype/samples 0700 - - m:30d"
     ];
 

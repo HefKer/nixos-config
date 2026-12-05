@@ -1,0 +1,60 @@
+"""Unit tests for voxtype-log's journal parsing and its take-audio pairing."""
+
+import glob
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("voxtype_log", sys.argv.pop(1))
+vl = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(vl)
+
+TAKE = "/s/voxtype/takes/2026-12-05T101010.123.wav"
+usec = 1764950000000000
+
+
+def rec(message):
+    global usec
+    usec += 1000000
+    return {"MESSAGE": message, "__REALTIME_TIMESTAMP": str(usec), "__CURSOR": str(usec)}
+
+
+def entries():
+    lines = []
+    for path in sorted(glob.glob(os.path.join(vl.LOG_DIR, "*.jsonl"))):
+        with open(path) as f:
+            lines += [json.loads(line) for line in f]
+    return lines
+
+
+class Record(unittest.TestCase):
+    def setUp(self):
+        for path in glob.glob(os.path.join(vl.LOG_DIR, "*.jsonl")):
+            os.remove(path)
+        vl.pending_audio = None
+
+    def test_text_unescaped_and_ansi_stripped(self):
+        self.assertTrue(vl.record(rec('2026 \x1b[32m INFO\x1b[0m Transcribed: "say \\"hi\\"\\n"')))
+        self.assertEqual(entries(), [{"time": entries()[0]["time"], "text": 'say "hi"\n'}])
+
+    def test_take_audio_pairs_with_the_next_take_only(self):
+        self.assertFalse(vl.record(rec(f'2026  INFO Take audio: "{TAKE}"')))
+        vl.record(rec('2026  INFO Transcribed: "one"'))
+        vl.record(rec('2026  INFO Transcribed: "two"'))
+        got = entries()
+        self.assertEqual(got[0]["audio"], TAKE)
+        self.assertNotIn("audio", got[1])
+
+    def test_unparsed_take_drops_its_audio(self):
+        vl.record(rec(f'2026  INFO Take audio: "{TAKE}"'))
+        self.assertFalse(vl.record(rec("2026  INFO Transcribed: unquoted")))
+        vl.record(rec('2026  INFO Transcribed: "next"'))
+        self.assertNotIn("audio", entries()[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

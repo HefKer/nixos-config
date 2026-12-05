@@ -2,7 +2,7 @@ usage() {
   echo "Usage: voxtype-compare [-m MODEL[,MODEL...]] [SAMPLE.wav...]"
   echo "Transcribes each sample (default: all of $samples_dir) with every model,"
   echo "printing its text, wall time (model load included) and voxtype's own transcription time."
-  echo "Every dictation's audio is kept in $takes_dir, named by time and by its log entry's \"audio\"; pass any of them."
+  echo "Every dictation's audio is kept in $takes_dir, and each log entry's \"audio\" names its file; pass any of them."
   echo "Models: $(cut -f1 "$VOXTYPE_COMPARE_MODELS" | paste -sd' ')"
 }
 
