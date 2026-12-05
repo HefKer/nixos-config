@@ -18,6 +18,11 @@ eq("bash command kept", wire("!ls"), "!ls")
 eq("bash command with brackets kept", wire("!echo '[](x)'"), "!echo '[](x)'")
 eq("later embed kept", wire("see ![](" .. png .. ")"), "see ![](" .. png .. ")")
 eq("plain text kept", wire("hello"), "hello")
+eq("trailing mention spaced", wire("look at @lua/config/prompt.lua"), "look at @lua/config/prompt.lua ")
+eq("lone mention spaced", wire("@AGENTS.md"), "@AGENTS.md ")
+eq("mention with lines spaced", wire("see @a.lua#L10-20"), "see @a.lua#L10-20 ")
+eq("earlier mention kept", wire("@a.lua explain"), "@a.lua explain")
+eq("email kept", wire("mail me@x.com"), "mail me@x.com")
 
 if failed > 0 then
 	os.exit(1)
