@@ -78,9 +78,25 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
   [`claude.fish`](.config/fish/functions/claude.fish),
   [`lowpri.fish`](.config/fish/functions/lowpri.fish)
 - <a id="yt"></a>**`yt_summarize` / `yt_chat`: talk about a YouTube video.**
-  These fetch a video's transcript and hand it to Claude Code.
+  These fetch a video's transcript. `yt_summarize` has the local `utility`
+  model summarize it, falling back to `gpt-oss-20b` (which unloads `coder`)
+  for a transcript too long for it, so injected text in the captions meets a model with no tools;
+  `--claude` sends it to Claude Haiku instead. `yt_chat` opens a Claude Code
+  session about it.
   [`yt_summarize.fish`](.config/fish/functions/yt_summarize.fish),
   [`yt_chat.fish`](.config/fish/functions/yt_chat.fish)
+- <a id="ask-local"></a>**`ask_local`: pipe text to a local model.**
+  `ask_local [-m model] <instruction> < input` sends the instruction as the
+  system message and stdin as the user message to llama-swap's
+  OpenAI-compatible API, printing the reply; exit status 2 means the input and
+  answer outgrew the model's context, so a caller can retry on a larger one.
+  [`ask_local.fish`](.config/fish/functions/ask_local.fish)
+- <a id="commit-draft"></a>**`commit_draft`: a local model drafts the commit message.**
+  It sends the staged diff and recent commit subjects, as style examples, to the
+  local `utility` model and opens its one-line draft in `git commit`'s editor;
+  arguments pass on to `git commit`. A diff too large to send whole is
+  summarized file by file first.
+  [`commit_draft.fish`](.config/fish/functions/commit_draft.fish)
 
 ### Shell
 

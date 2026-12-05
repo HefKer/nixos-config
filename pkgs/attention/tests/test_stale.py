@@ -166,6 +166,18 @@ class Sweep(unittest.TestCase):
             del os.environ["XDG_CONFIG_HOME"]
         self.assertEqual(self.ops.renamed[-2:], [("t1", "1 · mine"), ("t2", "")])
 
+    def test_a_name_stored_without_its_position_is_the_users(self):
+        config = Path(tempfile.mkdtemp())
+        os.environ["XDG_CONFIG_HOME"] = str(config)
+        (config / "herdr-auto-title").mkdir()
+        (config / "herdr-auto-title/manual-names.json").write_text('{"locked_tabs": {"t1": "mine"}}')
+        try:
+            self.sweep(snap(("t1", "3 · mine")), [agent("t1")], 0)
+            self.sweep(snap(("t1", "x")), [agent("t1")], 10, verdict=False)
+        finally:
+            del os.environ["XDG_CONFIG_HOME"]
+        self.assertEqual(self.ops.renamed[-1], ("t1", "3 · mine"))
+
     def test_a_marked_tab_follows_its_position(self):
         live = [agent("t1"), agent("t2")]
         self.sweep(snap(("t1", "1 · a"), ("t2", "2 · b")), live[1:], 0)
