@@ -1,3 +1,31 @@
+diff --git a/README.md b/README.md
+index a693f09..d64bbed 100644
+--- a/README.md
++++ b/README.md
+@@ -148,6 +148,9 @@ not read.
+ | `HERDR_AUTO_TITLE_WORKSPACES`   | `true`                                   | Report what each workspace's active tab is doing as its `topic`    |
+ | `HERDR_AUTO_TITLE_WORKSPACE_MAX_LENGTH` | none: Herdr fits it              | Longest topic, in columns                                          |
+ | `HERDR_AUTO_TITLE_CLAUDE_DIRS`  | none                                     | Extra Claude config homes to search, `:`-separated                 |
++| `HERDR_AUTO_TITLE_LABEL_URL`    | none                                     | OpenAI-compatible API base (`http://localhost:11435/v1`) a Claude tab's 1-2 word label is asked of; empty keeps the cut title |
++| `HERDR_AUTO_TITLE_LABEL_MODEL`  | `utility`                                | Model that writes tab labels                                       |
++| `HERDR_AUTO_TITLE_LABEL_TIMEOUT_MS` | `2000`                               | Longest one label call may take; past it the cut title stays       |
+ | `HERDR_AUTO_TITLE_FOREIGN_PROCESSES` | none                                 | Programs that own their tab and pane labels, so Auto Title leaves them alone; herdr-mirror's streamer is built in. `:`-separated |
+ 
+ On Windows Herdr reports only the shell or a recognised agent per pane, so this setting and the built-in herdr-mirror check may not detect a label-owning program there.
+diff --git a/docs/architecture/poll-loop.md b/docs/architecture/poll-loop.md
+index 9dc446e..0e8418c 100644
+--- a/docs/architecture/poll-loop.md
++++ b/docs/architecture/poll-loop.md
+@@ -11,7 +11,8 @@ generated: { by: claude-code/opus-5, at: 2026-08-25T12:46:22+03:00 }
+ 
+ Auto Title is one long-lived process that reads the whole Herdr session twice a
+ second and renames the tabs whose titles no longer fit. There is no scrollback
+-scanning, no LLM and no external service.
++scanning, and no external service unless `HERDR_AUTO_TITLE_LABEL_URL` names a
++model to label Claude tabs, which is asked off the poll path (`internal/label`).
+ 
+ ```
+                     every 500 ms
 diff --git a/docs/architecture/title-resolution.md b/docs/architecture/title-resolution.md
 index d830a87..6e42e33 100644
 --- a/docs/architecture/title-resolution.md
@@ -19,10 +47,44 @@ index d830a87..6e42e33 100644
  `HERDR_AUTO_TITLE_POSITION=false` drops the decorator.
  
 diff --git a/internal/app/app.go b/internal/app/app.go
-index c269c8f..11af1a3 100644
+index c269c8f..a2144d2 100644
 --- a/internal/app/app.go
 +++ b/internal/app/app.go
-@@ -125,7 +125,7 @@ func Resolvers(
+@@ -10,6 +10,7 @@ import (
+ 	"time"
+ 
+ 	"github.com/kryptamine/herdr-auto-title/internal/herdr"
++	"github.com/kryptamine/herdr-auto-title/internal/label"
+ 	"github.com/kryptamine/herdr-auto-title/internal/labels"
+ 	"github.com/kryptamine/herdr-auto-title/internal/reads"
+ 	"github.com/kryptamine/herdr-auto-title/internal/resolver"
+@@ -99,7 +100,8 @@ func New(
+ }
+ 
+ // Resolvers builds what the configuration asks titles to be resolved by: the
+-// shipped chain, icons, the agent status and then its position in front when
++// shipped chain, a model-written label for a Claude Code tab when a model is
++// configured, icons, the agent status and then its position in front when
+ // asked, panes named unless that is turned off with icons and then their IDs in
+ // front when asked, and topics reported unless that is turned off.
+ func Resolvers(
+@@ -116,6 +118,15 @@ func Resolvers(
+ 	})
+ 
+ 	var titles resolver.TitleResolver = chain
++	if labels := label.New(label.Config{
++		URL:       cfg.LabelURL,
++		Model:     cfg.LabelModel,
++		Timeout:   cfg.LabelTimeout,
++		MaxLength: cfg.MaxLength,
++	}, nil); labels != nil {
++		titles = label.NewTitles(titles, chain, labels)
++	}
++
+ 	if cfg.ShowIcons {
+ 		titles = resolver.NewIconedTitles(titles, cfg.MaxLength)
+ 	}
+@@ -125,7 +136,7 @@ func Resolvers(
  	}
  
  	if cfg.ShowPosition {
@@ -31,6 +93,217 @@ index c269c8f..11af1a3 100644
  	}
  
  	topics := topicsFor(cfg)
+diff --git a/internal/app/config.go b/internal/app/config.go
+index f722f92..53f2831 100644
+--- a/internal/app/config.go
++++ b/internal/app/config.go
+@@ -12,6 +12,7 @@ import (
+ 
+ 	"github.com/joho/godotenv"
+ 
++	"github.com/kryptamine/herdr-auto-title/internal/label"
+ 	"github.com/kryptamine/herdr-auto-title/internal/resolver"
+ )
+ 
+@@ -40,6 +41,10 @@ const (
+ 	EnvWorkspaceMaxLength = "HERDR_AUTO_TITLE_WORKSPACE_MAX_LENGTH"
+ 
+ 	EnvClaudeDirs = "HERDR_AUTO_TITLE_CLAUDE_DIRS"
++
++	EnvLabelURL     = "HERDR_AUTO_TITLE_LABEL_URL"
++	EnvLabelModel   = "HERDR_AUTO_TITLE_LABEL_MODEL"
++	EnvLabelTimeout = "HERDR_AUTO_TITLE_LABEL_TIMEOUT_MS"
+ )
+ 
+ // EnvClaudeConfigDir is Claude Code's own variable, not one of ours: it names
+@@ -135,6 +140,12 @@ type Config struct {
+ 	// Title leaves them alone. herdr-mirror is built in, so this only adds to
+ 	// it.
+ 	ForeignProcesses []string
++	// LabelURL is an OpenAI-compatible API a Claude Code tab's label is asked
++	// of, LabelModel the model asked and LabelTimeout how long one call may
++	// take. Empty, the default, leaves every tab to the resolver.
++	LabelURL     string
++	LabelModel   string
++	LabelTimeout time.Duration
+ }
+ 
+ // LoadConfig reads configuration from the configuration file and the
+@@ -168,6 +179,8 @@ func LoadConfig() (Config, []string) {
+ 		CodexHome:        codexHome(),
+ 		GrokHome:         grokHome(),
+ 		Home:             userHome(),
++		LabelModel:       label.DefaultModel,
++		LabelTimeout:     label.DefaultTimeout,
+ 		// ShowAgentName stays false: most sessions run one agent, whose name
+ 		// would repeat on every tab.
+ 	}
+@@ -201,6 +214,13 @@ func LoadConfig() (Config, []string) {
+ 		cfg.ManualPath = raw
+ 	}
+ 
++	cfg.LabelURL = os.Getenv(EnvLabelURL)
++	if raw := os.Getenv(EnvLabelModel); raw != "" {
++		cfg.LabelModel = raw
++	}
++
++	cfg.LabelTimeout = fromEnv(&warnings, EnvLabelTimeout, cfg.LabelTimeout, milliseconds)
++
+ 	if raw := os.Getenv(EnvForeignProcesses); raw != "" {
+ 		cfg.ForeignProcesses = filepath.SplitList(raw)
+ 	}
+diff --git a/internal/app/config_test.go b/internal/app/config_test.go
+index 8876a85..7a9dd20 100644
+--- a/internal/app/config_test.go
++++ b/internal/app/config_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"testing"
+ 	"time"
+ 
++	"github.com/kryptamine/herdr-auto-title/internal/label"
+ 	"github.com/kryptamine/herdr-auto-title/internal/resolver"
+ )
+ 
+@@ -41,7 +42,7 @@ func isolate(t *testing.T) {
+ 		// Claude Code's own variable is cleared with ours: it now decides a
+ 		// Config field, so a developer's real home would otherwise be read.
+ 		EnvClaudeDirs, EnvClaudeConfigDir, EnvCodexHome, EnvForeignProcesses,
+-		EnvGrokConfigDir,
++		EnvGrokConfigDir, EnvLabelURL, EnvLabelModel, EnvLabelTimeout,
+ 	}
+ 
+ 	for _, name := range names {
+@@ -126,6 +127,10 @@ func TestLoadConfigDefaults(t *testing.T) {
+ 		t.Error("agent status is shown by default")
+ 	}
+ 
++	if cfg.LabelURL != "" || cfg.LabelModel != label.DefaultModel || cfg.LabelTimeout != label.DefaultTimeout {
++		t.Errorf("label = %q, %q, %s, want no URL and the defaults", cfg.LabelURL, cfg.LabelModel, cfg.LabelTimeout)
++	}
++
+ 	if home, _ := os.UserHomeDir(); cfg.Home != home {
+ 		t.Errorf("home = %q, want %q", cfg.Home, home)
+ 	}
+@@ -667,3 +672,20 @@ func TestForeignProcessesFromEnv(t *testing.T) {
+ 		t.Errorf("ForeignProcesses = %v, want %v", cfg.ForeignProcesses, want)
+ 	}
+ }
++
++func TestLoadConfigReadsTheLabelModel(t *testing.T) {
++	isolate(t)
++	t.Setenv(EnvLabelURL, "http://localhost:11435/v1")
++	t.Setenv(EnvLabelModel, "small")
++	t.Setenv(EnvLabelTimeout, "500")
++
++	cfg, warnings := LoadConfig()
++	if len(warnings) != 0 {
++		t.Errorf("warnings = %v, want none", warnings)
++	}
++
++	if cfg.LabelURL != "http://localhost:11435/v1" || cfg.LabelModel != "small" ||
++		cfg.LabelTimeout != 500*time.Millisecond {
++		t.Errorf("label = %q, %q, %s, want what was set", cfg.LabelURL, cfg.LabelModel, cfg.LabelTimeout)
++	}
++}
+diff --git a/internal/app/label_test.go b/internal/app/label_test.go
+new file mode 100644
+index 0000000..1daee3c
+--- /dev/null
++++ b/internal/app/label_test.go
+@@ -0,0 +1,93 @@
++package app
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/kryptamine/herdr-auto-title/internal/herdr"
++	"github.com/kryptamine/herdr-auto-title/internal/herdr/herdrtest"
++)
++
++// labelModel answers every chat completion with answer.
++func labelModel(t *testing.T, answer string) string {
++	t.Helper()
++
++	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
++		_ = json.NewEncoder(w).Encode(map[string]any{
++			"choices": []any{map[string]any{"message": map[string]string{"content": answer}}},
++		})
++	}))
++	t.Cleanup(server.Close)
++
++	return server.URL + "/v1"
++}
++
++func TestAModelLabelNamesTheTabAndNothingElse(t *testing.T) {
++	t.Parallel()
++
++	const title = "Ready for human backlog planning"
++
++	cfg := paneConfig()
++	cfg.MaxLength = 12
++	cfg.ShowPosition = true
++	cfg.HideDirectory = true
++	cfg.ReportWorkspaces = true
++	cfg.LabelURL = labelModel(t, "Backlog")
++	cfg.LabelTimeout = time.Second
++
++	client := herdrtest.New(
++		[]herdr.TabInfo{{TabID: "wE:t1", WorkspaceID: "wE", Label: "1"}},
++		[]herdr.PaneInfo{{
++			PaneID: "wE:p1", TabID: "wE:t1", CWD: dashboard, Focused: true,
++			Agent: "claude", Title: title,
++		}},
++	)
++	client.SetWorkspaces(herdr.WorkspaceInfo{WorkspaceID: "wE", Label: "api", ActiveTabID: "wE:t1"})
++	app := appFromConfig(t, cfg)
++
++	// The first poll names the tab by its cut title; the label lands on a
++	// later one.
++	var tab string
++
++	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); {
++		app.poll(t.Context(), client)
++
++		if renames := client.Renames(); len(renames) > 0 {
++			tab = renames[len(renames)-1].Label
++			if tab == "1 · Backlog" {
++				break
++			}
++		}
++
++		time.Sleep(10 * time.Millisecond)
++	}
++
++	if renames := client.Renames(); len(renames) < 2 || renames[0].Label != "1 · Ready for" || tab != "1 · Backlog" {
++		t.Errorf("tab renames = %v, want the cut title and then the label", renames)
++	}
++
++	panes := client.PaneRenames()
++	if len(panes) == 0 {
++		t.Fatal("no pane labelled")
++	}
++
++	for _, call := range panes {
++		if call.Label != title {
++			t.Errorf("pane = %q, want the whole title", call.Label)
++		}
++	}
++
++	reports := client.WorkspaceReports()
++	if len(reports) == 0 {
++		t.Fatal("no topic reported")
++	}
++
++	for _, report := range reports {
++		if topic := report.Tokens["topic"]; topic == nil || *topic != title {
++			t.Errorf("topic = %v, want the whole title", topic)
++		}
++	}
++}
 diff --git a/internal/app/panes_test.go b/internal/app/panes_test.go
 index a5ab130..b0a2e83 100644
 --- a/internal/app/panes_test.go
@@ -983,6 +1256,189 @@ index 0000000..04790dc
 +		}
 +	}
 +}
+diff --git a/internal/label/titles.go b/internal/label/titles.go
+new file mode 100644
+index 0000000..bbb1af0
+--- /dev/null
++++ b/internal/label/titles.go
+@@ -0,0 +1,56 @@
++package label
++
++import (
++	"github.com/kryptamine/herdr-auto-title/internal/claude"
++	"github.com/kryptamine/herdr-auto-title/internal/resolver"
++	"github.com/kryptamine/herdr-auto-title/internal/state"
++)
++
++// Reason is the rename reason a model-written label carries.
++const Reason = "model_label"
++
++// Activities says what a pane is doing, uncut. *resolver.Deterministic is one.
++type Activities interface {
++	Activity(pane *state.PaneState) string
++}
++
++// Titles names a Claude Code tab by its model-written label, and every other
++// tab, or one without a label yet, as inner does. It wraps inner, under any
++// icon, status or position, which go on top of the label as on any title.
++type Titles struct {
++	inner      resolver.TitleResolver
++	activities Activities
++	labels     *Labeller
++}
++
++var _ resolver.TitleResolver = (*Titles)(nil)
++
++// NewTitles wraps inner. activities reads the title a label is written from.
++func NewTitles(inner resolver.TitleResolver, activities Activities, labels *Labeller) *Titles {
++	return &Titles{inner: inner, activities: activities, labels: labels}
++}
++
++func (t *Titles) Resolve(tab state.TabState) resolver.Decision {
++	decision := t.inner.Resolve(tab)
++
++	pane := tab.Context
++	if pane == nil || pane.Agent != claude.Agent {
++		return decision
++	}
++
++	title := t.activities.Activity(pane)
++	if title == "" {
++		return decision
++	}
++
++	name := t.labels.Label(tab.ID, Input{
++		Title:       title,
++		Prompts:     pane.AgentPrompts,
++		PromptCount: pane.AgentPromptCount,
++	})
++	if name != "" {
++		decision.Name, decision.Reason = name, Reason
++	}
++
++	return decision
++}
+diff --git a/internal/label/titles_test.go b/internal/label/titles_test.go
+new file mode 100644
+index 0000000..a58650d
+--- /dev/null
++++ b/internal/label/titles_test.go
+@@ -0,0 +1,79 @@
++package label
++
++import (
++	"testing"
++
++	"github.com/kryptamine/herdr-auto-title/internal/resolver"
++	"github.com/kryptamine/herdr-auto-title/internal/state"
++)
++
++// cut stands in for the resolver: every tab gets the same cut title.
++type cut struct{}
++
++func (cut) Resolve(state.TabState) resolver.Decision {
++	return resolver.Decision{Name: "Ready for", Confidence: resolver.ConfidenceAgent, Reason: "agent"}
++}
++
++// uncut says every pane is doing the same thing, at length.
++type uncut string
++
++func (u uncut) Activity(*state.PaneState) string { return string(u) }
++
++func tabRunning(agent string) state.TabState {
++	pane := &state.PaneState{ID: "p1", Agent: agent, AgentPrompts: []string{"solar payback?"}, AgentPromptCount: 1}
++
++	return state.TabState{ID: "t1", Position: 5, Panes: []*state.PaneState{pane}, Context: pane}
++}
++
++func TestAClaudeTabIsNamedByItsLabel(t *testing.T) {
++	t.Parallel()
++
++	m, l := serve(t, "Solar costs")
++	titles := NewTitles(cut{}, uncut("Ready for human backlog planning"), l)
++
++	tab := tabRunning("claude")
++	if got := titles.Resolve(tab); got.Name != "Ready for" {
++		t.Errorf("before the answer = %q, want the cut title", got.Name)
++	}
++
++	l.asking.Wait()
++
++	got := titles.Resolve(tab)
++	if got.Name != "Solar costs" || got.Reason != Reason || got.Confidence != resolver.ConfidenceAgent {
++		t.Errorf("decision = %+v, want the label in the cut title's place", got)
++	}
++
++	if prompt := m.asked[0][1].Content; prompt != "Conversation title: Ready for human backlog planning\n\nThe user's latest prompts, oldest first:\n- solar payback?" {
++		t.Errorf("asked %q, want the uncut title and the prompts", prompt)
++	}
++}
++
++func TestTheLabelTakesThePositionInFront(t *testing.T) {
++	t.Parallel()
++
++	_, l := serve(t, "Solar costs")
++	titles := resolver.NewNumbered(NewTitles(cut{}, uncut("Ready for human backlog planning"), l))
++
++	titles.Resolve(tabRunning("claude"))
++	l.asking.Wait()
++
++	if got := titles.Resolve(tabRunning("claude")).Name; got != "5 · Solar costs" {
++		t.Errorf("name = %q, want %q", got, "5 · Solar costs")
++	}
++}
++
++func TestOnlyAClaudeTabIsLabelled(t *testing.T) {
++	t.Parallel()
++
++	for _, agent := range []string{"", "codex"} {
++		m, l := serve(t, "Solar costs")
++		titles := NewTitles(cut{}, uncut("Ready for human backlog planning"), l)
++
++		titles.Resolve(tabRunning(agent))
++		l.asking.Wait()
++
++		if got := titles.Resolve(tabRunning(agent)).Name; got != "Ready for" || m.calls() != 0 {
++			t.Errorf("agent %q: name = %q after %d calls, want the cut title and no call", agent, got, m.calls())
++		}
++	}
++}
+diff --git a/internal/reads/reads.go b/internal/reads/reads.go
+index 9c9ad37..c642f1d 100644
+--- a/internal/reads/reads.go
++++ b/internal/reads/reads.go
+@@ -120,6 +120,7 @@ func (p *Poll) Fill(ctx context.Context, pane *state.PaneState) bool {
+ 	// the agent is working, and that is where the branch is read from.
+ 	topic := p.reader.topic(ctx, pane, dir)
+ 	pane.AgentTopic = topic.text
++	pane.AgentPrompts, pane.AgentPromptCount = topic.prompts, topic.promptCount
+ 	pane.Git = p.checkout(ctx, dir)
+ 	pane.AgentGit = p.checkout(ctx, topic.dir)
+ 	pane.AgentDir = topic.dir
+@@ -189,6 +190,9 @@ func (p *Poll) checkout(ctx context.Context, dir string) git.Checkout {
+ type sessionTopic struct {
+ 	text string
+ 	dir  string
++	// prompts and promptCount are what the user typed, for a tab label.
++	prompts     []string
++	promptCount int
+ }
+ 
+ // topic reports what the session the pane's agent is holding says it is about.
+@@ -223,7 +227,12 @@ func (r *Reader) topic(ctx context.Context, pane *state.PaneState, dir string) s
+ 	case claude.Agent:
+ 		topic := r.claudeTopics.Topic(sessionID, dir)
+ 
+-		return sessionTopic{text: topic.Text(), dir: topic.Dir}
++		return sessionTopic{
++			text:        topic.Text(),
++			dir:         topic.Dir,
++			prompts:     topic.Prompts,
++			promptCount: topic.PromptCount,
++		}
+ 	case antigravity.Agent:
+ 		// An annotation says nothing of where the agent works, so the pane's own
+ 		// directory keeps the branch.
 diff --git a/internal/resolver/handle_test.go b/internal/resolver/handle_test.go
 index d0a2182..d8675ed 100644
 --- a/internal/resolver/handle_test.go
@@ -1181,10 +1637,23 @@ index eb88d56..5dfd9c2 100644
 -	}
 -}
 diff --git a/internal/resolver/resolver.go b/internal/resolver/resolver.go
-index 1c177ba..536f4bc 100644
+index 1c177ba..035febd 100644
 --- a/internal/resolver/resolver.go
 +++ b/internal/resolver/resolver.go
-@@ -248,7 +248,13 @@ func (d *Deterministic) nameUnder(
+@@ -197,6 +197,12 @@ func (d *Deterministic) Resolve(tab state.TabState) Decision {
+ 	return d.nameUnder(d.collect(tab.Context), tab.WorkspaceName, true)
+ }
+ 
++// Activity is what the chain says a pane is doing, uncut: the title a tab label
++// is written from.
++func (d *Deterministic) Activity(pane *state.PaneState) string {
++	return d.collect(pane).parts.Activity
++}
++
+ // ResolvePanes names each pane of a tab by what tells it from that tab. The row
+ // above a pane is the tab's parts, not its finished title, for the reason in
+ // docs/architecture/title-resolution.md.
+@@ -248,7 +254,13 @@ func (d *Deterministic) nameUnder(
  		parts = withoutAbove(withoutRepetition(parts), Parts{Context: workspace})
  	}
  
@@ -1257,3 +1726,19 @@ index c3dd380..d1abacb 100644
  		{maxLen: 8, want: "claude"},
  	} {
  		bounded := NewTopics(Options{BranchMax: DefaultBranchMaxLength}, test.maxLen)
+diff --git a/internal/state/tab.go b/internal/state/tab.go
+index e6e26f2..0dc877f 100644
+--- a/internal/state/tab.go
++++ b/internal/state/tab.go
+@@ -38,6 +38,11 @@ type PaneState struct {
+ 	// the transcript Herdr pointed at. Empty unless the agent's integration
+ 	// hook is installed — see docs/architecture/title-resolution.md.
+ 	AgentTopic string
++	// AgentPrompts are the last things the user typed to the agent, oldest
++	// first, and AgentPromptCount how many it has been told in all: what a
++	// model labels the pane's tab from. Read only for Claude Code.
++	AgentPrompts     []string
++	AgentPromptCount int
+ 	// AgentSession names the conversation that agent holds, which is how the
+ 	// transcript behind AgentTopic is found. Nil until the agent's integration
+ 	// reports one.
