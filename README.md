@@ -752,6 +752,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`checks/default.nix`](checks/default.nix) ·
   [d16d4f7](https://github.com/HefKer/nixos-config/commit/d16d4f7),
   [f91c2ca](https://github.com/HefKer/nixos-config/commit/f91c2ca)
+- <a id="direnv-secrets"></a>**Project secrets through direnv, not `.env`.**
+  `secret_env VAR key` in a project's `.envrc` exports a sops secret from
+  `/run/secrets` only inside that project, and errors when it's missing
+  instead of leaving the variable empty. Each secret is declared only once its
+  key exists in the sops file, so the build never breaks on one not added yet.
+  [`modules/roles/workstation/development/packages.nix`](modules/roles/workstation/development/packages.nix),
+  [`modules/roles/workstation/packages.nix`](modules/roles/workstation/packages.nix)
 
 ## How this repo is wired
 

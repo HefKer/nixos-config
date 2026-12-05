@@ -101,6 +101,18 @@ in
         enable = true;
         nix-direnv.enable = true;
         silent = true;
+        # `secret_env VAR key` in an .envrc exports a sops secret project-locally; stderr, since silent hides log_error.
+        direnvrcExtra = ''
+          secret_env() {
+            local file=/run/secrets/$2
+            watch_file "$file"
+            if [[ ! -r $file ]]; then
+              echo "secret_env: $file missing or unreadable: declare sops.secrets.$2 owned by the user, then rebuild" >&2
+              return 1
+            fi
+            export "$1=$(<"$file")"
+          }
+        '';
       };
     };
   };

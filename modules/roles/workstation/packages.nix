@@ -8,6 +8,14 @@
 }:
 let
   cfg = config.custom.roles.workstation;
+  sharedSecrets = ../../../secrets/shared.yaml;
+  # A user-owned shared secret, declared only once its key is in the file, as a missing key fails the build.
+  sharedUserSecret =
+    key:
+    lib.mkIf (lib.hasInfix "\n${key}:" "\n${builtins.readFile sharedSecrets}") {
+      sopsFile = sharedSecrets;
+      owner = consts.username;
+    };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -39,6 +47,11 @@ in
           sopsFile = ../../../secrets/shared.yaml;
           owner = consts.username;
         };
+
+    # ~/dev/SeatWatch's .envrc reads these through direnv's secret_env; each is declared once its key is in shared.yaml.
+    sops.secrets.seatwatch-api-token = sharedUserSecret "seatwatch-api-token";
+    sops.secrets.seatwatch-discord-token = sharedUserSecret "seatwatch-discord-token";
+    sops.secrets.seatwatch-database-url = sharedUserSecret "seatwatch-database-url";
 
     # sops reads the user's age key from Bitwarden; host keys decrypt at activation without it.
     environment.sessionVariables.SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
