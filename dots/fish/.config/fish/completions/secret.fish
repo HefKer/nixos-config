@@ -1,7 +1,8 @@
-# The secrets dir the line being completed points at: -w's worktree, else main.
+# The secrets dir the line being completed points at: -w's worktree, else
+# the one $PWD is in, else main.
 function __secret_dir
     set -l tokens (commandline -xpc)
-    set -l tree main
+    set -l tree
     for i in (seq 2 (count $tokens))
         switch $tokens[$i]
             case -w --worktree
@@ -10,7 +11,7 @@ function __secret_dir
                 set tree (string replace -- --worktree= '' $tokens[$i])
         end
     end
-    string match -q '*/*' -- $tree; or set tree ~/nixos/$tree
+    string match -q '*/*' -- $tree; or set tree (__nixos_dir $tree 2>/dev/null); or return
     echo $tree/secrets
 end
 
@@ -34,7 +35,7 @@ end
 complete -c secret -f
 complete -c secret -s h -l help -d Usage
 complete -c secret -s w -l worktree -x -d 'nixos worktree' \
-    -a '(path basename (path dirname ~/nixos/*/secrets))'
+    -a 'main (__nixos_worktrees)'
 complete -c secret -n 'test (count (__secret_args)) -eq 0' \
     -a '(path basename -E (__secret_dir)/*.yaml)'
 complete -c secret -n 'test (count (__secret_args)) -eq 1' \
