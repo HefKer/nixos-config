@@ -69,7 +69,7 @@ def stop_and_dispatch(commands_path):
     # --wait with no --wait-file follows the take's own --file; a take without one (a Mod+' dictation) makes it fail before signalling, printing nothing.
     waited = subprocess.run(["voxtype", "record", "stop", "--wait", "--json"],
                             stdout=subprocess.PIPE, text=True, check=False)
-    if not waited.stdout.strip():
+    if waited.returncode == 1 and not waited.stdout.strip():
         os.execvp("voxtype", ["voxtype", "record", "stop"])
     outcome = json.loads(waited.stdout)
     if outcome.get("status") == "empty":
@@ -99,9 +99,9 @@ def main():
     if state == "idle":
         take = os.path.join(runtime, "voxtype-command", "take.txt")
         os.execvp("voxtype-dictate", ["voxtype-dictate", f"--file={take}"])
-    elif state in ("recording", "streaming"):
+    elif state == "recording":
         stop_and_dispatch(os.path.join(config, "voxtype", "commands.toml"))
-    # Transcribing: a --file override written now would capture that take's text instead.
+    # Transcribing: a --file override written now would capture that take's text instead; streaming (Parakeet) consumes --file at start, so --wait can't follow it.
 
 
 if __name__ == "__main__":
