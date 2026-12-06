@@ -26,6 +26,10 @@ fallback_to_clipboard = true
 pre_output_command = "modifiers-up"
 pre_type_delay_ms = 50      # margin for niri to take the release modifiers-up saw
 type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by default
+# Every typed dictation also goes to the clipboard, so text typed into the wrong window can be pasted where it belongs.
+# $VOXTYPE_OUTPUT_TEXT comes from a patch (pkgs/voxtype-take-audio), set only on the run after the typing chain, so cancels, no-speech, empty text and spoken commands copy nothing.
+# wl-copy's background child keeps stderr, which voxtype reads to EOF, so it goes to /dev/null or the hook hangs until the next copy.
+post_output_command = '[ -z "$VOXTYPE_OUTPUT_TEXT" ] || printf %s "$VOXTYPE_OUTPUT_TEXT" | wl-copy --type "text/plain;charset=utf-8" 2>/dev/null'
 
 [output.notification]
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise

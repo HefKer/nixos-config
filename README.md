@@ -542,6 +542,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   misheard takes become test cases for another model or prompt.
   [`pkgs/voxtype-take-audio/`](pkgs/voxtype-take-audio/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-clipboard"></a>**Every dictation also on the clipboard, so
+  text typed into the wrong window can be pasted where it belongs.** voxtype's
+  `post_output_command` gets no text and also runs on cancels, so a small
+  patch hands it the exact typed text, after replacements, in
+  `$VOXTYPE_OUTPUT_TEXT`, on the run after typing alone. The hook pipes it to
+  `wl-copy` from the environment, so quotes and `$` survive verbatim, and
+  cancelled, empty and spoken-command takes leave the clipboard alone.
+  [`pkgs/voxtype-take-audio/post-output-text.patch`](pkgs/voxtype-take-audio/post-output-text.patch),
+  [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows
