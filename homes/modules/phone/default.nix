@@ -13,6 +13,7 @@ let
   tailnetAddress = (import ../syncthing/table.nix).peers.${osConfig.networking.hostName}.address;
   vault = "${config.home.homeDirectory}/${(import ../syncthing/table.nix).folders.polaris.path}";
   lanToken = osConfig.sops.secrets.phone-context-token or null;
+  lanFallback = cfg.contextLan != null && lanToken != null;
 in
 {
   options.custom.home.phone = {
@@ -85,7 +86,7 @@ in
       };
     };
 
-    systemd.user.sockets.phone-context-lan = lib.mkIf (cfg.contextLan != null && lanToken != null) {
+    systemd.user.sockets.phone-context-lan = lib.mkIf lanFallback {
       Unit.Description = "Hear the phone's context on the LAN address when Tailscale is down on the phone";
       Socket = {
         ListenStream = "${cfg.contextLan.address}:${toString cfg.contextPort}";
@@ -97,7 +98,7 @@ in
       Install.WantedBy = [ "sockets.target" ];
     };
 
-    systemd.user.services."phone-context-lan@" = lib.mkIf (cfg.contextLan != null && lanToken != null) {
+    systemd.user.services."phone-context-lan@" = lib.mkIf lanFallback {
       Unit.Description = "Record one context post from the phone over the LAN";
       Service = {
         ExecStart = "${phone}/bin/phone-context receive --token-file ${lanToken.path}";
