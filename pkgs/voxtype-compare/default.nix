@@ -58,6 +58,7 @@ writeShellApplication {
   runtimeEnv = {
     VOXTYPE_COMPARE_MODELS = table;
     VOXTYPE_COMPARE_DATA = data;
+    VOXTYPE_COMPARE_WER = "${./wer.awk}";
   };
   text = builtins.readFile ./voxtype-compare.sh;
 }

@@ -1,0 +1,25 @@
+Thank you, that looks good to me.
+Let's commit this straight to main and push it later.
+Open the flake and run nix flake check before you switch.
+I set up speech to text with voxtype, and it types into whatever window has focus.
+The niri config lives in the dotfiles, under the DMS folder.
+Can you open a new herdr tab and start a Claude session there?
+Spawn a few subagents to research this, then report back before we decide.
+qutebrowser should open the link in a new tab instead of a new window.
+The secret is encrypted with sops, so the public repo never sees it.
+Rebuild NixOS with home-manager after the module is moved into the workstation role.
+Kanata misfired again when I pressed escape and the home row together.
+Please triage the open issues and label anything ready for an agent.
+Read the README and the glossary first, then the ADRs that cover the subsystem.
+I'd like to try TypeSafe with Jev for this instead of a keyword match.
+The worktree has uncommitted changes, so don't stash anything.
+Make the toast stay up while dictation records, and dismiss it when it stops.
+Check the journal for the systemd user service and tell me why it failed.
+Move the old notes into the scratch folder under home slash nixos.
+It's probably a small change, but I'm not sure which file owns it.
+The agent panes need better tab labels that describe the conversation.
+Run the Whisper models on Vulkan and compare them with Parakeet.
+Syncthing should ignore the build output on every peer.
+Write it in the fish config as an abbreviation, not an alias.
+LazyVim opens the issue picker when I press the leader key twice.
+Honestly, I don't mind either way, so go with your recommendation.
