@@ -165,6 +165,8 @@ in
       slack
       # repeat, for niri's Mod+Period: replays the last repeatable action (meme-pick, sound-pick, backlog prompt, ...).
       (callPackage ../../../pkgs/repeat { })
+      # audio-next, for the desktop leader's o a: the next hardware output, chimed on, repeatable on Mod+Period.
+      (callPackage ../../../pkgs/audio-next { })
       # meme-pick/meme-add and sound-pick/sound-add/sound-stop/sound-volume, for niri's Mod+G bind and the desktop leader's m group.
       (callPackage ../../../pkgs/memes {
         library = "${consts.home}/memes";

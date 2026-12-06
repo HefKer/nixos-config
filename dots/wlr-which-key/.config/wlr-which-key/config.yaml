@@ -172,20 +172,10 @@ menu:
       - key: p
         desc: Turn the monitors off
         cmd: niri msg action power-off-monitors
-      # The next hardware sink, by name (the M2, the onboard jack while something is
-      # plugged in); streams following the default move with it.
+      # The next hardware output, chimed on so you hear it landed; Mod+Period cycles on (from the nixos flake's audio-next package).
       - key: a
         desc: Switch the audio output
-        cmd: >-
-          next="$(pw-dump | jq -r '
-          (.[] | select(.type == "PipeWire:Interface:Metadata" and .props["metadata.name"] == "default")
-          | .metadata[] | select(.key == "default.audio.sink") | .value.name) as $cur
-          | [.[] | select(.info.props["media.class"] == "Audio/Sink" and .info.props["device.api"] == "alsa")
-          | {id, name: .info.props["node.name"], desc: .info.props["node.description"]}] | sort_by(.name) as $s
-          | ($s | map(.name) | index($cur)) as $i
-          | $s[(($i // -1) + 1) % ($s | length)] | "\(.id) \(.desc)"')";
-          if [ -n "$next" ]; then wpctl set-default "${next%% *}"
-          && notify-send -a audio "Audio: ${next#* }"; else notify-send -a audio "No audio output"; fi
+        cmd: audio-next
 
   - key: u
     desc: +ui
