@@ -362,6 +362,20 @@ in
     touch $out
   '';
 
+  # The package among the inputs builds it, so writePython3Bin's flake8 runs here too.
+  voxtype-clean =
+    pkgs.runCommandLocal "check-voxtype-clean"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          (pkgs.callPackage ../pkgs/voxtype-clean { })
+        ];
+      }
+      ''
+        python3 ${../pkgs/voxtype-clean/test.py} ${../pkgs/voxtype-clean/voxtype-clean.py}
+        touch $out
+      '';
+
   call-overlay =
     pkgs.runCommandLocal "check-call-overlay" { nativeBuildInputs = [ pkgs.python3 ]; }
       ''

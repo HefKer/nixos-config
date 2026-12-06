@@ -33,12 +33,18 @@ type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by def
 # wl-copy's background child keeps stderr, which voxtype reads to EOF, so it goes to /dev/null or the hook hangs until the next copy.
 post_output_command = '[ -z "$VOXTYPE_OUTPUT_TEXT" ] || printf %s "$VOXTYPE_OUTPUT_TEXT" | wl-copy --type "text/plain;charset=utf-8" 2>/dev/null'
 
+# voxtype-clean (dictation.nix) has the local utility model fix misheard words, typing Whisper's text when it fails, is too slow, or edits more than words.
+# Its own model timeout is 2.5s, so it gives up before timeout_ms does.
+[output.post_process]
+command = "voxtype-clean"
+timeout_ms = 3000
+
 [output.notification]
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise
 on_no_speech = false
 
 [text]
-# Raw text of every dictation, before these replacements, is logged 30 days to ~/.local/state/voxtype/dictations/<day>.jsonl (voxtype-log, dictation.nix).
+# Raw text of every dictation, before these replacements, is logged 30 days to ~/.local/state/voxtype/dictations/<day>.jsonl (voxtype-log, dictation.nix), with voxtype-clean's result as "cleaned".
 # To grow this map or initial_prompt, ask an agent to review that log for recurring mishearings.
 
 # Keys match case-insensitively, whole words only (a \b-bounded regex), so none fires inside a longer word; each key is a form never meant as itself.

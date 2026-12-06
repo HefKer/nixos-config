@@ -1,4 +1,4 @@
-"""Unit tests for voxtype-log's journal parsing and its take-audio pairing."""
+"""Unit tests for voxtype-log's journal parsing and its take-audio and post-process pairing."""
 
 import glob
 import importlib.util
@@ -36,15 +36,18 @@ class Record(unittest.TestCase):
         for path in glob.glob(os.path.join(vl.LOG_DIR, "*.jsonl")):
             os.remove(path)
         vl.pending_audio = None
+        vl.pending = None
 
     def test_text_unescaped_and_ansi_stripped(self):
         self.assertTrue(vl.record(rec('2026 \x1b[32m INFO\x1b[0m Transcribed: "say \\"hi\\"\\n"')))
+        vl.flush()
         self.assertEqual(entries(), [{"time": entries()[0]["time"], "text": 'say "hi"\n'}])
 
     def test_take_audio_pairs_with_the_next_take_only(self):
         self.assertFalse(vl.record(rec(f'2026  INFO Take audio: "{TAKE}"')))
         vl.record(rec('2026  INFO Transcribed: "one"'))
         vl.record(rec('2026  INFO Transcribed: "two"'))
+        vl.flush()
         got = entries()
         self.assertEqual(got[0]["audio"], TAKE)
         self.assertNotIn("audio", got[1])
@@ -53,7 +56,37 @@ class Record(unittest.TestCase):
         vl.record(rec(f'2026  INFO Take audio: "{TAKE}"'))
         self.assertFalse(vl.record(rec("2026  INFO Transcribed: unquoted")))
         vl.record(rec('2026  INFO Transcribed: "next"'))
+        vl.flush()
         self.assertNotIn("audio", entries()[0])
+
+    def test_post_processed_result_is_the_cleaned_field(self):
+        vl.record(rec('2026  INFO Transcribed: "their fine"'))
+        vl.record(rec("2026  INFO Post-processing, has_context: false"))
+        vl.record(rec("2026  WARN Post-process command failed: exit 1"))
+        vl.record(rec("2026  INFO Post-processed: changed: true"))
+        self.assertEqual(entries(), [])
+        vl.record(rec('2026  INFO Post-processed result: "There, fine."'))
+        got = entries()
+        self.assertEqual((got[0]["text"], got[0]["cleaned"]), ("their fine", "There, fine."))
+        with open(vl.CURSOR) as f:
+            self.assertEqual(f.read(), str(usec))
+
+    def test_take_without_post_processing_is_written_at_its_next_line(self):
+        vl.record(rec('2026  INFO Transcribed: "plain"'))
+        vl.record(rec("2026  INFO Typed 5 characters"))
+        self.assertEqual([(e["text"], "cleaned" in e) for e in entries()], [("plain", False)])
+
+    def test_result_never_logged_is_written_at_the_next_take(self):
+        vl.record(rec('2026  INFO Transcribed: "one"'))
+        vl.record(rec("2026  INFO Post-processing, has_context: false"))
+        vl.record(rec("2026  INFO Post-processed: changed: false"))
+        vl.record(rec(f'2026  INFO Take audio: "{TAKE}"'))
+        vl.record(rec('2026  INFO Transcribed: "two"'))
+        vl.flush()
+        got = entries()
+        self.assertEqual([e["text"] for e in got], ["one", "two"])
+        self.assertNotIn("cleaned", got[0])
+        self.assertEqual(got[1]["audio"], TAKE)
 
 
 if __name__ == "__main__":

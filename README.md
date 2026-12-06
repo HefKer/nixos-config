@@ -523,7 +523,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="voxtype-log"></a>**A 30-day log of raw dictations, for growing the
   fix-up list.** A user service follows voxtype's journal for its
   `Transcribed:` line, the text Whisper heard before `[text] replacements`,
-  and appends it as JSON lines to a private file per day under
+  and appends it as JSON lines, with a `post_process` command's answer as
+  `cleaned` when one runs, to a private file per day under
   `~/.local/state/voxtype/dictations/`, resuming from a saved journal cursor.
   Typing never waits on it. Each file's mtime is set to its last entry, so a
   user tmpfiles `m:30d` rule prunes by dictation date and reading the log
@@ -550,6 +551,19 @@ together](#how-it-fits-together) for what that means when you copy one.
   `wl-copy` from the environment, so quotes and `$` survive verbatim, and
   cancelled, empty and spoken-command takes leave the clipboard alone.
   [`pkgs/voxtype-take-audio/post-output-text.patch`](pkgs/voxtype-take-audio/post-output-text.patch),
+  [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
+- <a id="voxtype-clean"></a>**A local model fixes misheard words before
+  dictation is typed, and is distrusted.** voxtype's `[output.post_process]`
+  sends each take to a 4B utility model behind llama-swap, with the Whisper
+  prompt's vocabulary and the previous dictation as context, asking for
+  word, punctuation and case fixes only. A guard keeps Whisper's text when
+  the answer adds or drops words (stutters aside), replaces a word with one
+  spelled nothing like it, or edits over 15% of the words; a model that is
+  down, slow (2.5 s) or missing ends the same way. Spoken-command takes pass
+  through untouched, and a patch logs the answer so `voxtype-log` keeps it as
+  `cleaned` beside the raw text.
+  [`pkgs/voxtype-clean/`](pkgs/voxtype-clean/),
+  [`pkgs/voxtype-take-audio/post-process-result.patch`](pkgs/voxtype-take-audio/post-process-result.patch),
   [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
