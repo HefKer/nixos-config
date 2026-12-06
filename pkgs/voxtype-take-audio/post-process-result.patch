@@ -1,0 +1,29 @@
+--- a/src/daemon.rs
++++ b/src/daemon.rs
+@@ -3424,7 +3424,7 @@
+                                 .process_with_context(&processed_text, recent_context.as_deref())
+                                 .await;
+                             tracing::info!("Post-processed: changed: {}", result != processed_text);
+-                            tracing::debug!("Post-processed result: {:?}", result);
++                            tracing::info!("Post-processed result: {:?}", result);
+                             result
+                         } else {
+                             // Profile exists but has no post_process_command, use default
+@@ -3448,7 +3448,7 @@
+                                     "Post-processed: changed: {}",
+                                     result != processed_text
+                                 );
+-                                tracing::debug!("Post-processed result: {:?}", result);
++                                tracing::info!("Post-processed result: {:?}", result);
+                                 result
+                             } else {
+                                 processed_text
+@@ -3468,7 +3468,7 @@
+                             .process_with_context(&processed_text, recent_context.as_deref())
+                             .await;
+                         tracing::info!("Post-processed: changed: {}", result != processed_text);
+-                        tracing::debug!("Post-processed result: {:?}", result);
++                        tracing::info!("Post-processed result: {:?}", result);
+                         result
+                     } else {
+                         processed_text
