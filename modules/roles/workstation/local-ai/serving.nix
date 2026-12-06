@@ -38,7 +38,8 @@ let
       repo = "unsloth/Qwen3.5-4B-GGUF";
       file = "Qwen3.5-4B-Q4_K_M.gguf";
       sha256 = "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4";
-      args = "--jinja -c 16384 -ngl 99 --reasoning-budget 0";
+      # Each dictation is a fresh prompt, so the host-RAM prompt cache (8 GiB by default) only grows; 512 MiB caps it.
+      args = "--jinja -c 16384 -ngl 99 --reasoning-budget 0 --cache-ram 512";
       group = "small";
     };
     embed = {
