@@ -5,7 +5,7 @@ max_age=2700
 
 usage() {
   echo "usage: phone-context [--max-age SECONDS] [power|place|dnd]" >&2
-  echo "       phone-context receive   (one HTTP request on stdin, from the socket unit)" >&2
+  echo "       phone-context receive [--token-file FILE]   (one HTTP request on stdin, from the socket unit)" >&2
   exit 2
 }
 
@@ -19,8 +19,21 @@ reply() {
   exit 0
 }
 
+# Checks an Authorization header against the token file, comparing sha256 digests over every character so the time taken says nothing about the token.
+token_matches() {
+  local want got i diff=0
+  [[ $2 == "Bearer "?* && -r $1 ]] || return 1
+  want=$(<"$1")
+  [ -n "$want" ] || return 1
+  want=$(printf %s "$want" | sha256sum) got=$(printf %s "${2#Bearer }" | sha256sum)
+  for ((i = 0; i < 64; i++)); do
+    [ "${want:i:1}" = "${got:i:1}" ] || diff=1
+  done
+  [ "$diff" = 0 ]
+}
+
 receive() {
-  local line method path len="" os pair key value now next since
+  local token_file=$1 line method path len="" auth="" os pair key value now next since
   local -a pairs
   local -A got=()
 
@@ -31,6 +44,7 @@ receive() {
     [ -n "$line" ] || break
     case ${line,,} in
       content-length:*) len=${line#*:} len=${len// /} ;;
+      authorization:*) auth=${line#*:} auth=${auth# } ;;
     esac
   done
 
@@ -42,9 +56,14 @@ receive() {
   [ "$len" -le 128 ] || reply "413 Content Too Large" "body over 128 bytes"
   IFS= read -r -N "$len" -t 10 body || reply "400 Bad Request" "body shorter than its Content-Length"
 
-  # Tailscale vouches for the sender's address, so the peer's OS identifies the phone as phone-connect does.
-  os=$(tailscale whois --json "${REMOTE_ADDR:-}" 2>/dev/null | jq -r '.Node.Hostinfo.OS // empty') || os=
-  [ "$os" = android ] || reply "403 Forbidden" "sender is not the phone"
+  if [ -n "$token_file" ]; then
+    # Nothing vouches for a LAN address, so a LAN post proves itself with the token the phone holds.
+    token_matches "$token_file" "$auth" || reply "403 Forbidden" "missing or wrong token"
+  else
+    # Tailscale vouches for the sender's address, so the peer's OS identifies the phone as phone-connect does.
+    os=$(tailscale whois --json "${REMOTE_ADDR:-}" 2>/dev/null | jq -r '.Node.Hostinfo.OS // empty') || os=
+    [ "$os" = android ] || reply "403 Forbidden" "sender is not the phone"
+  fi
 
   case $body in *[!a-z=\&]*) reply "400 Bad Request" "unknown key or value" ;; esac
   IFS='&' read -r -a pairs <<<"$body"
@@ -111,8 +130,14 @@ want=""
 while [ $# -gt 0 ]; do
   case $1 in
     receive)
-      [ $# = 1 ] || usage
-      receive
+      case "$#:${2-}" in
+        1:) receive "" ;;
+        3:--token-file)
+          [ -n "$3" ] || usage
+          receive "$3"
+          ;;
+        *) usage ;;
+      esac
       ;;
     --max-age)
       case ${2-} in "" | *[!0-9]*) usage ;; esac

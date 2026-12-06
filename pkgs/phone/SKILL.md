@@ -37,7 +37,7 @@ Without adb, and with the phone out of reach, `phone-context` says what the phon
 - `phone-context` prints all three with how long each has held and when the phone was last heard; `phone-context place` prints one value.
 - The phone reports on every change and every 15 minutes. After 45 minutes of silence (`--max-age SECONDS` to change it) the context is stale: a key prints `unknown` and the exit status is 1. Treat that as not knowing, never as `away`.
 - The file is `~/.local/state/phone/context.tsv` on the host that runs phone automations, one line per key: key, value, since (when this host first heard that value), heard (the last report).
-- The phone side is the Tasker project `phone/automations/context.prj.xml`. It posts to `http://desktop:8377/context`, where a socket unit on the tailnet address hands each post to `phone-context receive`; a refused post is logged in `journalctl --user -u 'phone-context@*'`.
+- The phone side is the Tasker project `phone/automations/context.prj.xml`. It posts to `http://desktop:8377/context`, where a socket unit on the tailnet address hands each post to `phone-context receive`. When that fails (Proton VPN holding the phone's VPN slot drops Tailscale), it posts to the desktop's LAN address with the token in the Tasker global `%ContextToken`, which only works at home; the `phone-context-lan` socket checks it against the sops secret `phone-context-token`. A refused post is logged in `journalctl --user -u 'phone-context@*' -u 'phone-context-lan@*'`.
 
 ## Settings
 
