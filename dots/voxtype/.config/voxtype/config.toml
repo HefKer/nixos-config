@@ -15,7 +15,9 @@ max_duration_secs = 600
 [whisper]
 model = "small.en"
 # No eager_processing: with [vad] off its silent chunks come back as "Thank you." and the like, and one pass at stop keeps long pauses whole.
-initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, git worktree, home-manager, Claude, CLAUDE.md, AGENTS.md, dots, dots-issues."
+# Keep it short: Whisper's prompt window is ~224 tokens, and every term shifts decoding of the rest.
+# AGENTS.md stays even though it capitalizes "agents" now and then: dropping it with CLAUDE.md made small.en hear agents as aliens.
+initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, WezTerm, qutebrowser, Neovim, git worktree, home-manager, Claude, CLAUDE.md, AGENTS.md, dots, dots-issues, Bitwarden, Sonnet, Fable."
 
 [output]
 mode = "type"
@@ -38,7 +40,45 @@ on_no_speech = false
 [text]
 # Raw text of every dictation, before these replacements, is logged 30 days to ~/.local/state/voxtype/dictations/<day>.jsonl (voxtype-log, dictation.nix).
 # To grow this map or initial_prompt, ask an agent to review that log for recurring mishearings.
-replacements = { "herder" = "herdr", "cloud.md" = "CLAUDE.md", "nixOS" = "NixOS", "nicks" = "nix", "nick's" = "nix", "pipe wire" = "PipeWire", "work tree" = "worktree", " dot nix" = ".nix", " slash " = "/" }
+
+# Keys match case-insensitively, whole words only (a \b-bounded regex), so none fires inside a longer word; each key is a form never meant as itself.
+# A real word heard as another (scale for skill) gets no entry: it would rewrite the word's correct uses too.
+[text.replacements]
+"herder" = "herdr"
+"cloud.md" = "CLAUDE.md"
+"claud.md" = "CLAUDE.md"
+"cloud.ai" = "claude.ai"
+"cloud in Chrome" = "Claude in Chrome"
+"nixOS" = "NixOS"
+"nicks" = "nix"
+"nick's" = "nix"
+"pipe wire" = "PipeWire"
+"work tree" = "worktree"
+" dot nix" = ".nix"
+" slash " = "/"
+"dot-scratch" = ".scratch"
+"SouthAgents" = "subagents"
+"OPLUS" = "Opus"
+"Chai GPT" = "ChatGPT"
+"speech2text" = "speech-to-text"
+"speech2tech" = "speech-to-text"
+"DO2C" = "dotool"
+"Q-browser" = "qutebrowser"
+"Q browser" = "qutebrowser"
+"Qt browser" = "qutebrowser"
+"Ni of M" = "Neovim"
+"Niemem" = "Neovim"
+"neovium" = "Neovim"
+"Lazy BIM" = "LazyVim"
+"KITI" = "kitty"
+"Hyperland" = "Hyprland"
+"SingThing" = "Syncthing"
+"bitwording" = "Bitwarden"
+"T02p" = "TOTP"
+"T-mode Loader" = "tModLoader"
+"TMod loader" = "tModLoader"
+"Wubjek" = "Wabbajack"
+"Wava Jack" = "Wabbajack"
 
 [osd]
 enabled = false            # nixpkgs ships neither the gtk4 frontend nor the Quickshell QML, so it would crash-loop
