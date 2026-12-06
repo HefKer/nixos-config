@@ -1,0 +1,5 @@
+# workshop-id  build  why   (tml-packs leaves a held mod out of every pack until its build changes)
+# build: the broken .tmod's sha256 prefix, from `tml-packs hold ID`; once a new build lands the hold lapses and the mod is back.
+# build @ID: held while ID is, for a mod that needs a held library (tModLoader's "Disabling Mod:" log lines name them).
+3352276218 2dfe087080f9 PegasusLib 1.1.5.1: its IL hook on Player.Hurt fails on tModLoader 2026.10
+3556742040 @3352276218 ColoredDamageTypesRedux needs PegasusLib

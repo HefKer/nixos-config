@@ -1,5 +1,6 @@
 {
   coreutils,
+  libnotify,
   gnugrep,
   jq,
   procps,
@@ -11,6 +12,7 @@ writeShellApplication {
   name = "tml-packs";
   runtimeInputs = [
     coreutils
+    libnotify
     gnugrep
     jq
     procps
