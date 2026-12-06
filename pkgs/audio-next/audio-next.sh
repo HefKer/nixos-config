@@ -6,16 +6,16 @@ next="$(pw-dump | jq -r '
   | [.[] | select(.info.props["media.class"] == "Audio/Sink" and .info.props["device.api"] == "alsa")
   | {id, name: .info.props["node.name"], desc: .info.props["node.description"]}] | sort_by(.name) as $s
   | ($s | map(.name) | index($cur)) as $i
-  | $s[(($i // -1) + 1) % ($s | length)] | "\(.id) \(.desc)"')"
+  | $s[(($i // -1) + 1) % ($s | length)] | "\(.id) \(.name) \(.desc)"')"
 
 if [ -z "$next" ]; then
   notify-send -a audio "No audio output"
   exit 0
 fi
 
-id=${next%% *}
+read -r id name desc <<<"$next"
 wpctl set-default "$id"
-# Targeted at the new sink itself, not the default, so it can't land on the old one while the switch settles.
-pw-play --target "$id" "$chime" &
-notify-send -a audio "Audio: ${next#* }"
+# Targeted at the new sink by name, not the default, so it can't land on the old one while the switch settles.
+pw-play --target "$name" "$chime" &
+notify-send -a audio "Audio: $desc"
 repeat record audio-next

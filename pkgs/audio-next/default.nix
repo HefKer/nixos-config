@@ -18,7 +18,8 @@ writeShellApplication {
     (callPackage ../repeat { })
   ];
   text = ''
-    chime=${lib.escapeShellArg "${sound-theme-freedesktop}/share/sounds/freedesktop/stereo/audio-volume-change.oga"}
+    # A second long: an idle sink wakes from suspend first, which swallowed a short blip whole.
+    chime=${lib.escapeShellArg "${sound-theme-freedesktop}/share/sounds/freedesktop/stereo/complete.oga"}
   ''
   + builtins.readFile ./audio-next.sh;
 }
