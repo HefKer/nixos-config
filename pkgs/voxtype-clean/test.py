@@ -62,8 +62,11 @@ class Guard(unittest.TestCase):
 
 class Clean(unittest.TestCase):
     def test_bad_answer_falls_back_to_raw(self):
-        vc.ask = lambda text, context, vocab: "Sure! Here is the corrected text."
-        text, reason = vc.clean(RAW, None, "")
+        ask, vc.ask = vc.ask, lambda text, context, vocab: "Sure! Here is the corrected text."
+        try:
+            text, reason = vc.clean(RAW, None, "")
+        finally:
+            vc.ask = ask
         self.assertEqual(text, RAW)
         self.assertIsNotNone(reason)
 

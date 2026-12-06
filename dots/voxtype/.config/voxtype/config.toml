@@ -34,8 +34,7 @@ type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by def
 post_output_command = '[ -z "$VOXTYPE_OUTPUT_TEXT" ] || printf %s "$VOXTYPE_OUTPUT_TEXT" | wl-copy --type "text/plain;charset=utf-8" 2>/dev/null'
 
 # voxtype-clean (dictation.nix) has the local utility model fix misheard words, typing Whisper's text when it fails, is too slow, or edits more than words.
-# Over the 321 logged takes it added 0.30s median, 1.08s p95, 1.99s at most (HefKer/nixos-issues#336); its own model timeout is 2.5s.
-# Until a rebuild installs it, sh exits 127 at once and voxtype types the text as if this table weren't here.
+# Its own model timeout is 2.5s, so it gives up before timeout_ms does.
 [output.post_process]
 command = "voxtype-clean"
 timeout_ms = 3000

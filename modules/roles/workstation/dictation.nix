@@ -93,8 +93,9 @@ in
       path = [
         pkgs.bash
         modifiersUp
-        voxtypeClean
-      ];
+      ]
+      # Without the local model the command would only fail; sh's 127 makes voxtype type Whisper's text all the same.
+      ++ lib.optional cfg.local-ai.enable voxtypeClean;
     };
 
     # Answers whether modifiers are up without giving the user the input group, which reads every keystroke.

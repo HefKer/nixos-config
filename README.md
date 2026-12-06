@@ -523,7 +523,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="voxtype-log"></a>**A 30-day log of raw dictations, for growing the
   fix-up list.** A user service follows voxtype's journal for its
   `Transcribed:` line, the text Whisper heard before `[text] replacements`,
-  and appends it as JSON lines to a private file per day under
+  and appends it as JSON lines, with a `post_process` command's answer as
+  `cleaned` when one runs, to a private file per day under
   `~/.local/state/voxtype/dictations/`, resuming from a saved journal cursor.
   Typing never waits on it. Each file's mtime is set to its last entry, so a
   user tmpfiles `m:30d` rule prunes by dictation date and reading the log

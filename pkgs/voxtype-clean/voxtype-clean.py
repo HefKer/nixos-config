@@ -14,6 +14,7 @@ answer edits more than words: voxtype then types its own copy.
 
 import difflib
 import json
+import math
 import os
 import re
 import sys
@@ -28,7 +29,7 @@ MODEL = "utility"
 # Under the config's timeout_ms, so a slow model ends in our fallback.
 TIMEOUT = float(os.environ.get("VOXTYPE_CLEAN_TIMEOUT", "2.5"))
 
-# Terms heard as common words in the dictation log (#335's commit).
+# Terms Whisper hears as common words, so no replacement can fix them.
 EXTRA_TERMS = [
     "Tailscale", "YubiKey", "Wooting", "lazygit", "Grok", "skill",
     "repo", "panes", "yank", "sudo",
@@ -87,7 +88,7 @@ def guard(raw, cleaned):
         # 0.4 were real mishearings, piracy/profile 0.31 a model guess.
         if difflib.SequenceMatcher(None, heard, meant).ratio() < 0.35:
             return "a replacement unlike the word heard"
-    limit = max(2, -(-len(a) * 15 // 100))
+    limit = max(2, math.ceil(len(a) * 0.15))
     if edits > limit:
         return f"{edits} word edits over {limit}"
     return None
