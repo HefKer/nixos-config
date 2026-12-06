@@ -265,10 +265,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   project posts power, home Wi-Fi and Do Not Disturb to a host over the tailnet
   on every change and every 15 minutes. A systemd socket unit bound to the
   tailnet address hands each post to a shell script, which accepts it only from
-  the tailnet's Android peer (`tailscale whois`, so no token lives on the
-  phone) and only as fixed keys and values. `phone-context place` then prints
-  `home`, `away`, or `unknown` once the phone has been silent too long.
+  the tailnet's Android peer (`tailscale whois`) and only as fixed keys and
+  values. When another VPN holds the phone's one VPN slot, the phone falls back
+  to the host's LAN address, where a second socket accepts a post only with a
+  sops-held Bearer token, compared in constant time. `phone-context place` then
+  prints `home`, `away`, or `unknown` once the phone has been silent too long.
   [`pkgs/phone/phone-context.sh`](pkgs/phone/phone-context.sh) ·
+  [`homes/modules/phone/default.nix`](homes/modules/phone/default.nix) ·
   [`phone/automations/context.prj.xml`](phone/automations/context.prj.xml)
 - <a id="phone-termux-scripts"></a>**Tasker holds the trigger, git holds the logic.**
   Phone-side automation logic is shell in `phone/termux/`, shellchecked and

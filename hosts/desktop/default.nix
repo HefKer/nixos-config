@@ -41,6 +41,13 @@ in
       enable = true;
       host = hostName;
     };
-    phone.enable = true;
+    phone = {
+      enable = true;
+      # The phone's Tasker project names this address, so the router must keep it for this host.
+      contextLan = {
+        address = "192.168.8.179";
+        interface = "eno1";
+      };
+    };
   };
 }
