@@ -7,6 +7,8 @@
   util-linux,
   wireplumber,
   writeShellApplication,
+  xprop,
+  xwininfo,
 }:
 writeShellApplication {
   name = "window-volume";
@@ -18,6 +20,8 @@ writeShellApplication {
     pipewire
     util-linux
     wireplumber
+    xprop
+    xwininfo
   ];
   text = ''
     # One file per window pid holding "LEVEL MUTED", e.g. "0.85 0". Written whole by mv, so the watcher never reads half of one.
@@ -118,6 +122,17 @@ writeShellApplication {
     window=$(niri msg --json focused-window)
     pid=$(jq -r '.pid // empty' <<<"$window")
     app=$(jq -r '.app_id // "This window"' <<<"$window")
+
+    # niri gives X11 windows (Proton games, Steam) xwayland-satellite's pid; the matching X window's _NET_WM_PID is the app's.
+    if [ -n "$pid" ] && [[ $(<"/proc/$pid/comm") == *xwayland-sat* ]]; then
+      title=$(jq -r '.title // ""' <<<"$window")
+      xid=$(xwininfo -root -children 2>/dev/null | awk -v want="\"$title\": (\"" -v class="\"$app\")" \
+        'index($0, want) && index($0, class) { print $1; exit }')
+      pid=""
+      if [ -n "$xid" ]; then
+        pid=$(xprop -notype -id "$xid" _NET_WM_PID 2>/dev/null | awk '$2 == "=" { print $3 }')
+      fi
+    fi
 
     if [ -z "$pid" ]; then
       toast warnWith "$app isn't playing anything"
