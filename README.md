@@ -551,6 +551,19 @@ together](#how-it-fits-together) for what that means when you copy one.
   cancelled, empty and spoken-command takes leave the clipboard alone.
   [`pkgs/voxtype-take-audio/post-output-text.patch`](pkgs/voxtype-take-audio/post-output-text.patch),
   [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
+- <a id="voxtype-clean"></a>**A local model fixes misheard words before
+  dictation is typed, and is distrusted.** voxtype's `[output.post_process]`
+  sends each take to a 4B utility model behind llama-swap, with the Whisper
+  prompt's vocabulary and the previous dictation as context, asking for
+  word, punctuation and case fixes only. A guard keeps Whisper's text when
+  the answer adds or drops words (stutters aside), replaces a word with one
+  spelled nothing like it, or edits over 15% of the words; a model that is
+  down, slow (2.5 s) or missing ends the same way. Spoken-command takes pass
+  through untouched, and a patch logs the answer so `voxtype-log` keeps it as
+  `cleaned` beside the raw text.
+  [`pkgs/voxtype-clean/`](pkgs/voxtype-clean/),
+  [`pkgs/voxtype-take-audio/post-process-result.patch`](pkgs/voxtype-take-audio/post-process-result.patch),
+  [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows

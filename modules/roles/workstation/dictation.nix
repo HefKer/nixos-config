@@ -11,6 +11,8 @@ let
     voxtype = pkgs.voxtype.override { vulkanSupport = true; };
   };
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
+  # The config's [output.post_process] command: the local utility model fixes misheard words.
+  voxtypeClean = pkgs.callPackage ../../../pkgs/voxtype-clean { };
   voxtypeCallMute = pkgs.callPackage ../../../pkgs/voxtype-call-mute { inherit voxtype; };
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
@@ -27,6 +29,7 @@ in
     environment.systemPackages = [
       voxtype
       (pkgs.callPackage ../../../pkgs/voxtype-sample { })
+      voxtypeClean
       # niri's Mod+' runs it in place of voxtype record toggle.
       voxtypeDictate
       # niri's Mod+Ctrl+' runs it: a take whose text runs a command from dots/voxtype commands.toml.
@@ -86,10 +89,11 @@ in
         Restart = "on-failure";
         RestartSec = 2;
       };
-      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up; voxtype runs hooks through sh.
+      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up, and post_process command; voxtype runs hooks through sh.
       path = [
         pkgs.bash
         modifiersUp
+        voxtypeClean
       ];
     };
 
