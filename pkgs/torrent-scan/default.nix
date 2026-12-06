@@ -49,7 +49,8 @@ writeShellApplication {
       echo "scanning $path"
 
       local bad=0 clam clam_rc=0
-      clam=$(clamscan --recursive --infected --no-summary --database=/var/lib/clamav \
+      # --alert-encrypted: a password-protected archive ClamAV can't open is reported, not passed as clean.
+      clam=$(clamscan --recursive --infected --no-summary --alert-encrypted --database=/var/lib/clamav \
         --max-filesize=2000M --max-scansize=4000M -- "$path" 2>&1) || clam_rc=$?
       echo "$clam"
       local clam_line
