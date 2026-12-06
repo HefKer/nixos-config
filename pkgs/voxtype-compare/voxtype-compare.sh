@@ -3,6 +3,9 @@ usage() {
   echo "Transcribes each sample (default: all of $samples_dir) with every model,"
   echo "printing its text, wall time (model load included) and voxtype's own transcription time."
   echo "Every dictation's audio is kept in $takes_dir, and each log entry's \"audio\" names its file; pass any of them."
+  echo "A sample's reference transcript, the exact words read aloud, sits next to it as NAME.txt"
+  echo "(voxtype-sample -r records such pairs); a sample with one also prints each model's word"
+  echo "error rate, and the run ends with each model's mean WER over the referenced samples."
   echo "Models: $(cut -f1 "$VOXTYPE_COMPARE_MODELS" | paste -sd' ')"
 }
 
@@ -38,10 +41,17 @@ fi
 # voxtype finds models by name only in $XDG_DATA_HOME/voxtype/models; the user's config still applies.
 export XDG_DATA_HOME="$VOXTYPE_COMPARE_DATA"
 log=$(mktemp)
-trap 'rm -f "$log"' EXIT
+scores=$(mktemp)
+trap 'rm -f "$log" "$scores"' EXIT
+referenced=0
 
 for sample; do
   echo "== $sample"
+  ref=""
+  if [ -s "${sample%.wav}.txt" ]; then
+    ref=$(<"${sample%.wav}.txt")
+    referenced=$((referenced + 1))
+  fi
   while IFS=$'\t' read -r model bin; do
     [ -z "$only" ] || [[ $only == *",$model,"* ]] || continue
     start=$(date +%s%N)
@@ -51,7 +61,14 @@ for sample; do
       out=$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g')
       text=$(printf '%s\n' "$out" | awk 'seen { print; next } /^$/ { seen = 1 }')
       took=$(printf '%s\n' "$out" | grep -oi 'transcription completed in [0-9.]*[µm]*s' | awk 'NR == 1 { print $4 }' || true)
-      LC_ALL=C printf '%-22s wall %5.2fs  transcribe %s\n' "$model" "$(awk -v ns=$((end - start)) 'BEGIN { print ns / 1e9 }')" "${took:-?}"
+      wer=""
+      if [ -n "$ref" ]; then
+        read -r errors words < <(REF=$ref HYP=$text awk -f "$VOXTYPE_COMPARE_WER")
+        wer=$(LC_ALL=C awk -v e="$errors" -v w="$words" 'BEGIN { printf "%.1f", w ? 100 * e / w : 0 }')
+        printf '%s\t%s\t%s\n' "$model" "$errors" "$words" >>"$scores"
+        wer="  WER $wer% ($errors/$words)"
+      fi
+      LC_ALL=C printf '%-22s wall %5.2fs  transcribe %s%s\n' "$model" "$(awk -v ns=$((end - start)) 'BEGIN { print ns / 1e9 }')" "${took:-?}" "$wer"
       printf '%s\n' "${text:-(no text)}" | sed 's/^/  /'
     else
       printf '%-22s failed:\n' "$model"
@@ -59,3 +76,17 @@ for sample; do
     fi
   done <"$VOXTYPE_COMPARE_MODELS"
 done
+
+if [ "$referenced" -gt 0 ]; then
+  echo "== mean WER over $referenced referenced sample(s)"
+  while IFS=$'\t' read -r model _; do
+    [ -z "$only" ] || [[ $only == *",$model,"* ]] || continue
+    LC_ALL=C awk -F'\t' -v model="$model" -v total="$referenced" '
+      $1 == model { sum += $3 ? 100 * $2 / $3 : 0; n++ }
+      END {
+        if (n) printf "%-22s %5.1f%%", model, sum / n; else printf "%-22s     -", model
+        if (n < total) printf "  (%d of %d failed)", total - n, total
+        print ""
+      }' "$scores"
+  done <"$VOXTYPE_COMPARE_MODELS"
+fi
