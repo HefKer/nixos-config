@@ -4,7 +4,7 @@
 # other punctuation a word break, whitespace collapsed.
 function words(s, w) {
   s = tolower(s)
-  gsub(/['’]/, "", s)
+  gsub(/'|’/, "", s)
   gsub(/[[:punct:]]/, " ", s)
   return split(s, w)
 }

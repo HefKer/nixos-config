@@ -112,9 +112,11 @@ runCommandLocal "voxtype-compare-tests"
     check_wer "the cat sat on the mat" "the cat on the mat" "1 6" "deletion"
     check_wer "a b c d" "" "4 4" "nothing heard"
 
-    # The sample without a reference prints just as it did before references existed.
-    before=$(voxtype-compare "$PWD/state/voxtype/samples/a.wav")
-    if grep -q WER <<<"$before"; then echo "FAIL: WER without a reference"; fail=1; fi
+    # A sample without a .txt prints only its header, timing line and text.
+    res=$(voxtype-compare -m good "$PWD/state/voxtype/samples/a.wav" | sed -E 's/wall +[0-9.]+s/wall Ns/')
+    if [ "$res" != "$(printf '== %s\n%-22s wall Ns  transcribe 0.12s\n  heard good' "$PWD/state/voxtype/samples/a.wav" good)" ]; then
+      printf 'FAIL: a sample without a reference prints\n%s\n' "$res"; fail=1
+    fi
 
     rm state/voxtype/samples/*.wav
     if ! printf '\ns\n' | voxtype-sample -r take 2>/dev/null; then echo "FAIL: voxtype-sample -r"; fail=1; fi

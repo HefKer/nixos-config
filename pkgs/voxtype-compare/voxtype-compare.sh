@@ -20,6 +20,7 @@ while getopts m:h opt; do
   esac
 done
 shift $((OPTIND - 1))
+wanted() { [ -z "$only" ] || [[ $only == *",$1,"* ]]; }
 for model in ${only//,/ }; do
   if ! cut -f1 "$VOXTYPE_COMPARE_MODELS" | grep -qxF -- "$model"; then
     echo "voxtype-compare: unknown model $model" >&2
@@ -47,13 +48,13 @@ referenced=0
 
 for sample; do
   echo "== $sample"
-  ref=""
-  if [ -s "${sample%.wav}.txt" ]; then
-    ref=$(<"${sample%.wav}.txt")
+  ref="" ref_file="${sample%.wav}.txt"
+  if [ -s "$ref_file" ]; then
+    ref=$(<"$ref_file")
     referenced=$((referenced + 1))
   fi
   while IFS=$'\t' read -r model bin; do
-    [ -z "$only" ] || [[ $only == *",$model,"* ]] || continue
+    wanted "$model" || continue
     start=$(date +%s%N)
     # voxtype prints its log lines and the text to stdout, the text last after a blank line.
     if out=$("$bin" --model "$model" transcribe "$sample" 2>"$log" </dev/null); then
@@ -61,14 +62,13 @@ for sample; do
       out=$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g')
       text=$(printf '%s\n' "$out" | awk 'seen { print; next } /^$/ { seen = 1 }')
       took=$(printf '%s\n' "$out" | grep -oi 'transcription completed in [0-9.]*[µm]*s' | awk 'NR == 1 { print $4 }' || true)
-      wer=""
+      wer_column=""
       if [ -n "$ref" ]; then
         read -r errors words < <(REF=$ref HYP=$text awk -f "$VOXTYPE_COMPARE_WER")
-        wer=$(LC_ALL=C awk -v e="$errors" -v w="$words" 'BEGIN { printf "%.1f", w ? 100 * e / w : 0 }')
         printf '%s\t%s\t%s\n' "$model" "$errors" "$words" >>"$scores"
-        wer="  WER $wer% ($errors/$words)"
+        wer_column=$(LC_ALL=C awk -v e="$errors" -v w="$words" 'BEGIN { printf "  WER %.1f%% (%d/%d)", w ? 100 * e / w : 0, e, w }')
       fi
-      LC_ALL=C printf '%-22s wall %5.2fs  transcribe %s%s\n' "$model" "$(awk -v ns=$((end - start)) 'BEGIN { print ns / 1e9 }')" "${took:-?}" "$wer"
+      LC_ALL=C printf '%-22s wall %5.2fs  transcribe %s%s\n' "$model" "$(awk -v ns=$((end - start)) 'BEGIN { print ns / 1e9 }')" "${took:-?}" "$wer_column"
       printf '%s\n' "${text:-(no text)}" | sed 's/^/  /'
     else
       printf '%-22s failed:\n' "$model"
@@ -80,7 +80,7 @@ done
 if [ "$referenced" -gt 0 ]; then
   echo "== mean WER over $referenced referenced sample(s)"
   while IFS=$'\t' read -r model _; do
-    [ -z "$only" ] || [[ $only == *",$model,"* ]] || continue
+    wanted "$model" || continue
     LC_ALL=C awk -F'\t' -v model="$model" -v total="$referenced" '
       $1 == model { sum += $3 ? 100 * $2 / $3 : 0; n++ }
       END {
