@@ -265,10 +265,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   project posts power, home Wi-Fi and Do Not Disturb to a host over the tailnet
   on every change and every 15 minutes. A systemd socket unit bound to the
   tailnet address hands each post to a shell script, which accepts it only from
-  the tailnet's Android peer (`tailscale whois`, so no token lives on the
-  phone) and only as fixed keys and values. `phone-context place` then prints
-  `home`, `away`, or `unknown` once the phone has been silent too long.
+  the tailnet's Android peer (`tailscale whois`) and only as fixed keys and
+  values. When another VPN holds the phone's one VPN slot, the phone falls back
+  to the host's LAN address, where a second socket accepts a post only with a
+  sops-held Bearer token, compared in constant time. `phone-context place` then
+  prints `home`, `away`, or `unknown` once the phone has been silent too long.
   [`pkgs/phone/phone-context.sh`](pkgs/phone/phone-context.sh) ·
+  [`homes/modules/phone/default.nix`](homes/modules/phone/default.nix) ·
   [`phone/automations/context.prj.xml`](phone/automations/context.prj.xml)
 - <a id="phone-termux-scripts"></a>**Tasker holds the trigger, git holds the logic.**
   Phone-side automation logic is shell in `phone/termux/`, shellchecked and
@@ -520,7 +523,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="voxtype-log"></a>**A 30-day log of raw dictations, for growing the
   fix-up list.** A user service follows voxtype's journal for its
   `Transcribed:` line, the text Whisper heard before `[text] replacements`,
-  and appends it as JSON lines to a private file per day under
+  and appends it as JSON lines, with a `post_process` command's answer as
+  `cleaned` when one runs, to a private file per day under
   `~/.local/state/voxtype/dictations/`, resuming from a saved journal cursor.
   Typing never waits on it. Each file's mtime is set to its last entry, so a
   user tmpfiles `m:30d` rule prunes by dictation date and reading the log
@@ -539,6 +543,28 @@ together](#how-it-fits-together) for what that means when you copy one.
   misheard takes become test cases for another model or prompt.
   [`pkgs/voxtype-take-audio/`](pkgs/voxtype-take-audio/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+- <a id="voxtype-clipboard"></a>**Every dictation also on the clipboard, so
+  text typed into the wrong window can be pasted where it belongs.** voxtype's
+  `post_output_command` gets no text and also runs on cancels, so a small
+  patch hands it the exact typed text, after replacements, in
+  `$VOXTYPE_OUTPUT_TEXT`, on the run after typing alone. The hook pipes it to
+  `wl-copy` from the environment, so quotes and `$` survive verbatim, and
+  cancelled, empty and spoken-command takes leave the clipboard alone.
+  [`pkgs/voxtype-take-audio/post-output-text.patch`](pkgs/voxtype-take-audio/post-output-text.patch),
+  [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
+- <a id="voxtype-clean"></a>**A local model fixes misheard words before
+  dictation is typed, and is distrusted.** voxtype's `[output.post_process]`
+  sends each take to a 4B utility model behind llama-swap, with the Whisper
+  prompt's vocabulary and the previous dictation as context, asking for
+  word, punctuation and case fixes only. A guard keeps Whisper's text when
+  the answer adds or drops words (stutters aside), replaces a word with one
+  spelled nothing like it, or edits over 15% of the words; a model that is
+  down, slow (2.5 s) or missing ends the same way. Spoken-command takes pass
+  through untouched, and a patch logs the answer so `voxtype-log` keeps it as
+  `cleaned` beside the raw text.
+  [`pkgs/voxtype-clean/`](pkgs/voxtype-clean/),
+  [`pkgs/voxtype-take-audio/post-process-result.patch`](pkgs/voxtype-take-audio/post-process-result.patch),
+  [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows
@@ -567,7 +593,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   dir pruned after 30 days; `nix run ~/nixos#voxtype-compare` runs
   `voxtype transcribe` on each sample with Whisper small.en, medium.en and
   large-v3-turbo on Vulkan and Parakeet TDT 0.6b v3 on ONNX, printing each
-  model's text, wall time and transcription time. Every model is pinned by
+  model's text, wall time and transcription time. `voxtype-sample -r` shows
+  a committed list of sentences full of this setup's jargon one at a time and
+  saves each reading with its text as a `.txt` beside it; for those samples
+  the comparison also prints each model's word error rate (word-level
+  Levenshtein on lowercased, punctuation-free text) and a per-model mean, so
+  models are scored rather than judged by eye. Every model is pinned by
   URL and hash but lives only in the flake package, so the ~6 GB reaches the
   store when the comparison first runs, not with the system.
   [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),

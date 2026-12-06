@@ -1,0 +1,35 @@
+--- a/src/output/mod.rs
++++ b/src/output/mod.rs
+@@ -429,9 +429,22 @@
+ 
+ /// Run a shell command (for pre/post hooks)
+ pub async fn run_hook(command: &str, hook_name: &str) -> Result<(), String> {
++    run_hook_with_text(command, hook_name, None).await
++}
++
++/// Run a hook, giving it the output text in $VOXTYPE_OUTPUT_TEXT when there is one.
++async fn run_hook_with_text(
++    command: &str,
++    hook_name: &str,
++    text: Option<&str>,
++) -> Result<(), String> {
+     tracing::debug!("Running {} hook: {}", hook_name, command);
+ 
+-    let output = Command::new("sh")
++    let mut cmd = Command::new("sh");
++    if let Some(text) = text {
++        cmd.env("VOXTYPE_OUTPUT_TEXT", text);
++    }
++    let output = cmd
+         .arg("-c")
+         .arg(command)
+         .stdout(Stdio::null())
+@@ -563,7 +576,7 @@
+     // Run post-output hook if configured (e.g., reset submap)
+     // Always run this, even on failure, to ensure cleanup
+     if let Some(cmd) = options.post_output_command {
+-        if let Err(e) = run_hook(cmd, "post_output").await {
++        if let Err(e) = run_hook_with_text(cmd, "post_output", Some(normalized_text.as_ref())).await {
+             tracing::warn!("{}", e);
+         }
+     }

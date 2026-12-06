@@ -12,6 +12,8 @@ let
   # This host's tailnet address, kept where Syncthing's peers already dial it.
   tailnetAddress = (import ../syncthing/table.nix).peers.${osConfig.networking.hostName}.address;
   vault = "${config.home.homeDirectory}/${(import ../syncthing/table.nix).folders.polaris.path}";
+  lanToken = osConfig.sops.secrets.phone-context-token or null;
+  lanFallback = cfg.contextLan != null && lanToken != null;
 in
 {
   options.custom.home.phone = {
@@ -20,6 +22,27 @@ in
       type = lib.types.port;
       default = 8377;
       description = "TCP port, on this host's tailnet address, where the phone posts its context.";
+    };
+    contextLan = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.submodule {
+          options = {
+            address = lib.mkOption {
+              type = lib.types.str;
+              description = "This host's fixed LAN address, which the phone's Tasker project names.";
+            };
+            interface = lib.mkOption {
+              type = lib.types.str;
+              description = "The interface holding that address, the only one whose firewall opens the port.";
+            };
+          };
+        }
+      );
+      default = null;
+      description = ''
+        Where the phone posts its context, on the same port, when Tailscale is down on it (Proton VPN holding its one VPN slot).
+        A LAN post must carry the sops secret `phone-context-token` from this host's secrets file; with that key absent, nothing listens there.
+      '';
     };
   };
 
@@ -56,6 +79,29 @@ in
       Unit.Description = "Record one context post from the phone";
       Service = {
         ExecStart = "${phone}/bin/phone-context receive";
+        StandardInput = "socket";
+        StandardOutput = "socket";
+        StandardError = "journal";
+        RuntimeMaxSec = 30;
+      };
+    };
+
+    systemd.user.sockets.phone-context-lan = lib.mkIf lanFallback {
+      Unit.Description = "Hear the phone's context on the LAN address when Tailscale is down on the phone";
+      Socket = {
+        ListenStream = "${cfg.contextLan.address}:${toString cfg.contextPort}";
+        # A DHCP lease can land after this socket starts.
+        FreeBind = true;
+        Accept = true;
+        MaxConnections = 4;
+      };
+      Install.WantedBy = [ "sockets.target" ];
+    };
+
+    systemd.user.services."phone-context-lan@" = lib.mkIf lanFallback {
+      Unit.Description = "Record one context post from the phone over the LAN";
+      Service = {
+        ExecStart = "${phone}/bin/phone-context receive --token-file ${lanToken.path}";
         StandardInput = "socket";
         StandardOutput = "socket";
         StandardError = "journal";

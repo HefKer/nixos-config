@@ -164,6 +164,25 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
   expect "$(cat "$context")" "$before" "a refused post changes nothing"
   [ ! -e pwned ] || { echo "FAIL a posted value was run"; fail=1; }
 
+  printf 's3cret\n' >"$PHONE/token"
+  # Sends one post as the LAN socket unit would, from an address Tailscale vouches for as the phone: lan TOKEN-HEADER BODY [TOKEN-FILE]
+  lan() {
+    printf 'POST /context HTTP/1.1\r\nHost: 192.168.8.2\r\n%sContent-Length: %s\r\n\r\n%s' "$1" "''${#2}" "$2" |
+      REMOTE_ADDR=100.64.0.2 phone-context receive --token-file "''${3-$PHONE/token}" 2>"$PHONE/lan-stderr" | head -n1 | tr -d '\r'
+  }
+  for bad in "" $'Authorization: Bearer s3cre\r\n' $'Authorization: Bearer s3cret!\r\n' $'Authorization: s3cret\r\n'; do
+    expect "$(lan "$bad" 'power=plugged&place=home&interrupt=all')" "HTTP/1.1 403 Forbidden" "a LAN post is refused with token header: ''${bad%$'\r\n'}"
+  done
+  expect "$(grep -c 'refused a post from 100.64.0.2: missing or wrong token' "$PHONE/lan-stderr")" 1 "a refused LAN post is logged"
+  expect "$(grep -c s3cret "$PHONE/lan-stderr")" 0 "and the log holds no token"
+  expect "$(lan $'Authorization: Bearer s3cret\r\n' 'power=plugged&place=home&interrupt=all' "$PHONE/none")" "HTTP/1.1 403 Forbidden" "a LAN post is refused while the token file is missing"
+  : >"$PHONE/empty-token"
+  expect "$(lan $'Authorization: Bearer \r\n' 'power=plugged&place=home&interrupt=all' "$PHONE/empty-token")" "HTTP/1.1 403 Forbidden" "an empty token matches nothing"
+  expect "$(cat "$context")" "$before" "a refused LAN post changes nothing"
+  expect "$(lan $'authorization:Bearer s3cret\r\n' 'power=plugged&place=home&interrupt=all')" "HTTP/1.1 200 OK" "a LAN post with the token is accepted"
+  expect "$(heard)" "power=plugged place=home dnd=off " "and recorded like a tailnet one"
+  expect "$(lan $'Authorization: Bearer s3cret\r\n' 'power=on&place=home&interrupt=all')" "HTTP/1.1 400 Bad Request" "a LAN post's body is held to the same keys"
+
   stamp() { date -u -d "$1" +%FT%TZ; }
   old=$(stamp '2 hours ago')
   printf '%s\t%s\t%s\t%s\n' power plugged "$old" "$(stamp '10 minutes ago')" place home "$old" "$(stamp '10 minutes ago')" \
@@ -179,10 +198,11 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
   expect "$(phone-context | tail -n1)" "heard 2h 0m ago: stale, the phone may have changed since" "the full listing says it is stale"
   expect "$(phone-context --max-age 10000 place)" home "--max-age widens what counts as fresh"
 
-  for bad in "bogus" "place dnd" "--max-age" "--max-age soon" "receive now"; do
+  for bad in "bogus" "place dnd" "--max-age" "--max-age soon" "receive now" "receive --token-file"; do
     # shellcheck disable=SC2086
     if phone-context $bad >/dev/null 2>&1; then echo "FAIL usage accepted: $bad"; fail=1; fi
   done
+  if phone-context receive --token-file "" </dev/null >/dev/null 2>&1; then echo "FAIL an empty --token-file fell back to the tailnet check"; fail=1; fi
 
   if phone-baseline --check >/dev/null; then echo "FAIL --check exits 0 on drift"; fail=1; fi
   expect "$(phone-baseline --check || true)" $'global base_flag holds \'null\', baseline \'1\'\nsecure base_list lacks nfc,vpn' "--check prints one line per drifted setting"
