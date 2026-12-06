@@ -1,8 +1,6 @@
 let
-  # Filesystem UUIDs from `lsblk -f`; every other drive waits for a click.
-  automountUuids = [
-    "6DF6-6099" # BACKUP_2TB
-  ];
+  # Filesystem UUIDs from `lsblk -f` that mount on plug-in; none, so every drive (BACKUP_2TB is 6DF6-6099) waits for a click.
+  automountUuids = [ ];
 in
 {
   services.udiskie = {
