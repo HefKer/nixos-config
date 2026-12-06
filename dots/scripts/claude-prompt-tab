@@ -1,7 +1,7 @@
 #!/bin/sh
 # A new tab in the focused pane's directory, with a fresh Claude and the prompt pane
-# (scripts/claude-prompt) already open over it, on a model picked in fuzzel. Run by
-# herdr's ctrl+alt+t.
+# (scripts/claude-prompt) already open over it, on a model picked in the tab
+# (scripts/claude-model-pick). Run by herdr's ctrl+alt+t.
 # The tab goes to the space (~/nixos/GLOSSARY.md › Herdr) for its directory's repo or
 # worktree, in the herdr session the bind ran in; outside any repo, to that session's
 # catch-all space, misc. A missing space is created.
@@ -33,11 +33,10 @@ else
   [ "${3%/}" = "$HOME/.claude" ] || run="CLAUDE_CONFIG_DIR=$3 $run"
 fi
 
-# A fresh Claude asks for its model in fuzzel first; "default" keeps the one set in
-# settings. Escape opens no tab. A resumed session keeps its own model.
+# A fresh Claude asks for its model in its tab first, in fish, the panes' shell:
+# Escape closes the tab. A resumed session keeps its own model.
 if [ "$1" != --resume ]; then
-  model=$(printf '%s\n' default fable opus sonnet haiku | fuzzel --dmenu --prompt "model: ") || exit 0
-  [ "$model" = default ] || run="$run --model $model"
+  run="if set m ($(dirname "$(realpath "$0")")/claude-model-pick); $run \$m; else; herdr pane close \$HERDR_PANE_ID; end"
 fi
 
 # A repo's own checkout is named for the repo (dots); a linked worktree adds its
@@ -64,8 +63,12 @@ fi | jq -r '.result.root_pane.pane_id // empty')
 # resuming another's, as herdr's environment has no CLAUDE_CONFIG_DIR.
 herdr pane run "$pane" "$run" >/dev/null
 
+# The 10s start from the model's pick: the picker is waited on, and closing it
+# (Escape) closes the pane too.
 i=0
-until [ "$(herdr pane get "$pane" | jq -r .result.pane.agent)" = claude ]; do
+until [ "$(herdr pane get "$pane" 2>/dev/null | jq -r .result.pane.agent)" = claude ]; do
+  info=$(herdr pane process-info --pane "$pane" 2>/dev/null) || exit 0
+  printf '%s' "$info" | jq -e 'any(.result.process_info.foreground_processes[]; .name == "fzf")' >/dev/null && i=0
   i=$((i + 1))
   [ "$i" -le 50 ] || fail "Claude didn't start within 10s"
   sleep 0.2

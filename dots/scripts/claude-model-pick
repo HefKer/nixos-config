@@ -1,0 +1,8 @@
+#!/bin/sh
+# Picks a model for a fresh Claude in the terminal, run in its new tab by
+# claude-prompt-tab so it shows wherever herdr's client is, SSH included (a fuzzel
+# menu opened on the desktop's screen instead). Prints claude's arguments for the
+# pick, one a line, none for "default" (the one set in settings); exits 1 on Escape.
+model=$(printf '%s\n' default fable opus sonnet haiku |
+  fzf --reverse --no-info --prompt 'model: ') || exit 1
+[ "$model" = default ] || printf '%s\n' --model "$model"

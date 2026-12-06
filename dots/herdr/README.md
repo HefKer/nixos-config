@@ -14,8 +14,9 @@ It's where my Claude Code sessions, shells and editors live. Only
   changes. See the
   [nvim README](../nvim/README.md#prompt-pane) for the editor side.
 - <a id="new-claude-tab"></a>**`ctrl+alt+t`: a new tab with a fresh Claude, the
-  prompt pane already open over it.** A fuzzel menu picks the model first
-  (fable, opus, sonnet, haiku, or your default). In the focused pane's directory, with the
+  prompt pane already open over it.** An fzf menu in the new tab picks the model
+  first (fable, opus, sonnet, haiku, or your default), so it works over SSH too;
+  Escape closes the tab. In the focused pane's directory, with the
   cursor in an empty draft. The tab lands in the space for that directory's
   repo (`dots`) or linked worktree (`nixos/<slug>`), in the session you're in,
   made if missing; outside any repo, in one `misc` space per session. If
