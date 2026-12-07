@@ -75,7 +75,7 @@ qutebrowser	<Ctrl+t>
 
 # wm: workspace numbers, the arrow/Page/Home/End and wheel twins of hjkl, hjkl/ui themselves, and the basics.
 ~^wm	Mod\+(Shift\+)?(Ctrl\+)?[0-9]	
-~^wm	[^	]*(Left|Right|Up|Down|Page_Up|Page_Down|Home|End)	
+~^wm	([^	]*\+)?(Left|Right|Up|Down|Page_Up|Page_Down|Home|End)	
 ~^wm	[^	]*WheelScroll
 ~^wm	Mod\+(Shift\+)?(Ctrl\+)?[HJKLUI]	
 ~^wm	Mod\+(Q|Return|Tab|F|Shift\+F|Minus|Equal|Shift\+Minus|Shift\+Equal)	
