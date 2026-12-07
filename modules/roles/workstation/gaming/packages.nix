@@ -98,7 +98,11 @@ in
       cabextract
 
       # Games
-      (osu-lazer-bin.override { gmrun_enable = false; }) # gamemoderun's LD_PRELOAD aborts bwrap on exit (FeralInteractive/gamemode#577)
+      (osu-lazer-bin.override {
+        gmrun_enable = false; # gamemoderun's LD_PRELOAD aborts bwrap on exit (FeralInteractive/gamemode#577)
+        # nix-gaming's 64/44100 (1.3 ms) dragged the whole M2 graph down with it and went robotic once the 280 Hz monitor added load.
+        pipewire_latency = "256/48000";
+      })
       osu-stable # self-installing wine/proton wrapper; first run downloads ~400MB
 
       # Game launchers

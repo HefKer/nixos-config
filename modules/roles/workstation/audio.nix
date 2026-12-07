@@ -18,13 +18,6 @@ in
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
-        # osu!'s ALSA output asked for 64-frame periods, pinning the graph at 1.3 ms; at 1000 fps on the 1440p monitor it missed deadlines and sounded robotic. 2048 bytes is 256 frames of its F32 stereo, the quantum that cleared it.
-        extraConfig.client."90-osu-period"."alsa.rules" = [
-          {
-            matches = [ { "application.process.binary" = "osu!"; } ];
-            actions.update-props."alsa.period-bytes" = 2048;
-          }
-        ];
         # sound-pick plays into soundboard-in beside a copy of the mic; priority.session 0 keeps WirePlumber from defaulting to either.
         extraConfig.pipewire."90-soundboard"."context.modules" = [
           {
