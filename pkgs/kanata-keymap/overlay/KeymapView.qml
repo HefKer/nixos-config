@@ -28,6 +28,9 @@ Item {
     }
     readonly property var drawing: parseSvg(keymapSvg.text())
     readonly property var theme: themeOf(colors.text())
+    // Height over width of the tallest layer as drawn, and the header and margins around it: shell.qml sizes the window from them.
+    readonly property real layerAspect: drawing && drawing.layers.length ? Math.max(...drawing.layers.map(l => l.height - 46)) / drawing.width : 0.38
+    readonly property real chromeHeight: header.height + 36
     readonly property var hits: {
         const q = query.trim();
         if (!q || !keymap)
