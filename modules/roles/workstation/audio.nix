@@ -18,6 +18,21 @@ in
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
+        # Proton games ask for 256/48000 (5.3 ms), which popped in Cyberpunk at 280 fps; 21 ms is unnoticeable outside a rhythm game, so osu!stable keeps its own.
+        extraConfig.pipewire-pulse."90-wine-latency"."pulse.rules" = [
+          {
+            matches = [
+              {
+                "application.process.binary" = "~wine.*";
+                "application.name" = "!osu!";
+              }
+            ];
+            actions.update-props = {
+              "pulse.min.req" = "1024/48000";
+              "pulse.min.quantum" = "1024/48000";
+            };
+          }
+        ];
         # sound-pick plays into soundboard-in beside a copy of the mic; priority.session 0 keeps WirePlumber from defaulting to either.
         extraConfig.pipewire."90-soundboard"."context.modules" = [
           {
