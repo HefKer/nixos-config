@@ -481,8 +481,11 @@ binds {
     // Notes, a scratch window: again while focused hides it on "hidden", and again brings it back (~/nixos/dots/scripts/scratch).
     // Its own app-id (--class), so Mod+Alt+T's summon never lands on it; spawn-sh expands ~. nvim reopens the vault's last session.
     Mod+Alt+N hotkey-overlay-title="Toggle Notes" { spawn-sh r#"~/nixos/dots/scripts/scratch notes wezterm start --class notes --cwd ~/polaris -- nvim +'lua require("persistence").load()'"#; }
+    // The same for the work vault (~/dev/_work/naaic-polaris), under its own app-id so each toggles alone.
+    Mod+Alt+W hotkey-overlay-title="Toggle Work Notes" { spawn-sh r#"~/nixos/dots/scripts/scratch work-notes wezterm start --class work-notes --cwd ~/dev/_work/naaic-polaris -- nvim +'lua require("persistence").load()'"#; }
     Mod+Alt+D hotkey-overlay-title="Summon Vesktop" { spawn "summon" "vesktop" "vesktop"; }
-    Mod+Alt+S hotkey-overlay-title="Summon Spotify" { spawn "summon" "spotify" "spotify"; }
+    // Spotify is a scratch window too: again while focused hides it on "hidden".
+    Mod+Alt+S hotkey-overlay-title="Toggle Spotify" { spawn-sh "~/nixos/dots/scripts/scratch spotify spotify"; }
     Mod+Alt+K hotkey-overlay-title="Summon Slack" { spawn "summon" "slack" "slack"; }
     // Focus-only (no command): mpv needs a file to start, so with no window open this just toasts.
     Mod+Alt+M hotkey-overlay-title="Summon mpv" { spawn "summon" "mpv"; }
