@@ -455,6 +455,11 @@ binds {
     // Spoken command: the same press, speak, press, but the words run a command from ~/.config/voxtype/commands.toml and are never typed.
     // Ticket-chosen Ctrl, beside dictation. Not repeatable: a replay would start a new recording; the command it runs records its own replay.
     Mod+Ctrl+Apostrophe repeat=false hotkey-overlay-title="Spoken Command" { spawn "voxtype-command"; }
+    // Refined dictation: Mod+' that also marks the take it starts or stops, so it is typed rewritten as concise prose (voxtype-clean, HefKer/nixos-issues#348).
+    // Shift for the counterpart of plain dictation; not repeatable, like Mod+'.
+    Mod+Ctrl+Shift+Apostrophe repeat=false hotkey-overlay-title="Dictate, Refined" { spawn-sh "voxtype-clean refine-next; exec voxtype-dictate"; }
+    // Ticket-chosen Alt. Not repeatable: once rejected, the last take is no longer refined, so a replay would only say so.
+    Mod+Alt+Apostrophe repeat=false hotkey-overlay-title="Reject the Refine" { spawn "voxtype-clean" "reject"; }
     // vim's . for the desktop: replays the last repeatable action (a meme or sound pick, backlog into the same project, a meme/sound save
     // of the clipboard) with no menu (from the nixos flake's repeat package). Took the key from DMS's expel, which Mod+[ / Mod+] cover.
     Mod+Period repeat=false hotkey-overlay-title="Repeat the Last Action" { spawn "repeat"; }

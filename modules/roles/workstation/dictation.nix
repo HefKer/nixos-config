@@ -11,8 +11,12 @@ let
     voxtype = pkgs.voxtype.override { vulkanSupport = true; };
   };
   modifiersUp = pkgs.callPackage ../../../pkgs/modifiers-up { };
-  # The config's [output.post_process] command: the local utility model fixes misheard words.
-  voxtypeClean = pkgs.callPackage ../../../pkgs/voxtype-clean { };
+  # The config's [output.post_process] command: the local utility model fixes misheard words, and refines takes the refine bind marked.
+  voxtypeClean = pkgs.callPackage ../../../pkgs/voxtype-clean {
+    dms = config.programs.dux-shell.package;
+  };
+  # The config's post_output_command, on every host: without local AI it copies the typed text alone.
+  voxtypeCopy = pkgs.writeShellScriptBin "voxtype-copy" "exec ${lib.getExe voxtypeClean} copy";
   voxtypeCallMute = pkgs.callPackage ../../../pkgs/voxtype-call-mute { inherit voxtype; };
   # voxtype uses dotoolc only while a dotoold reads this pipe, else spawns dotool per dictation.
   dotoolPipe = "%t/dotool-pipe";
@@ -72,6 +76,10 @@ in
       environment = {
         DOTOOL_PIPE = dotoolPipe;
         VOXTYPE_TAKE_AUDIO_DIR = takesDir;
+        # Refined dictation (HefKer/nixos-issues#348): bind refines only takes the refine bind marks, since neither checker met the bar for auto; off turns refining off.
+        VOXTYPE_REFINE = "bind";
+        # auto's checker: jev, or local for the utility model.
+        VOXTYPE_REFINE_CHECKER = "jev";
       };
       partOf = [
         "graphical-session.target"
@@ -89,10 +97,11 @@ in
         Restart = "on-failure";
         RestartSec = 2;
       };
-      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up, and post_process command; voxtype runs hooks through sh.
+      # The config's pre_output_command, which holds typing until Mod from the stopping bind is up, post_output_command and post_process command; voxtype runs hooks through sh.
       path = [
         pkgs.bash
         modifiersUp
+        voxtypeCopy
       ]
       # Without the local model the command would only fail; sh's 127 makes voxtype type Whisper's text all the same.
       ++ lib.optional cfg.local-ai.enable voxtypeClean;

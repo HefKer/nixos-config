@@ -368,7 +368,7 @@ in
       {
         nativeBuildInputs = [
           pkgs.python3
-          (pkgs.callPackage ../pkgs/voxtype-clean { })
+          (pkgs.callPackage ../pkgs/voxtype-clean { dms = pkgs.hello; })
         ];
       }
       ''
