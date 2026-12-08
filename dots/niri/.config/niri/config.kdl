@@ -465,6 +465,10 @@ binds {
     // Summon: focus the app's last window, cycle on repeats, launch if absent (from the nixos flake's summon package).
     Mod+Alt+B hotkey-overlay-title="Summon qutebrowser" { spawn "summon" "org.qutebrowser.qutebrowser" "qutebrowser"; }
     Mod+Alt+T hotkey-overlay-title="Summon WezTerm" { spawn "summon" "org.wezfurlong.wezterm" "wezterm"; }
+    // +Shift: a new window instead of the last one. Vesktop and Spotify are single-window, so they have none.
+    // A ':' argument runs as a command in the running qutebrowser; :open -w opens the start page in a new window.
+    Mod+Alt+Shift+B hotkey-overlay-title="New qutebrowser Window" { spawn "qutebrowser" ":open -w"; }
+    Mod+Alt+Shift+T hotkey-overlay-title="New WezTerm Window" { spawn "wezterm" "start"; }
     // Not a summon: always a new WezTerm window running yazi.
     Mod+Alt+Y hotkey-overlay-title="Yazi in New WezTerm" { spawn "wezterm" "start" "--class" "yazi" "--" "yazi"; }
     // Notes, a scratch window: again while focused hides it on "hidden", and again brings it back (~/nixos/dots/scripts/scratch).
