@@ -231,6 +231,17 @@ runCommandLocal "backlog-tests"
     expect "$(tail -n 1 "$LOG")" "create --repo o/dots-issues --title again --body ![image]($url1) --label needs-triage --label capture" \
       "an image already uploaded is reused"
 
+    : >"$LOG"
+    expect "$(backlog upload "$PWD/shot.png")" "$url1" "upload prints an uploaded image's embed URL"
+    printf 'PNG3' >"$PWD/three.png"
+    expect "$(backlog upload "$PWD/three.png")" "$(raw "$PWD/three.png")" "and uploads a new one"
+    expect "$(grep -c create "$LOG" || true)" 0 "without filing an issue"
+    expect "$(backlog upload "$PWD/nope.png" 2>&1 || echo "rc=$?")" "backlog: no readable image at $PWD/nope.png"$'\n'"rc=1" \
+      "upload refuses a missing file"
+    expect "$(backlog add --help nixos | head -n 1)" 'backlog add [--image FILE] [PROJECT] "TITLE // BODY"' \
+      "add --help prints usage"
+    expect "$(grep -c create "$LOG" || true)" 0 "instead of filing an issue titled --help"
+
     printf 'PNG2' >"$PWD/two.png"
     url2=$(raw "$PWD/two.png")
     touch "$FAKE/offline"

@@ -84,6 +84,40 @@ local function fetch(url, api, file)
   end
 end
 
+--- Whether the current buffer is a snacks.gh edit box (a comment, an issue
+--- body). snacks.gh writes it as a scratch file whose `.meta` holds no repo,
+--- only a title such as "Comment on issue #368".
+---@return boolean
+function M.is_edit_buf()
+  local file = vim.api.nvim_buf_get_name(0)
+  if vim.fs.dirname(file) ~= vim.fn.stdpath("data") .. "/scratch" then
+    return false
+  end
+  local ok, meta = pcall(function()
+    return vim.json.decode(table.concat(vim.fn.readfile(file .. ".meta"), "\n"))
+  end)
+  return ok and type(meta.name) == "string" and meta.name:match("#%d+$") ~= nil
+end
+
+--- img-clip's template for a snacks.gh edit box: uploads the saved image with
+--- `backlog upload` (the private attachments repo) and embeds its URL, so the
+--- comment carries an image GitHub can show. The local copy is removed either
+--- way. A failed upload returns "", which inserts nothing: nil would make
+--- img-clip fall back to markdown's template and embed the deleted local path.
+---@param args { file_path: string }
+---@return string
+function M.upload_template(args)
+  vim.notify("Uploading image…")
+  local out = vim.system({ "backlog", "upload", args.file_path }, { text = true }):wait(60000)
+  os.remove(args.file_path)
+  local url = vim.trim(out.stdout or "")
+  if out.code ~= 0 or url == "" then
+    vim.notify("Image upload failed\n" .. vim.trim(out.stderr or ""), vim.log.levels.ERROR)
+    return ""
+  end
+  return ("![image](%s)"):format(url)
+end
+
 --- The local file for a GitHub-hosted image, for snacks' `image.resolve`. Nil
 --- for other URLs. Until the fetch lands, and after it fails, returns a path
 --- that never exists, which snacks shows as nothing: the markdown line stays.

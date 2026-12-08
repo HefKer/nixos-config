@@ -253,8 +253,12 @@ Claude Code from Neovim.
   and `raw.githubusercontent.com`) are fetched through `gh api` with your auth
   instead, in the background, into a cache keyed by URL, so an issue buffer or
   markdown file shows them and reopening it doesn't fetch again. A failed fetch
-  warns once a session and leaves the link as it was.
-  [`config/gh_image.lua`](.config/nvim/lua/config/gh_image.lua)
+  warns once a session and leaves the link as it was. The other way, an image
+  pasted into a snacks.gh comment or issue body is uploaded with
+  `backlog upload` to the private attachments repo and embedded by URL, instead
+  of saved as a local file GitHub can't see.
+  [`config/gh_image.lua`](.config/nvim/lua/config/gh_image.lua) ·
+  [`plugins/img-clip.lua`](.config/nvim/lua/plugins/img-clip.lua)
 - <a id="session-cwd"></a>**`<leader>ql` restores this directory's session.**
   LazyVim's binding loads the newest session from any project; here it loads
   the current directory's. Nvim started under `/tmp` saves no session, so

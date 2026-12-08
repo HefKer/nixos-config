@@ -59,6 +59,21 @@ return {
         template = "![[$FILE_NAME]]",
       },
       {
+        -- A snacks.gh comment or issue body: uploaded to the private
+        -- attachments repo and embedded by URL, since a local path means
+        -- nothing on GitHub. Saved off the repo first, then removed.
+        trigger = function()
+          return require("config.gh_image").is_edit_buf()
+        end,
+        dir_path = (vim.env.XDG_RUNTIME_DIR or "/tmp") .. "/gh-upload-images",
+        use_absolute_path = true,
+        url_encode_path = false,
+        prompt_for_file_name = false,
+        template = function(args)
+          return require("config.gh_image").upload_template(args)
+        end,
+      },
+      {
         -- The Claude prompt pane: off the repo, with an absolute path Claude can
         -- Read from its own cwd. The embed makes snacks.image preview it inline.
         trigger = function()

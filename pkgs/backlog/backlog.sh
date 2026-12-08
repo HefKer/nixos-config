@@ -23,6 +23,7 @@ backlog add [--image FILE] [PROJECT] "TITLE // BODY"
 backlog prompt [PROJECT]                fuzzel: pick a project (or take PROJECT), type a line, file it in the background;
                                         Shift+Enter attaches the clipboard's image; Esc keeps the text as
                                         the project's draft, reopened next time; Ctrl+G discards it
+backlog upload FILE                     upload FILE to the config's attachments_repo and print its embed URL
 backlog flush [--notify]                re-send the offline queue
 backlog queue                           list what is queued
 backlog setup                           create the configured labels in every configured repo, and the
@@ -329,6 +330,7 @@ cmd_add() {
   local p name repo labels public_ok out rc=0 extra="" image="" from_box=0
   while :; do
     case ${1:-} in
+      -h | --help) usage && exit 0 ;;
       --notify) notify=1 && shift ;;
       --from-box) from_box=1 && shift ;;
       --image)
@@ -525,8 +527,18 @@ cmd_setup() {
   fi
 }
 
+# Uploads one image for an embed written elsewhere, such as an issue comment from nvim.
+cmd_upload() {
+  local out
+  [ $# = 1 ] || die "usage: backlog upload FILE"
+  [ -f "$1" ] && [ -r "$1" ] || die "no readable image at $1"
+  out=$(upload "$1") || die "$out"
+  echo "$out"
+}
+
 case ${1:-} in
   add) shift && cmd_add "$@" ;;
+  upload) shift && cmd_upload "$@" ;;
   prompt) shift && cmd_prompt "$@" ;;
   flush) shift && cmd_flush "$@" ;;
   queue) cmd_queue ;;
