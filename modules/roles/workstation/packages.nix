@@ -51,6 +51,8 @@ in
     # ~/dev/SeatWatch's .envrc reads these through direnv's secret_env; each is declared once its key is in shared.yaml.
     sops.secrets.seatwatch-api-token = sharedUserSecret "seatwatch-api-token";
     sops.secrets.seatwatch-discord-token = sharedUserSecret "seatwatch-discord-token";
+    sops.secrets.seatwatch-discord-guild-id = sharedUserSecret "seatwatch-discord-guild-id";
+    sops.secrets.seatwatch-contact = sharedUserSecret "seatwatch-contact";
 
     # sops reads the user's age key from Bitwarden; host keys decrypt at activation without it.
     environment.sessionVariables.SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
