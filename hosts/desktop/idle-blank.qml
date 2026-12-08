@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// Black, not powered off (DPMS): OLED black pixels are off anyway, and a black surface wakes instantly.
 ShellRoot {
     IdleMonitor {
         id: idle
@@ -10,9 +9,9 @@ ShellRoot {
         respectInhibitors: true
     }
 
-    // Empty while the screen is unplugged.
+    // By model, not connector, so it follows the panel across ports; empty while it's unplugged.
     Variants {
-        model: Quickshell.screens.filter(screen => screen.name === Quickshell.env("IDLE_BLANK_OUTPUT"))
+        model: Quickshell.screens.filter(screen => screen.model === Quickshell.env("IDLE_BLANK_MODEL"))
 
         PanelWindow {
             required property var modelData

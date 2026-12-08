@@ -1,17 +1,17 @@
 { config, lib, ... }:
 let
-  # The AW2725D OLED, the main screen; blanked against burn-in. DP-2 is left alone.
-  output = "DP-1";
+  # The OLED on DP-1, by model as DMS's OLED Bar matches it.
+  model = "AW2725D";
   idleSeconds = 300;
 in
 {
   systemd.user.services.idle-blank = {
-    description = "Black out ${output} when idle, against OLED burn-in";
+    description = "Black out the ${model} OLED when idle";
     wantedBy = [ "graphical-session.target" ];
     partOf = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     environment = {
-      IDLE_BLANK_OUTPUT = output;
+      IDLE_BLANK_MODEL = model;
       IDLE_BLANK_SECONDS = toString idleSeconds;
     };
     serviceConfig = {

@@ -277,6 +277,7 @@
         "AW2725D"
       ],
       "showOnLastDisplay": false,
+      "hideOnLastDisplay": true,
       "leftWidgets": [
         {
           "id": "launcherButton",
