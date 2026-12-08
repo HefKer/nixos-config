@@ -14,11 +14,13 @@ directory prunes by dictation date. The journal cursor is kept beside
 the directory, so a restart resumes without gaps or duplicates.
 
 A take voxtype-clean checked or refined has a record in refines.jsonl
-whose "output" is the take's "cleaned"; the entry gains that record's
-REFINE_FIELDS, its "id" as "refine_id".
+whose "output" is the take's post-processed result; the entry gains that
+record's REFINE_FIELDS and its "id" as "refine_id", and its "cleaned"
+stays the plain cleanup, not the refined text typed in its place.
 """
 
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -98,10 +100,13 @@ def append(when, text, audio=None, cleaned=None):
         record = refine_record(when, cleaned)
         if record:
             entry["refine_id"] = record["id"]
+            entry["cleaned"] = record["cleaned"]
             entry.update((k, record[k]) for k in REFINE_FIELDS if k in record)
     line = json.dumps(entry, ensure_ascii=False) + "\n"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
+        # voxtype-clean's reject rewrites day files under this lock.
+        fcntl.flock(f, fcntl.LOCK_EX)
         f.write(line)
     stamp = when.timestamp()
     os.utime(path, (stamp, stamp))

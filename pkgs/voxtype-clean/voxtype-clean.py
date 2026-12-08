@@ -18,14 +18,15 @@ guard_refined() is typed instead of the plain result, and the copy hook
 puts the plain result on the clipboard. Every such take is appended to
 <state>/voxtype/refines.jsonl, which nothing ages out.
 
-    voxtype-clean              the post_process command, as above
-    voxtype-clean copy         post_output_command: the clipboard copy
-    voxtype-clean refine-next  the refine bind's mark on its take
-    voxtype-clean reject       the reject bind: undo the last refine
+    voxtype-clean                  the post_process command, as above
+    voxtype-clean copy             post_output_command: the clipboard copy
+    voxtype-clean dictate-refined  the refine bind: Mod+', refined
+    voxtype-clean reject           the reject bind: undo the last refine
 """
 
 import datetime
 import difflib
+import fcntl
 import glob
 import json
 import math
@@ -184,14 +185,13 @@ def clean(raw, context, vocab):
     return (raw, reason) if reason else (answer, None)
 
 
-# Refined dictation (HefKer/nixos-issues#348). Its questions, thresholds,
-# models and prompt live here, together, so the evaluation tunes one place.
+# Refined dictation (HefKer/nixos-issues#348): questions, thresholds, model
+# and prompt.
 REFINE_FLOOR = 40  # words; shorter takes only get the plain cleanup
 JEV_TIMEOUT = 3.0  # seconds; the local check uses it too
 # Under the config's timeout_ms, for the check and the rewrite together.
-REFINE_BUDGET = 9.5
-# The 35B-A3B: the 4B utility model bent or dropped points in 3 of the 4
-# rewrites read. Not resident, so the refine bind loads it as a take starts.
+REFINE_BUDGET = 9.0
+# The 35B-A3B; not resident, so the refine bind loads it as a take starts.
 REFINE_MODEL = "coder"
 YES = 0.7
 CHECK_STATE = ("A speech-to-text transcript of someone dictating a message "
@@ -430,15 +430,19 @@ WL_COPY = "@wl_copy@"  # noqa: E501, a store path once built
 DMS = "@dms@"  # noqa: E501, a store path once built
 
 
-def refine_dir():
+def refine_path(name):
+    """pending.json: the refined take for the copy hook; last.json: the
+    last take, if refined, for the reject bind; next-take: the bind's mark."""
     runtime = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
-    return os.path.join(runtime, "voxtype-refine")
+    return os.path.join(runtime, "voxtype-refine", name)
 
 
 def write_private(path, text, flags=os.O_TRUNC):
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | flags, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
+        # Appends and rewrite_lines() take the lock, so neither loses lines.
+        fcntl.flock(f, fcntl.LOCK_EX)
         f.write(text)
 
 
@@ -471,26 +475,29 @@ def rewrite_lines(path, change):
     """Apply change to each JSON line of path, keeping its mtime, which
     the age rule on day files reads."""
     try:
-        with open(path, encoding="utf-8") as f:
-            lines = f.readlines()
-        stamp = os.stat(path).st_mtime
+        f = open(path, "r+", encoding="utf-8")
     except OSError:
         return
-    out, changed = [], False
-    for line in lines:
-        try:
-            entry = json.loads(line)
-        except ValueError:
+    with f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        stamp = os.fstat(f.fileno()).st_mtime
+        out, changed = [], False
+        for line in f.readlines():
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                out.append(line)
+                continue
+            if change(entry):
+                changed = True
+                line = json.dumps(entry, ensure_ascii=False) + "\n"
             out.append(line)
-            continue
-        if change(entry):
-            changed = True
-            line = json.dumps(entry, ensure_ascii=False) + "\n"
-        out.append(line)
-    if changed:
-        write_private(path + ".tmp", "".join(out))
-        os.replace(path + ".tmp", path)
-        os.utime(path, (stamp, stamp))
+        if changed:
+            f.seek(0)
+            f.write("".join(out))
+            f.truncate()
+            f.flush()
+            os.utime(f.fileno(), (stamp, stamp))
 
 
 def mark_rejected(refine_id):
@@ -527,8 +534,7 @@ def copy():
     text = os.environ.get("VOXTYPE_OUTPUT_TEXT")
     if not text:
         return 0
-    pending = os.path.join(refine_dir(), "pending.json")
-    last = os.path.join(refine_dir(), "last.json")
+    pending, last = refine_path("pending.json"), refine_path("last.json")
     refined = read_json(pending)
     if refined and refined["typed"].strip() == text.strip():
         clipboard(refined["raw"])
@@ -545,7 +551,7 @@ def copy():
 def reject():
     """The reject bind: mark the last refined take rejected and copy its
     raw text again; a no-op when the last take wasn't refined."""
-    last = os.path.join(refine_dir(), "last.json")
+    last = refine_path("last.json")
     refined = read_json(last)
     if not refined:
         toast("Nothing to reject: the last take wasn't refined")
@@ -562,7 +568,7 @@ def save_refine(record, text):
     try:
         record = log_refine(record)
         if record["refined"] is not None and record["guard"] is None:
-            write_private(os.path.join(refine_dir(), "pending.json"),
+            write_private(refine_path("pending.json"),
                           json.dumps({"id": record["id"], "typed": text,
                                       "raw": record["cleaned"]}))
     except OSError as e:
@@ -580,15 +586,24 @@ def settings():
             os.environ.get("VOXTYPE_REFINE_CHECKER", "jev"))
 
 
-# A mark left by a take that never reached here (cancelled, refused on a
-# muted mic) expires after the longest take, max_duration_secs, plus a minute.
+# The cancel bind removes a mark; one whose take never reached here (no
+# speech) expires after the longest take, max_duration_secs, plus a minute.
 MARK_TTL = 660
 
 
-def mark_take():
-    """The refine bind: mark the take it starts or stops for refining, and
-    load REFINE_MODEL while the user speaks (a cold load takes ~30 s)."""
-    write_private(os.path.join(refine_dir(), "next-take"), str(time.time()))
+def dictate_refined():
+    """The refine bind: Mod+'s toggle, marking the take it starts or stops
+    for refining, and loading REFINE_MODEL while the user speaks (a cold
+    load takes ~30 s)."""
+    mark = refine_path("next-take")
+    write_private(mark, str(time.time()))
+    subprocess.run(["voxtype-dictate"], check=False)
+    status = subprocess.run(["voxtype", "status"], capture_output=True,
+                            text=True, check=False).stdout.strip()
+    if status == "idle":
+        # A start refused on a muted mic, or a take already processed.
+        remove(mark)
+        return 0
     if os.fork() == 0:
         os.setsid()
         try:
@@ -602,7 +617,7 @@ def mark_take():
 
 def marked_take():
     """Whether the refine bind marked this take; consumes the mark."""
-    path = os.path.join(refine_dir(), "next-take")
+    path = refine_path("next-take")
     try:
         with open(path) as f:
             when = float(f.read())
@@ -613,10 +628,13 @@ def marked_take():
 
 
 def main():
-    commands = {"copy": copy, "reject": reject, "refine-next": mark_take}
+    commands = {"copy": copy, "reject": reject,
+                "dictate-refined": dictate_refined}
     if len(sys.argv) == 2 and sys.argv[1] in commands:
         return commands[sys.argv[1]]()
     raw = sys.stdin.read()
+    # Consumed by any take, so a mark never outlives the take it was for.
+    marked = marked_take()
     if not raw.strip() or file_take():
         sys.stdout.write(raw)
         return 0
@@ -627,7 +645,7 @@ def main():
     start = time.monotonic()
     take, context = raw.strip(), os.environ.get("VOXTYPE_CONTEXT")
     mode, checker = settings()
-    forced = mode != "off" and marked_take()
+    forced = mode != "off" and marked
     if forced or (mode == "auto" and len(take.split()) >= REFINE_FLOOR):
         text, reason, record = refine_take(
             take, context, vocabulary(config), checker, forced)

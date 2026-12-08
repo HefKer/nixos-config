@@ -451,13 +451,14 @@ binds {
     // Dictation: press, speak, press again; the text is typed at the cursor (voxtype, from the nixos flake's workstation role).
     // Not repeatable: a replay would start a new recording. Shift discards the one in progress. A muted mic refuses to start one.
     Mod+Apostrophe repeat=false hotkey-overlay-title="Dictate" { spawn "voxtype-dictate"; }
-    Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn "voxtype" "record" "cancel"; }
+    // It also drops a refine mark (Mod+Ctrl+Shift+'), which would otherwise refine the next take.
+    Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn-sh "voxtype record cancel; rm -f \"$XDG_RUNTIME_DIR/voxtype-refine/next-take\""; }
     // Spoken command: the same press, speak, press, but the words run a command from ~/.config/voxtype/commands.toml and are never typed.
     // Ticket-chosen Ctrl, beside dictation. Not repeatable: a replay would start a new recording; the command it runs records its own replay.
     Mod+Ctrl+Apostrophe repeat=false hotkey-overlay-title="Spoken Command" { spawn "voxtype-command"; }
     // Refined dictation: Mod+' that also marks the take it starts or stops, so it is typed rewritten as concise prose (voxtype-clean, HefKer/nixos-issues#348).
     // Shift for the counterpart of plain dictation; not repeatable, like Mod+'.
-    Mod+Ctrl+Shift+Apostrophe repeat=false hotkey-overlay-title="Dictate, Refined" { spawn-sh "voxtype-clean refine-next; exec voxtype-dictate"; }
+    Mod+Ctrl+Shift+Apostrophe repeat=false hotkey-overlay-title="Dictate, Refined" { spawn "voxtype-clean" "dictate-refined"; }
     // Ticket-chosen Alt. Not repeatable: once rejected, the last take is no longer refined, so a replay would only say so.
     Mod+Alt+Apostrophe repeat=false hotkey-overlay-title="Reject the Refine" { spawn "voxtype-clean" "reject"; }
     // vim's . for the desktop: replays the last repeatable action (a meme or sound pick, backlog into the same project, a meme/sound save

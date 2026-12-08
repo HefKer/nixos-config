@@ -76,7 +76,7 @@ in
       environment = {
         DOTOOL_PIPE = dotoolPipe;
         VOXTYPE_TAKE_AUDIO_DIR = takesDir;
-        # Refined dictation (HefKer/nixos-issues#348): bind refines only takes the refine bind marks, since neither checker met the bar for auto; off turns refining off.
+        # Refined dictation (HefKer/nixos-issues#348): bind refines only takes the refine bind marks, auto also checks every long take, off turns refining off.
         VOXTYPE_REFINE = "bind";
         # auto's checker: jev, or local for the utility model.
         VOXTYPE_REFINE_CHECKER = "jev";

@@ -103,6 +103,7 @@ class Record(unittest.TestCase):
         vl.record(rec('2026  INFO Post-processed result: "Other."'))
         got = entries()
         self.assertEqual((got[0]["refine_id"], got[0]["refined"], got[0]["guard"]), ("abc", "Tidy.", None))
+        self.assertEqual(got[0]["cleaned"], "Raw.")
         self.assertNotIn("output", got[0])
         self.assertNotIn("refine_id", got[1])
         os.remove(vl.REFINES)

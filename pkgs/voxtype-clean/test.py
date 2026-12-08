@@ -16,6 +16,7 @@ os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp()
 spec = importlib.util.spec_from_file_location("voxtype_clean", SCRIPT)
 vc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vc)
+WL_COPY, DMS = vc.WL_COPY, vc.DMS
 
 RAW = "I opened Western and split the pains, then committed the change to the report"
 
@@ -249,9 +250,11 @@ class Refining(unittest.TestCase):
         self.assertFalse(os.path.exists(self.calls))
 
 
+# The check builds the package with a stand-in dms; these tests replace both tools.
 class CopyAndReject(unittest.TestCase):
     def setUp(self):
         self.runtime = tempfile.mkdtemp()
+        self.saved_runtime = os.environ.get("XDG_RUNTIME_DIR")
         os.environ["XDG_RUNTIME_DIR"] = self.runtime
         self.clip = os.path.join(self.runtime, "clipboard")
         self.toasts = os.path.join(self.runtime, "toasts")
@@ -259,6 +262,12 @@ class CopyAndReject(unittest.TestCase):
         vc.DMS = fake_tool(self.runtime, "dms", f'echo "$5" >> {self.toasts}')
         os.makedirs(vc.DICTATIONS, exist_ok=True)
         self.day = os.path.join(vc.DICTATIONS, "2026-12-08.jsonl")
+
+    def tearDown(self):
+        os.environ.pop("XDG_RUNTIME_DIR")
+        if self.saved_runtime is not None:
+            os.environ["XDG_RUNTIME_DIR"] = self.saved_runtime
+        vc.WL_COPY, vc.DMS = WL_COPY, DMS
 
     def clipboard(self):
         with open(self.clip) as f:
@@ -291,7 +300,7 @@ class CopyAndReject(unittest.TestCase):
         self.assertTrue(os.path.exists(self.toasts))
 
     def test_reject_marks_both_logs_and_restores_the_raw(self):
-        refine_id = self.refined_take()
+        self.refined_take()
         self.take("later")
         self.assertEqual(self.clipboard(), "later")
         # The take after a refined one is plain: reject has nothing to do.

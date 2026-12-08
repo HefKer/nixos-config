@@ -35,7 +35,7 @@ type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by def
 post_output_command = "voxtype-copy"
 
 # voxtype-clean (dictation.nix) has the local utility model fix misheard words, typing Whisper's text when it fails, is too slow, or edits more than words.
-# Its own model timeout is 2.5s; a refined take (Mod+Ctrl+Shift+') gets 9.5s in all, so both give up before timeout_ms does.
+# Its own model timeout is 2.5s; a refined take (Mod+Ctrl+Shift+') gets 9s in all, so both give up before timeout_ms does.
 [output.post_process]
 command = "voxtype-clean"
 timeout_ms = 10000
