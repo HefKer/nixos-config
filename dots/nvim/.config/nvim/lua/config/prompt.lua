@@ -1151,15 +1151,10 @@ local function insert_quote(lines)
   vim.cmd.startinsert()
 end
 
--- The markdown block under the viewer's cursor: a list item, code block or quote as a
--- whole, a drawn table's row under its header (tables.row_source), otherwise the
--- paragraph or heading.
-local function block_at_cursor()
-  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
-  local table_rows = tables.row_source(state.shown, row + 1)
-  if table_rows then
-    return table_rows
-  end
+-- The markdown block at 0-based row of the current buffer, as rows srow..erow-1: a
+-- list item, code block, table or quote as a whole, otherwise the paragraph or heading.
+---@return integer srow, integer erow
+local function markdown_block(row)
   pcall(function()
     vim.treesitter.get_parser(0):parse()
   end)
@@ -1180,14 +1175,86 @@ local function block_at_cursor()
     node = node:parent()
   end
   if not fallback then
-    return vim.api.nvim_buf_get_lines(0, row, row + 1, false)
+    return row, row + 1
   end
   local srow, _, erow, ecol = fallback:range()
-  return vim.api.nvim_buf_get_lines(0, srow, ecol == 0 and erow or erow + 1, false)
+  return srow, ecol == 0 and erow or erow + 1
+end
+
+-- The block under the viewer's cursor (markdown_block), or a drawn table's row under
+-- its header (tables.row_source).
+local function block_at_cursor()
+  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+  local table_rows = tables.row_source(state.shown, row + 1)
+  if table_rows then
+    return table_rows
+  end
+  local srow, erow = markdown_block(row)
+  return vim.api.nvim_buf_get_lines(0, srow, erow, false)
 end
 
 local function quote_block()
   insert_quote(quote_lines(block_at_cursor()))
+end
+
+-- Quoting from a file open in the pane: its lines from..to (1-based), preceded by a
+-- quoted `@path#L10-20` (config.prompt_ref) so Claude can open the source, and so
+-- unquote drops it with the quote.
+local function quote_file_lines(from, to)
+  local lines = vim.api.nvim_buf_get_lines(0, from - 1, to, false)
+  while #lines > 0 and vim.trim(lines[#lines]) == "" do
+    table.remove(lines)
+    to = to - 1
+  end
+  if #lines == 0 then
+    return
+  end
+  local ref = require("config.prompt_ref").reference(vim.api.nvim_buf_get_name(0), state.cwd, from, to)
+  insert_quote(vim.list_extend({ "> " .. ref }, quote_lines(lines)))
+end
+
+-- The paragraph at 0-based row: the run of non-blank lines around it.
+---@return integer srow, integer erow
+local function paragraph(row)
+  local function blank(r)
+    return vim.trim(vim.api.nvim_buf_get_lines(0, r, r + 1, false)[1]) == ""
+  end
+  if blank(row) then
+    return row, row + 1
+  end
+  local srow, erow, count = row, row + 1, vim.api.nvim_buf_line_count(0)
+  while srow > 0 and not blank(srow - 1) do
+    srow = srow - 1
+  end
+  while erow < count and not blank(erow) do
+    erow = erow + 1
+  end
+  return srow, erow
+end
+
+-- A file's block under the cursor: in markdown what it is in the viewer, elsewhere
+-- the paragraph.
+local function quote_file_block()
+  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+  local srow, erow = (vim.bo.filetype == "markdown" and markdown_block or paragraph)(row)
+  quote_file_lines(srow + 1, erow)
+end
+
+-- A file's selected lines, whole even from a charwise selection.
+local function quote_file_selection()
+  local from, to = vim.fn.line("v"), vim.fn.line(".")
+  vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
+  quote_file_lines(math.min(from, to), math.max(from, to))
+end
+
+-- <CR> quotes from any file buffer of the pane's nvim, as it does from the reply.
+-- Buffers with a buftype (the prompt, quickfix, pickers, terminals, help) keep theirs.
+local function map_file_quote(buf)
+  if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
+    return
+  end
+  vim.keymap.set("n", "<CR>", quote_file_block, { buffer = buf, desc = "Quote Block into Prompt" })
+  vim.keymap.set("x", "<CR>", quote_file_selection, { buffer = buf, desc = "Quote Selection into Prompt" })
 end
 
 -- Viewer rows from..to (1-based) as markdown: a drawn table touched by the range
@@ -2260,7 +2327,7 @@ local function open_viewer(prompt_win)
           for opt in pairs(viewer_opts) do
             vim.wo[win][0][opt] = vim.go[opt]
           end
-          vim.wo[win][0].winbar = "%#WinBar# 󰈙 %t%=%#Comment#<leader>ar reply "
+          vim.wo[win][0].winbar = "%#WinBar# 󰈙 %t%=%#Comment#<CR> quote · <leader>ar reply "
         end
       elseif ev.buf ~= state.prompt.buf and pwin and vim.api.nvim_win_is_valid(pwin) then
         if vim.api.nvim_win_get_buf(pwin) ~= ev.buf then
@@ -2445,6 +2512,16 @@ function M.open(opts)
   set_quote_hl()
   local group = vim.api.nvim_create_augroup("claude_prompt", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = set_quote_hl })
+  -- Set again on every entry, so a reloaded module's functions replace the old ones.
+  vim.api.nvim_create_autocmd("BufEnter", {
+    group = group,
+    callback = function(ev)
+      map_file_quote(ev.buf)
+    end,
+  })
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    map_file_quote(b)
+  end
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "BufEnter" }, {
     group = group,
     buffer = buf,

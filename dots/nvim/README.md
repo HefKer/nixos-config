@@ -72,6 +72,8 @@ Claude Code from Neovim.
     visual selection quotes just that), with an empty line under it to answer on. On a
     table's body row it quotes that row under the table's header; on the header or a
     border, the whole table. Quotes in the prompt are dimmed.
+  - `<CR>` in a file opened in the pane quotes the same way (in other filetypes than
+    markdown, the paragraph), under a quoted `@path#L10-20` naming its source lines.
   - `<leader>aq` quotes the whole reply, and `<leader>aQ` strips the quoted
     lines again, leaving only what you wrote.
   - The reply's bar shows the model and effort level (`Opus 5.5 medium`), whether Claude is working, idle or blocked, with the
