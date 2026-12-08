@@ -379,7 +379,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="summon"></a>**Summon an app from anywhere.** `summon <app-id>
   <command>` focuses the app's most recently focused window across workspaces
   and monitors, cycles through its others on repeats in the order the cycle
-  began with, and launches it if none is open; bound to niri's Mod+Alt keys.
+  began with, and launches it if none is open (without a command it only
+  focuses, and toasts when no window exists); bound to niri's Mod+Alt keys.
   [`pkgs/summon/`](pkgs/summon/)
 - <a id="repeat"></a>**A repeat key for the desktop, like vim's `.`.** Each
   repeatable action runs `repeat record CMD ARG...` when it completes, naming

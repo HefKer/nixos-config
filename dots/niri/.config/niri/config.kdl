@@ -484,6 +484,8 @@ binds {
     Mod+Alt+D hotkey-overlay-title="Summon Vesktop" { spawn "summon" "vesktop" "vesktop"; }
     Mod+Alt+S hotkey-overlay-title="Summon Spotify" { spawn "summon" "spotify" "spotify"; }
     Mod+Alt+K hotkey-overlay-title="Summon Slack" { spawn "summon" "slack" "slack"; }
+    // Focus-only (no command): mpv needs a file to start, so with no window open this just toasts.
+    Mod+Alt+M hotkey-overlay-title="Summon mpv" { spawn "summon" "mpv"; }
     // Claude Duet in its own qutebrowser (~/nixos/dots/scripts/claude-duet), whose app-id keeps Mod+Alt+B off it; spawn-sh expands ~.
     Mod+Alt+C hotkey-overlay-title="Summon Claude Duet" { spawn-sh "summon claude-duet ~/nixos/dots/scripts/claude-duet"; }
 
