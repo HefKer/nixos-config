@@ -22,8 +22,8 @@ link() {
 # The main config's files, so binds and theme match: config.py's config.source() and
 # config.configdir both resolve here. Relinked each launch, so files added later join;
 # what qutebrowser writes (autoconfig.yml, quickmarks, bookmarks) stays this instance's own.
-for l in "$B/config"/* "$B/data"/*; do
-	if [[ -L $l && ! -e $l ]]; then rm "$l"; fi
+for stale in "$B/config"/* "$B/data"/*; do
+	if [[ -L $stale && ! -e $stale ]]; then rm "$stale"; fi
 done
 for f in "$main"/*; do
 	case ${f##*/} in

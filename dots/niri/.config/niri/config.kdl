@@ -469,6 +469,7 @@ binds {
     XF86Launch6 hotkey-overlay-title="Focused App: Volume Up" { spawn "window-volume" "up"; }
 
     // Summon: focus the app's last window, cycle on repeats, launch if absent (from the nixos flake's summon package).
+    // Not repeatable: a replay would only refocus or cycle, which the bind itself does.
     Mod+Alt+B hotkey-overlay-title="Summon qutebrowser" { spawn "summon" "org.qutebrowser.qutebrowser" "qutebrowser"; }
     Mod+Alt+T hotkey-overlay-title="Summon WezTerm" { spawn "summon" "org.wezfurlong.wezterm" "wezterm"; }
     // +Shift: a new window instead of the last one. Vesktop and Spotify are single-window, so they have none.
