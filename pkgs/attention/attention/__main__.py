@@ -4,6 +4,8 @@
     attention list      the queue, highest first (--json for the bar widget)
     attention go ID     go to one item (a popup's click)
     attention ingest    read a DMS notification as JSON on stdin; store it if it is an item; pop up a new one, or one it raised
+    attention command STATUS MS PID LINE
+                        a shell command that ended (fish's postexec hook): store and pop up an item if nobody watched it
     attention watch     the watcher: keeps the agent marks current and counts watching time
     attention stale     marks stale herdr tabs, and closes those marked a day (GLOSSARY.md › Herdr)
     attention resume SOCKET SESSION CONFIG CWD
@@ -17,7 +19,7 @@ import sys
 import time
 
 from . import agents as agent_items
-from . import bands, herdr, messages, stale, store
+from . import bands, commands, herdr, messages, stale, store
 from .ranking import build, ranked, requeue
 
 TICK = 1
@@ -27,15 +29,19 @@ def toast(text):
     subprocess.run(["dms", "ipc", "call", "toast", "info", text], capture_output=True, check=False)
 
 
-def current(state, now):
-    """The ranked queue, read live from herdr."""
-    live, unreachable = herdr.agents()
-    return build(state, live, now, unreachable=unreachable)
+def current(state, now, snaps=None, unreachable=()):
+    """The ranked queue, read live from herdr unless its snapshots are given."""
+    if snaps is None:
+        snaps, unreachable = herdr.snapshots()
+    commands.prune(state.commands, snaps, unreachable)
+    return build(state, herdr.agents_in(snaps), now, unreachable=unreachable)
 
 
 def go(item):
     if item["kind"] == "agent":
         herdr.go(item["agent"])
+    elif item["kind"] == "command":
+        commands.go(item)
     else:
         messages.go(item)
 
@@ -104,8 +110,9 @@ def notify(title, body, button, *command, transient=True):
 
 
 def popup(item):
-    """A popup for a third-party item that became one; clicking it goes there."""
-    notify(f"{bands.NAMES[item['band']]} · {messages.heading(item)}", item["detail"], "Open", "go", item["id"])
+    """A popup for a stored item that became one; clicking it goes there. A command's title says enough."""
+    title = messages.heading(item) if item["kind"] == "command" else f"{bands.NAMES[item['band']]} · {messages.heading(item)}"
+    notify(title, item["detail"], "Open", "go", item["id"])
 
 
 def cmd_ingest():
@@ -120,12 +127,22 @@ def cmd_ingest():
     return 0
 
 
+def cmd_command(status, ms, pid, line):
+    item = commands.finished(line, int(status), int(ms), int(pid), os.environ, time.time())
+    if item:
+        popup(item)
+    return 0
+
+
 def watch_tick():
     now = time.time()
+    snaps, unreachable = herdr.snapshots()
     with store.locked() as state:
-        for item in current(state, now):
+        for item in current(state, now, snaps, unreachable):
             if item["kind"] == "agent" and item["band"] == bands.DONE_AGENT:
                 agent_items.watched(state.agents, item, herdr.watching(item["agent"]), now)
+            elif item["kind"] == "command" and commands.seen(item, snaps):
+                del state.commands[item["id"]]
 
 
 def cmd_watch():
@@ -215,6 +232,8 @@ def main(argv):
         return cmd_go(argv[2])
     if command == "ingest":
         return cmd_ingest()
+    if command == "command" and len(argv) == 6:
+        return cmd_command(*argv[2:])
     if command == "watch":
         return cmd_watch()
     if command == "stale":

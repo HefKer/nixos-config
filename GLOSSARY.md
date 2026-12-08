@@ -339,7 +339,8 @@ _Avoid_: notification, popup
 
 **Attention item**:
 Something waiting on an action from the user, such as a blocked agent, a
-finished agent, or a message that needs a reply. A notification may produce
+finished agent, a long shell command that finished unseen, or a message that
+needs a reply. A notification may produce
 one; most do not. It stays until handled, and leaving it unhandled puts it
 back in the queue.
 _Avoid_: notification, task, todo
@@ -352,7 +353,8 @@ _Avoid_: thread, chat
 
 **Attention queue**:
 Every open attention item, ranked by how much each one needs the user. A
-blocked agent outranks a finished one; within a rank the oldest comes first,
+blocked agent outranks a finished one, and a finished command sits with
+finished agents, a failed one first; within a rank the oldest comes first,
 and a skipped item goes behind its peers.
 _Avoid_: inbox, notification list
 
@@ -360,7 +362,8 @@ _Avoid_: inbox, notification list
 An attention item the user has dealt with. A blocked agent is handled once it
 is no longer blocked; a finished agent once the user has watched it for a few
 seconds or given it a new prompt. A conversation's messages are handled
-together once the user goes to it. Leaving an agent before then does not
+together once the user goes to it; a finished command once the user goes to
+it or looks at its pane. Leaving an agent before then does not
 handle it.
 _Avoid_: dismissed, seen, read
 

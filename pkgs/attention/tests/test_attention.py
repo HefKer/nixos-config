@@ -30,6 +30,7 @@ class Queue(unittest.TestCase):
         with store.locked() as state:
             state.agents.clear()
             state.messages.clear()
+            state.commands.clear()
 
     def build(self, live, now, busy=idle):
         with store.locked() as state:
@@ -134,6 +135,7 @@ class Conversations(unittest.TestCase):
         with store.locked() as state:
             state.agents.clear()
             state.messages.clear()
+            state.commands.clear()
         self.now = 0
         self.invoked = []
         self.real_invoke = messages.invoke
