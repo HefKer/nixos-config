@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Toggles the current page's host on the proxy's direct list (dots/proxy/direct.txt):
+# listed hosts skip Proton and connect from the home network. Privoxy's config is
+# rewritten by a path unit when the list changes, so the next request already uses it.
+# A host covered only by a parent entry (a.example.com under example.com) is left alone.
+set -euo pipefail
+
+direct_list="$(dirname "$(readlink -f "$0")")/../../../../../proxy/direct.txt"
+msg() { printf '%s "proxy-direct: %s"\n' "$1" "$2" >>"$QUTE_FIFO"; }
+
+host=$(sed -E 's#^[a-z]+://([^/@]*@)?([^/:?#]+).*#\2#' <<<"${QUTE_URL:-}")
+host=${host,,}
+# Hostname charset only: it goes into a command line and the list.
+if [[ ! $host =~ ^[a-z0-9.-]+$ || $host != *.* ]]; then
+  msg message-error "no host in this page's URL"
+  exit 0
+fi
+
+# Same normalisation as Privoxy's config writer: drop comments, blanks and leading dots.
+entries() { [[ -f $direct_list ]] && sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' -e 's/^\.*//' "$direct_list" | tr '[:upper:]' '[:lower:]'; }
+
+if entries | grep -qxF "$host"; then
+  # Delete the exact entry, leading dots and case allowed, keeping comments.
+  sed -i -E "/^[[:space:]]*\.*${host//./\\.}[[:space:]]*(#.*)?$/Id" "$direct_list"
+  msg message-info "$host goes through Proton again"
+  exit 0
+fi
+
+while read -r entry; do
+  if [[ $host == *."$entry" ]]; then
+    msg message-warning "$host is already direct through $entry"
+    exit 0
+  fi
+done < <(entries || true)
+
+[[ -s $direct_list && -n $(tail -c1 "$direct_list") ]] && echo >>"$direct_list"
+echo "$host" >>"$direct_list"
+msg message-info "$host now connects directly, off Proton"

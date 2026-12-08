@@ -196,6 +196,13 @@ file as it is now and to the commit that added it, which explains why.
   which quickmark opened it, so the quickmark still finds it after redirects, and
   quickmarks sharing a route (one site's several accounts) keep separate tabs.
   [`tabreuse.py`](.config/qutebrowser/tabreuse.py)
+- <a id="proxy-direct"></a>**Per-site VPN from the browser.** qutebrowser has
+  one proxy for everything, so it points at a local Privoxy that sends traffic
+  out through the VPN except for the domains on a direct list. `tv` adds or
+  removes the current page's host from that list, and the next request already
+  uses the change.
+  [`proxy-direct`](.local/share/qutebrowser/userscripts/proxy-direct) ·
+  [`privoxy.nix`](../../homes/modules/privoxy.nix)
 - <a id="spotify"></a>**Spotify links open the app.** Track, album, playlist and
   similar links go to the Spotify desktop app instead of the web player.
   [`spotify.py`](.config/qutebrowser/spotify.py) ·

@@ -127,6 +127,11 @@ config.bind(
     "config-cycle -u *://{url:host}/* colors.webpage.darkmode.enabled false true ;; reload",
 )
 
+# [t]oggle this site's [v]PN: its host on or off the proxy's direct list, so it
+# connects from the home network instead of through Proton. Beside the default
+# per-site toggles (tsh scripts, tch cookies).
+config.bind("tv", "spawn --userscript proxy-direct")
+
 
 # --- Sessions ---
 # Open cmd with quotes pre-filled, cursor moved inside via rl-backward-char
