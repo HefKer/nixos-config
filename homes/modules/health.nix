@@ -125,6 +125,15 @@ in
       hook = "pre-commit";
     };
     smart.script = builtinProbes.smart "/var/lib/smart-status/findings";
+    firmware = lib.mkIf osConfig.services.fwupd.enable {
+      # The client must match the daemon's version, so it comes from the system's fwupd.
+      script = builtinProbes.firmwareUpdates {
+        fwupd = osConfig.services.fwupd.package;
+        metadataDir = "/var/lib/fwupd/metadata/lvfs";
+        # fwupdmgr's own threshold for calling metadata out of date.
+        maxAgeDays = 30;
+      };
+    };
   };
 
   config.home.packages = lib.mkIf enabled [ health ];

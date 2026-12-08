@@ -357,13 +357,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   peers and folder errors, failed units, a pending reboot, low disk space,
   an old nixpkgs, SMART trouble (read from a root timer's file, NVMe media
   errors only once they rise past the count already accepted; the timer also
-  leaves each drive's full `smartctl -j -a` report world-readable), build
-  output untouched for a month, a pre-commit hook git can no longer find, and
-  repos with uncommitted or unpushed work left idle. `health` re-runs them, and `health --greeting` prints a one-line
-  count for a shell greeting.
+  leaves each drive's full `smartctl -j -a` report world-readable), firmware
+  updates fwupd offers (from the metadata its own timer fetched, without root),
+  build output untouched for a month, a pre-commit hook git can no longer
+  find, and repos with uncommitted or unpushed work left idle. `health`
+  re-runs them, and `health --greeting` prints a one-line count for a shell
+  greeting.
   [`homes/modules/health.nix`](homes/modules/health.nix),
   [`pkgs/health/`](pkgs/health/),
-  [`modules/roles/workstation/smart-status.nix`](modules/roles/workstation/smart-status.nix)
+  [`modules/roles/workstation/smart-status.nix`](modules/roles/workstation/smart-status.nix),
+  [`modules/roles/workstation/firmware.nix`](modules/roles/workstation/firmware.nix)
 - <a id="modifiers-up"></a>**Wait for held modifiers without the `input`
   group.** A socket-activated, sandboxed system service reads each keyboard's
   key state and answers only whether Ctrl, Alt, Shift and Super are all up;
