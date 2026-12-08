@@ -9,7 +9,7 @@ ShellRoot {
         respectInhibitors: true
     }
 
-    // By model, not connector, so it follows the panel across ports; empty while it's unplugged.
+    // Empty while the screen is unplugged.
     Variants {
         model: Quickshell.screens.filter(screen => screen.model === Quickshell.env("IDLE_BLANK_MODEL"))
 
