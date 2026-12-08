@@ -784,6 +784,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   while the lid-awake bar toggle's unit is active, since swayidle ignores
   logind inhibitors.
   [`hosts/lenovo/idle-lock.nix`](hosts/lenovo/idle-lock.nix)
+- <a id="idle-blank"></a>**Black out one OLED when idle, not power it off.**
+  A quickshell of its own covers just that output in a black overlay after 5
+  idle minutes, and the next key or pointer move uncovers it at once: no
+  panel wake-up, no output reshuffle, no lock. Black OLED pixels are off, so
+  it guards against burn-in like DPMS does. Idle inhibitors hold it off, so a
+  playing video stays, and the waking key is swallowed rather than typed into
+  a window you can't see.
+  [`hosts/desktop/idle-blank.nix`](hosts/desktop/idle-blank.nix),
+  [`hosts/desktop/idle-blank.qml`](hosts/desktop/idle-blank.qml)
 
 ### Secret management
 
