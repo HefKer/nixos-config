@@ -603,6 +603,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   off: against Claude's labels on 197 long takes neither reached 85% agreement.
   [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py),
   [`dots/niri/.config/niri/config.kdl`](dots/niri/.config/niri/config.kdl)
+- <a id="dictation-agent-context"></a>**Dictating to a coding agent, the
+  local model knows what it just said.** A take made while the focused niri
+  window is a WezTerm whose herdr pane is a Claude pane, or the prompt pane
+  beside one, finds that Claude's session (by its process's herdr pane and
+  socket) and hands the local model the last prompt and the end of the last
+  reply, 2,000 characters at most, as context only. The lookup talks to
+  niri's and herdr's sockets directly and gives up after 0.3 s; it never
+  reaches Jev. Replayed on 100 logged takes, it gave the word-fix cleanup
+  as many new mishearings as fixes, so only the refine rewrite gets it.
+  [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows

@@ -18,10 +18,11 @@ guard_refined() is typed instead of the plain result, and the copy hook
 puts the plain result on the clipboard. Every such take is appended to
 <state>/voxtype/refines.jsonl, which nothing ages out.
 
-Agent context: with VOXTYPE_AGENT_CONTEXT=on, a take made while the
-focused window is a WezTerm whose herdr pane is a Claude pane (or the
-prompt pane beside one) gives the local model, for the cleanup and the
-rewrite, that conversation's last prompt and reply from its transcript.
+Agent context: a take made while the focused window is a WezTerm whose
+herdr pane is a Claude pane (or the prompt pane beside one) gives the
+local model that conversation's last prompt and reply from its
+transcript: for the rewrite with VOXTYPE_AGENT_CONTEXT=refine, for the
+cleanup too with on.
 
     voxtype-clean                  the post_process command, as above
     voxtype-clean copy             post_output_command: the clipboard copy
@@ -658,17 +659,19 @@ def since(start):
     return round(time.monotonic() - start, 2)
 
 
-def refine_take(take, context, vocab, checker, forced=False, agent=None):
+def refine_take(take, context, vocab, checker, forced=False, agent=None,
+                cleanup_agent=None):
     """(text to print, reason it is raw or None, record for the log).
 
     The plain cleanup runs beside the check, so a failed or plain verdict
     costs no more than the slower of the two. forced skips the check.
+    agent is the rewrite's agent context, cleanup_agent the cleanup's.
     """
     start = time.monotonic()
     latency, plain = {}, {}
 
     def run_clean():
-        plain["result"] = clean(take, context, vocab, agent)
+        plain["result"] = clean(take, context, vocab, cleanup_agent)
         latency["clean"] = since(start)
 
     worker = threading.Thread(target=run_clean)
@@ -869,12 +872,12 @@ def settings():
     VOXTYPE_REFINE: bind (refine only takes the refine bind marked),
     auto (also check every long take) or off.
     VOXTYPE_REFINE_CHECKER: jev, or local for the utility model.
-    VOXTYPE_AGENT_CONTEXT: on to give the model the focused agent pane's
-    last exchange, else off.
+    VOXTYPE_AGENT_CONTEXT: refine gives the rewrite the focused agent
+    pane's last exchange, on gives it the cleanup too, off neither.
     """
     return (os.environ.get("VOXTYPE_REFINE", "off"),
             os.environ.get("VOXTYPE_REFINE_CHECKER", "jev"),
-            os.environ.get("VOXTYPE_AGENT_CONTEXT", "off") == "on")
+            os.environ.get("VOXTYPE_AGENT_CONTEXT", "off"))
 
 
 def save_agent_log(log):
@@ -960,15 +963,21 @@ def main():
         "voxtype", "config.toml")
     start = time.monotonic()
     take, context = raw.strip(), os.environ.get("VOXTYPE_CONTEXT")
-    mode, checker, use_agent = settings()
-    agent, agent_log = gather_agent_context() if use_agent else (None, None)
+    mode, checker, agent_mode = settings()
     forced = mode != "off" and marked
-    if forced or (mode == "auto" and len(take.split()) >= REFINE_FLOOR):
+    refining = forced or (mode == "auto"
+                          and len(take.split()) >= REFINE_FLOOR)
+    agent = agent_log = None
+    if agent_mode == "on" or (agent_mode == "refine" and refining):
+        agent, agent_log = gather_agent_context()
+    cleanup_agent = agent if agent_mode == "on" else None
+    if refining:
         text, reason, record = refine_take(
-            take, context, vocabulary(config), checker, forced, agent)
+            take, context, vocabulary(config), checker, forced, agent,
+            cleanup_agent)
         save_refine(record, text)
     else:
-        text, reason = clean(take, context, vocabulary(config), agent)
+        text, reason = clean(take, context, vocabulary(config), cleanup_agent)
     if agent_log:
         save_agent_log(agent_log)
     sys.stdout.write(text)

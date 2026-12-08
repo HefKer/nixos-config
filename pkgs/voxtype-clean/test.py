@@ -530,6 +530,13 @@ class AgentRequests(unittest.TestCase):
             self.assertTrue(body["messages"][0]["content"].endswith(vc.AGENT_FRAME + AGENT))
             self.assertNotIn(AGENT, body["messages"][1]["content"])
 
+    def test_refine_mode_gives_the_rewrite_alone_the_context(self):
+        vc.ask_jev = lambda take: answers(0.9, 0.9, 0.9)
+        vc.refine_take(RAMBLY, None, "", "jev", agent=AGENT)
+        by_model = {body["model"]: body["messages"][0]["content"] for body in self.bodies}
+        self.assertNotIn(AGENT, by_model[vc.MODEL])
+        self.assertIn(AGENT, by_model[vc.REFINE_MODEL])
+
     def test_rewrite_pulling_words_from_the_context_is_guarded_out(self):
         vc.ask_jev = lambda take: answers(0.9, 0.9, 0.9)
         vc.rewrite = lambda take, vocab, model, timeout, agent=None: (
@@ -570,10 +577,11 @@ class AgentCommand(unittest.TestCase):
             log = json.load(f)
         self.assertEqual((log["chars"], log["error"]), (0, "FileNotFoundError"))
 
-    def test_off_leaves_no_log(self):
-        runtime = tempfile.mkdtemp()
-        run(RAW, runtime, dead_url())
-        self.assertFalse(os.path.exists(os.path.join(runtime, "voxtype-clean")))
+    def test_off_and_unrefined_takes_look_nothing_up(self):
+        for setting in ({}, {"VOXTYPE_AGENT_CONTEXT": "refine"}):
+            runtime = tempfile.mkdtemp()
+            run(RAW, runtime, dead_url(), **setting)
+            self.assertFalse(os.path.exists(os.path.join(runtime, "voxtype-clean")))
 
 
 
