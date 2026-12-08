@@ -49,5 +49,12 @@ in
         "gaming"
         "local-ai"
         "virtualization"
-      ];
+      ]
+    # Syncthing, Sunshine and the phone link reach peers over tailscale0 only.
+    ++ [
+      {
+        assertion = cfg.enable -> config.custom.tailscale.enable;
+        message = "custom.roles.workstation.enable requires custom.tailscale.enable";
+      }
+    ];
 }

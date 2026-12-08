@@ -1,6 +1,6 @@
 { config, lib, ... }:
 {
-  # On by default since every host but a guest machine joins the tailnet; off drops tailscaled, `--ssh` and the tailscale0 openings with it (nixos-issues#338).
+  # On by default since every host but a guest machine joins the tailnet; off drops tailscaled and `--ssh`, so the workstation role, whose modules open ports on tailscale0, asserts it on (nixos-issues#338).
   options.custom.tailscale.enable =
     lib.mkEnableOption "Tailscale, with Tailscale SSH as the remote admin path"
     // {
@@ -12,7 +12,7 @@
       openssh = {
         enable = true;
 
-        # Port 22 stays closed to the LAN: Tailscale SSH (extraSetFlags = [ "--ssh" ]) handles remote access.
+        # Port 22 stays closed to the LAN: Tailscale SSH (extraSetFlags = [ "--ssh" ]) handles remote access, and a host with it off is administered locally.
         openFirewall = false;
 
         settings = {
