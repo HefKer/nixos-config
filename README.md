@@ -799,6 +799,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   while the lid-awake bar toggle's unit is active, since swayidle ignores
   logind inhibitors.
   [`hosts/lenovo/idle-lock.nix`](hosts/lenovo/idle-lock.nix)
+- <a id="charge-cap"></a>**IdeaPad/Yoga charge cap that a manual override
+  survives.** A udev rule sets the battery's `charge_types` to `Long_Life`
+  (`ideapad_acpi`'s conservation mode) once per boot, when the driver attaches
+  it, and flags the battery in the udev database so later change events (plug,
+  unplug, resume) don't undo `echo Standard > …/charge_types` for a long day.
+  No TLP, so it sits beside `power-profiles-daemon`.
+  [`hosts/lenovo/battery.nix`](hosts/lenovo/battery.nix)
 - <a id="idle-blank"></a>**Black out one OLED when idle, not power it off.**
   A quickshell of its own covers just that output in a black overlay after 5
   idle minutes, and the next key or pointer move uncovers it at once: no
