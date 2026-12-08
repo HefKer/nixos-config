@@ -777,6 +777,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   connections at start covers logging in already connected.
   [`pkgs/class-mode/`](pkgs/class-mode/),
   [`hosts/lenovo/class-mode.nix`](hosts/lenovo/class-mode.nix)
+- <a id="idle-lock"></a>**Idle lock on one host of a shared shell config.**
+  DMS keeps its lock timeout in a `settings.json` both hosts share, so the
+  laptop's idle lock is a host-only swayidle user service instead, locking
+  through `loginctl lock-session` (DMS's own lock path). It skips the lock
+  while the lid-awake bar toggle's unit is active, since swayidle ignores
+  logind inhibitors.
+  [`hosts/lenovo/idle-lock.nix`](hosts/lenovo/idle-lock.nix)
 
 ### Secret management
 

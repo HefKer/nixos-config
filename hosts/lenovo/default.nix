@@ -7,6 +7,7 @@ in
     ./class-mode.nix
     ./disks.nix
     ./hardware.nix
+    ./idle-lock.nix
     ./networking.nix
   ];
 
