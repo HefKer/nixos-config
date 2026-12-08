@@ -395,6 +395,9 @@ in
   };
 
   # Its unit tests run in the build.
+  muted-talk = pkgs.callPackage ../pkgs/muted-talk { dms = pkgs.hello; };
+
+  # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };
 
   # Its unit tests run in the build.

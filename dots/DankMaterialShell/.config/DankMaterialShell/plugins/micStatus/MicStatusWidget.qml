@@ -9,7 +9,7 @@ import qs.Modules.Plugins
 
 // Default source's mute state, live from PipeWire through AudioService, and the soundboard mic's
 // active mic voice by name (from `mic-voice current`). Left click toggles mute, middle click
-// toggles the voice, right click opens the voice picker.
+// toggles the voice, right click opens the voice picker. The daemon's flash IPC blinks the icon.
 PluginComponent {
     id: root
 
@@ -17,7 +17,43 @@ PluginComponent {
     readonly property string icon: muted ? "mic_off" : "mic"
     readonly property color tint: muted ? Theme.error : Theme.primary
     property string voice: "normal"
+    property real flashOpacity: 1
     readonly property bool voiceOn: voice !== "normal" && voice !== ""
+
+    // Unmuting ends a flash at once.
+    onMutedChanged: if (!muted) {
+        flashAnim.stop();
+        flashOpacity = 1;
+    }
+
+    Connections {
+        target: PluginService
+
+        function onGlobalVarChanged(pluginId, varName) {
+            if (pluginId === "micStatus" && varName === "flash" && root.muted)
+                flashAnim.restart();
+        }
+    }
+
+    SequentialAnimation {
+        id: flashAnim
+        loops: 4
+        onStopped: root.flashOpacity = 1
+
+        NumberAnimation {
+            target: root
+            property: "flashOpacity"
+            to: 0.15
+            duration: 150
+        }
+
+        NumberAnimation {
+            target: root
+            property: "flashOpacity"
+            to: 1
+            duration: 150
+        }
+    }
 
     pillClickAction: () => AudioService.toggleMicMute()
     pillRightClickAction: () => pickProc.running = true
@@ -80,6 +116,7 @@ PluginComponent {
                 DIcon {
                     name: root.icon
                     color: root.tint
+                    opacity: root.flashOpacity
                     size: root.iconSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -105,6 +142,7 @@ PluginComponent {
                 DIcon {
                     name: root.icon
                     color: root.tint
+                    opacity: root.flashOpacity
                     size: root.iconSize
                     anchors.horizontalCenter: parent.horizontalCenter
                 }
