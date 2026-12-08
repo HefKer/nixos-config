@@ -1200,17 +1200,16 @@ end
 -- Quoting from a file open in the pane: its lines from..to (1-based), preceded by a
 -- quoted `@path#L10-20` (config.prompt_ref) so Claude can open the source, and so
 -- unquote drops it with the quote.
+-- The path is relative to the directory the poll last saw (state.cwd), not looked up
+-- here, so <CR> never waits on herdr; before the first poll it stays absolute.
 local function quote_file_lines(from, to)
-  local lines = vim.api.nvim_buf_get_lines(0, from - 1, to, false)
-  while #lines > 0 and vim.trim(lines[#lines]) == "" do
-    table.remove(lines)
-    to = to - 1
-  end
-  if #lines == 0 then
+  local quoted = quote_lines(vim.api.nvim_buf_get_lines(0, from - 1, to, false))
+  if #quoted == 0 then
     return
   end
-  local ref = require("config.prompt_ref").reference(vim.api.nvim_buf_get_name(0), state.cwd, from, to)
-  insert_quote(vim.list_extend({ "> " .. ref }, quote_lines(lines)))
+  -- quote_lines dropped the trailing blank lines, so the range ends at the last quoted one.
+  local ref = require("config.prompt_ref").reference(vim.api.nvim_buf_get_name(0), state.cwd, from, from + #quoted - 1)
+  insert_quote(vim.list_extend({ "> " .. ref }, quoted))
 end
 
 -- The paragraph at 0-based row: the run of non-blank lines around it.
@@ -1248,10 +1247,22 @@ local function quote_file_selection()
 end
 
 -- <CR> quotes from any file buffer of the pane's nvim, as it does from the reply.
--- Buffers with a buftype (the prompt, quickfix, pickers, terminals, help) keep theirs.
+-- Buffers with a buftype (the prompt, quickfix, pickers, terminals, help) keep theirs,
+-- as do csv files, where csvview's <CR> jumps to the next row, and any buffer a plugin
+-- gave a <CR> of its own.
 local function map_file_quote(buf)
   if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
     return
+  end
+  if vim.tbl_contains({ "csv", "tsv" }, vim.bo[buf].filetype) then
+    return
+  end
+  for _, mode in ipairs({ "n", "x" }) do
+    for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+      if m.lhs == "<CR>" and m.desc ~= "Quote Block into Prompt" and m.desc ~= "Quote Selection into Prompt" then
+        return
+      end
+    end
   end
   vim.keymap.set("n", "<CR>", quote_file_block, { buffer = buf, desc = "Quote Block into Prompt" })
   vim.keymap.set("x", "<CR>", quote_file_selection, { buffer = buf, desc = "Quote Selection into Prompt" })
