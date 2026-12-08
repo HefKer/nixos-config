@@ -714,7 +714,13 @@ local function draw(lines)
   vim.bo[buf].modifiable = false
   vim.api.nvim_buf_clear_namespace(buf, ns_table, 0, -1)
   for _, m in ipairs(drawn.marks) do
-    vim.api.nvim_buf_set_extmark(buf, ns_table, m[1], m[2], { end_col = m[3], hl_group = m[4], priority = m[5] })
+    vim.api.nvim_buf_set_extmark(
+      buf,
+      ns_table,
+      m[1],
+      m[2],
+      { end_col = m[3], hl_group = m[4], priority = m[5], url = m[6] }
+    )
   end
   state.shown =
     { lines = lines, source = drawn.source, line = drawn.line, cells = drawn.cells, escaped = drawn.escaped }

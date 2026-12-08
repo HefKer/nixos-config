@@ -141,6 +141,70 @@ vim.api.nvim_win_set_cursor(0, { r1, s })
 vim.api.nvim_feedkeys(vim.keycode("veQ<Esc>"), "x", false)
 eq("visual quote", quoted, "Anker")
 
+-- links in a cell: their text drawn and measured, styled, with each its own target
+local link_lines = {
+	"| Shop | Where |",
+	"|------|-------|",
+	"| 本屋 | [Amazon](https://example.com/a) / [other](https://example.com/b) |",
+	"| x | [a link whose text wraps](https://example.com/c) and <https://example.com/d>, https://example.com/e. |",
+}
+local ld = tables.render(link_lines, 30, { escape = true })
+local lshown = { lines = link_lines, source = ld.source, line = ld.line }
+local width
+for row, text in ipairs(ld.lines) do
+	width = width or vim.fn.strdisplaywidth(text)
+	eq("grid aligned, row " .. row, vim.fn.strdisplaywidth(text), width)
+	eq("no link syntax, row " .. row, text:find("](", 1, true), nil)
+end
+eq("grid fits", width <= 30, true)
+-- the url under byte `col` of viewer row `row`, as gx reads it from the extmarks
+local function url_at(row, col)
+	for _, m in ipairs(ld.marks) do
+		if m[1] == row - 1 and m[2] <= col and col < m[3] and m[6] then
+			return m[6], m[4]
+		end
+	end
+end
+local function find(text)
+	for row, line in ipairs(ld.lines) do
+		local s = line:find(text, 1, true)
+		if s then
+			return row, s - 1
+		end
+	end
+end
+local ar, ac = find("Amazon")
+eq("first link", { url_at(ar, ac + 2) }, { "https://example.com/a", "@markup.link.label.markdown_inline" })
+local orow, ocol = find("other")
+eq("second link", url_at(orow, ocol), "https://example.com/b")
+eq("slash between is plain", url_at(ar, ac + #"Amazon" + 1), nil)
+local wrapped = {}
+for _, word in ipairs({ "link", "whose", "text", "wraps" }) do
+	local r, c = find(word)
+	wrapped[r] = true
+	eq("wrapped link word " .. word, url_at(r, c), "https://example.com/c")
+end
+eq("link text wraps", vim.tbl_count(wrapped) > 1, true)
+-- both cut at the column edge, the cut's halves on two lines
+local dr, dc = find("/d,")
+eq("autolink", { url_at(dr, dc) }, { "https://example.com/d", "@markup.link.url.markdown_inline" })
+eq("autolink's first half", url_at(dr - 1, ld.lines[dr - 1]:find("https", 1, true) - 1), "https://example.com/d")
+eq("comma after it is plain", url_at(dr, dc + 2), nil)
+local er, ec = find("/e.")
+eq("bare url", url_at(er, ec), "https://example.com/e")
+eq("period after it is plain", url_at(er, ec + 2), nil)
+-- gx reads the target from the extmark under the cursor
+local lbuf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_set_current_buf(lbuf)
+vim.api.nvim_buf_set_lines(lbuf, 0, -1, false, ld.lines)
+local lns = vim.api.nvim_create_namespace("links")
+for _, m in ipairs(ld.marks) do
+	vim.api.nvim_buf_set_extmark(lbuf, lns, m[1], m[2], { end_col = m[3], hl_group = m[4], url = m[6] })
+end
+vim.api.nvim_win_set_cursor(0, { orow, ocol + 1 })
+eq("gx on a link", vim.ui._get_urls(), { "https://example.com/b" })
+eq("row source keeps targets", tables.row_source(lshown, ar), { link_lines[1], link_lines[2], link_lines[3] })
+
 if failed > 0 then
 	os.exit(1)
 end
