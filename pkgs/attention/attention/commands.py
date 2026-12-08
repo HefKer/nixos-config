@@ -16,6 +16,11 @@ def session_of(socket_path):
     return parent.name if parent.parent.name == "sessions" else "default"
 
 
+def watched(socket_path, pane_id, snap):
+    """herdr's focused pane, in the focused terminal window. Unlike an agent's, a prompt pane over it hides it."""
+    return snap.get("focused_pane_id") == pane_id and herdr.agent_notify(str(socket_path), "watching", pane_id).returncode == 0
+
+
 def started(pid):
     """The process's start time in clock ticks, or None if it's gone."""
     try:
@@ -48,7 +53,7 @@ def item(where, line, status, ms, now):
         "order": now,
         "failed": failed,
         "status": status,
-        "title": f"{short(line)} failed ({status})" if failed else f"{short(line)} done",
+        "title": f"✗ {short(line)} failed ({status})" if failed else f"✓ {short(line)} done",
         "detail": " · ".join(filter(None, [f"ran {duration(ms)}", where.get("place")])),
     }
 
@@ -75,17 +80,16 @@ def in_herdr(socket_path, pane_id):
         "pane_id": pane_id,
         "place": " · ".join(filter(None, [session if session != "default" else "", workspace, tab])),
     }
-    watched = herdr.in_view(pane_id, snap) and herdr.agent_notify(str(socket_path), "watching", pane_id).returncode == 0
-    return where, watched
+    return where, watched(socket_path, pane_id, snap)
 
 
 def in_terminal(pid):
     """Where a command in a shell outside herdr ran, and whether its terminal is in view; None if no window holds it."""
-    shown = herdr.agent_notify("", "shown", str(pid)).returncode
-    if shown not in (0, 1):
+    code = herdr.agent_notify("", "shown", str(pid)).returncode
+    if code not in (0, 1):
         return None
     where = {"id": f"command/shell/{pid}", "pid": pid, "started": started(pid), "place": "terminal"}
-    return where, shown == 0
+    return where, code == 0
 
 
 def finished(line, status, ms, pid, env, now):
@@ -134,16 +138,16 @@ def seen(record, snaps):
     if "pid" in record:
         return herdr.agent_notify("", "shown", str(record["pid"])).returncode == 0
     found = current_pane(record, snaps)
-    return bool(found) and herdr.in_view(*found) and herdr.agent_notify(record["socket"], "watching", found[0]).returncode == 0
+    return bool(found) and watched(record["socket"], *found)
 
 
 def go(item):
-    """Going to a command item handles it: its pane is focused, or its terminal raised."""
+    """Going to a command item handles it once its pane is focused, or its terminal raised."""
+    if "pid" in item:
+        herdr.agent_notify("", "raise", str(item["pid"]))
+    else:
+        done = herdr.agent_notify(item["socket"], "focus", item["pane_id"])
+        if done.returncode:
+            raise herdr.HerdrError(done.stderr.strip() or f"agent-notify focus exited {done.returncode}")
     with store.locked() as state:
-        record = state.commands.pop(item["id"], item)
-    if "pid" in record:
-        herdr.agent_notify("", "raise", str(record["pid"]))
-        return
-    done = herdr.agent_notify(record["socket"], "focus", record["pane_id"])
-    if done.returncode:
-        raise herdr.HerdrError(done.stderr.strip() or f"agent-notify focus exited {done.returncode}")
+        state.commands.pop(item["id"], None)

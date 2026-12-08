@@ -23,9 +23,9 @@ an attention item waits on an action, and most notifications produce none.
   fish's postexec hook hands over a command that ran 30 s or more, unless its
   pane (or, outside herdr, its terminal) was in view when it ended, or it was
   interrupted or is interactive by nature. It sits in the done-agent band,
-  a failed command leading the band. It is handled once gone to or once its
-  pane is in view by any route; a newer command in the same pane replaces it,
-  and a closed pane drops it. It is stored, not derived, since herdr knows
+  a failed command leading the band until skipped. It is handled once gone to
+  or once its pane is in view by any route; a newer command in the same pane
+  replaces it, and a closed pane drops it. It is stored, not derived, since herdr knows
   nothing of a plain command's end; a DMS notification for `ingest` was
   rejected because it couldn't jump to the pane.
 - **It is a flake package**, coupled to herdr, niri and DMS, with sources,

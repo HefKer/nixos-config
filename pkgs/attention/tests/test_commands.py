@@ -71,8 +71,8 @@ class Commands(unittest.TestCase):
         done = self.finish("nix build .#attention", 0, 1)
         failed = self.finish("nrs", 1, 2, "w1:p2")
         self.assertEqual((done["id"], done["band"]), ("command/work/term_1", bands.DONE_AGENT))
-        self.assertEqual(done["title"], "nix build .#attention done")
-        self.assertEqual(failed["title"], "nrs failed (1)")
+        self.assertEqual(done["title"], "✓ nix build .#attention done")
+        self.assertEqual(failed["title"], "✗ nrs failed (1)")
         self.assertEqual(done["detail"], "ran 45s · work · nixos · build")
 
     def test_a_watched_command_is_no_item(self):
@@ -94,12 +94,12 @@ class Commands(unittest.TestCase):
         first = self.queue()[0]
         with store.locked() as state:
             requeue(state, first, 3)
-        self.assertEqual([item["title"] for item in self.queue()], ["b done", "a done"])
+        self.assertEqual([item["title"] for item in self.queue()], ["✓ b done", "✓ a done"])
 
     def test_a_newer_command_in_the_same_pane_replaces_the_item(self):
         self.finish("first", 1, 1)
         self.finish("second", 0, 2)
-        self.assertEqual([item["title"] for item in self.queue()], ["second done"])
+        self.assertEqual([item["title"] for item in self.queue()], ["✓ second done"])
 
     def test_going_handles_it_and_focuses_the_pane(self):
         item = self.finish("sleep 40", 0, 1)
@@ -117,6 +117,30 @@ class Commands(unittest.TestCase):
         self.assertFalse(commands.seen(item, snaps))
         self.watching = 0
         self.assertTrue(commands.seen(item, snaps))
+
+    def test_a_failed_command_leads_done_agents_until_skipped(self):
+        done = Agent("default", "/sock", "p-d", "d", "claude", "done", 1, 1, None, "title", "ws · tab", False)
+        self.queue([done], now=0)
+        self.finish("a", 0, 1)
+        self.finish("b", 1, 2, "w1:p2")
+        queue = self.queue([done])
+        self.assertEqual([item["title"] for item in queue], ["✗ b failed (1)", "claude finished", "✓ a done"])
+        with store.locked() as state:
+            requeue(state, queue[0], 3)
+        self.assertEqual([item["title"] for item in self.queue([done])], ["claude finished", "✓ a done", "✗ b failed (1)"])
+
+    def test_a_prompt_pane_focused_over_it_hides_the_pane(self):
+        self.watching = 0
+        self.snap["panes"].append(pane("w1:p3", "term_3") | {"label": "prompt"})
+        self.snap["focused_pane_id"] = "w1:p3"
+        self.assertIsNotNone(self.finish("sleep 40", 0, 1))
+
+    def test_a_failed_jump_keeps_the_item(self):
+        item = self.finish("sleep 40", 0, 1)
+        self.watching = 1
+        with self.assertRaises(commands.herdr.HerdrError):
+            commands.go(item)
+        self.assertEqual(len(self.queue()), 1)
 
     def test_a_closed_pane_drops_its_item_and_a_moved_one_follows(self):
         self.finish("a", 0, 1)
