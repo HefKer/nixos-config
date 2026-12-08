@@ -515,7 +515,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   DMS toast and blinks the bar's mic icon, once per stretch; coughs and typing
   decay away, and dictation is left alone.
   [`pkgs/muted-talk/`](pkgs/muted-talk/),
-  [`modules/roles/workstation/muted-talk.nix`](modules/roles/workstation/muted-talk.nix)
+  [`modules/roles/workstation/muted-talk.nix`](modules/roles/workstation/muted-talk.nix),
+  [`dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/`](dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/)
 - <a id="mic-voices"></a>**A voice changer that never drops the call's
   stream.** Every voice (webcam, blown-out, pitch up/down, robot, radio) runs
   as a branch of the soundboard mic's PipeWire filter chain, built from

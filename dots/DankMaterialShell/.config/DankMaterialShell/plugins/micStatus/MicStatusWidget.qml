@@ -20,7 +20,6 @@ PluginComponent {
     property real flashOpacity: 1
     readonly property bool voiceOn: voice !== "normal" && voice !== ""
 
-    // Unmuting ends a flash at once.
     onMutedChanged: if (!muted) {
         flashAnim.stop();
         flashOpacity = 1;

@@ -40,7 +40,8 @@ def graph(mute, *extra):
                 "node.name": "alsa_input.hw_M2_0", "media.class": "Audio/Source/Internal"}}},
             {"id": 73, "type": "PipeWire:Interface:Node", "info": {
                 "props": {"node.name": MIC, "media.class": "Audio/Source",
-                          "api.alsa.split.name": "alsa_input.hw_M2_0", "api.alsa.split.position": "[AUX0]"},
+                          "api.alsa.split.name": "alsa_input.hw_M2_0", "api.alsa.split.position": "[AUX0]",
+                          "api.alsa.split.hw-position": "[AUX0,AUX1]"},
                 "params": {"Props": [{"mute": mute, "softMute": False}]}}},
             {"id": 41, "type": "PipeWire:Interface:Node", "info": {"props": {
                 "node.name": "soundboard-mic", "media.class": "Audio/Source"}}},
@@ -60,7 +61,7 @@ def stream(oid, app):
 
 
 DISCORD = [stream(200, "WEBRTC VoiceEngine"), link(201, 41, 200)]
-HW = ("alsa_input.hw_M2_0", "AUX0")
+HW = mt.Target("alsa_input.hw_M2_0", "AUX0,AUX1", 0)
 
 
 class Target(unittest.TestCase):
@@ -101,7 +102,7 @@ class Target(unittest.TestCase):
         g = mt.Graph()
         g.apply([default_source("laptop-mic"), node(1, mute=True, node_name="laptop-mic", media_class="Audio/Source"),
                  stream(2, "vesktop"), link(3, 1, 2)])
-        self.assertEqual(g.meter_target(), ("laptop-mic", None))
+        self.assertEqual(g.meter_target(), mt.Target("laptop-mic"))
 
 
 def feed(talk, pattern, start=0.0):
@@ -125,7 +126,8 @@ class Timing(unittest.TestCase):
         self.assertEqual(feed(mt.Talk(), "......######" + "." * 40), [])
 
     def test_typing_clicks_do_not_warn(self):
-        self.assertEqual(feed(mt.Talk(), "#.." * 100), [])
+        for pattern in ["#..", "#."]:
+            self.assertEqual(feed(mt.Talk(), pattern * 200), [], pattern)
 
     def test_a_new_stretch_within_the_cooldown_stays_quiet(self):
         t = mt.Talk()
@@ -143,6 +145,17 @@ class Timing(unittest.TestCase):
     def test_levels(self):
         self.assertLess(mt.level_db([0] * 800), -150)
         self.assertAlmostEqual(mt.level_db([32767, -32767] * 400), 0.0, places=2)
+
+
+class Channels(unittest.TestCase):
+    def test_only_the_mic_channel_is_measured(self):
+        meter = object.__new__(mt.Meter)
+        meter.target, meter.pcm = mt.Target("hw", "AUX0,AUX1", 1), b""
+        meter.block_bytes = int(mt.RATE * mt.BLOCK_S) * 2 * 2
+        loud_second = mt.array.array("h", [0, 32767] * int(mt.RATE * mt.BLOCK_S)).tobytes()
+        self.assertAlmostEqual(list(meter.levels(loud_second))[0], 0.0, places=2)
+        meter.target = mt.Target("hw", "AUX0,AUX1", 0)
+        self.assertLess(list(meter.levels(loud_second))[0], -150)
 
 
 class Parse(unittest.TestCase):

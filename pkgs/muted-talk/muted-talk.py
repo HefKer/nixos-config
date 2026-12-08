@@ -15,12 +15,13 @@ import signal
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 
 # Tunables: speech is BLOCK_S blocks louder than THRESHOLD_DB; talk time grows by each loud block,
 # shrinks by DECAY times each quiet one, and HOLD_S of it is a stretch of talking.
-THRESHOLD_DB = -42.0
+THRESHOLD_DB = -38.0
 HOLD_S = 1.0
-DECAY = 0.5
+DECAY = 1.0
 BLOCK_S = 0.05
 # No second warning this soon after one, even for a new stretch.
 COOLDOWN_S = 20.0
@@ -34,6 +35,22 @@ DICTATION_APPS = re.compile(r"voxtype", re.I)
 # "monitor" in the name keeps DMS's privacy indicator from counting the meter as a recording app.
 METER_NAME = "muted-talk-monitor"
 TOAST = "muted-talk"
+
+
+class Target(NamedTuple):
+    """What the meter records: a node, its channel layout, and which channel is the mic."""
+
+    node: str
+    channel_map: str | None = None
+    channel: int = 0
+
+    @property
+    def channels(self):
+        return len(self.channel_map.split(",")) if self.channel_map else 1
+
+
+def position_list(value):
+    return [p.strip() for p in str(value or "").strip("[] ").split(",") if p.strip()]
 
 
 class Graph:
@@ -101,7 +118,7 @@ class Graph:
         return apps
 
     def meter_target(self):
-        """(node name, channel position) of the default mic ahead of its mute, or None while it isn't muted in a call."""
+        """The Target of the default mic ahead of its mute, or None while it isn't muted in a call."""
         source = self.node_named(self.default_source) if self.default_source else None
         if not source or not source["mute"]:
             return None
@@ -111,31 +128,33 @@ class Graph:
         props = source["props"]
         # A UCM split source (the MOTU's Mic1) mutes in its own loopback, so its hardware parent still carries the voice.
         parent = props.get("api.alsa.split.name")
-        if parent and parent != props.get("node.name"):
-            position = str(props.get("api.alsa.split.position", "")).strip("[] ")
-            return parent, position or None
+        hw = position_list(props.get("api.alsa.split.hw-position"))
+        own = position_list(props.get("api.alsa.split.position"))
+        if parent and parent != props.get("node.name") and own and own[0] in hw:
+            # A stream's audio.position prop alone downmixes every channel, so the parent's full layout is recorded.
+            return Target(parent, ",".join(hw), hw.index(own[0]))
         # Elsewhere the source is metered as it is; if its mute silences it, nothing fires.
-        return props.get("node.name"), None
+        return Target(props.get("node.name"))
 
 
 class Talk:
     """Turns block levels into at most one warning per stretch of talking."""
 
     def __init__(self):
-        self.talk = 0.0
+        self.held_s = 0.0
         self.warned = False
         self.last_warn = -math.inf
 
     def block(self, db, now):
         """Feeds one block's level; True when it should warn."""
         if db >= THRESHOLD_DB:
-            self.talk += BLOCK_S
+            self.held_s += BLOCK_S
         else:
-            self.talk = max(0.0, self.talk - DECAY * BLOCK_S)
+            self.held_s = max(0.0, self.held_s - DECAY * BLOCK_S)
         # Float steps never land on zero exactly; under half a block counts as the stretch over.
-        if self.talk < BLOCK_S / 2:
+        if self.held_s < BLOCK_S / 2:
             self.warned = False
-        if self.talk >= HOLD_S and not self.warned:
+        if self.held_s >= HOLD_S and not self.warned:
             self.warned = True
             if now - self.last_warn >= COOLDOWN_S:
                 self.last_warn = now
@@ -143,7 +162,7 @@ class Talk:
         return False
 
     def reset(self):
-        self.talk = 0.0
+        self.held_s = 0.0
         self.warned = False
 
 
@@ -164,24 +183,32 @@ def warn():
     dms("micStatus", "flash")
 
 
-def start_meter(target):
-    name, position = target
-    props = f"{{ node.passive = true, node.name = {METER_NAME}, media.name = {METER_NAME}"
-    if position:
-        props += f", audio.position = [ {position} ]"
-    props += " }"
-    return subprocess.Popen(
-        ["pw-record", "--raw", "--target", name, "--rate", str(RATE), "--channels", "1",
-         "--format", "s16", "--latency", f"{int(BLOCK_S * 1000)}ms", "-P", props, "-"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    )
+class Meter:
+    """A passive pw-record of the target, turned into one level per block of its mic channel."""
 
+    def __init__(self, target):
+        self.target = target
+        args = ["pw-record", "--raw", "--target", target.node, "--rate", str(RATE), "--channels", str(target.channels)]
+        if target.channel_map:
+            args += ["--channel-map", target.channel_map]
+        props = f"{{ node.passive = true, node.name = {METER_NAME}, media.name = {METER_NAME} }}"
+        args += ["--format", "s16", "--latency", f"{int(BLOCK_S * 1000)}ms", "-P", props, "-"]
+        self.proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.pcm = b""
+        self.block_bytes = int(RATE * BLOCK_S) * 2 * target.channels
 
-def stop_meter(meter):
-    if meter and meter.poll() is None:
-        meter.terminate()
-        meter.wait()
+    def levels(self, chunk):
+        self.pcm += chunk
+        while len(self.pcm) >= self.block_bytes:
+            frames = array.array("h", self.pcm[: self.block_bytes])
+            self.pcm = self.pcm[self.block_bytes :]
+            yield level_db(frames[self.target.channel :: self.target.channels])
+
+    def close(self):
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            self.proc.wait()
+        self.proc.stdout.close()
 
 
 class Dumps:
@@ -200,51 +227,48 @@ class Dumps:
 def main():
     graph, talk, parser = Graph(), Talk(), Dumps()
     monitor = subprocess.Popen(["pw-dump", "--monitor", "--no-colors"], stdout=subprocess.PIPE)
-    meter, target, pcm = None, None, b""
-    block_bytes = int(RATE * BLOCK_S) * 2
+    meter, target, retry_at = None, None, 0.0
     sel = selectors.DefaultSelector()
     sel.register(monitor.stdout, selectors.EVENT_READ, "dump")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
     def drop_meter():
-        nonlocal meter, pcm
+        nonlocal meter
         if meter:
-            sel.unregister(meter.stdout)
-            stop_meter(meter)
-        meter, pcm = None, b""
+            sel.unregister(meter.proc.stdout)
+            meter.close()
+        meter = None
 
     try:
         while True:
             for key, _ in sel.select():
-                chunk = os.read(key.fileobj.fileno(), 65536)
                 if key.data == "dump":
+                    chunk = os.read(key.fd, 65536)
                     if not chunk:
                         # pw-dump ends when PipeWire goes away; failing lets systemd restart against the new daemon.
                         return 1
                     for dump in parser.feed(chunk):
                         graph.apply(dump)
-                    want = graph.meter_target()
-                    if want == target:
+                    wanted = graph.meter_target()
+                    if wanted != target:
+                        drop_meter()
+                        if target and not wanted:
+                            dms("toast", "dismiss", TOAST)
+                        talk.reset()
+                        target, retry_at = wanted, 0.0
+                    # A meter that died is retried no faster than every few seconds, however often the graph changes.
+                    if target and not meter and time.monotonic() >= retry_at:
+                        meter = Meter(target)
+                        sel.register(meter.proc.stdout, selectors.EVENT_READ, meter)
+                # A batch can still hold the meter this dump just replaced.
+                elif key.data is meter:
+                    chunk = os.read(key.fd, 65536)
+                    if not chunk:
+                        drop_meter()
+                        retry_at = time.monotonic() + 5
                         continue
-                    drop_meter()
-                    if target and not want:
-                        # Unmuting, or the call ending, ends the warning at once.
-                        dms("toast", "dismiss", TOAST)
-                    talk.reset()
-                    target = want
-                    if target:
-                        meter = start_meter(target)
-                        sel.register(meter.stdout, selectors.EVENT_READ, "pcm")
-                elif not chunk:
-                    # The meter died (its node went away); the next graph change starts a new one.
-                    drop_meter()
-                    target = None
-                else:
-                    pcm += chunk
-                    while len(pcm) >= block_bytes:
-                        samples = array.array("h", pcm[:block_bytes])
-                        pcm = pcm[block_bytes:]
-                        if talk.block(level_db(samples), time.monotonic()):
+                    for db in meter.levels(chunk):
+                        if talk.block(db, time.monotonic()):
                             warn()
     finally:
         drop_meter()
