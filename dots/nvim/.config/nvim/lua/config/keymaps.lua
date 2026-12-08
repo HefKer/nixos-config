@@ -37,6 +37,18 @@ vim.keymap.set("n", "<C-A-j>", splits("resize_down"), { desc = "Resize Window Do
 vim.keymap.set("n", "<C-A-k>", splits("resize_up"), { desc = "Resize Window Up" })
 vim.keymap.set("n", "<C-A-l>", splits("resize_right"), { desc = "Resize Window Right" })
 
+-- j/k move by screen line without a count (LazyVim's maps), except in linewise
+-- visual, where whole lines are selected and a wrapped one should count as one.
+-- Set for n as well as x: hardtime answers x-mode j/k with the n-mode map.
+for _, key in ipairs({ "j", "k" }) do
+  vim.keymap.set({ "n", "x" }, key, function()
+    if vim.v.count == 0 and vim.fn.mode() ~= "V" then
+      return "g" .. key
+    end
+    return key
+  end, { expr = true, silent = true, desc = key == "j" and "Down" or "Up" })
+end
+
 -- Rename the current file by its name alone, keeping its directory and extension.
 vim.keymap.set("n", "<leader>cR", function()
   require("config.rename").rename(vim.api.nvim_buf_get_name(0))
