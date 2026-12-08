@@ -12,8 +12,10 @@
   # null removes the alias entirely; "" would still shadow the binary.
   environment.shellAliases.ls = lib.mkForce null;
 
+  # Neither TERMINFO nor TERMINFO_DIRS is kept (user-writable paths); root's ncurses reads /etc/terminfo, root-owned.
+  security.sudo.keepTerminfo = false;
   security.sudo.extraConfig = ''
-    Defaults env_keep += "TERM COLORTERM TERMINFO"
+    Defaults env_keep += "TERM COLORTERM"
   '';
 
   nix = {

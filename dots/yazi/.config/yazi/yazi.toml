@@ -5,13 +5,13 @@
 
 [mgr]
 ratio          = [ 1, 3, 4 ]  # default 1,4,3
-sort_by        = "natural"
+sort_by        = "mtime"      # newest first with sort_reverse; keymap `,` still switches per session
+sort_reverse   = true
 # sort_sensitive = false
-# sort_reverse 	 = false
 # sort_dir_first = true
 # sort_translit  = false
 # sort_fallback  = "alphabetical"
-# linemode       = "none"
+linemode       = "mtime"
 # show_hidden    = false
 # show_symlink   = true
 # scrolloff      = 5

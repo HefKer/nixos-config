@@ -12,9 +12,15 @@ or once the result arrives. Each day
 file's mtime is set to its last entry, so a tmpfiles age rule on the
 directory prunes by dictation date. The journal cursor is kept beside
 the directory, so a restart resumes without gaps or duplicates.
+
+A take voxtype-clean checked or refined has a record in refines.jsonl
+whose "output" is the take's post-processed result; the entry gains that
+record's REFINE_FIELDS and its "id" as "refine_id", and its "cleaned"
+stays the plain cleanup, not the refined text typed in its place.
 """
 
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -28,6 +34,13 @@ STATE = os.path.join(
 )
 LOG_DIR = os.path.join(STATE, "dictations")
 CURSOR = os.path.join(STATE, "dictations.cursor")
+REFINES = os.path.join(STATE, "refines.jsonl")
+REFINE_FIELDS = ("refined", "guard", "verdict", "model", "prompt", "latency",
+                 "rejected")
+# A record pairs with an entry logged within this many seconds of it.
+REFINE_WINDOW = 120
+# Enough of the file's end for the takes of the last REFINE_WINDOW.
+REFINE_TAIL = 256 * 1024
 # On first start, backfill what the journal still holds from the kept window.
 BACKFILL = "-30d"
 
@@ -55,6 +68,27 @@ def parse(message, line=LINE):
     return unescape(m.group(1)) if m else None
 
 
+def refine_record(when, cleaned):
+    """voxtype-clean's record for the take typed as cleaned, or None."""
+    try:
+        with open(REFINES, "rb") as f:
+            f.seek(max(0, os.path.getsize(REFINES) - REFINE_TAIL))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            record = json.loads(line)
+            at = datetime.datetime.fromisoformat(record["time"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if abs((when - at).total_seconds()) > REFINE_WINDOW:
+            continue
+        if (record.get("output") or "").strip() == cleaned.strip():
+            return record
+    return None
+
+
 def append(when, text, audio=None, cleaned=None):
     os.makedirs(LOG_DIR, mode=0o700, exist_ok=True)
     path = os.path.join(LOG_DIR, when.strftime("%Y-%m-%d") + ".jsonl")
@@ -63,9 +97,16 @@ def append(when, text, audio=None, cleaned=None):
         entry["audio"] = audio
     if cleaned is not None:
         entry["cleaned"] = cleaned
+        record = refine_record(when, cleaned)
+        if record:
+            entry["refine_id"] = record["id"]
+            entry["cleaned"] = record["cleaned"]
+            entry.update((k, record[k]) for k in REFINE_FIELDS if k in record)
     line = json.dumps(entry, ensure_ascii=False) + "\n"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
+        # voxtype-clean's reject rewrites day files under this lock.
+        fcntl.flock(f, fcntl.LOCK_EX)
         f.write(line)
     stamp = when.timestamp()
     os.utime(path, (stamp, stamp))

@@ -119,6 +119,12 @@ file as it is now and to the commit that added it, which explains why.
 
 - <a id="mpv"></a>**Send video to mpv.** `emm` plays the current page in mpv and
   `emf` a hinted link, with subtitles. [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="ytdl"></a>**Download in the background, then watch.** `emdd` downloads
+  the current page and `emdf` / `emdF` hinted links with yt-dlp in a transient
+  systemd user unit: a toast names each title as it starts, the finished file
+  opens in mpv with its subtitles embedded, and a failure gives a critical toast
+  naming the unit whose journal holds the log. No terminal window.
+  [`ytdl`](../scripts/ytdl)
 - <a id="video-keys"></a>**Speed and volume keys for any HTML5 video.**
   `Alt-.` / `Alt-,` change the speed and `Alt-j` / `Alt-k` the volume.
   [`js/video.js`](.config/qutebrowser/js/video.js) ·

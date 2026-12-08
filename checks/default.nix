@@ -138,10 +138,10 @@ in
     touch $out
   '';
 
-  # Health probes are contributions any module adds next to what it checks, not switches.
+  # Health probes and unit grants are contributions any module adds next to what they cover, not switches.
   custom-set-only-in-hosts =
     noMatches "custom-set-only-in-hosts" "custom.* is switched on only in hosts/*/default.nix:"
-      "grep -rnE '^\\s*custom(\\.[A-Za-z.-]+)?\\s*=' --include='*.nix' . | grep -vE '^\\./hosts/[^/]+/default\\.nix:|^[^:]+:[0-9]+:\\s*custom\\.health\\.probes\\.'";
+      "grep -rnE '^\\s*custom(\\.[A-Za-z.-]+)?\\s*=' --include='*.nix' . | grep -vE '^\\./hosts/[^/]+/default\\.nix:|^[^:]+:[0-9]+:\\s*custom\\.(health\\.probes|unitGrants)\\.'";
 
   hosts-are-plain =
     noMatches "hosts-are-plain"
@@ -200,6 +200,8 @@ in
         touch $out
       '';
 
+  unit-grants = import ./unit-grants.nix { inherit pkgs consts; };
+
   summon = (pkgs.callPackage ../pkgs/summon { }).tests;
 
   local-models = (pkgs.callPackage ../pkgs/local-models { }).tests;
@@ -221,6 +223,8 @@ in
   gcal-alarms = pkgs.callPackage ../pkgs/gcal-alarms/tests.nix { };
 
   area-label = pkgs.callPackage ../pkgs/area-label/tests.nix { };
+
+  torrent-scan = pkgs.callPackage ../pkgs/torrent-scan/tests.nix { };
 
   voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
 
@@ -368,7 +372,7 @@ in
       {
         nativeBuildInputs = [
           pkgs.python3
-          (pkgs.callPackage ../pkgs/voxtype-clean { })
+          (pkgs.callPackage ../pkgs/voxtype-clean { dms = pkgs.hello; })
         ];
       }
       ''

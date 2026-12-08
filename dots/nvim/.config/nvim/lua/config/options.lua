@@ -2,6 +2,11 @@
 -- Default options that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
 -- Add any additional options here
 
+-- Soft-wrap long lines at word boundaries in every buffer. LazyVim turns wrap off
+-- and back on only for text filetypes (its wrap_spell autocmd); <leader>uw still toggles.
+vim.opt.wrap = true
+vim.opt.linebreak = true
+
 -- Heavy lines for split borders, so a split reads as a border and not a faint rule.
 vim.opt.fillchars:append({
   horiz = "━",

@@ -441,10 +441,16 @@ binds {
     // Dictation: press, speak, press again; the text is typed at the cursor (voxtype, from the nixos flake's workstation role).
     // Not repeatable: a replay would start a new recording. Shift discards the one in progress. A muted mic refuses to start one.
     Mod+Apostrophe repeat=false hotkey-overlay-title="Dictate" { spawn "voxtype-dictate"; }
-    Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn "voxtype" "record" "cancel"; }
+    // It also drops a refine mark (Mod+Ctrl+Shift+'), which would otherwise refine the next take.
+    Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn-sh "voxtype record cancel; voxtype-clean unmark"; }
     // Spoken command: the same press, speak, press, but the words run a command from ~/.config/voxtype/commands.toml and are never typed.
     // Ticket-chosen Ctrl, beside dictation. Not repeatable: a replay would start a new recording; the command it runs records its own replay.
     Mod+Ctrl+Apostrophe repeat=false hotkey-overlay-title="Spoken Command" { spawn "voxtype-command"; }
+    // Refined dictation: Mod+' that also marks the take it starts or stops, so it is typed rewritten as concise prose (voxtype-clean, HefKer/nixos-issues#348).
+    // Shift for the counterpart of plain dictation; not repeatable, like Mod+'.
+    Mod+Ctrl+Shift+Apostrophe repeat=false hotkey-overlay-title="Dictate, Refined" { spawn "voxtype-clean" "dictate-refined"; }
+    // Ticket-chosen Alt. Not repeatable: once rejected, the last take is no longer refined, so a replay would only say so.
+    Mod+Alt+Apostrophe repeat=false hotkey-overlay-title="Reject the Refine" { spawn "voxtype-clean" "reject"; }
     // vim's . for the desktop: replays the last repeatable action (a meme or sound pick, backlog into the same project, a meme/sound save
     // of the clipboard) with no menu (from the nixos flake's repeat package). Took the key from DMS's expel, which Mod+[ / Mod+] cover.
     Mod+Period repeat=false hotkey-overlay-title="Repeat the Last Action" { spawn "repeat"; }
@@ -476,6 +482,7 @@ binds {
     Mod+Alt+N hotkey-overlay-title="Toggle Notes" { spawn-sh r#"~/nixos/dots/scripts/scratch notes wezterm start --class notes --cwd ~/polaris -- nvim +'lua require("persistence").load()'"#; }
     Mod+Alt+D hotkey-overlay-title="Summon Vesktop" { spawn "summon" "vesktop" "vesktop"; }
     Mod+Alt+S hotkey-overlay-title="Summon Spotify" { spawn "summon" "spotify" "spotify"; }
+    Mod+Alt+K hotkey-overlay-title="Summon Slack" { spawn "summon" "slack" "slack"; }
 
     // Call overlay (from the nixos flake's call-overlay package; pin it with the leader's w c). Not repeatable: each is a toggle, so a replay undoes it.
     Mod+M repeat=false hotkey-overlay-title="Focus the Call Overlay, Again to Go Back" { spawn "call-overlay" "focus"; }

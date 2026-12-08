@@ -8,6 +8,7 @@ in
     ./disks.nix
     ./flake-update-check.nix
     ./hardware.nix
+    ./idle-blank.nix
     ./peripherals.nix
   ];
 

@@ -67,8 +67,8 @@ config.quick_select_patterns = {
 	[[(?:[.\w\-@~]+)?(?:/+[.\w\-@]+)*/+(?:[.\w\-@]*[\w\-@]|\.\.)]],
 }
 
--- Issue refs (dots-issues#67, hefker/nixos-issues#155) open the issue; GitHub
--- redirects to the PR when the number is one. Defaults keep plain urls links.
+-- Issue refs (hefker/nixos-issues#155) open the issue; old dots-issues#67 refs still match, GitHub redirects
+-- transferred issues, and to the PR when the number is one. Defaults keep plain urls links.
 config.hyperlink_rules = wezterm.default_hyperlink_rules()
 table.insert(config.hyperlink_rules, {
 	regex = [[\b(?i:(?:hefker/)?(dots|nixos)-issues)#(\d+)\b]],

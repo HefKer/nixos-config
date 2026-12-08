@@ -357,13 +357,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   peers and folder errors, failed units, a pending reboot, low disk space,
   an old nixpkgs, SMART trouble (read from a root timer's file, NVMe media
   errors only once they rise past the count already accepted; the timer also
-  leaves each drive's full `smartctl -j -a` report world-readable), build
-  output untouched for a month, a pre-commit hook git can no longer find, and
-  repos with uncommitted or unpushed work left idle. `health` re-runs them, and `health --greeting` prints a one-line
-  count for a shell greeting.
+  leaves each drive's full `smartctl -j -a` report world-readable), firmware
+  updates fwupd offers (from the metadata its own timer fetched, without root),
+  build output untouched for a month, a pre-commit hook git can no longer
+  find, and repos with uncommitted or unpushed work left idle. `health`
+  re-runs them, and `health --greeting` prints a one-line count for a shell
+  greeting.
   [`homes/modules/health.nix`](homes/modules/health.nix),
   [`pkgs/health/`](pkgs/health/),
-  [`modules/roles/workstation/smart-status.nix`](modules/roles/workstation/smart-status.nix)
+  [`modules/roles/workstation/smart-status.nix`](modules/roles/workstation/smart-status.nix),
+  [`modules/roles/workstation/firmware.nix`](modules/roles/workstation/firmware.nix)
 - <a id="modifiers-up"></a>**Wait for held modifiers without the `input`
   group.** A socket-activated, sandboxed system service reads each keyboard's
   key state and answers only whether Ctrl, Alt, Shift and Super are all up;
@@ -552,10 +555,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   text typed into the wrong window can be pasted where it belongs.** voxtype's
   `post_output_command` gets no text and also runs on cancels, so a small
   patch hands it the exact typed text, after replacements, in
-  `$VOXTYPE_OUTPUT_TEXT`, on the run after typing alone. The hook pipes it to
-  `wl-copy` from the environment, so quotes and `$` survive verbatim, and
+  `$VOXTYPE_OUTPUT_TEXT`, on the run after typing alone. The hook copies it
+  from the environment, so quotes and `$` survive verbatim, and
   cancelled, empty and spoken-command takes leave the clipboard alone.
   [`pkgs/voxtype-take-audio/post-output-text.patch`](pkgs/voxtype-take-audio/post-output-text.patch),
+  [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py),
   [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
 - <a id="voxtype-clean"></a>**A local model fixes misheard words before
   dictation is typed, and is distrusted.** voxtype's `[output.post_process]`
@@ -570,6 +574,20 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-clean/`](pkgs/voxtype-clean/),
   [`pkgs/voxtype-take-audio/post-process-result.patch`](pkgs/voxtype-take-audio/post-process-result.patch),
   [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
+- <a id="refined-dictation"></a>**Think aloud, get concise prose typed, with
+  the words as spoken one paste away.** A second dictation bind marks its take,
+  and loads the local 35B-A3B while you speak; the post-process command then
+  rewrites the take in your voice, false starts and repeats gone, beside the
+  usual word-fix cleanup. A guard keeps the plain cleanup when the rewrite
+  isn't shorter, keeps under 30% of the take, opens with a preamble, quotes
+  itself, or brings words the take never used (an answer, not a rewrite). The
+  rewrite is typed and the plain cleanup copied, with a toast; a reject bind
+  copies it again and marks the take rejected. Each refined take, with its
+  verdict, guard reason and latencies, lands in a log no age rule reaches, for
+  tuning. Automatic detection (Jev's Nouls, or a local yes/no) is built in but
+  off: against Claude's labels on 197 long takes neither reached 85% agreement.
+  [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py),
+  [`dots/niri/.config/niri/config.kdl`](dots/niri/.config/niri/config.kdl)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows
@@ -679,6 +697,14 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`homes/modules/udiskie.nix`](homes/modules/udiskie.nix) ·
   [ea64d1a](https://github.com/HefKer/nixos-config/commit/ea64d1a)
 
+- <a id="unit-grants"></a>**Passwordless `systemctl` for chosen verbs on
+  chosen units.** `custom.unitGrants.<name> = { units; verbs; }` writes a
+  polkit rule letting the user run only those verbs on those system units, and
+  not from an SSH session's own shell (polkit counts every user unit as local,
+  so one started over SSH still passes); anything else still asks for a
+  password. A VM test proves it. [`modules/core/unit-grants.nix`](modules/core/unit-grants.nix),
+  [`checks/unit-grants.nix`](checks/unit-grants.nix)
+
 - <a id="steam-update"></a>**Steam opens without its update wait.** A
   user timer starts Steam windowless 10 minutes into each session and every 12
   hours, waits until the client has started (its updater runs first), then
@@ -777,6 +803,29 @@ together](#how-it-fits-together) for what that means when you copy one.
   connections at start covers logging in already connected.
   [`pkgs/class-mode/`](pkgs/class-mode/),
   [`hosts/lenovo/class-mode.nix`](hosts/lenovo/class-mode.nix)
+- <a id="idle-lock"></a>**Idle lock on one host of a shared shell config.**
+  DMS keeps its lock timeout in a `settings.json` both hosts share, so the
+  laptop's idle lock is a host-only swayidle user service instead, locking
+  through `loginctl lock-session` (DMS's own lock path). It skips the lock
+  while the lid-awake bar toggle's unit is active, since swayidle ignores
+  logind inhibitors.
+  [`hosts/lenovo/idle-lock.nix`](hosts/lenovo/idle-lock.nix)
+- <a id="charge-cap"></a>**IdeaPad/Yoga charge cap that a manual override
+  survives.** A udev rule sets the battery's `charge_types` to `Long_Life`
+  (`ideapad_acpi`'s conservation mode) once per boot, when the driver attaches
+  it, and flags the battery in the udev database so later change events (plug,
+  unplug, resume) don't undo `echo Standard > …/charge_types` for a long day.
+  No TLP, so it sits beside `power-profiles-daemon`.
+  [`hosts/lenovo/battery.nix`](hosts/lenovo/battery.nix)
+- <a id="idle-blank"></a>**Black out one OLED when idle, not power it off.**
+  A quickshell of its own covers just that output in a black overlay after 5
+  idle minutes, and the next key or pointer move uncovers it at once: no
+  panel wake-up, no output reshuffle, no lock. Black OLED pixels are off, so
+  it guards against burn-in like DPMS does. Idle inhibitors hold it off, so a
+  playing video stays, and the waking key is swallowed rather than typed into
+  a window you can't see.
+  [`hosts/desktop/idle-blank.nix`](hosts/desktop/idle-blank.nix),
+  [`hosts/desktop/idle-blank.qml`](hosts/desktop/idle-blank.qml)
 
 ### Secret management
 

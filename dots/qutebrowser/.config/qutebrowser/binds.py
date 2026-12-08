@@ -180,9 +180,10 @@ config.bind(
 config.bind(
     "emm", "spawn --detach mpv {url}"
 )
-config.bind("emdf", "hint links spawn wezterm -e ytdl {hint-url}")
-config.bind("emdF", "hint --rapid links spawn ytdl {hint-url}")
-config.bind("emdd", "spawn wezterm -e ytdl {url}")
+# [d]ownload with ytdl, in the background
+config.bind("emdf", "hint links spawn ytdl --background {hint-url}")
+config.bind("emdF", "hint --rapid links spawn ytdl --background {hint-url}")
+config.bind("emdd", "spawn ytdl --background {url}")
 # Save a hinted image as a [M]eme; the way in for Reddit, which refuses meme-add's logged-out download of a post page
 config.bind("eM", "hint images spawn --detach meme-add {hint-url}")
 # [d]ownloads — act on the most recent download of this session

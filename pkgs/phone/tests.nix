@@ -4,14 +4,14 @@
   writeShellScriptBin,
 }:
 let
-  # Holds settings as files $PHONE/<namespace>/<key>, devices as $PHONE/devices lines "<serial> <state>", and logs disconnects in $PHONE/disconnected.
+  # Holds settings as files $PHONE/<namespace>/<key>, devices as $PHONE/devices lines "<serial> <state> [<ro.serialno>, else <serial>]", and logs disconnects in $PHONE/disconnected; entries listed in $PHONE/sticky refuse to disconnect.
   fakeAdb = writeShellScriptBin "adb" ''
     serial=
     [ "$1" = -s ] && { serial=$2; shift 2; }
     case $1 in
       devices)
         echo "List of devices attached"
-        sed 's/ /\t/' "$PHONE/devices"
+        awk '{print $1 "\t" $2}' "$PHONE/devices"
         exit 0
         ;;
       connect)
@@ -20,16 +20,22 @@ let
         ;;
       disconnect)
         echo "$2" >>"$PHONE/disconnected"
+        grep -qxF "$2" "$PHONE/sticky" 2>/dev/null && exit 1
         sed -i "/^$2 /d" "$PHONE/devices"
         exit 0
         ;;
       get-state)
-        state=$(sed -n "s/^$serial //p" "$PHONE/devices")
+        state=$(awk -v s="$serial" '$1 == s {print $2}' "$PHONE/devices")
         [ -n "$state" ] || exit 1
         echo "$state"
         exit 0
         ;;
     esac
+    if [ "$*" = "shell getprop ro.serialno" ]; then
+      grep -qxF "$serial" "$PHONE/no-getprop" 2>/dev/null && exit 1
+      awk -v s="$serial" '$1 == s {print ($3 == "" ? $1 : $3)}' "$PHONE/devices"
+      exit 0
+    fi
     [ "$1" = shell ] && shift
     eval "set -- $*"
     file=$PHONE/$3/$4
@@ -246,6 +252,33 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
   expect "$(connect)" "100.64.0.2:5555" "the serial is printed with only phone entries"
   expect "$(cut -d' ' -f1 "$PHONE/devices")" "100.64.0.2:5555" "only the chosen serial remains"
   expect "$(cat "$PHONE/stderr")" "" "and there is no warning"
+
+  printf '%s\n' "100.64.0.2:5555 device R5PHONE" "192.168.8.2:5555 device R5PHONE" >"$PHONE/devices"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is printed with the phone also on its Wi-Fi address"
+  expect "$(cut -d' ' -f1 "$PHONE/devices")" "100.64.0.2:5555" "the Wi-Fi address entry is disconnected"
+  expect "$(cat "$PHONE/stderr")" "" "and there is no warning"
+
+  printf '%s\n' "100.64.0.2:5555 device R5PHONE" "adb-R5PHONE-a1b2c3._adb-tls-connect._tcp device R5PHONE" >"$PHONE/devices"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is printed with the phone also under its mDNS name"
+  expect "$(cut -d' ' -f1 "$PHONE/devices")" "100.64.0.2:5555" "the mDNS entry is disconnected, so plain adb has one target"
+  expect "$(cat "$PHONE/stderr")" "" "and there is no warning"
+
+  printf '%s\n' "100.64.0.2:5555 device R5PHONE" "R5PHONE device R5PHONE" >"$PHONE/devices"
+  echo R5PHONE >"$PHONE/sticky"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is printed with the phone also on USB"
+  expect "$(grep -c 'still lists the phone as R5PHONE.*ANDROID_SERIAL' "$PHONE/stderr")" 1 "a phone entry adb keeps is warned of as the phone"
+  rm "$PHONE/sticky"
+
+  printf '%s\n' "100.64.0.2:5555 device" "100.64.0.2:41234 device" >"$PHONE/devices"
+  echo "100.64.0.2:5555" >"$PHONE/no-getprop"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is printed when the phone's own serial can't be read"
+  expect "$(cut -d' ' -f1 "$PHONE/devices")" "100.64.0.2:5555" "and its other port is still disconnected"
+  rm "$PHONE/no-getprop"
+
+  printf '%s\n' "100.64.0.2:5555 device R5PHONE" "192.168.8.9:5555 device R5OTHER" >"$PHONE/devices"
+  expect "$(connect)" "100.64.0.2:5555" "the serial is printed with a different device on the network"
+  expect "$(cut -d' ' -f1 "$PHONE/devices" | tr '\n' ' ')" "100.64.0.2:5555 192.168.8.9:5555 " "the different device stays connected"
+  expect "$(grep -c '192.168.8.9:5555.*ANDROID_SERIAL' "$PHONE/stderr")" 1 "and phone-connect warns of it"
 
   if [ "$fail" != 0 ]; then exit 1; fi
   touch $out
