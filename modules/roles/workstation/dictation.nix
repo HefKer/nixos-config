@@ -80,6 +80,8 @@ in
         VOXTYPE_REFINE = "bind";
         # auto's checker: jev, or local for the utility model.
         VOXTYPE_REFINE_CHECKER = "jev";
+        # Agent context (HefKer/nixos-issues#360): on gives the local model the focused Claude pane's last prompt and reply; it never reaches Jev.
+        VOXTYPE_AGENT_CONTEXT = "off";
       };
       partOf = [
         "graphical-session.target"
