@@ -64,14 +64,14 @@ spawn-at-startup "slack"
 spawn-at-startup "qutebrowser"
 spawn-at-startup "wezterm"
 
-// spotify | vesktop | slack | Claude Duet, half-width columns on chat (past the second, they scroll into view), wherever they're opened.
+// spotify | vesktop | slack | Claude Duet open on chat, wherever they're opened; full width from
+// DP-2's own layout block (dms/outputs.kdl), like every window on the vertical screen.
 window-rule {
     match app-id="^spotify$"
     match app-id="^vesktop$"
     match app-id="^slack$"
     match app-id="^claude-duet$"
     open-on-workspace "chat"
-    default-column-width { proportion 0.5; }
 }
 // Only the startup browser and terminal are placed; at-startup covers niri's first 60 s,
 // so later windows open where you are.
