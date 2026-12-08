@@ -1,5 +1,13 @@
-# Peripherals only this machine owns: the osu! tablet and the Wooting 60HE.
+# Peripherals only this machine owns: the osu! tablet, the Wooting 60HE and the MOTU M2 audio interface.
+{ pkgs, ... }:
 {
+  # mic-scenarios records raw takes from the M2's input 1, before the soundboard filter chain.
+  environment.systemPackages = [
+    (pkgs.callPackage ../../pkgs/mic-scenarios {
+      node = "alsa_input.usb-MOTU_M2_M2MT15A38F-00.HiFi__Mic1__source";
+    })
+  ];
+
   # OpenTabletDriver writes tablet input through uinput.
   boot.kernelModules = [ "uinput" ];
 
