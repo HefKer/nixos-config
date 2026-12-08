@@ -1314,6 +1314,35 @@ local function quote_selection()
   insert_quote(quote_lines((source_lines(from, to))))
 end
 
+-- <leader>gi in the reply: every issue the block under the cursor names (a drawn
+-- table whole, as a triage batch is one), or the selection's lines, opened as
+-- buffers in a split right of the reply, reused while it lasts (config.issue).
+local function open_issues()
+  local lines
+  local mode = vim.fn.mode()
+  if mode == "v" or mode == "V" or mode == "\22" then
+    local from, to = vim.fn.getpos("v")[2], vim.fn.getpos(".")[2]
+    vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
+    lines = source_lines(math.min(from, to), math.max(from, to))
+  else
+    local row = vim.api.nvim_win_get_cursor(0)[1]
+    local at = state.shown.source[row]
+    lines = at and vim.list_slice(state.shown.lines, at[1], at[2]) or block_at_cursor()
+  end
+  local bufs = require("config.issue").ref_bufs(lines)
+  if #bufs == 0 then
+    return
+  end
+  local win = state.issue_win
+  if win and vim.api.nvim_win_is_valid(win) then
+    vim.api.nvim_win_set_buf(win, bufs[1])
+  else
+    win = vim.api.nvim_open_win(bufs[1], false, { split = "right", win = state.viewer.win })
+    state.issue_win = win
+  end
+  vim.api.nvim_set_current_win(win)
+end
+
 -- A yank touching a drawn table copies its markdown instead of the box grid, so
 -- pasted elsewhere it renders as a table, and no ~ pairs up across rows into a
 -- strikethrough. The yank turns linewise, as a table is only whole in lines. A
@@ -2281,6 +2310,7 @@ local function open_viewer(prompt_win)
   end
   map("n", "<CR>", quote_block, "Quote Block into Prompt")
   map("x", "<CR>", quote_selection, "Quote Selection into Prompt")
+  map({ "n", "x" }, "<leader>gi", open_issues, "Open the Issues Named Here")
   vim.api.nvim_create_autocmd("TextYankPost", { buffer = buf, callback = yank_source })
   map("n", "[r", function()
     step(-1)
