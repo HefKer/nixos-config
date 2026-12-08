@@ -2361,8 +2361,16 @@ local function open_viewer(prompt_win)
             show(#state.replies)
           else
             redraw()
+            -- Back where you were reading: nvim's own memory of the spot is lost to the
+            -- redraw, which replaces every line.
+            if state.viewer.left then
+              vim.api.nvim_win_call(win, function()
+                vim.fn.winrestview(state.viewer.left)
+              end)
+            end
             set_winbars()
           end
+          state.viewer.left = nil
         else
           state.cover = ev.buf
           for opt in pairs(viewer_opts) do
@@ -2386,6 +2394,16 @@ local function open_viewer(prompt_win)
           pcall(vim.api.nvim_win_set_cursor, win, cursor)
           vim.cmd.normal({ "zz", bang = true })
         end)
+      end
+    end,
+  })
+  -- Where you were in the reply when a file covered it, for BufWinEnter to put back.
+  vim.api.nvim_create_autocmd("BufWinLeave", {
+    group = "claude_prompt_viewer",
+    buffer = buf,
+    callback = function()
+      if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
+        state.viewer.left = vim.api.nvim_win_call(win, vim.fn.winsaveview)
       end
     end,
   })
