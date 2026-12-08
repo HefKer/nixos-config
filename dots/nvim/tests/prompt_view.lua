@@ -31,7 +31,20 @@ local paras = {}
 for i = 1, 300 do
 	paras[i] = "line " .. i
 end
-vim.fn.writefile({ you("hi"), reply("a", table.concat(paras, "\n\n")) }, transcript)
+-- A task list as long as the reply, so a reply's place put back on it would show.
+local todos = {}
+for i = 1, 300 do
+	todos[i] = { content = "task " .. i, status = "pending" }
+end
+local todo_write = vim.json.encode({
+	type = "assistant",
+	message = {
+		id = "t",
+		stop_reason = "tool_use",
+		content = { { type = "tool_use", id = "c", name = "TodoWrite", input = { todos = todos } } },
+	},
+})
+vim.fn.writefile({ you("hi"), todo_write, reply("a", table.concat(paras, "\n\n")) }, transcript)
 local file = home .. "/file.txt"
 local file_lines = {}
 for i = 1, 500 do
@@ -103,7 +116,7 @@ vim.api.nvim_win_call(pwin, function()
 end)
 vim.cmd.buffer(claude)
 eq("task list shown from its top", at(), { buf = claude, lnum = 1, top = 1 })
-eq("task list shown", vim.api.nvim_buf_get_lines(claude, 0, 1, false)[1], "_No tasks in this session._")
+eq("task list shown", vim.api.nvim_buf_get_lines(claude, 0, 1, false)[1], "- [ ] task 1")
 vim.api.nvim_win_call(pwin, function()
 	vim.fn.maparg("<leader>ak", "n", false, true).callback()
 end)
