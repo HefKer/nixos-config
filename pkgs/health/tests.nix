@@ -211,8 +211,9 @@ runCommandLocal "health-tests"
     expect "$(health-probe-firmware)" "could not check: fwupdmgr exited 1" "an error without JSON names the exit code"
     rm "$PROBES/fwupd.exit"
     echo '{"Devices":[]}' >"$PROBES/fwupd.json"
-    touch -d '40 days ago' meta/firmware.xml.zst
-    expect "$(health-probe-firmware)" "could not check: LVFS metadata unchanged since $(date -d '40 days ago' +%F); see systemctl status fwupd-refresh" \
+    old=$(date -d '40 days ago' +%F)
+    touch -d "$old" meta/firmware.xml.zst
+    expect "$(health-probe-firmware)" "could not check: LVFS metadata unchanged since $old; see systemctl status fwupd-refresh" \
       "metadata past fwupd's age limit is reported"
 
     if [ "$fail" != 0 ]; then exit 1; fi

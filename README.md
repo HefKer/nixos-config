@@ -359,9 +359,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   errors only once they rise past the count already accepted; the timer also
   leaves each drive's full `smartctl -j -a` report world-readable), firmware
   updates fwupd offers (from the metadata its own timer fetched, without root),
-  build output untouched for a month, a pre-commit hook git can no longer find, and
-  repos with uncommitted or unpushed work left idle. `health` re-runs them, and `health --greeting` prints a one-line
-  count for a shell greeting.
+  build output untouched for a month, a pre-commit hook git can no longer
+  find, and repos with uncommitted or unpushed work left idle. `health`
+  re-runs them, and `health --greeting` prints a one-line count for a shell
+  greeting.
   [`homes/modules/health.nix`](homes/modules/health.nix),
   [`pkgs/health/`](pkgs/health/),
   [`modules/roles/workstation/smart-status.nix`](modules/roles/workstation/smart-status.nix),
