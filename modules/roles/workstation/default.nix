@@ -15,6 +15,7 @@ in
     ./fonts.nix
     ./input.nix
     ./mic-watch.nix
+    ./muted-talk.nix
     ./networking.nix
     ./packages.nix
     ./printing.nix

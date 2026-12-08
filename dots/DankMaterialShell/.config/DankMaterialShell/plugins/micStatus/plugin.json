@@ -1,11 +1,15 @@
 {
     "id": "micStatus",
     "name": "Mic Status",
-    "description": "Bar icon showing whether the default microphone is on or muted, and the active mic voice; left click toggles mute, middle click the mic voice, right click picks one.",
-    "version": "1.0.0",
+    "description": "Bar icon showing whether the default microphone is on or muted, and the active mic voice; left click toggles mute, middle click the mic voice, right click picks one. `dms ipc call micStatus flash` blinks the icon.",
+    "version": "1.1.0",
     "author": "hefker",
-    "type": "widget",
+    "type": "composite",
+    "capabilities": ["daemon", "dankbar-widget"],
+    "components": {
+        "daemon": "./MicStatusDaemon.qml",
+        "widget": "./MicStatusWidget.qml"
+    },
     "icon": "mic",
-    "component": "./MicStatusWidget.qml",
     "permissions": []
 }

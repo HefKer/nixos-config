@@ -506,6 +506,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   soundboard mic.
   [`pkgs/mic-watch/`](pkgs/mic-watch/),
   [`modules/roles/workstation/mic-watch.nix`](modules/roles/workstation/mic-watch.nix)
+- <a id="muted-talk"></a>**A toast when you talk into a muted mic in a
+  call.** A user service follows `pw-dump --monitor`; only while the default
+  source is muted and a call app (Discord, a browser meeting, Webex, Teams)
+  records a mic does it start a passive `pw-record` on the hardware source
+  ahead of the mute (a UCM split source mutes in its own loopback, so the
+  parent still carries the voice). About a second of speech-level input posts a
+  DMS toast and blinks the bar's mic icon, once per stretch; coughs and typing
+  decay away, and dictation is left alone.
+  [`pkgs/muted-talk/`](pkgs/muted-talk/),
+  [`modules/roles/workstation/muted-talk.nix`](modules/roles/workstation/muted-talk.nix),
+  [`dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/`](dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/)
 - <a id="mic-voices"></a>**A voice changer that never drops the call's
   stream.** Every voice (webcam, blown-out, pitch up/down, robot, radio) runs
   as a branch of the soundboard mic's PipeWire filter chain, built from
