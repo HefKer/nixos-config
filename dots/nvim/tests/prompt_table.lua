@@ -145,7 +145,8 @@ eq("visual quote", quoted, "Anker")
 local link_lines = {
 	"| Shop | Where |",
 	"|------|-------|",
-	"| 本屋 | [Amazon](https://example.com/a) / [other](https://example.com/b) |",
+	"| [本屋の本屋](https://example.com/f) | [Amazon](https://example.com/a) / [other](https://example.com/b) |",
+	'| y | ![a picture](https://example.com/g) [spaced](<https://example.com/h i> "title") |',
 	"| x | [a link whose text wraps](https://example.com/c) and <https://example.com/d>, https://example.com/e. |",
 }
 local ld = tables.render(link_lines, 30, { escape = true })
@@ -203,6 +204,12 @@ for _, m in ipairs(ld.marks) do
 end
 vim.api.nvim_win_set_cursor(0, { orow, ocol + 1 })
 eq("gx on a link", vim.ui._get_urls(), { "https://example.com/b" })
+local fr, fc = find("本屋の")
+eq("wide link text", url_at(fr, fc + 3), "https://example.com/f")
+local pr, pc = find("picture")
+eq("image as a link, no !", { url_at(pr, pc), ld.lines[pr]:find("!", 1, true) }, { "https://example.com/g", nil })
+local sr, sc = find("spaced")
+eq("<> destination with a space", url_at(sr, sc), "https://example.com/h i")
 eq("row source keeps targets", tables.row_source(lshown, ar), { link_lines[1], link_lines[2], link_lines[3] })
 
 if failed > 0 then

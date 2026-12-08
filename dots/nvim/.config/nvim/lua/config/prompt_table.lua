@@ -22,6 +22,30 @@ local function escape(text)
   return (text:gsub(marker, "\\%0"))
 end
 
+local function link_at(rest)
+  return rest:match("^%[([^%]]*)%](%b())")
+end
+
+local function autolink_at(rest)
+  return rest:match("^<(%a[%w+.-]*:[^%s<>]+)>")
+end
+
+-- A bare http(s) address starting at byte i, trailing sentence punctuation dropped.
+local function bare_url_at(text, i)
+  if text:sub(i - 1, i - 1):match("[%w/]") then
+    return nil
+  end
+  local addr = text:sub(i):match("^https?://%S+")
+  if not addr then
+    return nil
+  end
+  addr = addr:gsub("[.,;:!?*]+$", "")
+  if addr:sub(-1) == ")" and not addr:find("(", 1, true) then
+    addr = addr:sub(1, -2)
+  end
+  return addr
+end
+
 -- Cell text -> segments { text, code, bold, url, bare }, cut at ` and ** (not inside code)
 -- and at links: [text](target) keeps its text, <scheme:...> and bare http(s) URLs
 -- their address (bare), each with the target as url.
@@ -37,6 +61,7 @@ local function segments(text)
   while i <= #text do
     local c = text:sub(i, i)
     local rest = text:sub(i)
+    local auto, bare = autolink_at(rest), bare_url_at(text, i)
     if i == close then
       flush()
       local _, e = text:find("^%b()", i + 1)
@@ -48,24 +73,22 @@ local function segments(text)
       flush()
       bold = not bold
       i = i + 1
-    elseif not code and not url and c == "[" and rest:match("^%[[^%]]*%]%b()") then
+    elseif not code and not url and (link_at(rest) or rest:match("^!%[") and link_at(rest:sub(2))) then
       flush()
-      local label, target = rest:match("^%[([^%]]*)%](%b())")
-      url, close = vim.trim(target:sub(2, -2)):match("^<?([^%s>]*)"), i + #label + 1
-    elseif not code and not url and rest:match("^<%a[%w+.-]*:[^%s<>]+>") then
-      flush()
-      local addr = rest:match("^<([^>]+)>")
-      table.insert(out, { text = addr, code = false, bold = bold, url = addr, bare = true })
-      i = i + #addr + 1
-    elseif not code and not url and rest:match("^https?://%S") and not text:sub(i - 1, i - 1):match("[%w/]") then
-      flush()
-      -- trailing sentence punctuation isn't part of the address
-      local addr = rest:match("^%S+"):gsub("[.,;:!?*]+$", "")
-      if addr:sub(-1) == ")" and not addr:find("(", 1, true) then
-        addr = addr:sub(1, -2)
+      -- an image shows as a link to its source, without the !
+      if c == "!" then
+        i, rest = i + 1, rest:sub(2)
       end
+      local label, target = link_at(rest)
+      -- the destination, without a title or the <> around one with spaces
+      target = vim.trim(target:sub(2, -2))
+      url, close = target:match("^<([^>]*)>") or target:match("^%S*"), i + #label + 1
+    elseif not code and not url and (auto or bare) then
+      flush()
+      local addr = auto or bare
       table.insert(out, { text = addr, code = false, bold = bold, url = addr, bare = true })
-      i = i + #addr - 1
+      -- onto the address's last byte, or an autolink's >
+      i = i + #addr + (auto and 1 or -1)
     else
       cur = cur .. c
     end
@@ -241,7 +264,6 @@ local function draw(rows, width, emit, esc)
             if piece.bold then
               table.insert(marks, { s, e, "@markup.strong" })
             end
-            -- styled as the markdown parser styles a link, and openable with gx
             if piece.url then
               local hl = piece.bare and "@markup.link.url" or "@markup.link.label"
               table.insert(marks, { s, e, hl .. ".markdown_inline", piece.url })

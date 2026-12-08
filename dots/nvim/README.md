@@ -65,7 +65,8 @@ Claude Code from Neovim.
     herdr resumes brings it back. `<leader>ad` picks from every other saved
     draft, for a pane that's gone, named by the project its session ran in.
   - Tables in the reply are redrawn as box grids whose cells wrap to fit the
-    pane, so a wide table never breaks mid-row; quoting or yanking one takes its markdown.
+    pane, so a wide table never breaks mid-row; quoting or yanking one takes its markdown,
+    and a link in a cell stays a link `gx` opens.
   - `<CR>` in the reply quotes the list item, code block, table or paragraph
     under the cursor onto the end of the prompt, wherever its cursor was (a
     visual selection quotes just that), with an empty line under it to answer on. On a
