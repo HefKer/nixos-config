@@ -377,6 +377,12 @@ _Avoid_: voice changer, filter, preset
 Speech turned into text and typed at the cursor, as if the user had typed it.
 _Avoid_: transcription, speech-to-text, STT
 
+**Refined dictation**:
+Dictation spoken while thinking aloud, typed rewritten as concise prose in the
+user's own voice: false starts and filler gone, points regrouped, none dropped
+and none added. Plain Dictation only fixes misheard words.
+_Avoid_: polished take, summary, rewrite
+
 **Spoken command**:
 A phrase the user says to run an action instead of having it typed. It has
 its own trigger, so speech meant for dictation never runs anything, and a
