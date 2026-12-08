@@ -95,6 +95,14 @@ in
         ];
         noDisplay = true;
       })
+      # The DMS launcher's entry for ~/nixos/dots/scripts/claude-duet; its name matches the app-id, so the window gets this icon.
+      (makeDesktopItem {
+        name = "claude-duet";
+        desktopName = "Claude Duet";
+        icon = "qutebrowser";
+        exec = "${consts.home}/nixos/dots/scripts/claude-duet";
+        categories = [ "Network" ];
+      })
       mediainfo # yazi's "Show media info" opener
       exiftool # yazi's "Show EXIF" opener
       ripdrag # yazi's `c r`: drag files out of the terminal

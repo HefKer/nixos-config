@@ -41,12 +41,13 @@ spawn-at-startup "slack"
 spawn-at-startup "qutebrowser"
 spawn-at-startup "wezterm"
 
-// spotify | vesktop | slack, half-width columns on 9, wherever they're opened; Spotify isn't started, but
+// spotify | vesktop | slack | Claude Duet, half-width columns on 9, wherever they're opened; Spotify isn't started, but
 // Mod+Alt+S opens it there.
 window-rule {
     match app-id="^spotify$"
     match app-id="^vesktop$"
     match app-id="^slack$"
+    match app-id="^claude-duet$"
     open-on-workspace "9"
     default-column-width { proportion 0.5; }
 }

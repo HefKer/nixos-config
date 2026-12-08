@@ -64,11 +64,12 @@ spawn-at-startup "slack"
 spawn-at-startup "qutebrowser"
 spawn-at-startup "wezterm"
 
-// spotify | vesktop | slack, half-width columns on chat (the third scrolls into view), wherever they're opened.
+// spotify | vesktop | slack | Claude Duet, half-width columns on chat (past the second, they scroll into view), wherever they're opened.
 window-rule {
     match app-id="^spotify$"
     match app-id="^vesktop$"
     match app-id="^slack$"
+    match app-id="^claude-duet$"
     open-on-workspace "chat"
     default-column-width { proportion 0.5; }
 }
