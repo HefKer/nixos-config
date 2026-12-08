@@ -11,6 +11,7 @@ in
     ./development
     ./dictation.nix
     ./display.nix
+    ./firmware.nix
     ./fonts.nix
     ./input.nix
     ./mic-watch.nix
