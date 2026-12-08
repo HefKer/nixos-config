@@ -22,6 +22,7 @@ puts the plain result on the clipboard. Every such take is appended to
     voxtype-clean copy             post_output_command: the clipboard copy
     voxtype-clean dictate-refined  the refine bind: Mod+', refined
     voxtype-clean reject           the reject bind: undo the last refine
+    voxtype-clean unmark           the cancel bind: drop the refine mark
 """
 
 import datetime
@@ -591,17 +592,32 @@ def settings():
 MARK_TTL = 660
 
 
+def voxtype_status():
+    return subprocess.run(["voxtype", "status"], capture_output=True,
+                          text=True, check=False).stdout.strip()
+
+
+def unmark():
+    """The cancel bind's half: a cancelled take leaves no refine mark."""
+    remove(refine_path("next-take"))
+    return 0
+
+
 def dictate_refined():
     """The refine bind: Mod+'s toggle, marking the take it starts or stops
     for refining, and loading REFINE_MODEL while the user speaks (a cold
     load takes ~30 s)."""
     mark = refine_path("next-take")
     write_private(mark, str(time.time()))
+    starting = voxtype_status() == "idle"
     subprocess.run(["voxtype-dictate"], check=False)
-    status = subprocess.run(["voxtype", "status"], capture_output=True,
-                            text=True, check=False).stdout.strip()
-    if status == "idle":
-        # A start refused on a muted mic, or a take already processed.
+    # The toggle only signals the daemon, so its state lags a moment.
+    for _ in range(10):
+        if not starting or voxtype_status() != "idle":
+            break
+        time.sleep(0.1)
+    else:
+        # voxtype-dictate refused to start: the mic is muted.
         remove(mark)
         return 0
     if os.fork() == 0:
@@ -628,7 +644,7 @@ def marked_take():
 
 
 def main():
-    commands = {"copy": copy, "reject": reject,
+    commands = {"copy": copy, "reject": reject, "unmark": unmark,
                 "dictate-refined": dictate_refined}
     if len(sys.argv) == 2 and sys.argv[1] in commands:
         return commands[sys.argv[1]]()

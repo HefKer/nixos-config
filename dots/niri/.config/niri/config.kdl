@@ -452,7 +452,7 @@ binds {
     // Not repeatable: a replay would start a new recording. Shift discards the one in progress. A muted mic refuses to start one.
     Mod+Apostrophe repeat=false hotkey-overlay-title="Dictate" { spawn "voxtype-dictate"; }
     // It also drops a refine mark (Mod+Ctrl+Shift+'), which would otherwise refine the next take.
-    Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn-sh "voxtype record cancel; rm -f \"$XDG_RUNTIME_DIR/voxtype-refine/next-take\""; }
+    Mod+Shift+Apostrophe repeat=false hotkey-overlay-title="Discard the Dictation" { spawn-sh "voxtype record cancel; voxtype-clean unmark"; }
     // Spoken command: the same press, speak, press, but the words run a command from ~/.config/voxtype/commands.toml and are never typed.
     // Ticket-chosen Ctrl, beside dictation. Not repeatable: a replay would start a new recording; the command it runs records its own replay.
     Mod+Ctrl+Apostrophe repeat=false hotkey-overlay-title="Spoken Command" { spawn "voxtype-command"; }
