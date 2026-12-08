@@ -63,12 +63,6 @@ local function at()
 	local v = vim.api.nvim_win_call(viewer, vim.fn.winsaveview)
 	return { buf = vim.api.nvim_win_get_buf(viewer), lnum = v.lnum, top = v.topline }
 end
--- Lets scheduled work (the picker's window swap) run.
-local function settle()
-	vim.wait(50, function()
-		return false
-	end)
-end
 
 vim.api.nvim_set_current_win(viewer)
 vim.fn.winrestview({ lnum = 200, topline = 180 })
@@ -89,7 +83,9 @@ end
 
 -- A picker opens the file in the prompt window; the pane moves it up over the reply.
 vim.api.nvim_win_set_buf(pwin, fbuf)
-settle()
+vim.wait(1000, function() -- the swap is scheduled
+	return vim.api.nvim_win_get_buf(viewer) == fbuf
+end)
 eq("picker puts the file over the reply", at().buf, fbuf)
 eq("picker leaves the draft below", vim.api.nvim_win_get_buf(pwin), draft)
 vim.api.nvim_win_set_buf(viewer, claude)
@@ -98,6 +94,20 @@ eq("back after a picker", at(), reading)
 vim.cmd.edit(file)
 vim.cmd.execute([["normal! \<C-o>"]])
 eq("back by the jump list", at(), reading)
+
+-- The task list, opened from the prompt while the file covers the reply, comes
+-- back at its top, not at the reply's line.
+vim.cmd.edit(file)
+vim.api.nvim_win_call(pwin, function()
+	vim.fn.maparg("<leader>ak", "n", false, true).callback()
+end)
+vim.cmd.buffer(claude)
+eq("task list shown from its top", at(), { buf = claude, lnum = 1, top = 1 })
+eq("task list shown", vim.api.nvim_buf_get_lines(claude, 0, 1, false)[1], "_No tasks in this session._")
+vim.api.nvim_win_call(pwin, function()
+	vim.fn.maparg("<leader>ak", "n", false, true).callback()
+end)
+vim.fn.winrestview({ lnum = 200, topline = 180 })
 
 -- A reply that lands while the file covers the viewer is still unseen: coming back
 -- shows it from its top, as before.
