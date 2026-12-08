@@ -17,6 +17,10 @@ A take voxtype-clean checked or refined has a record in refines.jsonl
 whose "output" is the take's post-processed result; the entry gains that
 record's REFINE_FIELDS and its "id" as "refine_id", and its "cleaned"
 stays the plain cleanup, not the refined text typed in its place.
+
+With agent context on, voxtype-clean leaves each take's lookup (its
+length and time taken, never its text) in a runtime file; the entry it
+finished within AGENT_WINDOW of gains it as "agent_context".
 """
 
 import datetime
@@ -41,6 +45,12 @@ REFINE_FIELDS = ("refined", "guard", "verdict", "model", "prompt", "latency",
 REFINE_WINDOW = 120
 # Enough of the file's end for the takes of the last REFINE_WINDOW.
 REFINE_TAIL = 256 * 1024
+AGENT_LOG = os.path.join(
+    os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "voxtype-clean",
+    "agent-context.json")
+# Seconds from a take's transcription to voxtype-clean's end: its
+# post_process timeout_ms, plus slack.
+AGENT_WINDOW = 15
 # On first start, backfill what the journal still holds from the kept window.
 BACKFILL = "-30d"
 
@@ -89,6 +99,17 @@ def refine_record(when, cleaned):
     return None
 
 
+def agent_record(when):
+    """voxtype-clean's agent-context lookup for the take at when, or None."""
+    try:
+        with open(AGENT_LOG, encoding="utf-8") as f:
+            log = json.load(f)
+        lag = log.pop("time") - when.timestamp()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    return log if 0 <= lag <= AGENT_WINDOW else None
+
+
 def append(when, text, audio=None, cleaned=None):
     os.makedirs(LOG_DIR, mode=0o700, exist_ok=True)
     path = os.path.join(LOG_DIR, when.strftime("%Y-%m-%d") + ".jsonl")
@@ -102,6 +123,9 @@ def append(when, text, audio=None, cleaned=None):
             entry["refine_id"] = record["id"]
             entry["cleaned"] = record["cleaned"]
             entry.update((k, record[k]) for k in REFINE_FIELDS if k in record)
+    agent = agent_record(when)
+    if agent is not None:
+        entry["agent_context"] = agent
     line = json.dumps(entry, ensure_ascii=False) + "\n"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:

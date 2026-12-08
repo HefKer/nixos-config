@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 
@@ -66,7 +67,7 @@ class Guard(unittest.TestCase):
 
 class Clean(unittest.TestCase):
     def test_bad_answer_falls_back_to_raw(self):
-        ask, vc.ask = vc.ask, lambda text, context, vocab: "Sure! Here is the corrected text."
+        ask, vc.ask = vc.ask, lambda text, context, vocab, agent=None: "Sure! Here is the corrected text."
         try:
             text, reason = vc.clean(RAW, None, "")
         finally:
@@ -185,14 +186,14 @@ class Decide(unittest.TestCase):
 class RefineTake(unittest.TestCase):
     def setUp(self):
         self.saved = vc.ask, vc.ask_jev, vc.rewrite
-        vc.ask = lambda text, context, vocab: text
+        vc.ask = lambda text, context, vocab, agent=None: text
 
     def tearDown(self):
         vc.ask, vc.ask_jev, vc.rewrite = self.saved
 
     def test_refined_take_types_the_rewrite(self):
         vc.ask_jev = lambda take: answers(0.9, 0.9, 0.9)
-        vc.rewrite = lambda take, vocab, model, timeout: REFINED
+        vc.rewrite = lambda take, vocab, model, timeout, agent=None: REFINED
         text, reason, record = vc.refine_take(RAMBLY, None, "", "jev")
         self.assertEqual((text, reason), (vc.typed(REFINED), None))
         self.assertEqual((record["cleaned"], record["guard"]), (RAMBLY, None))
@@ -200,7 +201,7 @@ class RefineTake(unittest.TestCase):
 
     def test_guarded_out_rewrite_types_the_plain_cleanup_and_logs_why(self):
         vc.ask_jev = lambda take: answers(0.9, 0.9, 0.9)
-        vc.rewrite = lambda take, vocab, model, timeout: "Sure! " + REFINED
+        vc.rewrite = lambda take, vocab, model, timeout, agent=None: "Sure! " + REFINED
         text, reason, record = vc.refine_take(RAMBLY, None, "", "jev")
         self.assertEqual((text, reason), (RAMBLY, None))
         self.assertEqual((record["refined"], record["guard"]), ("Sure! " + REFINED, "preamble"))
@@ -213,7 +214,7 @@ class RefineTake(unittest.TestCase):
 
     def test_marked_take_skips_the_check(self):
         vc.ask_jev = None
-        vc.rewrite = lambda take, vocab, model, timeout: REFINED
+        vc.rewrite = lambda take, vocab, model, timeout, agent=None: REFINED
         text, _, record = vc.refine_take(RAMBLY, None, "", "jev", forced=True)
         self.assertEqual((text, record["verdict"]["checker"]), (vc.typed(REFINED), "bind"))
 
@@ -321,6 +322,274 @@ class CopyAndReject(unittest.TestCase):
         os.remove(self.clip)
         vc.reject()
         self.assertFalse(os.path.exists(self.clip))
+
+
+# Agent context (HefKer/nixos-issues#360).
+AGENT = "The agent's last reply:\nRename flake.nix's herdr input to herdr-src."
+
+
+def entry(kind, content, **extra):
+    return json.dumps({"type": kind, "message": {"content": content}, **extra})
+
+
+class AgentContext(unittest.TestCase):
+    def test_short_exchange_is_kept_whole(self):
+        got = vc.agent_context("Where is it?", "In pkgs/voxtype-clean.")
+        self.assertEqual(got, "The user's last message to the agent:\nWhere is it?\n"
+                              "The agent's last reply:\nIn pkgs/voxtype-clean.")
+
+    def test_cap_keeps_the_end_of_each(self):
+        prompt, reply = "p" * 999 + "PROMPT_END", "r" * 5000 + "REPLY_END"
+        got = vc.agent_context(prompt, reply)
+        kept_prompt = got.split("\n")[1]
+        kept_reply = got.split("\n")[3]
+        self.assertEqual(len(kept_prompt), vc.PROMPT_SHARE)
+        self.assertEqual(len(kept_prompt) + len(kept_reply), vc.AGENT_CAP)
+        self.assertTrue(kept_prompt.startswith("…") and kept_prompt.endswith("PROMPT_END"))
+        self.assertTrue(kept_reply.startswith("…") and kept_reply.endswith("REPLY_END"))
+
+    def test_short_prompt_leaves_the_reply_the_rest(self):
+        got = vc.agent_context("ok", "r" * 5000)
+        self.assertEqual(len(got.split("\n")[3]), vc.AGENT_CAP - 2)
+
+    def test_nothing_is_no_context(self):
+        self.assertIsNone(vc.agent_context(None, "  "))
+
+    def test_last_exchange_skips_tools_meta_and_sidechains(self):
+        lines = [
+            entry("user", "old prompt"),
+            entry("assistant", [{"type": "text", "text": "old reply"}]),
+            entry("user", "new prompt"),
+            entry("assistant", [{"type": "text", "text": "Looking."},
+                                {"type": "tool_use", "name": "Bash", "input": {}}]),
+            entry("user", [{"type": "tool_result", "content": "secret output"}]),
+            entry("user", "<task-notification>done</task-notification>"),
+            entry("user", "reminder", isMeta=True),
+            entry("assistant", [{"type": "text", "text": "sub"}], isSidechain=True),
+            entry("assistant", [{"type": "thinking", "thinking": "hmm"},
+                                {"type": "text", "text": "Found it."}]),
+            "not json",
+        ]
+        self.assertEqual(vc.last_exchange(lines), ("new prompt", "Looking.\n\nFound it."))
+
+    def test_prompt_not_yet_answered_keeps_the_reply_before(self):
+        lines = [entry("user", "one"), entry("assistant", [{"type": "text", "text": "answer"}]),
+                 entry("user", [{"type": "text", "text": "two"}])]
+        self.assertEqual(vc.last_exchange(lines), ("two", "answer"))
+
+
+def pane(pane_id, tab, focused=False, agent=None, label=""):
+    found = {"pane_id": pane_id, "tab_id": tab, "focused": focused, "label": label}
+    if agent:
+        found["agent"] = agent
+    return found
+
+
+class Focus(unittest.TestCase):
+    def test_focused_claude_pane(self):
+        panes = [pane("w:p1", "w:t1", agent="claude"), pane("w:p2", "w:t2", True, "claude")]
+        self.assertEqual(vc.agent_pane(panes)["pane_id"], "w:p2")
+
+    def test_prompt_pane_gives_its_tabs_claude(self):
+        panes = [pane("w:p1", "w:t1", agent="claude"), pane("w:p2", "w:t2", agent="claude"),
+                 pane("w:p3", "w:t2", True, label="prompt")]
+        self.assertEqual(vc.agent_pane(panes)["pane_id"], "w:p2")
+
+    def test_other_panes_give_none(self):
+        self.assertIsNone(vc.agent_pane([pane("w:p1", "w:t1", agent="claude"),
+                                         pane("w:p2", "w:t1", True, label="nvim")]))
+        self.assertIsNone(vc.agent_pane([pane("w:p1", "w:t1", True, agent="codex")]))
+        self.assertIsNone(vc.agent_pane([pane("w:p1", "w:t1", agent="claude"),
+                                         pane("w:p2", "w:t1", agent="claude"),
+                                         pane("w:p3", "w:t1", True, label="prompt")]))
+
+    def test_herdr_client_socket(self):
+        sock = vc.herdr_socket
+        self.assertEqual(sock(["/nix/store/x/bin/herdr", "--session", "work"], {}, "/c"),
+                         "/c/herdr/sessions/work/herdr.sock")
+        self.assertEqual(sock(["herdr", "session", "attach", "work"], {}, "/c"),
+                         "/c/herdr/sessions/work/herdr.sock")
+        self.assertEqual(sock(["herdr"], {}, "/c"), "/c/herdr/herdr.sock")
+        self.assertEqual(sock(["herdr"], {"HERDR_SESSION": "config"}, "/c"),
+                         "/c/herdr/sessions/config/herdr.sock")
+        self.assertIsNone(sock(["herdr", "server"], {}, "/c"))
+        self.assertIsNone(sock(["fish"], {}, "/c"))
+
+    def test_session_needs_pane_socket_and_live_start(self):
+        env = {"HERDR_PANE_ID": "w:p2", "HERDR_SOCKET_PATH": "/s/config"}
+        procs = {"10": {"env": env, "start": "500"},
+                 "11": {"env": dict(env, HERDR_SOCKET_PATH="/s/work"), "start": "600"},
+                 "12": {"env": env, "start": "700"}}
+        records = [("10", {"sessionId": "old", "procStart": "500", "startedAt": 1}),
+                   ("11", {"sessionId": "other-server", "procStart": "600", "startedAt": 9}),
+                   ("12", {"sessionId": "reused-pid", "procStart": "699", "startedAt": 9}),
+                   ("13", {"sessionId": "dead", "procStart": "1", "startedAt": 9})]
+        self.assertEqual(vc.choose_session(records, procs, "w:p2", "/s/config"), "old")
+        records.append(("12", {"sessionId": "new", "procStart": 700, "startedAt": 5}))
+        self.assertEqual(vc.choose_session(records, procs, "w:p2", "/s/config"), "new")
+
+
+class FakeNiri:
+    """A niri IPC socket answering FocusedWindow with window."""
+
+    def __init__(self, directory, window):
+        self.path = os.path.join(directory, "niri.sock")
+        self.server = socket.socket(socket.AF_UNIX)
+        self.server.bind(self.path)
+        self.server.listen()
+        reply = json.dumps({"Ok": {"FocusedWindow": window}}).encode() + b"\n"
+
+        def serve():
+            conn, _ = self.server.accept()
+            self.server.close()
+            with conn:
+                conn.recv(1024)
+                conn.sendall(reply)
+
+        threading.Thread(target=serve, daemon=True).start()
+
+
+class FocusedTty(unittest.TestCase):
+    def setUp(self):
+        self.runtime = tempfile.mkdtemp()
+        self.saved = {k: os.environ.get(k) for k in ("XDG_RUNTIME_DIR", "NIRI_SOCKET")}
+        os.environ["XDG_RUNTIME_DIR"] = self.runtime
+        self.wezterm = vc.WEZTERM
+
+    def tearDown(self):
+        for k, v in self.saved.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+        vc.WEZTERM = self.wezterm
+
+    def test_no_focused_window_has_no_tty(self):
+        niri = FakeNiri(self.runtime, None)
+        os.environ["NIRI_SOCKET"] = niri.path
+        self.assertIsNone(vc.focused_tty(1))
+
+    def test_browser_has_no_tty(self):
+        niri = FakeNiri(self.runtime, {"app_id": "org.qutebrowser.qutebrowser", "pid": 42})
+        os.environ["NIRI_SOCKET"] = niri.path
+        self.assertIsNone(vc.focused_tty(1))
+
+    def test_wezterm_window_gives_its_focused_panes_tty(self):
+        niri = FakeNiri(self.runtime, {"app_id": "org.wezfurlong.wezterm", "pid": 42})
+        os.environ["NIRI_SOCKET"] = niri.path
+        os.makedirs(os.path.join(self.runtime, "wezterm"))
+        open(os.path.join(self.runtime, "wezterm", "gui-sock-42"), "w").close()
+        clients = json.dumps([{"pid": 42, "focused_pane_id": 3}])
+        panes = json.dumps([{"pane_id": 1, "tty_name": "/dev/pts/1"},
+                            {"pane_id": 3, "tty_name": "/dev/pts/7"}])
+        vc.WEZTERM = fake_tool(self.runtime, "fake-wezterm", (
+            f'[ "$WEZTERM_UNIX_SOCKET" = {self.runtime}/wezterm/gui-sock-42 ] || exit 1\n'
+            f"case $3 in list-clients) echo '{clients}' ;; list) echo '{panes}' ;; esac"))
+        self.assertEqual(vc.focused_tty(1), "/dev/pts/7")
+
+
+class Gather(unittest.TestCase):
+    def setUp(self):
+        self.lookup = vc.lookup_agent_context
+
+    def tearDown(self):
+        vc.lookup_agent_context = self.lookup
+
+    def test_found_context_and_its_log(self):
+        vc.lookup_agent_context = lambda timeout: AGENT
+        context, log = vc.gather_agent_context()
+        self.assertEqual((context, log["chars"]), (AGENT, len(AGENT)))
+        self.assertNotIn("error", log)
+
+    def test_failed_lookup_is_no_context(self):
+        vc.lookup_agent_context = lambda timeout: (_ for _ in ()).throw(OSError("gone"))
+        self.assertEqual(vc.gather_agent_context()[0], None)
+        self.assertEqual(vc.gather_agent_context()[1]["error"], "OSError")
+
+    def test_slow_lookup_is_dropped_at_the_deadline(self):
+        vc.lookup_agent_context = lambda timeout: time.sleep(2) or AGENT
+        start = time.monotonic()
+        context, log = vc.gather_agent_context(0.2)
+        self.assertLess(time.monotonic() - start, 0.5)
+        self.assertEqual((context, log["chars"], log["error"]), (None, 0, "timeout"))
+
+
+class AgentRequests(unittest.TestCase):
+    def setUp(self):
+        self.saved = vc.chat, vc.ask_jev, vc.rewrite, vc.ask
+        self.bodies = []
+        vc.chat = lambda body, timeout: self.bodies.append(body) or body["messages"][-1]["content"]
+
+    def tearDown(self):
+        vc.chat, vc.ask_jev, vc.rewrite, vc.ask = self.saved
+
+    def test_no_agent_context_is_the_old_request(self):
+        vc.clean(RAW, "previous", "NixOS")
+        vc.clean(RAW, "previous", "NixOS", None)
+        self.assertEqual(self.bodies[0], self.bodies[1])
+        self.assertNotIn("coding agent", self.bodies[0]["messages"][0]["content"])
+
+    def test_cleanup_and_rewrite_get_the_context(self):
+        vc.clean(RAW, None, "NixOS", AGENT)
+        vc.rewrite(RAMBLY, "NixOS", "coder", 1, AGENT)
+        for body in self.bodies:
+            self.assertTrue(body["messages"][0]["content"].endswith(vc.AGENT_FRAME + AGENT))
+            self.assertNotIn(AGENT, body["messages"][1]["content"])
+
+    def test_refine_mode_gives_the_rewrite_alone_the_context(self):
+        vc.ask_jev = lambda take: answers(0.9, 0.9, 0.9)
+        vc.refine_take(RAMBLY, None, "", "jev", agent=AGENT)
+        by_model = {body["model"]: body["messages"][0]["content"] for body in self.bodies}
+        self.assertNotIn(AGENT, by_model[vc.MODEL])
+        self.assertIn(AGENT, by_model[vc.REFINE_MODEL])
+
+    def test_rewrite_pulling_words_from_the_context_is_guarded_out(self):
+        vc.ask_jev = lambda take: answers(0.9, 0.9, 0.9)
+        vc.rewrite = lambda take, vocab, model, timeout, agent=None: (
+            "Rename flake.nix's herdr input to herdr-src, since I mean dictation should tidy.")
+        text, _, record = vc.refine_take(RAMBLY, None, "", "jev", agent=AGENT)
+        self.assertEqual(text, RAMBLY)
+        self.assertTrue(record["guard"].endswith("new words"))
+
+    def test_jev_never_gets_the_context(self):
+        self.assertEqual(vc.jev_request(RAMBLY), {"state": {"about": vc.CHECK_STATE, "take": RAMBLY},
+                                                  "questions": vc.NOULS})
+        runtime = tempfile.mkdtemp()
+        sent = os.path.join(runtime, "sent")
+        jev = os.path.join(runtime, "jev")
+        with open(jev, "w") as f:
+            f.write(f"import sys\nopen({sent!r}, 'w').write(sys.stdin.read())\nsys.exit(1)\n")
+        vc.ask_jev = self.saved[1]
+        saved = os.environ.get("VOXTYPE_JEV")
+        os.environ["VOXTYPE_JEV"] = jev
+        try:
+            vc.refine_take(RAMBLY, None, "", "jev", agent=AGENT)
+        finally:
+            os.environ.pop("VOXTYPE_JEV")
+            if saved is not None:
+                os.environ["VOXTYPE_JEV"] = saved
+        with open(sent) as f:
+            request = f.read()
+        self.assertIn("tidy that up", request)
+        self.assertNotIn("herdr-src", request)
+
+
+class AgentCommand(unittest.TestCase):
+    def test_failed_lookup_types_plain_and_logs_it(self):
+        runtime = tempfile.mkdtemp()
+        start = time.monotonic()
+        got = run(RAW, runtime, dead_url(), VOXTYPE_AGENT_CONTEXT="on",
+                  NIRI_SOCKET=os.path.join(runtime, "gone"))
+        self.assertLess(time.monotonic() - start, 2 + vc.AGENT_DEADLINE)
+        self.assertEqual((got.returncode, got.stdout), (1, RAW))
+        with open(os.path.join(runtime, "voxtype-clean", "agent-context.json")) as f:
+            log = json.load(f)
+        self.assertEqual((log["chars"], log["error"]), (0, "FileNotFoundError"))
+
+    def test_off_and_unrefined_takes_look_nothing_up(self):
+        for setting in ({}, {"VOXTYPE_AGENT_CONTEXT": "refine"}):
+            runtime = tempfile.mkdtemp()
+            run(RAW, runtime, dead_url(), **setting)
+            self.assertFalse(os.path.exists(os.path.join(runtime, "voxtype-clean")))
 
 
 if __name__ == "__main__":
