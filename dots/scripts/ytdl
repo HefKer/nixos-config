@@ -7,7 +7,7 @@
 # Read a background run's log afterwards: journalctl --user -u 'ytdl-*' (one run: -u ytdl-<time>).
 set -euo pipefail
 
-# Runs yt-dlp, leaving the files it finished in paths.
+# Leaves the files yt-dlp finished in the global paths, which --in-unit reads: never make it local.
 download() {
 	local files status=0
 	files=$(mktemp)
@@ -50,7 +50,7 @@ case ${1:-} in
 	unit=$2
 	shift 2
 	status=0
-	# A toast that fails to show must not fail the download, as yt-dlp treats --exec errors.
+	# yt-dlp counts a failing --exec as a failed download, so a toast that can't show must not fail.
 	download --newline \
 		--exec 'before_dl:notify-send -a ytdl Downloading %(title)q || true' \
 		"$@" || status=$?
