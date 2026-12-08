@@ -11,4 +11,6 @@
   networking.hostName = "lat5430";
 
   custom.platform = "laptop";
+  # Others use this laptop, so it stays off the tailnet; it is administered by local login only (nixos-issues#338).
+  custom.tailscale.enable = false;
 }
