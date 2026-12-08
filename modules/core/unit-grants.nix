@@ -49,7 +49,7 @@ in
         }
       );
       default = { };
-      description = "Units the user may start, stop or restart without a password, from a local active session only; any module adds one next to the unit it covers.";
+      description = "Units the user may run the listed verbs on without a password, refused to an SSH session's own processes; any module adds one next to the unit it covers.";
     };
 
   config.security.polkit = lib.mkIf (config.custom.unitGrants != { }) {
