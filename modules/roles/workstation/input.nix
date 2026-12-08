@@ -124,16 +124,11 @@ in
       restart
     ];
 
-    # Lets the bind start the system units without a password prompt.
-    security.polkit.extraConfig = ''
-      polkit.addRule(function(action, subject) {
-        if (action.id == "org.freedesktop.systemd1.manage-units"
-            && ${builtins.toJSON units}.indexOf(action.lookup("unit")) >= 0
-            && subject.user == "${consts.username}") {
-          return polkit.Result.YES;
-        }
-      });
-    '';
+    # kanata-restart, from niri's bind.
+    custom.unitGrants.kanata = {
+      inherit units;
+      verbs = [ "restart" ];
+    };
 
     # $HOME is 0700, closed to the dynamic user even with ProtectHome=read-only, so only the keymap is bound in.
     systemd.services = lib.mapAttrs' (

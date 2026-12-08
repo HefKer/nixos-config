@@ -197,14 +197,13 @@ in
 
     users.users.${consts.username}.extraGroups = [ "qbittorrent" ];
 
-    security.polkit.extraConfig = ''
-      polkit.addRule(function(action, subject) {
-        if (action.id == "org.freedesktop.systemd1.manage-units" &&
-            action.lookup("unit") == "qbittorrent.service" &&
-            subject.user == "${consts.username}") {
-          return polkit.Result.YES;
-        }
-      });
-    '';
+    # The torrents launcher starts it; its desktop entry's Stop action stops it.
+    custom.unitGrants.qbittorrent = {
+      units = [ "qbittorrent.service" ];
+      verbs = [
+        "start"
+        "stop"
+      ];
+    };
   };
 }

@@ -697,6 +697,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`homes/modules/udiskie.nix`](homes/modules/udiskie.nix) ·
   [ea64d1a](https://github.com/HefKer/nixos-config/commit/ea64d1a)
 
+- <a id="unit-grants"></a>**Passwordless `systemctl` for one verb on one
+  unit.** `custom.unitGrants.<name> = { units; verbs; }` writes a polkit rule
+  letting the user run only those verbs on those system units, and not from
+  an SSH session; anything else still asks for a password. A VM test proves
+  it. [`modules/core/unit-grants.nix`](modules/core/unit-grants.nix),
+  [`checks/unit-grants.nix`](checks/unit-grants.nix)
+
 - <a id="steam-update"></a>**Steam opens without its update wait.** A
   user timer starts Steam windowless 10 minutes into each session and every 12
   hours, waits until the client has started (its updater runs first), then

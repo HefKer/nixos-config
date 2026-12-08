@@ -7,6 +7,7 @@
     ./packages.nix
     ./reboot-required.nix
     ./secrets.nix
+    ./unit-grants.nix
     ./users.nix
   ];
 }
