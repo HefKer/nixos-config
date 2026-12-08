@@ -61,7 +61,7 @@ moment...", "Error Page") or a near-empty body is a failed rung.
 | Craigslist, OfferUp | local used; search on the private zip and radius | 1 |
 | ShopGoodwill | untested lots | 1 |
 | Linsoul, HiFiGo, Shenzhen Audio | IEMs and DACs at source prices, shipped from China in 1–3 weeks. Shopify: `/products/<handle>.js` gives price, compare-at and stock. Returns cost money: Linsoul 7 days sealed (35% fee opened), HiFiGo 7 days unused (30% fee), Shenzhen Audio 30 days (10% fee after day 7); buyer pays return postage. Their Amazon listings are the same price with Amazon returns | 1 for `.js`, until a burst gets the IP a 403 "Verifying your connection"; then 3 (2026-11-29) |
-| AliExpress | mini-PCs and adapters at source prices; weeks of shipping, weak returns | 1 |
+| AliExpress | mini-PCs, adapters and phone accessories at source prices; weeks of shipping, weak returns. Many Amazon listings are the same factory product: match by shared ad photos. Item pages show the default variant's price, so pick the model's; a "$1.09" price is the one-time new-shopper deal | 2 for search (`aliexpress.us/w/wholesale-<query>.html`; curl and caged-read hit a slider CAPTCHA) and item pages (3 also reads items; curl gets an empty 302), 2026-12-07 |
 | Facebook Marketplace | local used | 5, always: build the link (query, radius, price cap, newest first) and the user skims it |
 | Best Buy | open box. Category, facet and keyword search pages load (search loaded 2026-11-29, sometimes after a "Loading..." retry). Many listings are marketplace sellers. Holiday purchases return until Jan 15 | 3 |
 | camelcamelcamel (`camelcamelcamel.com/product/<ASIN>`) | Amazon price history: lowest ever, average, and the date a price was first hit | 3 |
