@@ -5,16 +5,16 @@
 }:
 buildGoModule rec {
   pname = "skillshare";
-  version = "0.26.4";
+  version = "0.37.1";
 
   src = fetchFromGitHub {
     owner = "runkids";
     repo = "skillshare";
     rev = "v${version}";
-    hash = "sha256-MjeVg8IWQBn7hqO+X3KnhOdtMqWtm3GtEWPiMRUIuUY=";
+    hash = "sha256-bjpSZUqmmME9KItYhQHGpjwwtXQraU9bjk2pvaDXSwc=";
   };
 
-  vendorHash = "sha256-vZxkLUP6E+tyat87VBpW3kr+JtXJizTHmEkiJDoZzbg=";
+  vendorHash = "sha256-5iibokVMQSfNcy2TlS2tQlGYFk4jZihpwOuvraKIw5w=";
   subPackages = [ "cmd/skillshare" ];
   ldflags = [
     "-s"
