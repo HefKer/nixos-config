@@ -183,7 +183,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   then by TypeSafe's Jev from a few yes/no judgments that a truth table in
   code combines. A burst from one channel, group chat or direct message is
   one item with a count, in the highest band any of its messages earned, so
-  one press gets past it. [`pkgs/attention/`](pkgs/attention/)
+  one press gets past it. A shell command that ran 30 s or more and ended
+  while its pane was out of view joins the finished agents, failures first,
+  and the bind lands on its pane; fish's postexec hook makes no call at all
+  for a short one. [`pkgs/attention/`](pkgs/attention/)
 - <a id="stale-tabs"></a>**Finished herdr tabs close themselves, resumably.**
   A tab whose Claude is done and handled, untouched for 3 days, with nothing
   else alive in it (an idle shell, or an nvim with no unsaved buffers) gets a
@@ -379,7 +382,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="summon"></a>**Summon an app from anywhere.** `summon <app-id>
   <command>` focuses the app's most recently focused window across workspaces
   and monitors, cycles through its others on repeats in the order the cycle
-  began with, and launches it if none is open; bound to niri's Mod+Alt keys.
+  began with, and launches it if none is open (without a command it only
+  focuses, and toasts when no window exists); bound to niri's Mod+Alt keys.
   [`pkgs/summon/`](pkgs/summon/)
 - <a id="repeat"></a>**A repeat key for the desktop, like vim's `.`.** Each
   repeatable action runs `repeat record CMD ARG...` when it completes, naming
@@ -506,6 +510,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   soundboard mic.
   [`pkgs/mic-watch/`](pkgs/mic-watch/),
   [`modules/roles/workstation/mic-watch.nix`](modules/roles/workstation/mic-watch.nix)
+- <a id="muted-talk"></a>**A toast when you talk into a muted mic in a
+  call.** A user service follows `pw-dump --monitor`; only while the default
+  source is muted and a call app (Discord, a browser meeting, Webex, Teams)
+  records a mic does it start a passive `pw-record` on the hardware source
+  ahead of the mute (a UCM split source mutes in its own loopback, so the
+  parent still carries the voice). About a second of speech-level input posts a
+  DMS toast and blinks the bar's mic icon, once per stretch; coughs and typing
+  decay away, and dictation is left alone.
+  [`pkgs/muted-talk/`](pkgs/muted-talk/),
+  [`modules/roles/workstation/muted-talk.nix`](modules/roles/workstation/muted-talk.nix),
+  [`dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/`](dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/)
 - <a id="mic-voices"></a>**A voice changer that never drops the call's
   stream.** Every voice (webcam, blown-out, pitch up/down, robot, radio) runs
   as a branch of the soundboard mic's PipeWire filter chain, built from
@@ -588,6 +603,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   off: against Claude's labels on 197 long takes neither reached 85% agreement.
   [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py),
   [`dots/niri/.config/niri/config.kdl`](dots/niri/.config/niri/config.kdl)
+- <a id="dictation-agent-context"></a>**Dictating to a coding agent, the
+  local model knows what it just said.** A take made while the focused niri
+  window is a WezTerm whose herdr pane is a Claude pane, or the prompt pane
+  beside one, finds that Claude's session (by its process's herdr pane and
+  socket) and hands the local model the last prompt and the end of the last
+  reply, 2,000 characters at most, as context only. The lookup talks to
+  niri's and herdr's sockets directly and gives up after 0.3 s; it never
+  reaches Jev. Off for now: replayed on 100 logged takes, the word-fix
+  cleanup answered the agent 3 times (all guarded out), so it is meant for
+  the refine rewrite alone, once that is replayed too.
+  [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows
@@ -627,6 +653,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),
   [`pkgs/voxtype-sample/`](pkgs/voxtype-sample/),
   [`pkgs/voxtype-models.nix`](pkgs/voxtype-models.nix)
+- <a id="mic-scenarios"></a>**Repeatable raw mic recordings for noise
+  suppression and STT A/B tests.** `mic-scenarios` walks through a
+  hand-edited list of scenarios (room noise, quiet voice, typing while
+  speaking, music from the speakers) and records each as 48 kHz float mono
+  straight from the audio interface's ALSA node, upstream of any filter
+  chain, refusing to fall back to another source when the node is missing.
+  Read-aloud takes keep the text read beside them, a set keeps the preamp
+  note and node it can't recover later, reruns record only what is missing,
+  and `convert` makes 16 kHz copies `voxtype-compare` scores by word error rate.
+  [`pkgs/mic-scenarios/`](pkgs/mic-scenarios/)
 - <a id="say"></a>**A local `say` any script can call.** A user daemon keeps
   sherpa-onnx warm with two pinned voices, Piper for alerts (first audio
   ~0.2 s) and Kokoro for reading (~1 s, loaded on first use and unloaded when
@@ -843,7 +879,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   instead of leaving the variable empty. Each secret is declared only once its
   key exists in the sops file, so the build never breaks on one not added yet.
   [`modules/roles/workstation/development/packages.nix`](modules/roles/workstation/development/packages.nix),
-  [`modules/roles/workstation/packages.nix`](modules/roles/workstation/packages.nix)
+  [`modules/roles/workstation/packages.nix`](modules/roles/workstation/packages.nix),
+  [`lib/secrets.nix`](lib/secrets.nix)
 
 ## How this repo is wired
 
@@ -916,7 +953,7 @@ A new host must be able to read its secrets **before its first rebuild that need
 
 Secrets live in `secrets/` as ciphertext: `secrets/<host>.yaml` for one machine, `secrets/shared.yaml` for all of them. `modules/core/secrets.nix` imports sops-nix, which decrypts them at activation to `/run/secrets`, outside the Nix store. Each host decrypts with an age key derived from its SSH host key; the user is a recipient of everything through an age key kept in Bitwarden, so no machine's disk has to survive. Only secrets that can be rotated belong here, because git history keeps every encrypted version for good. The reasoning is in [ADR-0006](docs/adr/0006-secrets-are-sops-encrypted-in-the-public-repo.md).
 
-Edit a file with `sops secrets/shared.yaml`: workstations export `SOPS_AGE_KEY_CMD="rbw get sops-age-key"` session-wide, so sops fetches the user's age key from Bitwarden. Then declare `sops.secrets.<name>` next to the module that consumes it. `nix flake check` fails on any file in `secrets/` that isn't encrypted.
+Edit a file with `sops secrets/shared.yaml`: workstations export `SOPS_AGE_KEY_CMD="rbw get sops-age-key"` session-wide, so sops fetches the user's age key from Bitwarden. Then declare `sops.secrets.<name>` next to the module that consumes it. A secret whose key may not be in the file yet goes through `lib/secrets.nix` (the `secrets` module argument), which declares it only once the key exists, since sops-nix fails the build on a missing one. `nix flake check` fails on any file in `secrets/` that isn't encrypted.
 
 ### Sync
 

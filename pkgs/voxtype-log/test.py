@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp()
+os.environ["XDG_RUNTIME_DIR"] = tempfile.mkdtemp()
 spec = importlib.util.spec_from_file_location("voxtype_log", sys.argv.pop(1))
 vl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vl)
@@ -107,6 +108,21 @@ class Record(unittest.TestCase):
         self.assertNotIn("output", got[0])
         self.assertNotIn("refine_id", got[1])
         os.remove(vl.REFINES)
+
+    def test_take_gains_the_agent_context_lookup_it_finished_after(self):
+        os.makedirs(os.path.dirname(vl.AGENT_LOG), exist_ok=True)
+        with open(vl.AGENT_LOG, "w") as f:
+            json.dump({"time": (usec + 1000000) / 1e6 + 2.5, "chars": 812, "ms": 41}, f)
+        vl.record(rec('2026  INFO Transcribed: "with context"'))
+        vl.record(rec("2026  INFO Post-processing, has_context: false"))
+        vl.record(rec('2026  INFO Post-processed result: "With context."'))
+        # The next take finds only the earlier lookup: it gains nothing.
+        vl.record(rec('2026  INFO Transcribed: "later"'))
+        vl.flush()
+        got = entries()
+        self.assertEqual(got[0]["agent_context"], {"chars": 812, "ms": 41})
+        self.assertNotIn("agent_context", got[1])
+        os.remove(vl.AGENT_LOG)
 
 
 if __name__ == "__main__":

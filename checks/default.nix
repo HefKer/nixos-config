@@ -228,6 +228,8 @@ in
 
   voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
 
+  mic-scenarios = pkgs.callPackage ../pkgs/mic-scenarios/tests.nix { };
+
   nvim-prompt-table =
     let
       nvim = lib.fileset.toSource {
@@ -236,9 +238,16 @@ in
           ../dots/nvim/.config/nvim/lua/config/prompt_table.lua
           ../dots/nvim/.config/nvim/lua/config/prompt_wire.lua
           ../dots/nvim/.config/nvim/lua/config/pr_merge.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt_queue.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt_handoff.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt_pending.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt_session.lua
           ../dots/nvim/tests/prompt_table.lua
           ../dots/nvim/tests/prompt_wire.lua
           ../dots/nvim/tests/pr_merge.lua
+          ../dots/nvim/tests/prompt_view.lua
+          ../dots/nvim/tests/prompt_session.lua
         ];
       };
     in
@@ -247,6 +256,8 @@ in
       nvim --headless -u NONE -l ${nvim}/tests/prompt_table.lua ${nvim}/.config/nvim
       nvim --headless -u NONE -l ${nvim}/tests/prompt_wire.lua ${nvim}/.config/nvim
       nvim --headless -u NONE -l ${nvim}/tests/pr_merge.lua ${nvim}/.config/nvim
+      nvim --headless -u NONE -l ${nvim}/tests/prompt_view.lua ${nvim}/.config/nvim
+      nvim --headless -u NONE -l ${nvim}/tests/prompt_session.lua ${nvim}/.config/nvim
       touch $out
     '';
 
@@ -393,6 +404,9 @@ in
     voxtype = pkgs.hello;
     voxtype-dictate = pkgs.hello;
   };
+
+  # Its unit tests run in the build.
+  muted-talk = pkgs.callPackage ../pkgs/muted-talk { dms = pkgs.hello; };
 
   # Its unit tests run in the build.
   say = pkgs.callPackage ../pkgs/say { };

@@ -1,0 +1,20 @@
+# mic-scenarios' list: one scenario per line, in recording order.
+#   NAME  KIND  INSTRUCTION
+# NAME names the take (NAME.wav): letters, digits, - and _.
+# KIND is - for no reading, read to read every reference sentence, read:N for
+# the first N; read takes save the text read as NAME.txt beside them.
+# Each is at the mic's usual position unless the instruction says otherwise.
+# Copy the read-other-position line once for each spot the mic is often left in.
+room                -       Nobody speaks; leave the room as it usually sounds for about 20 seconds.
+read-normal         read    Read the sentences at your normal voice.
+read-quiet          read:8  Read the sentences quietly, as late at night.
+read-other-position read:8  Move the mic to another spot it's often left in, then read at normal voice.
+close               read:8  Lean in close to the mic and read at normal voice.
+across-room         read:8  Read from across the room, as a visitor at the door would talk; this should mostly not be picked up.
+dictation           -       Dictate freely for a minute as you would to voxtype, pausing to think.
+typing              -       Type and click the mouse for about 20 seconds without speaking.
+typing-speaking     read:8  Type and click the mouse while reading.
+objects             -       Without speaking: set down a cup, move the chair, bump the desk, for about 20 seconds.
+objects-speaking    read:8  Make the same object noises while reading.
+speakers            -       Play music or a video from the speakers without speaking, for about 20 seconds.
+speakers-speaking   read:8  Keep the music or video playing while reading.

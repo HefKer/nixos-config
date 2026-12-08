@@ -44,6 +44,12 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
   nixpkgs, NUR, NixOS and Home Manager options, with docs in the preview; Enter
   prints the bare name, so `nix shell nixpkgs#(nixfind rg)` works.
   [`nixfind.fish`](.config/fish/functions/nixfind.fish)
+- <a id="mkp"></a>**`mkp <template> <name>`: start a project from a flake
+  template.** Makes `~/dev/<name>`, runs `nix flake init -t` with the template,
+  `git init`, `direnv allow` and `zoxide add`, and leaves you in it. The
+  template names are read from the flake, so a new template needs no edit here;
+  they tab-complete. Refuses an existing directory or unknown template, naming
+  the valid ones. [`mkp.fish`](.config/fish/functions/mkp.fish)
 - <a id="hmopt"></a>**`hmopt`: search Home Manager options offline**, from the
   Nix store. [`hmopt.fish`](.config/fish/functions/hmopt.fish)
 

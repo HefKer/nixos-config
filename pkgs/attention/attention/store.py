@@ -26,9 +26,10 @@ def locked():
 
 class State:
     """`agents`: marks on herdr's agent states, keyed to them. `messages`: stored third-party items.
-    `stale`: the tabs marked stale, with what closing and resuming them needs."""
+    `stale`: the tabs marked stale, with what closing and resuming them needs.
+    `commands`: stored items for long shell commands that finished unseen, keyed to where they ran."""
 
-    FILES = ("agents", "messages", "stale")
+    FILES = ("agents", "messages", "stale", "commands")
 
     def __init__(self, directory):
         self.directory = directory

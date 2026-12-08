@@ -41,4 +41,21 @@ windows "$(win 1 spotify 10 false)" "$(win 2 spotify 30 true)"
 rm -rf "$XDG_RUNTIME_DIR"
 expect "action focus-window --id 1" "a focused app window starts a fresh cycle"
 
+# Focus-only: no command, so a missing window toasts instead of launching.
+only() {
+  : >"$LOG"
+  summon spotify
+  if [ "$(cat "$LOG")" != "$1" ]; then
+    echo "FAIL $2: got '$(cat "$LOG")', expected '$1'"
+    fail=1
+  fi
+}
+windows "$(win 1 wez 50 true)"
+only "notify -a summon No spotify window" "focus-only toasts when absent"
+windows "$(win 1 spotify 10 false)" "$(win 2 spotify 30 false)" "$(win 3 wez 40 true)"
+rm -rf "$XDG_RUNTIME_DIR"
+only "action focus-window --id 2" "focus-only focuses a window"
+focus 2 41
+only "action focus-window --id 1" "focus-only cycles"
+
 [ "$fail" = 0 ] && touch "$out"

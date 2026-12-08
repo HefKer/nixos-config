@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Claude Duet (claude.ai/messages) in a qutebrowser of its own: a persistent basedir gives it its own
+# IPC socket, so it opens a window rather than a tab in the main browser, and its own sign-in;
+# app-id claude-duet lets summon and the window rules tell it from the main browser.
+# Extra args go to qutebrowser in place of the Duet URL.
+
+set -euo pipefail
+
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+B=$data/claude-duet
+main=${XDG_CONFIG_HOME:-$HOME/.config}/qutebrowser
+
+mkdir -p "$B/config" "$B/data"
+chmod 700 "$B"
+
+# Links $1 into dir $2, leaving alone a file or dir the instance made there itself.
+link() {
+	local dst=$2/${1##*/}
+	if [[ -e $1 && (-L $dst || ! -e $dst) ]]; then ln -sfn "$1" "$dst"; fi
+}
+
+# The main config's files, so binds and theme match: config.py's config.source() and
+# config.configdir both resolve here. Relinked each launch, so files added later join;
+# what qutebrowser writes (autoconfig.yml, quickmarks, bookmarks) stays this instance's own.
+for stale in "$B/config"/* "$B/data"/*; do
+	if [[ -L $stale && ! -e $stale ]]; then rm "$stale"; fi
+done
+for f in "$main"/*; do
+	case ${f##*/} in
+	autoconfig.yml | quickmarks | bookmarks | qsettings | __pycache__ | *.sync-conflict-*) ;;
+	*) link "$f" "$B/config" ;;
+	esac
+done
+for d in userscripts greasemonkey adblock-lists; do
+	link "$data/qutebrowser/$d" "$B/data"
+done
+
+(($#)) || set -- https://claude.ai/messages
+exec qutebrowser --basedir "$B" --desktop-file-name claude-duet --set tabs.show never "$@"

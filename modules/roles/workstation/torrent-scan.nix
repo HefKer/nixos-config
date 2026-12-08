@@ -2,7 +2,7 @@
   config,
   lib,
   pkgs,
-  consts,
+  secrets,
   ...
 }:
 let
@@ -10,8 +10,6 @@ let
   downloads = config.services.qbittorrent.serverConfig.BitTorrent.Session.DefaultSavePath;
   spool = "${downloads}/.scan";
   queue = "${spool}/queue";
-  secrets = ../../../secrets/shared.yaml;
-  hasKey = lib.hasInfix "\nvirustotal-api-key:" "\n${builtins.readFile secrets}";
 
   torrentScan = pkgs.callPackage ../../../pkgs/torrent-scan {
     inherit queue downloads;
@@ -30,11 +28,7 @@ in
   config = lib.mkIf cfg.enable {
     services.clamav.updater.enable = true;
 
-    # Declared only once the key is in shared.yaml, as a missing key fails the build.
-    sops.secrets.virustotal-api-key = lib.mkIf hasKey {
-      sopsFile = secrets;
-      owner = consts.username;
-    };
+    sops.secrets.virustotal-api-key = secrets.sharedUserSecret "virustotal-api-key";
 
     services.qbittorrent.serverConfig.AutoRun = {
       enabled = true;

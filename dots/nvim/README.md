@@ -56,6 +56,12 @@ Claude Code from Neovim.
     finishing, say), join the one shown under a rule, keeping your place in it,
     so none is skipped behind the newest. So does the recap Claude writes when
     you come back after being away (`awaySummaryEnabled`).
+  - The transcript is the one of the Claude running in the tab's agent pane,
+    found through Claude's own record of its live process (rechecked every two
+    seconds, so a restarted Claude is followed); a fresh Claude shows that it
+    has no reply yet. A record counts only when its process is in this pane of
+    this herdr server, since every server numbers its panes from the same ids.
+    [`config/prompt_session.lua`](.config/nvim/lua/config/prompt_session.lua)
   - Open issue and PR buffers (`gh://`, Snacks.gh) are refetched once a `gh`
     command of Claude's that changes one (close, comment, edit, `gh api`, ...)
     finishes, so a closed issue doesn't still show open.
@@ -65,12 +71,15 @@ Claude Code from Neovim.
     herdr resumes brings it back. `<leader>ad` picks from every other saved
     draft, for a pane that's gone, named by the project its session ran in.
   - Tables in the reply are redrawn as box grids whose cells wrap to fit the
-    pane, so a wide table never breaks mid-row; quoting or yanking one takes its markdown.
+    pane, so a wide table never breaks mid-row; quoting or yanking one takes its markdown,
+    and a link in a cell stays a link `gx` opens.
   - `<CR>` in the reply quotes the list item, code block, table or paragraph
     under the cursor onto the end of the prompt, wherever its cursor was (a
     visual selection quotes just that), with an empty line under it to answer on. On a
     table's body row it quotes that row under the table's header; on the header or a
     border, the whole table. Quotes in the prompt are dimmed.
+  - `<CR>` in a file opened in the pane quotes the same way (in other filetypes than
+    markdown, the paragraph), under a quoted `@path#L10-20` naming its source lines.
   - `<leader>gi` in the reply opens every issue the block under the cursor
     names (`#n`, `owner/repo#n`, or a table row starting with a number, as a
     triage batch does) as buffers in a split beside it, the first shown and
@@ -175,6 +184,7 @@ Claude Code from Neovim.
   [`config/prompt_stash.lua`](.config/nvim/lua/config/prompt_stash.lua),
   [`config/prompt_handoff.lua`](.config/nvim/lua/config/prompt_handoff.lua),
   [`config/prompt_pending.lua`](.config/nvim/lua/config/prompt_pending.lua),
+  [`config/prompt_session.lua`](.config/nvim/lua/config/prompt_session.lua),
   [`prompts/`](.config/nvim/prompts/),
   [`plugins/img-clip.lua`](.config/nvim/lua/plugins/img-clip.lua),
   [`scripts/claude-prompt`](../scripts/claude-prompt) ·

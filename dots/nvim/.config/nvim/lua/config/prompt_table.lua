@@ -3,7 +3,8 @@
 -- a table wider than the window breaks mid-row under soft wrap, and its own cell
 -- wrapping shows the cursor row as raw markdown. Markers are stripped rather than
 -- concealed, since nvim wraps on the raw width, and code spans, header and borders
--- are coloured with extmarks instead.
+-- are coloured with extmarks instead. A link shows its text, coloured as a link, and its
+-- extmark carries the target, which gx opens.
 --
 -- Rows drawn into a markdown buffer (the viewer) are still parsed as markdown, so the
 -- inline parser would pair a stray _ or * across rows and conceal it, shifting the
@@ -21,24 +22,73 @@ local function escape(text)
   return (text:gsub(marker, "\\%0"))
 end
 
--- Cell text -> segments { text, code, bold }, cut at ` and ** (not inside code).
+local function link_at(rest)
+  return rest:match("^%[([^%]]*)%](%b())")
+end
+
+local function autolink_at(rest)
+  return rest:match("^<(%a[%w+.-]*:[^%s<>]+)>")
+end
+
+-- A bare http(s) address starting at byte i, trailing sentence punctuation dropped.
+local function bare_url_at(text, i)
+  if text:sub(i - 1, i - 1):match("[%w/]") then
+    return nil
+  end
+  local addr = text:sub(i):match("^https?://%S+")
+  if not addr then
+    return nil
+  end
+  addr = addr:gsub("[.,;:!?*]+$", "")
+  if addr:sub(-1) == ")" and not addr:find("(", 1, true) then
+    addr = addr:sub(1, -2)
+  end
+  return addr
+end
+
+-- Cell text -> segments { text, code, bold, url, bare }, cut at ` and ** (not inside code)
+-- and at links: [text](target) keeps its text, <scheme:...> and bare http(s) URLs
+-- their address (bare), each with the target as url.
 local function segments(text)
   local out, cur, code, bold, i = {}, "", false, false, 1
+  local url, close -- the link being read, and the byte of its text's ]
   local function flush()
     if cur ~= "" then
-      table.insert(out, { text = cur, code = code, bold = bold })
+      table.insert(out, { text = cur, code = code, bold = bold, url = url })
     end
     cur = ""
   end
   while i <= #text do
     local c = text:sub(i, i)
-    if c == "`" then
+    local rest = text:sub(i)
+    local auto, bare = autolink_at(rest), bare_url_at(text, i)
+    if i == close then
+      flush()
+      local _, e = text:find("^%b()", i + 1)
+      i, url, close = e, nil, nil
+    elseif c == "`" then
       flush()
       code = not code
     elseif not code and text:sub(i, i + 1) == "**" then
       flush()
       bold = not bold
       i = i + 1
+    elseif not code and not url and (link_at(rest) or rest:match("^!%[") and link_at(rest:sub(2))) then
+      flush()
+      -- an image shows as a link to its source, without the !
+      if c == "!" then
+        i, rest = i + 1, rest:sub(2)
+      end
+      local label, target = link_at(rest)
+      -- the destination, without a title or the <> around one with spaces
+      target = vim.trim(target:sub(2, -2))
+      url, close = target:match("^<([^>]*)>") or target:match("^%S*"), i + #label + 1
+    elseif not code and not url and (auto or bare) then
+      flush()
+      local addr = auto or bare
+      table.insert(out, { text = addr, code = false, bold = bold, url = addr, bare = true })
+      -- onto the address's last byte, or an autolink's >
+      i = i + #addr + (auto and 1 or -1)
     else
       cur = cur .. c
     end
@@ -55,7 +105,7 @@ local function units(text)
   for _, seg in ipairs(segments(text)) do
     local first = true
     for lead, word in seg.text:gmatch("(%s*)(%S+)") do
-      local piece = { text = word, code = seg.code, bold = seg.bold }
+      local piece = vim.tbl_extend("force", seg, { text = word })
       if first and lead == "" and glue and #out > 0 then
         table.insert(out[#out], piece)
       else
@@ -92,7 +142,7 @@ local function cut(unit, w)
         fit = 1
       end
       local head = vim.fn.strcharpart(text, 0, fit)
-      table.insert(cur, { text = head, code = piece.code, bold = piece.bold })
+      table.insert(cur, vim.tbl_extend("force", piece, { text = head }))
       len = len + dw(head)
       text = vim.fn.strcharpart(text, fit)
     end
@@ -133,8 +183,6 @@ end
 
 local function split_row(line)
   local cells = {}
-  -- links show their text: [text](target) -> text
-  line = line:gsub("%[([^%]]*)%]%b()", "%1")
   local body = line:gsub("\\|", "\0"):gsub("^%s*|", ""):gsub("|%s*$", "")
   for cell in (body .. "|"):gmatch("(.-)|") do
     table.insert(cells, (vim.trim(cell):gsub("%z", "|")))
@@ -216,6 +264,10 @@ local function draw(rows, width, emit, esc)
             if piece.bold then
               table.insert(marks, { s, e, "@markup.strong" })
             end
+            if piece.url then
+              local hl = piece.bare and "@markup.link.url" or "@markup.link.label"
+              table.insert(marks, { s, e, hl .. ".markdown_inline", piece.url })
+            end
           end
         end
         line = line .. (" "):rep(w[c] - used) .. " "
@@ -234,7 +286,7 @@ end
 
 ---@class prompt_table.Rendered
 ---@field lines string[] what the viewer shows
----@field marks table[] { row, start_col, end_col, hl_group }, 0-based rows
+---@field marks table[] { row, start_col, end_col, hl_group, priority, url? }, 0-based rows
 ---@field source table<integer, integer[]> viewer row (1-based) -> { first, last } source lines of its table
 ---@field line table<integer, integer> viewer row (1-based) -> source line of its table row; rules have none
 ---@field cells table<integer, table[]> viewer row (1-based) -> its cells' { start, end, cont } bytes, 0-based, end
@@ -290,7 +342,7 @@ function M.render(lines, width, opts)
         -- borders: the whole line, under the text marks
         table.insert(out.marks, { row - 1, 0, #text, "RenderMarkdownTableRow", 100 })
         for _, m in ipairs(marks) do
-          table.insert(out.marks, { row - 1, m[1], m[2], m[3], 110 })
+          table.insert(out.marks, { row - 1, m[1], m[2], m[3], m[4] and 120 or 110, m[4] })
         end
       end
     else

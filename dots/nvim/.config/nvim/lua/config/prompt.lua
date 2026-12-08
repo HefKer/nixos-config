@@ -8,6 +8,7 @@ local tables = require("config.prompt_table")
 local queue = require("config.prompt_queue")
 local handoff = require("config.prompt_handoff")
 local pending = require("config.prompt_pending")
+local pane_session = require("config.prompt_session")
 local wire = require("config.prompt_wire").wire
 
 local ns = vim.api.nvim_create_namespace("claude_prompt_quote")
@@ -16,7 +17,7 @@ local ns_table = vim.api.nvim_create_namespace("claude_prompt_table")
 -- One prompt pane per nvim, so its state is module-wide.
 local state = {
   prompt = { buf = nil, win = nil },
-  viewer = { buf = nil, win = nil },
+  viewer = { buf = nil, win = nil, left_at = nil }, -- left_at: the view as a file covered the reply
   shown = { lines = {}, source = {} }, -- the reply's markdown, and viewer rows drawn from its tables
   path = nil, -- transcript being read
   offset = 0, -- bytes of it already parsed
@@ -58,32 +59,6 @@ local function herdr_error(result)
   return ok and vim.tbl_get(decoded, "error", "message") or vim.trim(result.stderr)
 end
 
--- The pane's session, from Claude's own record (<config dir>/sessions/<pid>.json) of
--- the process running in it. herdr's agent_session can go stale: a fresh Claude
--- started in a pane whose last one had none (csend's fallback, prefix+u on an empty
--- session) is never picked up by herdr, which keeps the old id, so the reply never
--- updates. herdr's id is the fallback, for a Claude without the record.
----@param agent table a pane from `herdr pane list`
-local function claude_session(agent)
-  local found, started = nil, -1
-  for _, file in ipairs(vim.fn.glob("~/.claude*/sessions/*.json", false, true)) do
-    local fh = io.open("/proc/" .. vim.fn.fnamemodify(file, ":t:r") .. "/environ", "rb")
-    local env = fh and fh:read("*a")
-    if fh then
-      fh:close()
-    end
-    if env and ("\0" .. env):find("\0HERDR_PANE_ID=" .. agent.pane_id .. "\0", 1, true) then
-      local ok, record = pcall(function()
-        return vim.json.decode(table.concat(vim.fn.readfile(file), "\n"))
-      end)
-      if ok and type(record) == "table" and record.sessionId and (record.startedAt or 0) > started then
-        found, started = record.sessionId, record.startedAt or 0
-      end
-    end
-  end
-  return found or vim.tbl_get(agent, "agent_session", "value")
-end
-
 local function notify_error(msg)
   vim.notify(msg, vim.log.levels.ERROR, { title = "Claude prompt" })
 end
@@ -99,7 +74,7 @@ local function pick_agent(listed)
   if #agents ~= 1 then
     return nil, ("Expected one Claude pane in this tab, found %d"):format(#agents)
   end
-  agents[1].session = claude_session(agents[1])
+  agents[1].session = pane_session.of(agents[1])
   return agents[1]
 end
 
@@ -714,7 +689,13 @@ local function draw(lines)
   vim.bo[buf].modifiable = false
   vim.api.nvim_buf_clear_namespace(buf, ns_table, 0, -1)
   for _, m in ipairs(drawn.marks) do
-    vim.api.nvim_buf_set_extmark(buf, ns_table, m[1], m[2], { end_col = m[3], hl_group = m[4], priority = m[5] })
+    vim.api.nvim_buf_set_extmark(
+      buf,
+      ns_table,
+      m[1],
+      m[2],
+      { end_col = m[3], hl_group = m[4], priority = m[5], url = m[6] }
+    )
   end
   state.shown =
     { lines = lines, source = drawn.source, line = drawn.line, cells = drawn.cells, escaped = drawn.escaped }
@@ -1145,15 +1126,10 @@ local function insert_quote(lines)
   vim.cmd.startinsert()
 end
 
--- The markdown block under the viewer's cursor: a list item, code block or quote as a
--- whole, a drawn table's row under its header (tables.row_source), otherwise the
--- paragraph or heading.
-local function block_at_cursor()
-  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
-  local table_rows = tables.row_source(state.shown, row + 1)
-  if table_rows then
-    return table_rows
-  end
+-- The markdown block at 0-based row of the current buffer, as rows srow..erow-1: a
+-- list item, code block, table or quote as a whole, otherwise the paragraph or heading.
+---@return integer srow, integer erow
+local function markdown_block(row)
   pcall(function()
     vim.treesitter.get_parser(0):parse()
   end)
@@ -1174,14 +1150,97 @@ local function block_at_cursor()
     node = node:parent()
   end
   if not fallback then
-    return vim.api.nvim_buf_get_lines(0, row, row + 1, false)
+    return row, row + 1
   end
   local srow, _, erow, ecol = fallback:range()
-  return vim.api.nvim_buf_get_lines(0, srow, ecol == 0 and erow or erow + 1, false)
+  return srow, ecol == 0 and erow or erow + 1
+end
+
+-- The block under the viewer's cursor (markdown_block), or a drawn table's row under
+-- its header (tables.row_source).
+local function block_at_cursor()
+  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+  local table_rows = tables.row_source(state.shown, row + 1)
+  if table_rows then
+    return table_rows
+  end
+  local srow, erow = markdown_block(row)
+  return vim.api.nvim_buf_get_lines(0, srow, erow, false)
 end
 
 local function quote_block()
   insert_quote(quote_lines(block_at_cursor()))
+end
+
+-- Quoting from a file open in the pane: its lines from..to (1-based), preceded by a
+-- quoted `@path#L10-20` (config.prompt_ref) so Claude can open the source, and so
+-- unquote drops it with the quote.
+-- The path is relative to the directory the poll last saw (state.cwd), not looked up
+-- here, so <CR> never waits on herdr; before the first poll it stays absolute.
+local function quote_file_lines(from, to)
+  local quoted = quote_lines(vim.api.nvim_buf_get_lines(0, from - 1, to, false))
+  if #quoted == 0 then
+    return
+  end
+  -- quote_lines dropped the trailing blank lines, so the range ends at the last quoted one.
+  local ref = require("config.prompt_ref").reference(vim.api.nvim_buf_get_name(0), state.cwd, from, from + #quoted - 1)
+  insert_quote(vim.list_extend({ "> " .. ref }, quoted))
+end
+
+-- The paragraph at 0-based row: the run of non-blank lines around it.
+---@return integer srow, integer erow
+local function paragraph(row)
+  local function blank(r)
+    return vim.trim(vim.api.nvim_buf_get_lines(0, r, r + 1, false)[1]) == ""
+  end
+  if blank(row) then
+    return row, row + 1
+  end
+  local srow, erow, count = row, row + 1, vim.api.nvim_buf_line_count(0)
+  while srow > 0 and not blank(srow - 1) do
+    srow = srow - 1
+  end
+  while erow < count and not blank(erow) do
+    erow = erow + 1
+  end
+  return srow, erow
+end
+
+-- A file's block under the cursor: in markdown what it is in the viewer, elsewhere
+-- the paragraph.
+local function quote_file_block()
+  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+  local srow, erow = (vim.bo.filetype == "markdown" and markdown_block or paragraph)(row)
+  quote_file_lines(srow + 1, erow)
+end
+
+-- A file's selected lines, whole even from a charwise selection.
+local function quote_file_selection()
+  local from, to = vim.fn.line("v"), vim.fn.line(".")
+  vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
+  quote_file_lines(math.min(from, to), math.max(from, to))
+end
+
+-- <CR> quotes from any file buffer of the pane's nvim, as it does from the reply.
+-- Buffers with a buftype (the prompt, quickfix, pickers, terminals, help) keep theirs,
+-- as do csv files, where csvview's <CR> jumps to the next row, and any buffer a plugin
+-- gave a <CR> of its own.
+local function map_file_quote(buf)
+  if vim.bo[buf].buftype ~= "" or vim.api.nvim_buf_get_name(buf) == "" then
+    return
+  end
+  if vim.tbl_contains({ "csv", "tsv" }, vim.bo[buf].filetype) then
+    return
+  end
+  for _, mode in ipairs({ "n", "x" }) do
+    for _, m in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
+      if m.lhs == "<CR>" and m.desc ~= "Quote Block into Prompt" and m.desc ~= "Quote Selection into Prompt" then
+        return
+      end
+    end
+  end
+  vim.keymap.set("n", "<CR>", quote_file_block, { buffer = buf, desc = "Quote Block into Prompt" })
+  vim.keymap.set("x", "<CR>", quote_file_selection, { buffer = buf, desc = "Quote Selection into Prompt" })
 end
 
 -- Viewer rows from..to (1-based) as markdown: a drawn table touched by the range
@@ -2147,7 +2206,8 @@ end
 -- The transcript only exists once a session's first message is written, and
 -- /clear or a restarted Claude moves to a new one, neither of which the file
 -- watcher can see. So check the agent's session every few seconds, and re-read
--- too, in case libuv dropped an event. A failed lookup keeps the reply shown.
+-- too, in case libuv dropped an event. A failed lookup keeps the reply shown; a known
+-- session with no transcript yet (a fresh Claude, /clear) shows that, not the last one.
 -- Claude going blocked mid-turn shows the pending call, or hands off to its pane for a
 -- dialog the prompt pane can't answer; a running queue does its own.
 local function start_polling()
@@ -2156,7 +2216,7 @@ local function start_polling()
     2000,
     2000,
     vim.schedule_wrap(function()
-      M.transcript_async(function(path, _, agent)
+      M.transcript_async(function(path, err, agent)
         local was = state.status
         read_statusline(agent)
         locate(agent)
@@ -2164,8 +2224,8 @@ local function start_polling()
           read_mode(agent)
         end
         -- Read first, so the call Claude is blocked on is known.
-        if path then
-          attach_to(path)
+        if path or (agent and agent.session) then
+          attach_to(path, err)
         else
           set_winbars()
         end
@@ -2277,14 +2337,24 @@ local function open_viewer(prompt_win)
             show(#state.replies)
           else
             redraw()
+            -- Back where you were reading: nvim's own memory of the spot is lost to the
+            -- redraw, which replaces every line. Not once something else was drawn while
+            -- away (the task list, a dialog, another reply): that starts at its top.
+            local left = state.viewer.left_at
+            if left and left.lines == state.shown.lines then
+              vim.api.nvim_win_call(win, function()
+                vim.fn.winrestview(left.view)
+              end)
+            end
             set_winbars()
           end
+          state.viewer.left_at = nil
         else
           state.cover = ev.buf
           for opt in pairs(viewer_opts) do
             vim.wo[win][0][opt] = vim.go[opt]
           end
-          vim.wo[win][0].winbar = "%#WinBar# 󰈙 %t%=%#Comment#<leader>ar reply "
+          vim.wo[win][0].winbar = "%#WinBar# 󰈙 %t%=%#Comment#<CR> quote · <leader>ar reply "
         end
       elseif ev.buf ~= state.prompt.buf and pwin and vim.api.nvim_win_is_valid(pwin) then
         if vim.api.nvim_win_get_buf(pwin) ~= ev.buf then
@@ -2302,6 +2372,16 @@ local function open_viewer(prompt_win)
           pcall(vim.api.nvim_win_set_cursor, win, cursor)
           vim.cmd.normal({ "zz", bang = true })
         end)
+      end
+    end,
+  })
+  -- Where you were in the reply when a file covered it, for BufWinEnter to put back.
+  vim.api.nvim_create_autocmd("BufWinLeave", {
+    group = "claude_prompt_viewer",
+    buffer = buf,
+    callback = function()
+      if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
+        state.viewer.left_at = { view = vim.api.nvim_win_call(win, vim.fn.winsaveview), lines = state.shown.lines }
       end
     end,
   })
@@ -2469,6 +2549,16 @@ function M.open(opts)
   set_quote_hl()
   local group = vim.api.nvim_create_augroup("claude_prompt", { clear = true })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = set_quote_hl })
+  -- Set again on every entry, so a reloaded module's functions replace the old ones.
+  vim.api.nvim_create_autocmd("BufEnter", {
+    group = group,
+    callback = function(ev)
+      map_file_quote(ev.buf)
+    end,
+  })
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    map_file_quote(b)
+  end
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI", "BufEnter" }, {
     group = group,
     buffer = buf,

@@ -142,11 +142,11 @@ def background_busy(agent):
     return agent.kind == "claude" and bool(agent.session_id) and claude.running_tasks(agent.session_id)
 
 
-def agent_notify(agent, command):
-    """Runs agent-notify's `command` against the agent's pane, in the agent's herdr session."""
-    env = dict(os.environ, HERDR_SOCKET_PATH=agent.socket)
+def agent_notify(socket_path, *args):
+    """Runs agent-notify with `args`, in the herdr session at socket_path."""
+    env = dict(os.environ, HERDR_SOCKET_PATH=socket_path)
     return subprocess.run(
-        [sys.executable, str(AGENT_NOTIFY), command, agent.pane_id],
+        [sys.executable, str(AGENT_NOTIFY), *args],
         env=env,
         capture_output=True,
         text=True,
@@ -157,12 +157,12 @@ def agent_notify(agent, command):
 
 def watching(agent):
     """In view in herdr, and shown in the focused terminal window."""
-    return agent.in_view and agent_notify(agent, "watching").returncode == 0
+    return agent.in_view and agent_notify(agent.socket, "watching", agent.pane_id).returncode == 0
 
 
 def go(agent):
     """agent-notify's open_agent, then the terminal running it raised."""
-    done = agent_notify(agent, "go")
+    done = agent_notify(agent.socket, "go", agent.pane_id)
     if done.returncode:
         raise HerdrError(done.stderr.strip() or f"agent-notify go exited {done.returncode}")
 

@@ -24,12 +24,13 @@ local function prompt_pane()
   end
 end
 
----@param agent table Claude's pane, from config.prompt.find_agent
+-- `@path`, or `@path#L10-20` for lines 10 to 20, relative to cwd when the file is
+-- under it. Also used by config.prompt for the source of a quote from a file.
+---@param path string
+---@param cwd? string Claude's directory (config.prompt.workdir)
 ---@param from? integer first line of a selection
 ---@param to? integer
-local function reference(agent, from, to)
-  local path = vim.api.nvim_buf_get_name(0)
-  local cwd = prompt.workdir(agent)
+function M.reference(path, cwd, from, to)
   if cwd and vim.startswith(path, cwd .. "/") then
     path = path:sub(#cwd + 2)
   end
@@ -64,7 +65,7 @@ function M.add(from, to)
   if not agent then
     return notify_error(err)
   end
-  local ref = reference(agent, from, to)
+  local ref = M.reference(vim.api.nvim_buf_get_name(0), prompt.workdir(agent), from, to)
 
   local pane_id = prompt_pane()
   if not pane_id then

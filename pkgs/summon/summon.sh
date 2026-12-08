@@ -10,6 +10,11 @@ focused=$(jq -r --arg app "$app" '.[] | select(.is_focused and .app_id == $app) 
 
 if [ "$recent" = "[]" ]; then
   rm -f "$state"
+  # No command: focus-only, so there is nothing to launch.
+  if [ $# = 0 ]; then
+    notify-send -a summon "No $app window"
+    exit 0
+  fi
   exec niri msg action spawn -- "$@"
 fi
 

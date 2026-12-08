@@ -469,6 +469,7 @@ binds {
     XF86Launch6 hotkey-overlay-title="Focused App: Volume Up" { spawn "window-volume" "up"; }
 
     // Summon: focus the app's last window, cycle on repeats, launch if absent (from the nixos flake's summon package).
+    // Not repeatable: a replay would only refocus or cycle, which the bind itself does.
     Mod+Alt+B hotkey-overlay-title="Summon qutebrowser" { spawn "summon" "org.qutebrowser.qutebrowser" "qutebrowser"; }
     Mod+Alt+T hotkey-overlay-title="Summon WezTerm" { spawn "summon" "org.wezfurlong.wezterm" "wezterm"; }
     // +Shift: a new window instead of the last one. Vesktop and Spotify are single-window, so they have none.
@@ -483,6 +484,10 @@ binds {
     Mod+Alt+D hotkey-overlay-title="Summon Vesktop" { spawn "summon" "vesktop" "vesktop"; }
     Mod+Alt+S hotkey-overlay-title="Summon Spotify" { spawn "summon" "spotify" "spotify"; }
     Mod+Alt+K hotkey-overlay-title="Summon Slack" { spawn "summon" "slack" "slack"; }
+    // Focus-only (no command): mpv needs a file to start, so with no window open this just toasts.
+    Mod+Alt+M hotkey-overlay-title="Summon mpv" { spawn "summon" "mpv"; }
+    // Claude Duet in its own qutebrowser (~/nixos/dots/scripts/claude-duet), whose app-id keeps Mod+Alt+B off it; spawn-sh expands ~.
+    Mod+Alt+C hotkey-overlay-title="Summon Claude Duet" { spawn-sh "summon claude-duet ~/nixos/dots/scripts/claude-duet"; }
 
     // Call overlay (from the nixos flake's call-overlay package; pin it with the leader's w c). Not repeatable: each is a toggle, so a replay undoes it.
     Mod+M repeat=false hotkey-overlay-title="Focus the Call Overlay, Again to Go Back" { spawn "call-overlay" "focus"; }
