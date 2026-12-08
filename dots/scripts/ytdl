@@ -1,20 +1,66 @@
 #!/usr/bin/env bash
+# Download videos into ~/Videos as mkv with subtitles embedded, logging YouTube IDs for wl-clean.
+#   ytdl URL...               yt-dlp runs here, its progress in this terminal
+#   ytdl --background URL...  for qutebrowser: runs as a transient user unit ytdl-<time> that
+#                             toasts each title as it starts, opens the finished files in one mpv,
+#                             and on failure gives a critical toast naming the unit
+# Read a background run's log afterwards: journalctl --user -u 'ytdl-*' (one run: -u ytdl-<time>).
 set -euo pipefail
 
-mkdir -p "$HOME/.local/share/ytdl"
-# Log only valid video IDs, normalized to a watch URL: wl-clean puts them in JS on youtube.com.
-for arg in "$@"; do
-    grep -oP '(?:[?&]v=|youtu\.be/|/(?:shorts|embed|live)/)\K[A-Za-z0-9_-]{11}(?![A-Za-z0-9_-])' <<< "$arg" | head -n1 \
-        | sed 's|^|https://www.youtube.com/watch?v=|' >> "$HOME/.local/share/ytdl/downloaded.txt" || true
-done
+download() {
+	yt-dlp \
+		--write-subs \
+		--write-auto-subs \
+		--embed-subs \
+		--convert-subs srt \
+		--merge-output-format mkv \
+		-o "$HOME/Videos/%(title)s.%(ext)s" \
+		"$@"
+}
 
-yt-dlp \
-    --write-subs \
-    --write-auto-subs \
-    --embed-subs \
-    --convert-subs srt \
-    --merge-output-format mkv \
-    -o "$HOME/Videos/%(title)s.%(ext)s" \
-    "$@"
+log_ids() {
+	mkdir -p "$HOME/.local/share/ytdl"
+	# Log only valid video IDs, normalized to a watch URL: wl-clean puts them in JS on youtube.com.
+	for arg in "$@"; do
+		grep -oP '(?:[?&]v=|youtu\.be/|/(?:shorts|embed|live)/)\K[A-Za-z0-9_-]{11}(?![A-Za-z0-9_-])' <<< "$arg" | head -n1 \
+			| sed 's|^|https://www.youtube.com/watch?v=|' >> "$HOME/.local/share/ytdl/downloaded.txt" || true
+	done
+}
 
-find "$HOME/Videos" -maxdepth 1 -name "*.srt" -delete
+clean_subs() { find "$HOME/Videos" -maxdepth 1 -name "*.srt" -delete; }
+
+case ${1:-} in
+--background)
+	shift
+	log_ids "$@"
+	unit=ytdl-$(date +%Y%m%d-%H%M%S-%N)
+	# The unit outlives qutebrowser and keeps yt-dlp's output in the journal; --collect drops
+	# the unit itself once it ends, failed or not, while its journal stays.
+	exec systemd-run --user --collect --quiet --unit="$unit" --setenv=PATH \
+		"$(realpath "$0")" --in-unit "$unit" "$@"
+	;;
+--in-unit)
+	unit=$2
+	shift 2
+	files=$(mktemp)
+	if download --newline \
+		--exec 'before_dl:notify-send -a ytdl Downloading %(title)q' \
+		--print-to-file after_move:filepath "$files" \
+		"$@"; then
+		clean_subs
+		mapfile -t paths < "$files"
+		rm -f "$files"
+		exec mpv -- "${paths[@]}"
+	fi
+	rm -f "$files"
+	clean_subs
+	notify-send -a ytdl -u critical "Download failed" "$*
+journalctl --user -u $unit"
+	exit 1
+	;;
+*)
+	log_ids "$@"
+	download "$@"
+	clean_subs
+	;;
+esac
