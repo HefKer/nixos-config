@@ -21,7 +21,9 @@
 -- owner/repo#n, across trackers) Enter or gf opens.
 -- In Claude's reply, <leader>gi instead opens every issue the block under the
 -- cursor (a whole table) or the selection names, in a split beside the reply
--- (config.prompt, through M.ref_bufs).
+-- (config.prompt, through M.ref_bufs), each fetched at once. A buffer whose
+-- issue is seen closing is deleted (M.drop). The lists open on the last one
+-- fetched, refreshed behind it, the default two prewarmed at startup.
 local M = {}
 
 M.projects = vim.fn.expand("~/.config/backlog/projects.yaml")
@@ -121,7 +123,22 @@ local extra_jq = '.[] | "\\(.number)\t\\(.milestone.title // "")\t'
   .. '\\([.blockedBy.nodes[] | select(.state == "OPEN")] | length)\t'
   .. '\\([.blocking.nodes[] | select(.state == "OPEN")] | length)"'
 
-local function add_extra(picker, opts)
+-- The last list fetched for each set of options, items and extras, kept for
+-- the session so a picker opens on it at once while a fresh fetch runs.
+local lists = {}
+
+local function list_key(opts)
+  local parts = { opts.repo or "", opts.state or "open", opts.label or "", opts.milestone or "", opts.limit }
+  return table.concat(vim.tbl_map(tostring, parts), "|")
+end
+
+local function list_entry(opts)
+  local key = list_key(opts)
+  lists[key] = lists[key] or {}
+  return lists[key]
+end
+
+local function fetch_extra(opts, cb)
   local cmd = { "gh", "issue", "list", "--state", opts.state or "open", "--limit", tostring(opts.limit) }
   vim.list_extend(cmd, { "--json", "number,milestone,blockedBy,blocking", "--jq", extra_jq })
   vim.list_extend(cmd, opts.label and { "--label", opts.label } or {})
@@ -129,7 +146,7 @@ local function add_extra(picker, opts)
   vim.list_extend(cmd, opts.repo and { "--repo", opts.repo } or {})
   vim.system(cmd, { text = true }, function(res)
     vim.schedule(function()
-      if res.code ~= 0 or picker.closed then
+      if res.code ~= 0 then
         return
       end
       local by_number = {}
@@ -140,20 +157,95 @@ local function add_extra(picker, opts)
           blocking = blocking ~= "0",
         }
       end
-      picker.issue_extra = by_number
-      for _, item in ipairs(picker.finder.items) do
-        set_extra(item, by_number[item.number])
+      list_entry(opts).extra = by_number
+      if cb then
+        cb(by_number)
       end
-      picker:find({ refresh = false })
     end)
   end)
 end
 
+-- snacks' list call, its items kept as this options' list.
+local function fetch_items(opts, cb)
+  require("snacks.gh.api").list("issue", function(items)
+    vim.schedule(function()
+      if items then
+        list_entry(opts).items = items
+      end
+      if cb then
+        cb(items)
+      end
+    end)
+  end, opts)
+end
+
+local function add_extra(picker, opts)
+  fetch_extra(opts, function(by_number)
+    if picker.closed then
+      return
+    end
+    picker.issue_extra = by_number
+    for _, item in ipairs(picker.finder.items) do
+      set_extra(item, by_number[item.number])
+    end
+    picker:find({ refresh = false })
+  end)
+end
+
+local function yield(items)
+  return function(cb)
+    for _, item in ipairs(items) do
+      cb(item)
+    end
+  end
+end
+
 -- snacks' issue finder, with the second call started alongside each run, so
--- a refetch drops the lock of an issue whose last blocker has closed.
+-- a refetch drops the lock of an issue whose last blocker has closed. A list
+-- fetched before shows at once, from the cache, and is replaced when the
+-- fresh one lands; a later refresh (after closing one from the picker, say)
+-- fetches again.
 local function finder(opts, ctx)
-  add_extra(ctx.picker, opts)
-  return require("snacks.picker.source.gh").issue(opts, ctx)
+  local picker, entry = ctx.picker, list_entry(opts)
+  if picker.issue_fresh then
+    picker.issue_fresh = nil
+    return yield(entry.items)
+  elseif not picker.issue_started and entry.items then
+    picker.issue_started = true
+    picker.issue_extra = entry.extra
+    add_extra(picker, opts)
+    fetch_items(opts, function(items)
+      if items and not picker.closed then
+        picker.issue_fresh = true
+        picker:find({ refresh = true })
+      end
+    end)
+    return yield(entry.items)
+  end
+  picker.issue_started = true
+  add_extra(picker, opts)
+  local inner = require("snacks.picker.source.gh").issue(opts, ctx)
+  return function(cb)
+    local got = {}
+    inner(function(item)
+      got[#got + 1] = item
+      cb(item)
+    end)
+    entry.items = got
+  end
+end
+
+--- Fetch the lists <leader>gI and <leader>ga show, so even the first of each
+--- opens on a list: once, a few seconds after a UI nvim in a tracker starts.
+function M.prewarm()
+  local repo = M.repo()
+  if not repo or #vim.api.nvim_list_uis() == 0 then
+    return
+  end
+  for _, opts in ipairs({ { repo = repo, limit = 200 }, { repo = repo, state = "all", limit = 1000 } }) do
+    fetch_items(opts)
+    fetch_extra(opts)
+  end
 end
 
 -- snacks' issue row, with a lock before the title of a blocked issue.
@@ -589,8 +681,33 @@ function M.setup()
       opts = vim.tbl_extend("force", opts or {}, {
         fields = vim.list_extend(vim.deepcopy(opts and opts.fields or {}), M.view_fields),
       })
+      local was = Api.get_cached(item).state
+      local inner = cb
+      cb = function(it, ...)
+        local ret = inner(it, ...)
+        if it and was == "open" and it.state == "closed" then
+          vim.schedule(function()
+            M.drop(it)
+          end)
+        end
+        return ret
+      end
     end
     return Api.issue_view(cb, item, opts)
+  end
+  vim.defer_fn(M.prewarm, 3000)
+end
+
+--- Delete the buffers of an issue seen closing (from its buffer's c, or a
+--- gh issue close of Claude's, which refetches them); one opened closed stays.
+---@param item { repo: string, number: number|string }
+function M.drop(item)
+  local name = ("gh://%s/issue/%s"):format(item.repo, item.number):lower()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_get_name(buf):lower() == name then
+      Snacks.bufdelete({ buf = buf, force = true })
+      Snacks.notify.info(("Closed #%s: buffer deleted"):format(item.number))
+    end
   end
 end
 
@@ -622,8 +739,8 @@ function M.refs(lines, repo)
   return ret
 end
 
---- Every issue some text names, as listed buffers in order, unloaded: each
---- fetches from GitHub only when shown.
+--- Every issue some text names, as listed buffers in order, loaded: each
+--- fetches from GitHub in the background straight away.
 ---@param lines string[]
 ---@return integer[]
 function M.ref_bufs(lines)
@@ -635,6 +752,7 @@ function M.ref_bufs(lines)
   local bufs = vim.tbl_map(function(r)
     local buf = vim.fn.bufadd(("gh://%s/issue/%s"):format(r.repo, r.number))
     vim.bo[buf].buflisted = true
+    vim.fn.bufload(buf) -- fetched now, all at once, so each is ready when shown
     return buf
   end, M.refs(lines, repo))
   if #bufs == 0 then

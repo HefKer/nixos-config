@@ -74,7 +74,10 @@ Claude Code from Neovim.
   - `<leader>gi` in the reply opens every issue the block under the cursor
     names (`#n`, `owner/repo#n`, or a table row starting with a number, as a
     triage batch does) as buffers in a split beside it, the first shown and
-    the rest a `<S-l>` away; on a selection, the issues it names.
+    the rest a `<S-l>` away; on a selection, the issues it names. All are
+    fetched at once, so each is ready when you switch to it, and an issue's
+    buffer is deleted once it's seen closing (your `c`, or Claude's
+    `gh issue close`).
   - `<leader>aq` quotes the whole reply, and `<leader>aQ` strips the quoted
     lines again, leaving only what you wrote.
   - The reply's bar shows the model and effort level (`Opus 5.5 medium`), whether Claude is working, idle or blocked, with the
