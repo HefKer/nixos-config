@@ -3,18 +3,8 @@ include "dms/outputs.kdl"
 include "dms/cursor.kdl"
 include "dms/windowrules.kdl"
 
-workspace "1"
-workspace "2"
-workspace "3"
-workspace "4"
-workspace "5"
-workspace "6"
-workspace "7"
-workspace "8"
-workspace "9"
-workspace "10"
-// Below the numbered ones, out of Mod+N's reach: where Mod+; hides a running quick run.
-workspace "hidden"
+// The numbered workspaces "1"-"10" and "hidden" are declared per host, in niri-host.kdl:
+// desktop pins them to its main screen.
 
 // This config is in the KDL format: https://kdl.dev
 // "/-" comments out the following node.

@@ -21,7 +21,20 @@ layout {
     default-column-width { proportion 1.0; }
 }
 
-// One screen, so the desktop's chat and web workspaces become config.kdl's numbered ones:
+workspace "1"
+workspace "2"
+workspace "3"
+workspace "4"
+workspace "5"
+workspace "6"
+workspace "7"
+workspace "8"
+workspace "9"
+workspace "10"
+// Below the numbered ones, out of Mod+N's reach: where Mod+; hides a running quick run.
+workspace "hidden"
+
+// One screen, so the desktop's chat and web workspaces become the numbered ones:
 // the terminal on 1, the browser on 10, chat on 9.
 spawn-at-startup "vesktop"
 spawn-at-startup "qutebrowser"

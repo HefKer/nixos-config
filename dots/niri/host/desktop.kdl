@@ -24,8 +24,23 @@ window-rule {
     open-on-output "DP-1"
 }
 
-// The left screen keeps chat and the browser; the main one (DP-1) keeps config.kdl's
-// numbered workspaces, 1 being whatever is in progress.
+// The main screen (DP-1) keeps the numbered workspaces, 1 being whatever is in progress.
+// Pinned, not just declared: a named workspace without open-on-output has no screen of its own,
+// so once DP-1 turned off moved it to DP-2, turning DP-1 back on never brought it home.
+workspace "1" { open-on-output "DP-1"; }
+workspace "2" { open-on-output "DP-1"; }
+workspace "3" { open-on-output "DP-1"; }
+workspace "4" { open-on-output "DP-1"; }
+workspace "5" { open-on-output "DP-1"; }
+workspace "6" { open-on-output "DP-1"; }
+workspace "7" { open-on-output "DP-1"; }
+workspace "8" { open-on-output "DP-1"; }
+workspace "9" { open-on-output "DP-1"; }
+workspace "10" { open-on-output "DP-1"; }
+// Below the numbered ones, out of Mod+N's reach: where Mod+; hides a running quick run.
+workspace "hidden" { open-on-output "DP-1"; }
+
+// The left screen keeps chat and the browser.
 workspace "chat" {
     open-on-output "DP-2"
 }
