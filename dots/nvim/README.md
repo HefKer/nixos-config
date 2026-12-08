@@ -57,8 +57,8 @@ Claude Code from Neovim.
     so none is skipped behind the newest. So does the recap Claude writes when
     you come back after being away (`awaySummaryEnabled`).
   - The transcript is the one of the Claude running in the tab's agent pane,
-    found through Claude's own record of its live process and followed within
-    two seconds of a restart, `/clear` or resume; a fresh Claude shows that it
+    found through Claude's own record of its live process (rechecked every two
+    seconds, so a restarted Claude is followed); a fresh Claude shows that it
     has no reply yet. A record counts only when its process is in this pane of
     this herdr server, since every server numbers its panes from the same ids.
     [`config/prompt_session.lua`](.config/nvim/lua/config/prompt_session.lua)
