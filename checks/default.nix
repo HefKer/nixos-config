@@ -242,10 +242,12 @@ in
           ../dots/nvim/.config/nvim/lua/config/prompt_queue.lua
           ../dots/nvim/.config/nvim/lua/config/prompt_handoff.lua
           ../dots/nvim/.config/nvim/lua/config/prompt_pending.lua
+          ../dots/nvim/.config/nvim/lua/config/prompt_session.lua
           ../dots/nvim/tests/prompt_table.lua
           ../dots/nvim/tests/prompt_wire.lua
           ../dots/nvim/tests/pr_merge.lua
           ../dots/nvim/tests/prompt_view.lua
+          ../dots/nvim/tests/prompt_session.lua
         ];
       };
     in
@@ -255,6 +257,7 @@ in
       nvim --headless -u NONE -l ${nvim}/tests/prompt_wire.lua ${nvim}/.config/nvim
       nvim --headless -u NONE -l ${nvim}/tests/pr_merge.lua ${nvim}/.config/nvim
       nvim --headless -u NONE -l ${nvim}/tests/prompt_view.lua ${nvim}/.config/nvim
+      nvim --headless -u NONE -l ${nvim}/tests/prompt_session.lua ${nvim}/.config/nvim
       touch $out
     '';
 

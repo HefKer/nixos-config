@@ -8,6 +8,7 @@ local tables = require("config.prompt_table")
 local queue = require("config.prompt_queue")
 local handoff = require("config.prompt_handoff")
 local pending = require("config.prompt_pending")
+local pane_session = require("config.prompt_session")
 local wire = require("config.prompt_wire").wire
 
 local ns = vim.api.nvim_create_namespace("claude_prompt_quote")
@@ -58,32 +59,6 @@ local function herdr_error(result)
   return ok and vim.tbl_get(decoded, "error", "message") or vim.trim(result.stderr)
 end
 
--- The pane's session, from Claude's own record (<config dir>/sessions/<pid>.json) of
--- the process running in it. herdr's agent_session can go stale: a fresh Claude
--- started in a pane whose last one had none (csend's fallback, prefix+u on an empty
--- session) is never picked up by herdr, which keeps the old id, so the reply never
--- updates. herdr's id is the fallback, for a Claude without the record.
----@param agent table a pane from `herdr pane list`
-local function claude_session(agent)
-  local found, started = nil, -1
-  for _, file in ipairs(vim.fn.glob("~/.claude*/sessions/*.json", false, true)) do
-    local fh = io.open("/proc/" .. vim.fn.fnamemodify(file, ":t:r") .. "/environ", "rb")
-    local env = fh and fh:read("*a")
-    if fh then
-      fh:close()
-    end
-    if env and ("\0" .. env):find("\0HERDR_PANE_ID=" .. agent.pane_id .. "\0", 1, true) then
-      local ok, record = pcall(function()
-        return vim.json.decode(table.concat(vim.fn.readfile(file), "\n"))
-      end)
-      if ok and type(record) == "table" and record.sessionId and (record.startedAt or 0) > started then
-        found, started = record.sessionId, record.startedAt or 0
-      end
-    end
-  end
-  return found or vim.tbl_get(agent, "agent_session", "value")
-end
-
 local function notify_error(msg)
   vim.notify(msg, vim.log.levels.ERROR, { title = "Claude prompt" })
 end
@@ -99,7 +74,7 @@ local function pick_agent(listed)
   if #agents ~= 1 then
     return nil, ("Expected one Claude pane in this tab, found %d"):format(#agents)
   end
-  agents[1].session = claude_session(agents[1])
+  agents[1].session = pane_session.of(agents[1])
   return agents[1]
 end
 
@@ -2231,7 +2206,8 @@ end
 -- The transcript only exists once a session's first message is written, and
 -- /clear or a restarted Claude moves to a new one, neither of which the file
 -- watcher can see. So check the agent's session every few seconds, and re-read
--- too, in case libuv dropped an event. A failed lookup keeps the reply shown.
+-- too, in case libuv dropped an event. A failed lookup keeps the reply shown; a known
+-- session with no transcript yet (a fresh Claude, /clear) shows that, not the last one.
 -- Claude going blocked mid-turn shows the pending call, or hands off to its pane for a
 -- dialog the prompt pane can't answer; a running queue does its own.
 local function start_polling()
@@ -2240,7 +2216,7 @@ local function start_polling()
     2000,
     2000,
     vim.schedule_wrap(function()
-      M.transcript_async(function(path, _, agent)
+      M.transcript_async(function(path, err, agent)
         local was = state.status
         read_statusline(agent)
         locate(agent)
@@ -2248,8 +2224,8 @@ local function start_polling()
           read_mode(agent)
         end
         -- Read first, so the call Claude is blocked on is known.
-        if path then
-          attach_to(path)
+        if path or (agent and agent.session) then
+          attach_to(path, err)
         else
           set_winbars()
         end

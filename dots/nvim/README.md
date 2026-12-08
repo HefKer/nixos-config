@@ -56,6 +56,12 @@ Claude Code from Neovim.
     finishing, say), join the one shown under a rule, keeping your place in it,
     so none is skipped behind the newest. So does the recap Claude writes when
     you come back after being away (`awaySummaryEnabled`).
+  - The transcript is the one of the Claude running in the tab's agent pane,
+    found through Claude's own record of its live process and followed within
+    two seconds of a restart, `/clear` or resume; a fresh Claude shows that it
+    has no reply yet. A record counts only when its process is in this pane of
+    this herdr server, since every server numbers its panes from the same ids.
+    [`config/prompt_session.lua`](.config/nvim/lua/config/prompt_session.lua)
   - Open issue and PR buffers (`gh://`, Snacks.gh) are refetched once a `gh`
     command of Claude's that changes one (close, comment, edit, `gh api`, ...)
     finishes, so a closed issue doesn't still show open.
@@ -178,6 +184,7 @@ Claude Code from Neovim.
   [`config/prompt_stash.lua`](.config/nvim/lua/config/prompt_stash.lua),
   [`config/prompt_handoff.lua`](.config/nvim/lua/config/prompt_handoff.lua),
   [`config/prompt_pending.lua`](.config/nvim/lua/config/prompt_pending.lua),
+  [`config/prompt_session.lua`](.config/nvim/lua/config/prompt_session.lua),
   [`prompts/`](.config/nvim/prompts/),
   [`plugins/img-clip.lua`](.config/nvim/lua/plugins/img-clip.lua),
   [`scripts/claude-prompt`](../scripts/claude-prompt) ·
