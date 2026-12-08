@@ -17,7 +17,7 @@ stdenvNoCC.mkDerivation {
   nativeCheckInputs = [ python3 ];
   checkPhase = ''
     runHook preCheck
-    HOME=$TMPDIR PYTHONPATH=. python3 -m unittest tests/test_attention.py tests/test_stale.py
+    HOME=$TMPDIR PYTHONPATH=. python3 -m unittest tests/test_attention.py tests/test_stale.py tests/test_commands.py
     runHook postCheck
   '';
   installPhase = ''

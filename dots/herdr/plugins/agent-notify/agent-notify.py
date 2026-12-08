@@ -4,7 +4,8 @@
 `notify`, since the notification waits for a click and the hook must return. Clicking
 focuses the agent in herdr, the terminal tab running the herdr client (wezterm), and
 that terminal's niri window. A finished agent raises no popup: it goes into the attention
-queue (~/nixos/pkgs/attention), which calls `watching` and `go` here.
+queue (~/nixos/pkgs/attention), which calls `watching` and `go` here, and `focus`,
+`shown` and `raise` for the shell commands it queues.
 """
 
 import json
@@ -146,19 +147,19 @@ def watching(pane_id, snap):
     if not in_view(pane_id, snap):
         return False
     windows = niri_windows()
-    focused = next((w for w in windows if w.get("is_focused")), None)
-    if focused is None:
+    return any(shown(client, windows) for client in clients())
+
+
+def shown(pid, windows):
+    """Whether the terminal running pid is the focused window, on the tab holding it."""
+    window = terminal_window(pid, windows)
+    if not window or not window.get("is_focused"):
         return False
-    for client in clients():
-        window = terminal_window(client, windows)
-        if window and window["id"] == focused["id"]:
-            listing = wezterm(client, "list-clients", "--format", "json")
-            if listing is None or listing.returncode:
-                return True  # Not wezterm: the window being focused is the best signal there is.
-            pane = proc_env(client)["WEZTERM_PANE"]
-            if any(str(c.get("focused_pane_id")) == pane for c in json.loads(listing.stdout)):
-                return True
-    return False
+    listing = wezterm(pid, "list-clients", "--format", "json")
+    if listing is None or listing.returncode:
+        return True  # Not wezterm: the window being focused is the best signal there is.
+    pane = proc_env(pid)["WEZTERM_PANE"]
+    return any(str(c.get("focused_pane_id")) == pane for c in json.loads(listing.stdout))
 
 
 def show(client):
@@ -228,9 +229,24 @@ def notify(pane_id, status):
 
 def go(pane_id):
     open_agent(pane_id)
+    show_client()
+
+
+def show_client():
     for client in clients():
         show(client)
         break
+
+
+def focus(pane_id):
+    """Focus any pane, across workspaces and tabs, then the terminal showing herdr."""
+    pane = next((p for p in snapshot()["panes"] if p["pane_id"] == pane_id), None)
+    if pane is None:
+        sys.exit(f"agent-notify: no pane {pane_id}")
+    request("workspace.focus", {"workspace_id": pane["workspace_id"]})
+    request("tab.focus", {"tab_id": pane["tab_id"]})
+    request("pane.focus", {"pane_id": pane_id})
+    show_client()
 
 
 def main():
@@ -252,8 +268,21 @@ def main():
         go(sys.argv[2])
     elif sys.argv[1:2] == ["watching"] and len(sys.argv) == 3:
         sys.exit(0 if watching(sys.argv[2], snapshot()) else 1)
+    elif sys.argv[1:2] == ["focus"] and len(sys.argv) == 3:
+        focus(sys.argv[2])
+    elif sys.argv[1:2] == ["shown"] and len(sys.argv) == 3:
+        # Outside herdr: 0 if the terminal holding the process is in view, 1 if not, 2 if no window holds it.
+        windows = niri_windows()
+        if terminal_window(int(sys.argv[2]), windows) is None:
+            sys.exit(2)
+        sys.exit(0 if shown(int(sys.argv[2]), windows) else 1)
+    elif sys.argv[1:2] == ["raise"] and len(sys.argv) == 3:
+        show(int(sys.argv[2]))
     else:
-        sys.exit("usage: agent-notify.py event | notify <pane> <status> | go <pane> | watching <pane>")
+        sys.exit(
+            "usage: agent-notify.py event | notify <pane> <status> | go <pane> | watching <pane>"
+            " | focus <pane> | shown <pid> | raise <pid>"
+        )
 
 
 if __name__ == "__main__":
