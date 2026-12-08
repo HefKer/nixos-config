@@ -34,16 +34,30 @@ learn() {
   echo "$lan $mac" >"$lan_cache"
 }
 
-# Drops entries that aren't working devices and the phone's other ports, so plain `adb` targets the phone; a healthy device elsewhere stays and is warned of.
+# The device's own serial, the same under every name adb lists it by, or nothing. Reads no stdin, so it runs inside a `while read` loop.
+serialno() { timeout 5 adb -s "$1" shell getprop ro.serialno </dev/null 2>/dev/null | tr -d '\r' || true; }
+
+other_entries() { adb devices | awk -v keep="$1" '$1 != "List" && $1 != "*" && $2 != "" && $1 != keep {print $1, $2}'; }
+
+# Whether entry $1 is the phone whose serial tidy holds in $self.
+is_phone() { [ "${1%:*}" = "$ip" ] || { [ -n "$self" ] && [ "$(serialno "$1")" = "$self" ]; }; }
+
+# Drops entries that aren't working devices and the phone's other entries (other ports, its other address, adb's mDNS name), so plain `adb` targets the phone; a healthy different device stays and is warned of.
 tidy() {
-  local entry
-  adb devices | awk -v ip="$ip" -v keep="$1" '
-    $1 == "List" || $1 == "*" || $2 == "" || $1 == keep {next}
-    $2 != "device" || index($1, ip ":") == 1 {print $1}' |
-    while read -r entry; do adb disconnect "$entry" >/dev/null 2>&1 || true; done
-  if [ -n "$(adb devices | awk -v keep="$1" '$2 == "device" && $1 != keep')" ]; then
-    echo "phone-connect: another adb device is connected, so plain adb is ambiguous: use ANDROID_SERIAL=$1 or adb -s $1" >&2
-  fi
+  local self entry state
+  self=$(serialno "$1")
+  other_entries "$1" | while read -r entry state; do
+    if [ "$state" != device ] || is_phone "$entry"; then adb disconnect "$entry" >/dev/null 2>&1 || true; fi
+  done
+  other_entries "$1" | while read -r entry state; do
+    [ "$state" = device ] || continue
+    # A USB entry, or one adb won't disconnect by name, outlives the pass above.
+    if is_phone "$entry"; then
+      echo "phone-connect: adb still lists the phone as $entry too, so plain adb is ambiguous: use ANDROID_SERIAL=$1 or adb -s $1" >&2
+    else
+      echo "phone-connect: another adb device ($entry) is connected, so plain adb is ambiguous: use ANDROID_SERIAL=$1 or adb -s $1" >&2
+    fi
+  done
 }
 found() { learn "$1"; tidy "$1"; echo "$1"; exit 0; }
 
