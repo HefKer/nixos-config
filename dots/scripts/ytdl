@@ -7,7 +7,10 @@
 # Read a background run's log afterwards: journalctl --user -u 'ytdl-*' (one run: -u ytdl-<time>).
 set -euo pipefail
 
+# Runs yt-dlp, leaving the files it finished in paths.
 download() {
+	local files status=0
+	files=$(mktemp)
 	yt-dlp \
 		--write-subs \
 		--write-auto-subs \
@@ -15,7 +18,13 @@ download() {
 		--convert-subs srt \
 		--merge-output-format mkv \
 		-o "$HOME/Videos/%(title)s.%(ext)s" \
-		"$@"
+		--print-to-file after_move:filepath "$files" \
+		"$@" || status=$?
+	mapfile -t paths < "$files"
+	rm -f "$files"
+	# Only this run's subtitles: a folder-wide sweep would take those of a download still running.
+	for path in "${paths[@]}"; do rm -f -- "${path%.*}".*.srt; done
+	return "$status"
 }
 
 log_ids() {
@@ -40,27 +49,21 @@ case ${1:-} in
 --in-unit)
 	unit=$2
 	shift 2
-	files=$(mktemp)
 	status=0
+	# A toast that fails to show must not fail the download, as yt-dlp treats --exec errors.
 	download --newline \
-		--exec 'before_dl:notify-send -a ytdl Downloading %(title)q' \
-		--print-to-file after_move:filepath "$files" \
+		--exec 'before_dl:notify-send -a ytdl Downloading %(title)q || true' \
 		"$@" || status=$?
-	mapfile -t paths < "$files"
-	rm -f "$files"
 	if ((status != 0)); then
 		notify-send -a ytdl -u critical "Download failed" "$*
 journalctl --user -u $unit"
 		exit "$status"
 	fi
-	# Only this run's subtitles: a folder-wide sweep would take those of a download still running.
-	for path in "${paths[@]}"; do rm -f -- "${path%.*}".*.srt; done
 	((${#paths[@]})) || exit 0
 	exec mpv -- "${paths[@]}"
 	;;
 *)
 	log_ids "$@"
 	download "$@"
-	find "$HOME/Videos" -maxdepth 1 -name "*.srt" -delete
 	;;
 esac
