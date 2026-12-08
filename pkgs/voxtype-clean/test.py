@@ -463,6 +463,11 @@ class FocusedTty(unittest.TestCase):
                 os.environ[k] = v
         vc.WEZTERM = self.wezterm
 
+    def test_no_focused_window_has_no_tty(self):
+        niri = FakeNiri(self.runtime, None)
+        os.environ["NIRI_SOCKET"] = niri.path
+        self.assertIsNone(vc.focused_tty(1))
+
     def test_browser_has_no_tty(self):
         niri = FakeNiri(self.runtime, {"app_id": "org.qutebrowser.qutebrowser", "pid": 42})
         os.environ["NIRI_SOCKET"] = niri.path
@@ -554,11 +559,14 @@ class AgentRequests(unittest.TestCase):
         with open(jev, "w") as f:
             f.write(f"import sys\nopen({sent!r}, 'w').write(sys.stdin.read())\nsys.exit(1)\n")
         vc.ask_jev = self.saved[1]
+        saved = os.environ.get("VOXTYPE_JEV")
         os.environ["VOXTYPE_JEV"] = jev
         try:
             vc.refine_take(RAMBLY, None, "", "jev", agent=AGENT)
         finally:
-            del os.environ["VOXTYPE_JEV"]
+            os.environ.pop("VOXTYPE_JEV")
+            if saved is not None:
+                os.environ["VOXTYPE_JEV"] = saved
         with open(sent) as f:
             request = f.read()
         self.assertIn("tidy that up", request)
@@ -582,7 +590,6 @@ class AgentCommand(unittest.TestCase):
             runtime = tempfile.mkdtemp()
             run(RAW, runtime, dead_url(), **setting)
             self.assertFalse(os.path.exists(os.path.join(runtime, "voxtype-clean")))
-
 
 
 if __name__ == "__main__":

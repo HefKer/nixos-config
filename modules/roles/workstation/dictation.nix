@@ -80,8 +80,8 @@ in
         VOXTYPE_REFINE = "bind";
         # auto's checker: jev, or local for the utility model.
         VOXTYPE_REFINE_CHECKER = "jev";
-        # Agent context (HefKer/nixos-issues#360): the focused Claude pane's last prompt and reply, for the local model only. refine gives it to the rewrite; on also to the word-fix cleanup, where a replay made as many new mishearings as fixes; off to neither.
-        VOXTYPE_AGENT_CONTEXT = "refine";
+        # Agent context (HefKer/nixos-issues#360): the focused Claude pane's last prompt and reply, for the local model only. refine gives it to the rewrite, on also to the word-fix cleanup, off to neither.
+        VOXTYPE_AGENT_CONTEXT = "off";
       };
       partOf = [
         "graphical-session.target"

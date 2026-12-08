@@ -374,7 +374,10 @@ def focused_tty(timeout):
     niri = os.environ.get("NIRI_SOCKET")
     if not niri:
         return None
-    window = unix_json(niri, "FocusedWindow", timeout)["Ok"]["FocusedWindow"]
+    window = unix_json(niri, "FocusedWindow", timeout).get("Ok") or {}
+    window = window.get("FocusedWindow")
+    if not window:
+        return None
     runtime = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
     sock = os.path.join(runtime, "wezterm", f"gui-sock-{window['pid']}")
     if not os.path.exists(sock):
@@ -403,7 +406,7 @@ def lookup_agent_context(timeout):
         return None
     config = (os.environ.get("XDG_CONFIG_HOME")
               or os.path.expanduser("~/.config"))
-    procs, server = {}, None
+    server = None
     for pid in filter(str.isdigit, os.listdir("/proc")):
         try:
             on_tty = os.readlink(f"/proc/{pid}/fd/0") == tty
@@ -419,7 +422,7 @@ def lookup_agent_context(timeout):
     pane = agent_pane(panes)
     if not pane:
         return None
-    records = []
+    procs, records = {}, []
     for path in glob.glob(os.path.expanduser("~/.claude*/sessions/*.json")):
         pid = os.path.basename(path)[:-len(".json")]
         procs[pid] = procs.get(pid) or process(pid)
