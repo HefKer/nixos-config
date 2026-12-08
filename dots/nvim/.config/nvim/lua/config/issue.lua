@@ -19,6 +19,9 @@
 -- lists them, blocking:yes those holding up an open one), and its buffer
 -- shows Blocked by, Blocking, Parent and Sub-issues rows, whose #n (or
 -- owner/repo#n, across trackers) Enter or gf opens.
+-- In Claude's reply, <leader>gi instead opens every issue the block under the
+-- cursor (a whole table) or the selection names, in a split beside the reply
+-- (config.prompt, through M.ref_bufs).
 local M = {}
 
 M.projects = vim.fn.expand("~/.config/backlog/projects.yaml")
@@ -305,6 +308,9 @@ function M.pick(opts)
     repo = M.repo(),
     live = false,
     limit = 200,
+    -- Open the box at once, as other pickers do, rather than after gh's
+    -- answer (~1s): what's typed meanwhile filters the list when it lands.
+    show_delay = 0,
     finder = finder,
     format = format,
     transform = searchable,
@@ -586,6 +592,55 @@ function M.setup()
     end
     return Api.issue_view(cb, item, opts)
   end
+end
+
+--- The issues some text names, as #n or owner/repo#n, in order and once each.
+--- A table row whose first cell is a number (360 or #360), as in a triage
+--- batch, names that issue alone: refs in its other cells are mentions.
+---@param lines string[]
+---@param repo string the tracker a bare #n belongs to
+---@return { repo: string, number: string }[]
+function M.refs(lines, repo)
+  local ret, seen = {}, {}
+  local function add(r, n)
+    local key = r:lower() .. "#" .. n
+    if not seen[key] then
+      seen[key], ret[#ret + 1] = true, { repo = r, number = n }
+    end
+  end
+  for _, line in ipairs(lines) do
+    local row = line:match("^%s*|%s*#?(%d+)%s*|")
+    if row then
+      add(repo, row)
+    else
+      for token in line:gmatch("[%w%.%-_/]*#%d+") do
+        local r, n = token:match("^([%w%.%-_]+/[%w%.%-_]+)#(%d+)$")
+        add(r or repo, n or token:match("#(%d+)$"))
+      end
+    end
+  end
+  return ret
+end
+
+--- Every issue some text names, as listed buffers in order, unloaded: each
+--- fetches from GitHub only when shown.
+---@param lines string[]
+---@return integer[]
+function M.ref_bufs(lines)
+  local repo = M.repo()
+  if not repo then
+    Snacks.notify.warn("No issue tracker for this directory")
+    return {}
+  end
+  local bufs = vim.tbl_map(function(r)
+    local buf = vim.fn.bufadd(("gh://%s/issue/%s"):format(r.repo, r.number))
+    vim.bo[buf].buflisted = true
+    return buf
+  end, M.refs(lines, repo))
+  if #bufs == 0 then
+    Snacks.notify.warn("No #n here")
+  end
+  return bufs
 end
 
 --- Open this work's issue, or the picker when nothing names one.
