@@ -488,6 +488,7 @@ binds {
     Mod+Alt+N hotkey-overlay-title="Toggle Notes" { spawn-sh r#"~/nixos/dots/scripts/scratch notes wezterm start --class notes --cwd ~/polaris -- nvim +'lua require("persistence").load()'"#; }
     Mod+Alt+D hotkey-overlay-title="Summon Vesktop" { spawn "summon" "vesktop" "vesktop"; }
     Mod+Alt+S hotkey-overlay-title="Summon Spotify" { spawn "summon" "spotify" "spotify"; }
+    Mod+Alt+K hotkey-overlay-title="Summon Slack" { spawn "summon" "slack" "slack"; }
 
     // Call overlay (from the nixos flake's call-overlay package; pin it with the leader's w c). Not repeatable: each is a toggle, so a replay undoes it.
     Mod+M repeat=false hotkey-overlay-title="Focus the Call Overlay, Again to Go Back" { spawn "call-overlay" "focus"; }
