@@ -3,7 +3,7 @@ let
   cfg = config.custom.roles.workstation;
 in
 {
-  # fwupd only checks and stages: its timer refreshes LVFS metadata, and firmware goes on by a manual `fwupdmgr update`.
+  # Nothing installs firmware unasked: fwupd-refresh.timer only fetches LVFS metadata; `fwupdmgr update` stays manual.
   config = lib.mkIf cfg.enable {
     services.fwupd.enable = true;
   };

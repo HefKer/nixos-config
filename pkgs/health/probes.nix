@@ -254,7 +254,7 @@
           exit 0
         fi
         if [ $(($(date +%s) - newest)) -gt $((${toString maxAgeDays} * 86400)) ]; then
-          echo "could not check for new firmware: LVFS metadata unchanged since $(date -d "@$newest" +%F); see systemctl status fwupd-refresh"
+          echo "could not check: LVFS metadata unchanged since $(date -d "@$newest" +%F); see systemctl status fwupd-refresh"
         fi
 
         status=0
