@@ -134,6 +134,11 @@ _Avoid_: data folder
 A synced folder an application writes. Nothing syncs except what is named.
 _Avoid_: config folder
 
+**Bulk store**:
+Files held once, on the hub, and reached from other hosts on demand. No peer
+holds a copy.
+_Avoid_: archive, share, NAS
+
 ### Keyboards
 
 **Digital feature**:
