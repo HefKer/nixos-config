@@ -8,6 +8,8 @@
   writeShellApplication,
   # Holds one file per finished torrent, each naming its content path.
   queue,
+  # Queued paths must resolve to this folder or below it.
+  downloads,
   # Read only when present, so VirusTotal is skipped until the key is in sops.
   keyFile,
   # VirusTotal is asked through this SOCKS proxy, so it never sees the home IP.
@@ -49,8 +51,8 @@ writeShellApplication {
       echo "scanning $path"
 
       local bad=0 clam clam_rc=0
-      # --alert-encrypted: a password-protected archive ClamAV can't open is reported, not passed as clean.
-      clam=$(clamscan --recursive --infected --no-summary --alert-encrypted --database=/var/lib/clamav \
+      # --follow-*=0: a link inside a torrent must not lead the scan out of the folder; --alert-encrypted reports archives it can't open.
+      clam=$(clamscan --recursive --follow-dir-symlinks=0 --follow-file-symlinks=0 --infected --no-summary --alert-encrypted --database=/var/lib/clamav \
         --max-filesize=2000M --max-scansize=4000M -- "$path" 2>&1) || clam_rc=$?
       echo "$clam"
       local clam_line
@@ -133,9 +135,22 @@ writeShellApplication {
     while pending=("${queue}"/*) && [ ''${#pending[@]} -gt 0 ]; do
       for job in "''${pending[@]}"; do
         path=$(<"$job")
-        # Removed before scanning, so a job that crashes the scan can't retrigger the path unit forever.
+        # Removed before checking or scanning, so a refused or crashing job can't retrigger the path unit forever.
         rm -f -- "$job"
-        scan "$path"
+        # Resolved first, so a symlink or .. can't pass as inside; compared on a path boundary, so "<downloads>-evil" doesn't.
+        if ! resolved=$(realpath -e -- "$path" 2>/dev/null); then
+          notify -u critical "Torrent scan refused" "$path: does not exist"
+          continue
+        fi
+        if ! root=$(realpath -e -- "${downloads}"); then
+          notify -u critical "Torrent scan refused" "$path: the downloads folder ${downloads} is missing"
+          continue
+        fi
+        if [ "$resolved" != "$root" ] && [[ $resolved != "$root"/* ]]; then
+          notify -u critical "Torrent scan refused" "$path resolves to $resolved, outside ${downloads}"
+          continue
+        fi
+        scan "$resolved"
       done
     done
   '';

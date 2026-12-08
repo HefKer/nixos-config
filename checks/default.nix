@@ -222,6 +222,8 @@ in
 
   area-label = pkgs.callPackage ../pkgs/area-label/tests.nix { };
 
+  torrent-scan = pkgs.callPackage ../pkgs/torrent-scan/tests.nix { };
+
   voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
 
   nvim-prompt-table =

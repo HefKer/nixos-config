@@ -14,7 +14,7 @@ let
   hasKey = lib.hasInfix "\nvirustotal-api-key:" "\n${builtins.readFile secrets}";
 
   torrentScan = pkgs.callPackage ../../../pkgs/torrent-scan {
-    inherit queue;
+    inherit queue downloads;
     keyFile = "/run/secrets/virustotal-api-key";
     socks = "${config.vpnNamespaces.proton.namespaceAddress}:1080";
   };
