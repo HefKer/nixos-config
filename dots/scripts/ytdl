@@ -27,8 +27,6 @@ log_ids() {
 	done
 }
 
-clean_subs() { find "$HOME/Videos" -maxdepth 1 -name "*.srt" -delete; }
-
 case ${1:-} in
 --background)
 	shift
@@ -43,24 +41,26 @@ case ${1:-} in
 	unit=$2
 	shift 2
 	files=$(mktemp)
-	if download --newline \
+	status=0
+	download --newline \
 		--exec 'before_dl:notify-send -a ytdl Downloading %(title)q' \
 		--print-to-file after_move:filepath "$files" \
-		"$@"; then
-		clean_subs
-		mapfile -t paths < "$files"
-		rm -f "$files"
-		exec mpv -- "${paths[@]}"
-	fi
+		"$@" || status=$?
+	mapfile -t paths < "$files"
 	rm -f "$files"
-	clean_subs
-	notify-send -a ytdl -u critical "Download failed" "$*
+	if ((status != 0)); then
+		notify-send -a ytdl -u critical "Download failed" "$*
 journalctl --user -u $unit"
-	exit 1
+		exit "$status"
+	fi
+	# Only this run's subtitles: a folder-wide sweep would take those of a download still running.
+	for path in "${paths[@]}"; do rm -f -- "${path%.*}".*.srt; done
+	((${#paths[@]})) || exit 0
+	exec mpv -- "${paths[@]}"
 	;;
 *)
 	log_ids "$@"
 	download "$@"
-	clean_subs
+	find "$HOME/Videos" -maxdepth 1 -name "*.srt" -delete
 	;;
 esac

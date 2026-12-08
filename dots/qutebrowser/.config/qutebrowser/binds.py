@@ -180,7 +180,7 @@ config.bind(
 config.bind(
     "emm", "spawn --detach mpv {url}"
 )
-# [d]ownload with ytdl in the background: a toast per title, mpv once done, a critical toast on failure
+# [d]ownload with ytdl, in the background
 config.bind("emdf", "hint links spawn ytdl --background {hint-url}")
 config.bind("emdF", "hint --rapid links spawn ytdl --background {hint-url}")
 config.bind("emdd", "spawn ytdl --background {url}")
