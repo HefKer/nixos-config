@@ -552,10 +552,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   text typed into the wrong window can be pasted where it belongs.** voxtype's
   `post_output_command` gets no text and also runs on cancels, so a small
   patch hands it the exact typed text, after replacements, in
-  `$VOXTYPE_OUTPUT_TEXT`, on the run after typing alone. The hook pipes it to
-  `wl-copy` from the environment, so quotes and `$` survive verbatim, and
+  `$VOXTYPE_OUTPUT_TEXT`, on the run after typing alone. The hook copies it
+  from the environment, so quotes and `$` survive verbatim, and
   cancelled, empty and spoken-command takes leave the clipboard alone.
   [`pkgs/voxtype-take-audio/post-output-text.patch`](pkgs/voxtype-take-audio/post-output-text.patch),
+  [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py),
   [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
 - <a id="voxtype-clean"></a>**A local model fixes misheard words before
   dictation is typed, and is distrusted.** voxtype's `[output.post_process]`
@@ -570,6 +571,20 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-clean/`](pkgs/voxtype-clean/),
   [`pkgs/voxtype-take-audio/post-process-result.patch`](pkgs/voxtype-take-audio/post-process-result.patch),
   [`dots/voxtype/.config/voxtype/config.toml`](dots/voxtype/.config/voxtype/config.toml)
+- <a id="refined-dictation"></a>**Think aloud, get concise prose typed, with
+  the words as spoken one paste away.** A second dictation bind marks its take,
+  and loads the local 35B-A3B while you speak; the post-process command then
+  rewrites the take in your voice, false starts and repeats gone, beside the
+  usual word-fix cleanup. A guard keeps the plain cleanup when the rewrite
+  isn't shorter, keeps under 30% of the take, opens with a preamble, quotes
+  itself, or brings words the take never used (an answer, not a rewrite). The
+  rewrite is typed and the plain cleanup copied, with a toast; a reject bind
+  copies it again and marks the take rejected. Each refined take, with its
+  verdict, guard reason and latencies, lands in a log no age rule reaches, for
+  tuning. Automatic detection (Jev's Nouls, or a local yes/no) is built in but
+  off: against Claude's labels on 197 long takes neither reached 85% agreement.
+  [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py),
+  [`dots/niri/.config/niri/config.kdl`](dots/niri/.config/niri/config.kdl)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
   mic, while voxtype records the real mic directly. A user service follows

@@ -88,6 +88,26 @@ class Record(unittest.TestCase):
         self.assertNotIn("cleaned", got[0])
         self.assertEqual(got[1]["audio"], TAKE)
 
+    def test_refined_take_gains_its_refine_record(self):
+        when = vl.datetime.datetime.fromtimestamp((usec + 1000000) / 1e6).astimezone()
+        record = {"time": when.isoformat(timespec="seconds"), "id": "abc", "text": "raw",
+                  "cleaned": "Raw.", "refined": "Tidy.", "guard": None, "verdict": {"decision": "refine"},
+                  "model": "utility", "prompt": "refine-v1", "latency": {"refine": 1.0}, "output": "Tidy."}
+        with open(vl.REFINES, "w") as f:
+            f.write("half a line\n" + json.dumps(record) + "\n")
+        vl.record(rec('2026  INFO Transcribed: "raw"'))
+        vl.record(rec("2026  INFO Post-processing, has_context: false"))
+        vl.record(rec('2026  INFO Post-processed result: "Tidy."'))
+        vl.record(rec('2026  INFO Transcribed: "other"'))
+        vl.record(rec("2026  INFO Post-processing, has_context: false"))
+        vl.record(rec('2026  INFO Post-processed result: "Other."'))
+        got = entries()
+        self.assertEqual((got[0]["refine_id"], got[0]["refined"], got[0]["guard"]), ("abc", "Tidy.", None))
+        self.assertEqual(got[0]["cleaned"], "Raw.")
+        self.assertNotIn("output", got[0])
+        self.assertNotIn("refine_id", got[1])
+        os.remove(vl.REFINES)
+
 
 if __name__ == "__main__":
     unittest.main()

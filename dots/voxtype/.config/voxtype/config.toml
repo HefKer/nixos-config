@@ -29,15 +29,16 @@ pre_output_command = "modifiers-up"
 pre_type_delay_ms = 50      # margin for niri to take the release modifiers-up saw
 type_delay_ms = 2          # dotool's typedelay and typehold, 2ms and 8ms by default
 # Every typed dictation also goes to the clipboard, so text typed into the wrong window can be pasted where it belongs.
+# A refined take copies its plain cleanup instead, so the words as spoken are a paste away.
 # $VOXTYPE_OUTPUT_TEXT comes from a patch (pkgs/voxtype-take-audio), set only on the run after the typing chain, so cancels, no-speech, empty text and spoken commands copy nothing.
-# wl-copy's background child keeps stderr, which voxtype reads to EOF, so it goes to /dev/null or the hook hangs until the next copy.
-post_output_command = '[ -z "$VOXTYPE_OUTPUT_TEXT" ] || printf %s "$VOXTYPE_OUTPUT_TEXT" | wl-copy --type "text/plain;charset=utf-8" 2>/dev/null'
+# voxtype-copy (dictation.nix) is voxtype-clean's copy hook.
+post_output_command = "voxtype-copy"
 
 # voxtype-clean (dictation.nix) has the local utility model fix misheard words, typing Whisper's text when it fails, is too slow, or edits more than words.
-# Its own model timeout is 2.5s, so it gives up before timeout_ms does.
+# Its own model timeout is 2.5s; a refined take (Mod+Ctrl+Shift+') gets 9s in all, so both give up before timeout_ms does.
 [output.post_process]
 command = "voxtype-clean"
-timeout_ms = 3000
+timeout_ms = 10000
 
 [output.notification]
 on_transcription = false   # the text lands at the cursor; a toast repeating it is noise
