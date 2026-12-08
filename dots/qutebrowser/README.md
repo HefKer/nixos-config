@@ -100,6 +100,13 @@ file as it is now and to the commit that added it, which explains why.
   `Ctrl+Shift+V` pastes the clipboard as plain text.
   [`js/number.js`](.config/qutebrowser/js/number.js),
   [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="web-app-instance"></a>**One site as its own app.** A second
+  qutebrowser with a persistent basedir of its own opens claude.ai in a window
+  apart from the main browser, keeps its own sign-in, and carries its own
+  Wayland app-id for a summon key and window rules. It links the main config's
+  files, so binds and theme match, hides the tab bar, and keeps the GUI-written
+  `autoconfig.yml` and quickmarks to itself.
+  [`scripts/claude-duet`](../scripts/claude-duet)
 
 ### Sessions
 
