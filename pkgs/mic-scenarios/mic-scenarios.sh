@@ -1,4 +1,7 @@
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/mic-scenarios"
+rate=48000 sample_format=f32
+# The scenario list's line being parsed, for bad().
+line=0
 scenarios_file="$MIC_SCENARIOS_FILE"
 node="$MIC_SCENARIOS_NODE"
 
@@ -17,7 +20,7 @@ A take that captured nothing is reported and not kept.
                the command fails if it is absent, never using another source
   -f FILE      the scenario list (default: $scenarios_file,
                built from pkgs/mic-scenarios/scenarios.txt in ~/nixos)
-  -r SCENARIO  record SCENARIO again, replacing only its take
+  -r SCENARIO  record SCENARIO again in SET, which must be named, replacing only its take
   -l           list the scenarios and exit
 The first run of a set asks for a note (preamp gain position, mic, room),
 kept with the date, node and format in SET/set.info.
@@ -36,7 +39,6 @@ die() {
 scenarios() {
   [ -r "$scenarios_file" ] || die "can't read the scenario list $scenarios_file"
   local total name kind instruction count seen=" "
-  line=0
   total=$(awk 'NF { n++ } END { print n + 0 }' "$MIC_SCENARIOS_SENTENCES")
   while IFS= read -r raw || [ -n "$raw" ]; do
     line=$((line + 1))
@@ -47,7 +49,10 @@ scenarios() {
     seen+="$name "
     case $kind in
       -) count=0 ;;
-      read) count=$total ;;
+      read)
+        count=$total
+        [ "$count" -gt 0 ] || bad "no sentences in $MIC_SCENARIOS_SENTENCES to read"
+        ;;
       read:*)
         count=${kind#read:}
         [[ $count =~ ^[1-9][0-9]*$ ]] && [ "$count" -le "$total" ] \
@@ -58,6 +63,15 @@ scenarios() {
     [ -n "$instruction" ] || bad "$name has no instruction"
     printf '%s\t%s\t%s\n' "$name" "$count" "$instruction"
   done <"$scenarios_file"
+  [ "$seen" != " " ] || die "no scenarios in $scenarios_file"
+}
+
+# Dies unless $1 names a set: a plain directory name under $state_dir.
+check_set() {
+  if [[ $1 == "" || $1 == -* || $1 == */* || $1 == . || $1 == .. ]]; then
+    usage >&2
+    exit 2
+  fi
 }
 
 bad() { die "$scenarios_file:$line: $*"; }
@@ -69,24 +83,22 @@ convert() {
   local dir=$state_dir/$1 out wav
   [ -d "$dir" ] || die "no set $1 in $state_dir"
   out=$dir/16k
-  mkdir -p "$out"
   shopt -s nullglob
   local takes=("$dir"/*.wav)
   [ ${#takes[@]} -gt 0 ] || die "set $1 has no takes"
+  rm -rf "$out"
+  mkdir "$out"
   for wav in "${takes[@]}"; do
     sox -V1 "$wav" -r 16000 -b 16 -e signed-integer -c 1 "$out/${wav##*/}"
-    if [ -e "${wav%.wav}.txt" ]; then
-      cp "${wav%.wav}.txt" "$out/"
-    else
-      rm -f "$out/$(basename "${wav%.wav}").txt"
-    fi
+    [ ! -e "${wav%.wav}.txt" ] || cp "${wav%.wav}.txt" "$out/"
   done
   echo "Converted ${#takes[@]} take(s) to $out. Score models on them: nix run ~/nixos#voxtype-compare -- $out/*.wav" >&2
 }
 
 umask 077
 if [ "${1-}" = convert ]; then
-  [ $# -eq 2 ] && [[ $2 != */* && $2 != -* ]] || { usage >&2; exit 2; }
+  [ $# -eq 2 ] || { usage >&2; exit 2; }
+  check_set "$2"
   convert "$2"
   exit 0
 fi
@@ -103,10 +115,11 @@ while getopts n:f:r:lh opt; do
   esac
 done
 shift $((OPTIND - 1))
-if [ $# -gt 1 ] || [[ ${1-} == -* || ${1-} == */* || ${1-} == . || ${1-} == .. ]]; then
+if [ $# -gt 1 ] || { [ -n "$redo" ] && [ $# -eq 0 ]; }; then
   usage >&2
   exit 2
 fi
+[ $# -eq 0 ] || check_set "$1"
 
 table=$(scenarios) || exit 1
 if [ -n "$list" ]; then
@@ -128,7 +141,7 @@ set=${1:-$(date +%F)}
 dir=$state_dir/$set
 info=$dir/set.info
 mkdir -p "$dir"
-format="48000 Hz, float32, mono"
+format="$rate Hz, $sample_format, mono"
 if [ -e "$info" ]; then
   recorded=$(sed -n 's/^node=//p' "$info")
   [ "$recorded" = "$node" ] || die "set $set was recorded from $recorded, not $node; start a new set"
@@ -144,7 +157,7 @@ record() {
   rm -f "$part"
   # Ctrl-C reaches pw-record, which closes the WAV; the trap keeps this script running past it.
   trap : INT
-  pw-record --target "$node" --rate 48000 --format f32 --channels 1 "$part" || true
+  pw-record --target "$node" --rate "$rate" --format "$sample_format" --channels 1 "$part" || true
   trap - INT
   samples=$(soxi -s "$part" 2>/dev/null || echo 0)
   if [ "${samples:-0}" -eq 0 ]; then

@@ -44,7 +44,10 @@ let
     inherit pipewire sentences scenarios;
     node = "the-m2";
   };
-  real = callPackage ./. { inherit pipewire; };
+  real = callPackage ./. {
+    inherit pipewire;
+    node = "the-m2";
+  };
 in
 runCommandLocal "mic-scenarios-tests"
   {
@@ -84,6 +87,10 @@ runCommandLocal "mic-scenarios-tests"
     bad 'a loud x' "an unknown kind" 1
     bad 'a read:4 x' "read:N past the sentences" 1
     bad 'a -' "no instruction" 1
+    printf '# only a comment\n' >empty.txt
+    if res=$(mic-scenarios -f empty.txt -l 2>&1); then no "an empty list should fail"; fi
+    expect "$res" "no scenarios in empty.txt" "empty list message"
+    if mic-scenarios convert .. 2>/dev/null; then no "convert .. should fail"; fi
 
     if res=$(FAKE_NODES=other mic-scenarios s1 </dev/null 2>&1); then no "an absent node should fail"; fi
     expect "$res" "the node the-m2 is absent" "absent node message"
@@ -100,7 +107,7 @@ runCommandLocal "mic-scenarios-tests"
     [ ! -e $set_dir/read-all.wav ] || no "s skips"
     [ "$(cat $set_dir/read-two.txt)" = $'one two\nthree four' ] || no "read-two's reference"
     expect "$(cat $set_dir/set.info)" "node=the-m2" "metadata node"
-    expect "$(cat $set_dir/set.info)" "format=48000 Hz, float32, mono" "metadata format"
+    expect "$(cat $set_dir/set.info)" "format=48000 Hz, f32, mono" "metadata format"
     expect "$(cat $set_dir/set.info)" "note=gain at 2 o clock" "metadata note"
     grep -q '^created=' $set_dir/set.info || no "metadata date"
     expect "$(cat "$PW_LOG")" "--target the-m2 --rate 48000 --format f32 --channels 1" "pw-record arguments"
@@ -125,6 +132,7 @@ runCommandLocal "mic-scenarios-tests"
     [ "$(stat -c %Y $set_dir/read-two.wav)" -gt 946771200 ] || no "redo replaced its take"
     [ "$(stat -c %Y $set_dir/room.wav)" -le 946771200 ] || no "redo touched another take"
     if mic-scenarios -r nope s1 </dev/null 2>/dev/null; then no "redo of an unknown scenario should fail"; fi
+    if mic-scenarios -r room </dev/null 2>/dev/null; then no "redo without a set should fail"; fi
 
     # An empty take is reported and not kept, and the old take survives.
     res=$(printf '\n' | FAKE_EMPTY=1 mic-scenarios -r read-two s1 2>&1)
@@ -146,6 +154,9 @@ runCommandLocal "mic-scenarios-tests"
     soxi -e $set_dir/16k/read-two.wav | grep -q "Signed Integer" || no "converted to signed"
     cmp -s $set_dir/read-two.txt $set_dir/16k/read-two.txt || no "reference copied"
     [ ! -e $set_dir/16k/room.wav ] || no "convert invented a take"
+    touch $set_dir/16k/gone.wav
+    mic-scenarios convert s1 2>/dev/null || no "convert again"
+    [ ! -e $set_dir/16k/gone.wav ] || no "convert kept a stale copy"
     if mic-scenarios convert nope 2>/dev/null; then no "convert of a missing set should fail"; fi
 
     [ "$fail" = 0 ] && touch $out
