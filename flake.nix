@@ -73,6 +73,7 @@
       system = "x86_64-linux";
       inherit (nixpkgs) lib;
       consts = import ./lib/consts.nix;
+      secrets = import ./lib/secrets.nix { inherit lib consts; };
       inherit (consts) username home;
 
       pkgs = import nixpkgs {
@@ -85,7 +86,7 @@
         desktop = lib.nixosSystem {
           inherit system;
           specialArgs = {
-            inherit inputs consts;
+            inherit inputs consts secrets;
           };
           modules = [
             ./modules
@@ -96,7 +97,7 @@
         lenovo = lib.nixosSystem {
           inherit system;
           specialArgs = {
-            inherit inputs consts;
+            inherit inputs consts secrets;
           };
           modules = [
             ./modules
@@ -107,7 +108,7 @@
         lat5430 = lib.nixosSystem {
           inherit system;
           specialArgs = {
-            inherit inputs consts;
+            inherit inputs consts secrets;
           };
           modules = [
             ./modules

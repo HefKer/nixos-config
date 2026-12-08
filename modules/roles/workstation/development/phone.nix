@@ -2,15 +2,14 @@
   config,
   lib,
   consts,
+  secrets,
   ...
 }:
 let
   cfg = config.custom.roles.workstation.development;
   phone = config.home-manager.users.${consts.username}.custom.home.phone;
-  # Declared only once the key is in this host's secrets file, as a missing key fails the build.
   lanFallback =
-    phone.contextLan != null
-    && lib.hasInfix "\nphone-context-token:" "\n${builtins.readFile config.sops.defaultSopsFile}";
+    phone.contextLan != null && secrets.hasKey config.sops.defaultSopsFile "phone-context-token";
 in
 {
   config = lib.mkIf (cfg.enable && phone.enable) (
