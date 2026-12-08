@@ -17,7 +17,7 @@ model = "small.en"
 # No eager_processing: with [vad] off its silent chunks come back as "Thank you." and the like, and one pass at stop keeps long pauses whole.
 # Keep it short: Whisper's prompt window is ~224 tokens, and every term shifts decoding of the rest.
 # AGENTS.md stays even though it capitalizes "agents" now and then: dropping it with CLAUDE.md made small.en hear agents as aliens.
-initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, WezTerm, qutebrowser, Neovim, git worktree, home-manager, Claude, CLAUDE.md, AGENTS.md, dots, dots-issues, Bitwarden, Sonnet, Fable."
+initial_prompt = "NixOS, nix flake, PipeWire, herdr, kanata, niri, WezTerm, qutebrowser, Neovim, git worktree, home-manager, Claude, CLAUDE.md, AGENTS.md, dots, nixos-issues, Bitwarden, Sonnet, Fable."
 
 [output]
 mode = "type"
