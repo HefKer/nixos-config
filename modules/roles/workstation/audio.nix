@@ -117,8 +117,11 @@ in
       };
     };
 
-    # mic-voice, for the desktop leader's m v / m V and the bar's mic widget.
-    environment.systemPackages = [ micVoice ];
+    # mic-voice, for the desktop leader's m v / m V and the bar's mic widget; mic-scenarios records raw takes for noise suppression and STT A/B tests.
+    environment.systemPackages = [
+      micVoice
+      (pkgs.callPackage ../../../pkgs/mic-scenarios { })
+    ];
 
     security.rtkit.enable = true;
   };

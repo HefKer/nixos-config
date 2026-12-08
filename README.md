@@ -638,6 +638,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),
   [`pkgs/voxtype-sample/`](pkgs/voxtype-sample/),
   [`pkgs/voxtype-models.nix`](pkgs/voxtype-models.nix)
+- <a id="mic-scenarios"></a>**Repeatable raw mic recordings for noise
+  suppression and STT A/B tests.** `mic-scenarios` walks through a
+  hand-edited list of scenarios (room noise, quiet voice, typing while
+  speaking, music from the speakers) and records each as 48 kHz float mono
+  straight from the audio interface's ALSA node, upstream of any filter
+  chain, refusing to fall back to another source when the node is missing.
+  Read-aloud takes keep the text read beside them, a set keeps the preamp
+  note and node it can't recover later, reruns record only what is missing,
+  and `convert` makes 16 kHz copies `voxtype-compare` scores by word error rate.
+  [`pkgs/mic-scenarios/`](pkgs/mic-scenarios/)
 - <a id="say"></a>**A local `say` any script can call.** A user daemon keeps
   sherpa-onnx warm with two pinned voices, Piper for alerts (first audio
   ~0.2 s) and Kokoro for reading (~1 s, loaded on first use and unloaded when

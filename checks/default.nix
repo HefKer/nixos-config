@@ -228,6 +228,8 @@ in
 
   voxtype-compare = pkgs.callPackage ../pkgs/voxtype-compare/tests.nix { };
 
+  mic-scenarios = pkgs.callPackage ../pkgs/mic-scenarios/tests.nix { };
+
   nvim-prompt-table =
     let
       nvim = lib.fileset.toSource {
