@@ -231,6 +231,45 @@
       '';
     };
 
+  # Updates fwupd offers from the metadata fwupd-refresh.timer last fetched; --json never refreshes or prompts, and needs no root.
+  firmwareUpdates =
+    {
+      fwupd,
+      metadataDir,
+      maxAgeDays,
+    }:
+    writeShellApplication {
+      name = "health-probe-firmware";
+      runtimeInputs = [
+        coreutils
+        findutils
+        fwupd
+        jq
+      ];
+      text = ''
+        newest=$(find ${lib.escapeShellArg metadataDir} -maxdepth 1 -name 'firmware.xml.*' ! -name '*.jcat' -printf '%T@\n' 2>/dev/null |
+          sort -n | tail -n1 | cut -d. -f1 || true)
+        if [ -z "$newest" ]; then
+          echo "could not check: no LVFS metadata in ${metadataDir} yet; fwupd-refresh.timer fetches it"
+          exit 0
+        fi
+        if [ $(($(date +%s) - newest)) -gt $((${toString maxAgeDays} * 86400)) ]; then
+          echo "could not check for new firmware: LVFS metadata unchanged since $(date -d "@$newest" +%F); see systemctl status fwupd-refresh"
+        fi
+
+        status=0
+        out=$(timeout 120 fwupdmgr get-updates --json 2>/dev/null) || status=$?
+        if [ "$status" != 0 ]; then
+          msg=$(jq -r '.Error.Message // empty' <<<"$out" 2>/dev/null || true)
+          echo "could not check: ''${msg:-fwupdmgr exited $status}"
+          exit 0
+        fi
+        jq -r '.Devices[] | select((.Releases // []) != [])
+          | "\(.Name // .DeviceId): \(.Version // "?") → \(.Releases[0].Version) available; fwupdmgr update installs it"' <<<"$out" ||
+          echo "could not check: fwupdmgr printed no readable JSON"
+      '';
+    };
+
   # Peers unseen for `maxUnseenDays` and folder errors, through the REST API; silent when Syncthing is down.
   syncthingStatus =
     {

@@ -22,6 +22,13 @@ let
     echo "$*" >>"$LOG"
   '';
 
+  # Answers `get-updates --json` with $PROBES/fwupd.json and exits with $PROBES/fwupd.exit, as the real client does.
+  fakeFwupd = writeShellScriptBin "fwupdmgr" ''
+    [ "$*" = "get-updates --json" ] || exit 64
+    cat "$PROBES/fwupd.json" 2>/dev/null || true
+    exit "$(cat "$PROBES/fwupd.exit" 2>/dev/null || echo 0)"
+  '';
+
   health = callPackage ./. {
     libnotify = fakeNotify;
     probes = {
@@ -54,6 +61,11 @@ runCommandLocal "health-tests"
       })
       (probes.nixpkgsAge {
         lastModified = 0;
+        maxAgeDays = 30;
+      })
+      (probes.firmwareUpdates {
+        fwupd = fakeFwupd;
+        metadataDir = "meta";
         maxAgeDays = 30;
       })
       # Relative, since the sandbox path is unknown at eval time; the test runs from $PWD.
@@ -175,6 +187,33 @@ runCommandLocal "health-tests"
     printf '#!/bin/sh\n' >hooked/.githooks/pre-commit
     chmod +x hooked/.githooks/pre-commit
     expect "$(health-probe-git-hook)" "" "an executable hook under a relative hooksPath is clean"
+
+    expect "$(health-probe-firmware)" "could not check: no LVFS metadata in meta yet; fwupd-refresh.timer fetches it" \
+      "no metadata yet is a clear could-not-check"
+    mkdir meta
+    touch meta/firmware.xml.zst meta/firmware.xml.zst.jcat
+    echo '{"Devices":[]}' >"$PROBES/fwupd.json"
+    expect "$(health-probe-firmware)" "" "no supported device is clean"
+    cat >"$PROBES/fwupd.json" <<'EOF'
+    {"Devices":[
+      {"Name":"System Firmware","DeviceId":"a","Version":"0.1.20","Releases":[{"Version":"0.1.25"},{"Version":"0.1.22"}]},
+      {"Name":"UEFI dbx","DeviceId":"b","Version":"371"},
+      {"DeviceId":"c","Version":"1.0","Releases":[{"Version":"1.1"}]}
+    ]}
+    EOF
+    expect "$(health-probe-firmware)" "System Firmware: 0.1.20 → 0.1.25 available; fwupdmgr update installs it"$'\n'"c: 1.0 → 1.1 available; fwupdmgr update installs it" \
+      "each device with a release names its newest; one without is skipped"
+    echo '{"Error":{"Domain":"FwupdError","Code":1,"Message":"Failed to connect to daemon"}}' >"$PROBES/fwupd.json"
+    echo 1 >"$PROBES/fwupd.exit"
+    expect "$(health-probe-firmware; echo "exit $?")" "could not check: Failed to connect to daemon"$'\n'"exit 0" \
+      "a client error is a could-not-check, not a failed probe"
+    : >"$PROBES/fwupd.json"
+    expect "$(health-probe-firmware)" "could not check: fwupdmgr exited 1" "an error without JSON names the exit code"
+    rm "$PROBES/fwupd.exit"
+    echo '{"Devices":[]}' >"$PROBES/fwupd.json"
+    touch -d 2026-01-01 meta/firmware.xml.zst
+    expect "$(health-probe-firmware)" "could not check for new firmware: LVFS metadata unchanged since 2026-01-01; see systemctl status fwupd-refresh" \
+      "metadata past fwupd's age limit is reported"
 
     if [ "$fail" != 0 ]; then exit 1; fi
     touch $out
