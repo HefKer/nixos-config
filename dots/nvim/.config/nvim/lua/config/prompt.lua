@@ -16,7 +16,7 @@ local ns_table = vim.api.nvim_create_namespace("claude_prompt_table")
 -- One prompt pane per nvim, so its state is module-wide.
 local state = {
   prompt = { buf = nil, win = nil },
-  viewer = { buf = nil, win = nil },
+  viewer = { buf = nil, win = nil, left_at = nil }, -- left_at: the view as a file covered the reply
   shown = { lines = {}, source = {} }, -- the reply's markdown, and viewer rows drawn from its tables
   path = nil, -- transcript being read
   offset = 0, -- bytes of it already parsed
@@ -2361,8 +2361,18 @@ local function open_viewer(prompt_win)
             show(#state.replies)
           else
             redraw()
+            -- Back where you were reading: nvim's own memory of the spot is lost to the
+            -- redraw, which replaces every line. Not once something else was drawn while
+            -- away (the task list, a dialog, another reply): that starts at its top.
+            local left = state.viewer.left_at
+            if left and left.lines == state.shown.lines then
+              vim.api.nvim_win_call(win, function()
+                vim.fn.winrestview(left.view)
+              end)
+            end
             set_winbars()
           end
+          state.viewer.left_at = nil
         else
           state.cover = ev.buf
           for opt in pairs(viewer_opts) do
@@ -2386,6 +2396,16 @@ local function open_viewer(prompt_win)
           pcall(vim.api.nvim_win_set_cursor, win, cursor)
           vim.cmd.normal({ "zz", bang = true })
         end)
+      end
+    end,
+  })
+  -- Where you were in the reply when a file covered it, for BufWinEnter to put back.
+  vim.api.nvim_create_autocmd("BufWinLeave", {
+    group = "claude_prompt_viewer",
+    buffer = buf,
+    callback = function()
+      if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) == buf then
+        state.viewer.left_at = { view = vim.api.nvim_win_call(win, vim.fn.winsaveview), lines = state.shown.lines }
       end
     end,
   })
