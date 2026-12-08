@@ -23,7 +23,7 @@ function mkp --description "New project ~/dev/<name> from a template of the ~/ni
         end
         # Nothing was there before, so drop the half-made project.
         builtin cd -
-        rm -rf $dir
+        command rm -rf $dir
         return 1
     end
     git add -A # the flake can't see untracked files; no commit is forced
