@@ -34,7 +34,9 @@ let
     probes = {
       a = fakeProbe "a";
       b = fakeProbe "b";
+      q = fakeProbe "q";
     };
+    quiet = [ "q" ];
   };
 in
 runCommandLocal "health-tests"
@@ -120,6 +122,15 @@ runCommandLocal "health-tests"
     expect "$(health)" $'a x\nb probe exited 3' "a failing probe is a finding"
     expect "$(health --greeting)" "⚠ 2 health findings — run 'health'" "greeting counts two"
     rm "$PROBES/b.exit"
+
+    health --notify
+    sent=$(wc -l <"$LOG")
+    echo z >"$PROBES/q"
+    expect "$(health)" $'a x\nq z' "a quiet probe's finding is still listed"
+    expect "$(health --greeting)" "⚠ 1 health finding — run 'health'" "the greeting leaves out a quiet probe"
+    health --notify
+    expect "$(wc -l <"$LOG")" "$sent" "a quiet probe never notifies"
+    rm "$PROBES/q"
 
     mkdir -p "$HOME/.config"
     ln -s /nix/store/00000000000000000000000000000000-home-manager-files/.config/app "$HOME/.config/app"

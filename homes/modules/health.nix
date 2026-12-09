@@ -18,6 +18,7 @@ let
 
   health = pkgs.callPackage ../../pkgs/health {
     probes = lib.mapAttrs (_: probe: exeOf probe.script) cfg.probes;
+    quiet = lib.attrNames (lib.filterAttrs (_: probe: probe.quiet) cfg.probes);
   };
 
   # A recursive target is a real directory of per-file links, so only the others are links themselves.
@@ -33,6 +34,11 @@ in
           options.script = mkOption {
             type = types.package;
             description = "Executable that prints one line per finding to stdout, and nothing when all is well.";
+          };
+          options.quiet = mkOption {
+            type = types.bool;
+            default = false;
+            description = "Keep this probe's findings out of the fish greeting and notifications; `health` still lists them.";
           };
         }
       );
@@ -112,7 +118,10 @@ in
   config.custom.health.probes = lib.mkIf enabled {
     link-drift.script = builtinProbes.linkDrift linkTargets;
     failed-units.script = builtinProbes.failedUnits cfg.ignoreUnits;
-    stale-build.script = builtinProbes.staleBuild cfg.staleBuild;
+    stale-build = {
+      script = builtinProbes.staleBuild cfg.staleBuild;
+      quiet = true;
+    };
     unpushed-work.script = builtinProbes.unpushedWork cfg.unpushedWork;
     disk-free.script = builtinProbes.diskFree cfg.diskFree;
     nixpkgs-age.script = builtinProbes.nixpkgsAge {

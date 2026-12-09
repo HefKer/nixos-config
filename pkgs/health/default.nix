@@ -2,14 +2,18 @@
   lib,
   writeShellApplication,
   coreutils,
+  gnugrep,
   libnotify,
   util-linux,
   probes,
+  # Probe names whose findings only a plain `health` run lists, never the greeting or a notification.
+  quiet ? [ ],
 }:
 writeShellApplication {
   name = "health";
   runtimeInputs = [
     coreutils
+    gnugrep
     libnotify
     util-linux
   ];
@@ -26,11 +30,21 @@ writeShellApplication {
     [ $# -le 1 ] || usage
     mode=''${1-}
 
+    loud() {
+      ${
+        if quiet == [ ] then
+          "cat"
+        else
+          "grep -vE ${lib.escapeShellArg "^(${lib.concatMapStringsSep "|" lib.escapeRegex quiet}) "} || true"
+      }
+    }
+
     case $mode in
       "" | --notify) ;;
       --greeting)
-        if [ -s "$findings" ]; then
-          n=$(wc -l <"$findings")
+        [ -e "$findings" ] || exit 0
+        n=$(loud <"$findings" | wc -l)
+        if [ "$n" != 0 ]; then
           if [ "$n" = 1 ]; then noun=finding; else noun=findings; fi
           echo "⚠ $n health $noun — run 'health'"
         fi
@@ -66,7 +80,7 @@ writeShellApplication {
     # Compared against the last set a notification went out for, so a failed send retries and a manual run doesn't swallow one.
     if [ "$mode" = --notify ]; then
       [ -e "$notified" ] || : >"$notified"
-      new=$(comm -13 "$notified" "$next")
+      new=$(loud <"$next" | comm -13 "$notified" -)
       sent=1
       if [ -n "$new" ]; then
         n=$(wc -l <<<"$new")
