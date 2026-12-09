@@ -1,5 +1,6 @@
 {
   config,
+  consts,
   lib,
   pkgs,
   ...
@@ -34,6 +35,24 @@ in
             }
           ];
         };
+        # "Phone speaker" output streams to Roc Droid's receiver on the phone over Tailscale (direct on the LAN; Roc Droid has no control port); with the receiver off its UDP packets just go nowhere. priority.session 0 keeps WirePlumber from defaulting to it.
+        extraConfig.pipewire."90-roc-sink"."context.modules" = [
+          {
+            name = "libpipewire-module-roc-sink";
+            args = {
+              "remote.ip" = consts.phoneTailnetIp;
+              "fec.code" = "rs8m";
+              "remote.source.port" = 10001;
+              "remote.repair.port" = 10002;
+              "sink.name" = "phone-speaker";
+              "sink.props" = {
+                "node.name" = "phone-speaker";
+                "node.description" = "Phone speaker";
+                "priority.session" = 0;
+              };
+            };
+          }
+        ];
         # sound-pick plays into soundboard-in beside a copy of the mic; priority.session 0 keeps WirePlumber from defaulting to either.
         extraConfig.pipewire."90-soundboard"."context.modules" = [
           {
