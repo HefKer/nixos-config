@@ -11,6 +11,7 @@
   procps,
   sound-theme-freedesktop,
   systemd,
+  util-linux,
   writeShellApplication,
   # The folder holding one file per alarm; Syncthing shares it between hosts.
   store,
@@ -27,6 +28,7 @@ writeShellApplication {
     pipewire
     procps
     systemd
+    util-linux
     (callPackage ../repeat { })
   ];
   text = ''

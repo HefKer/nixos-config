@@ -384,8 +384,11 @@ repeat_tag() {
 # Starts a timer for each alarm file that has none, and stops units whose file is gone or moved.
 # A repeating alarm has a calendar timer, alarm-ID-rTAG, plus a one-shot alarm-ID-AT while snoozed.
 cmd_sync() {
-  local now id unit base
+  local now id unit base lock
   local -A want have
+  # The path unit and an `alarm add` can sync at once; both would see no timer and the second systemd-run fails.
+  exec {lock}>"${XDG_RUNTIME_DIR:-/tmp}/alarm-sync.lock"
+  flock "$lock"
   now=$(date +%s)
   while read -r unit _; do
     have[$unit]=1
