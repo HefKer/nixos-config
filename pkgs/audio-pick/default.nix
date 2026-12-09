@@ -1,5 +1,6 @@
 {
   callPackage,
+  fuzzel,
   jq,
   lib,
   libnotify,
@@ -9,8 +10,9 @@
   writeShellApplication,
 }:
 writeShellApplication {
-  name = "audio-next";
+  name = "audio-pick";
   runtimeInputs = [
+    fuzzel
     jq
     libnotify
     pipewire
@@ -21,5 +23,5 @@ writeShellApplication {
     # A second long: an idle sink wakes from suspend first, which swallowed a short blip whole.
     chime=${lib.escapeShellArg "${sound-theme-freedesktop}/share/sounds/freedesktop/stereo/complete.oga"}
   ''
-  + builtins.readFile ./audio-next.sh;
+  + builtins.readFile ./audio-pick.sh;
 }

@@ -392,11 +392,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   filenames with spaces or quotes replay exactly; a cancelled menu records
   nothing.
   [`pkgs/repeat/`](pkgs/repeat/)
-- <a id="audio-next"></a>**Cycle audio outputs by ear.** `audio-next` makes the
-  next hardware sink the default and plays a chime on that sink, so you hear
-  which device you landed on; it records itself with [`repeat`](#repeat), so
-  Mod+Period keeps cycling.
-  [`pkgs/audio-next/`](pkgs/audio-next/)
+- <a id="audio-pick"></a>**Pick audio outputs by ear.** `audio-pick` lists the
+  hardware and network sinks in fuzzel, makes the pick the default and plays a
+  chime on it, so you hear which device you landed on; it records the pick with
+  [`repeat`](#repeat), so Mod+Period switches back to it without the menu.
+  [`pkgs/audio-pick/`](pkgs/audio-pick/)
 - <a id="yazi-picker"></a>**yazi as the system file picker.** Uses
   xdg-desktop-portal-termfilechooser on niri, with the environment variables
   that make unsandboxed GTK, Firefox and Qt apps actually use the portal.

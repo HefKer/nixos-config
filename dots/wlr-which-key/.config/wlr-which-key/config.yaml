@@ -172,10 +172,10 @@ menu:
       - key: p
         desc: Turn the monitors off
         cmd: niri msg action power-off-monitors
-      # The next hardware output, chimed on so you hear it landed; Mod+Period cycles on (from the nixos flake's audio-next package).
+      # Picks an output in fuzzel, chimed on so you hear it landed; Mod+Period switches back to that pick (from the nixos flake's audio-pick package).
       - key: a
-        desc: Switch the audio output
-        cmd: audio-next
+        desc: Pick the audio output
+        cmd: audio-pick
 
   - key: u
     desc: +ui
