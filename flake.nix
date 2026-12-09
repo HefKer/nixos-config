@@ -119,7 +119,10 @@
 
       formatter.${system} = pkgs.nixfmt-tree;
 
-      packages.${system}.voxtype-compare = pkgs.callPackage ./pkgs/voxtype-compare { };
+      packages.${system} = {
+        pac = pkgs.callPackage ./pkgs/pac { };
+        voxtype-compare = pkgs.callPackage ./pkgs/voxtype-compare { };
+      };
 
       templates = {
         python = {

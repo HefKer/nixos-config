@@ -54,6 +54,9 @@ in
       (callPackage ../../../../pkgs/skillshare.nix { })
       (callPackage ../../../../pkgs/new-software { })
 
+      # Microsoft Power Platform
+      (callPackage ../../../../pkgs/pac { })
+
       # Rust
       rustup
 

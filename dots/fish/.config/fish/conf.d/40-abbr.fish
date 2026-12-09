@@ -76,6 +76,12 @@ abbr -a bt bluetui
 abbr -a bluetooth bluetui
 abbr -a vol wiremix
 
+# Power Platform CLI sign-in profiles; pan and pas take the profile's name
+abbr -a pan pac auth create --deviceCode --name
+abbr -a pas pac auth select --name
+abbr -a pal pac auth list
+abbr -a paw pac auth who
+
 # Search
 abbr -a rg 'rg -i'
 abbr -a ns 'nix search nixpkgs'
