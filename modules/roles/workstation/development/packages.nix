@@ -28,6 +28,10 @@ in
       file
       libxml2 # xmllint
       nmap
+      dnsutils # dig
+
+      # --- Audio ---
+      pulseaudio # pactl client only; PipeWire stays the server, no daemon is enabled
 
       # --- Display / mirroring ---
       wl-mirror # mirror one Wayland output into a window
