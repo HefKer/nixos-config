@@ -1,11 +1,6 @@
----
-name: qutebrowser-config
-description: qutebrowser package (`dots/qutebrowser`): which module to edit, how to reload config, GUI-written state, and qute-sandbox for running a throwaway instance. Use when changing, testing or debugging anything in qutebrowser: settings, binds, userscripts, sessions, pages.
----
+# qutebrowser package
 
-# qutebrowser config (dots)
-
-Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
+Changing, testing or debugging anything in qutebrowser: settings, binds, userscripts, sessions, pages. Paths here are relative to `.config/qutebrowser/` unless they say otherwise.
 
 ## Edit the right module
 
@@ -24,6 +19,8 @@ Prefer `cc` over telling the user to restart; `cs` is enough when a change only 
 ## Don't hand-edit
 
 `autoconfig.yml` is state written by qutebrowser's own GUI/`:set` commands, and is gitignored. Changes belong in the Python config modules so they survive.
+
+Quickmarks live in `~/.config/qutebrowser/quickmarks`.
 
 ## Removing a keybind
 

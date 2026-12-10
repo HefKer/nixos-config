@@ -8,4 +8,8 @@ Rules for the dotfiles under `dots/`, on top of the root `AGENTS.md`. Paths here
 - Before taking a screenshot, read `README.md`'s Screenshots section: it keeps browsing history, bookmarks and sessions out of the image.
 - A script in `scripts/` stays one file with no dependencies beyond what is installed and no tests; root `docs/adr/0010-where-new-software-goes.md` decides when software goes elsewhere.
 - Binds: before proposing, adding or changing a bind in any scope, read root `docs/agents/binds.md`.
+- Each package with its own conventions keeps them in an `AGENTS.md` at its root, which loads when you read a file there. Work on a package from outside its directory reads that file first:
+  - `scripts/herdr-*`, root `pkgs/herdr-*`, or starting, stopping or reaching a herdr server or session: `herdr/AGENTS.md`.
+  - `DankMaterialShell/` or its shell settings, or running `niri msg`: `niri/AGENTS.md`.
+  - Running `scripts/qute-sandbox`: `qutebrowser/AGENTS.md`.
 - `reference/` holds clones of other people's dotfiles, kept to read for ideas: gitignored, never linked, read-only.
