@@ -904,7 +904,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **hosts**: One directory per machine. `default.nix` picks the platform and roles and turns them on; the other files hold facts unique to that one machine, such as its disk layout and site-specific wifi profiles.
 
-**lib**: Utility functions and constants used throughout the flake.
+**lib**: Constants, secrets wiring, and the flake's package set generated from `pkgs/`.
 
 **checks**: Tests `nix flake check` runs on top of evaluating every host: formatting (`nix fmt`) and the module conventions. `.githooks/pre-commit` runs them on every commit once enabled with `git config core.hooksPath .githooks`.
 

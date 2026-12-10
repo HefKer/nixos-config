@@ -34,6 +34,8 @@ See `README.md` for repo layout.
 
 `.scratch/notes/` is the one live part of `.scratch/`: gitignored reference notes (household facts, hardware models) living only in the main checkout. Read `/home/hefker/nixos/.scratch/notes/` before asking the user a fact, and keep it out of commits.
 
+Local packages build with `nix build .#<name> --no-link`, `<name>` being its `pkgs/` entry; one needing module arguments is listed with the reason in `lib/packages.nix`, built only through its module.
+
 `reference/` is a friend's config kept for inspiration, gitignored and not part of the flake: don't wire it into the build.
 
 Commit X is live when `git merge-base --is-ancestor X <rev>` succeeds, `<rev>` being `nixos-version --configuration-revision` minus any `-dirty` suffix (a build from uncommitted changes).
