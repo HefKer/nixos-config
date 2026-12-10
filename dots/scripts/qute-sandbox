@@ -26,6 +26,7 @@ usage: qute-sandbox <command>
                            its URL; replaces an earlier serve, and stop ends it
   mem [secs]               RSS of each of the instance's processes; with secs,
                            a line of totals every secs seconds until killed
+  shot <out.png>           screenshot the instance's screen (1280x720)
   stop                     stop this instance and its server, remove its basedir
 
 Basedir: $B, with the instance's log in log. config/ has
@@ -33,8 +34,10 @@ links to the repo's files, so edits apply on ':config-source' or the next start;
 replace a link to swap something (e.g. config/greasemonkey) without touching
 the repo. autoconfig.yml and other files qutebrowser writes are copies.
 
-One instance at a time. Opens a real window; QT_QPA_PLATFORM=offscreen at start
-keeps it off the screen.
+One instance at a time. It runs in a headless cage, a Wayland compositor whose
+only output is virtual, so its window never shows on a screen yet pages render;
+QT_QPA_PLATFORM=offscreen crashes on page load. When the instance
+exits on its own, the next command prints the end of its log.
 EOF
 }
 
@@ -44,6 +47,8 @@ die() {
 }
 
 B=${TMPDIR:-/tmp}/qute-sandbox-$UID
+# The IPC socket, $B/runtime/ipc-<32 hex>, must fit a 108-byte socket path.
+((${#B} <= 60)) || B=/tmp/qute-sandbox-$UID
 repo=$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")
 
 # A PID recorded in $1, checked against its command line containing $2 so a
@@ -56,7 +61,25 @@ alive() {
 	[[ $cmdline == *"$2"* ]]
 }
 
+# $B/pid is the cage's, and its command line holds qutebrowser's arguments.
 running() { alive "$B/pid" "--basedir $B "; }
+
+# Leaves out wlroots' [INFO] lines, which the cage logs by the dozen, and the
+# line each send adds.
+log_tail() {
+	grep -v -e '\[INFO\]' -e 'Opening in existing instance' "$B/log" 2>/dev/null | tail -n 20 >&2
+}
+
+# Dies unless the instance runs. A basedir with a log left in it means the
+# instance exited without stop, so its last lines say why.
+need_running() {
+	running && return 0
+	if [[ -s $B/log ]]; then
+		echo "qute-sandbox: the instance exited; end of $B/log:" >&2
+		log_tail
+	fi
+	die "not running, use: qute-sandbox start"
+}
 
 free_port() {
 	python3 -Ic 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'
@@ -75,7 +98,7 @@ end_group() {
 
 # Without a live instance, qutebrowser --basedir would start a new one.
 send() {
-	running || die "not running, use: qute-sandbox start"
+	need_running
 	qutebrowser --basedir "$B" "$@" >>"$B/log" 2>&1
 }
 
@@ -249,18 +272,23 @@ cmd_start() {
 	rm -rf "$B"
 	populate "$mode"
 
-	# setsid: survive the caller's shell, and give stop a process group to clean up.
 	if [[ -n $cdp ]]; then
 		echo "$cdp" >"$B/cdp-port"
 		export QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:$cdp
 	fi
-	setsid qutebrowser --basedir "$B" "${extra[@]}" "$url" </dev/null >>"$B/log" 2>&1 &
+	# setsid: survive the caller's shell, and give stop a process group to clean
+	# up. The cage exits with qutebrowser; its shell records the Wayland socket
+	# for shot, then becomes qutebrowser.
+	# shellcheck disable=SC2016 # the inner sh expands these, inside the cage
+	WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 setsid cage -- sh -c \
+		'echo "$WAYLAND_DISPLAY" >"$0"; unset DISPLAY; export QT_QPA_PLATFORM=wayland; exec "$@"' \
+		"$B/wayland" qutebrowser --basedir "$B" "${extra[@]}" "$url" </dev/null >>"$B/log" 2>&1 &
 	echo $! >"$B/pid"
 
 	for i in {1..300}; do
 		compgen -G "$B/runtime/ipc-*" >/dev/null && break
 		running || {
-			tail -n 20 "$B/log" >&2
+			log_tail
 			rm -rf "$B"
 			die "qutebrowser exited during startup"
 		}
@@ -272,6 +300,10 @@ cmd_start() {
 	# up on a probe early and send a new one.
 	for i in {1..30}; do
 		[[ $(eval_js "$ready" 2 2>/dev/null) == true ]] && break
+		running || {
+			log_tail
+			die "qutebrowser exited while loading the page, see $B/log"
+		}
 		sleep 0.2
 	done
 	((i < 30)) || echo "qute-sandbox: page still not loaded after 60s" >&2
@@ -283,7 +315,7 @@ cmd_start() {
 cmd_serve() {
 	local dir port i
 	dir=$(readlink -f "$1") && [[ -d $dir ]] || die "not a directory: $1"
-	running || die "not running, use: qute-sandbox start"
+	need_running
 	alive "$B/serve.pid" http.server && end_group "$(<"$B/serve.pid")"
 	port=$(free_port)
 	setsid python3 -I -m http.server -b 127.0.0.1 -d "$dir" "$port" </dev/null >>"$B/serve.log" 2>&1 &
@@ -299,16 +331,18 @@ cmd_serve() {
 # Selects by process group, which start's setsid made the instance's PID, so
 # renderers count and no command line pattern is involved.
 mem_rows() {
-	local p type rss
-	for p in $(pgrep -g "$(<"$B/pid")"); do
+	local p type rss cage
+	cage=$(<"$B/pid")
+	for p in $(pgrep -g "$cage"); do
 		rss=$(awk '/^VmRSS/{print int($2/1024)}' "/proc/$p/status" 2>/dev/null) || continue
 		type=$(tr '\0 ' '[\n*]' <"/proc/$p/cmdline" 2>/dev/null | sed -n 's/^--type=//p')
+		[[ $p == "$cage" ]] && type=cage
 		printf '%s %s %s\n' "$p" "${type:-browser}" "${rss:-0}"
 	done
 }
 
 cmd_mem() {
-	running || die "not running, use: qute-sandbox start"
+	need_running
 	if (($# == 0)); then
 		printf '%-8s %-14s %s\n' PID TYPE RSS_MB
 		mem_rows | sort -k3 -nr | xargs -r printf '%-8s %-14s %s\n'
@@ -323,13 +357,22 @@ cmd_mem() {
 	done
 }
 
+cmd_shot() {
+	need_running
+	[[ -s $B/wayland ]] || die "the cage never reported its Wayland socket, see $B/log"
+	WAYLAND_DISPLAY=$(<"$B/wayland") timeout 10 grim "$1" || die "grim failed"
+	echo "$1"
+}
+
 cmd_stop() {
 	local pid i
 	[[ -e $B ]] || return 0
 	alive "$B/serve.pid" http.server && end_group "$(<"$B/serve.pid")"
 	if running; then
 		pid=$(<"$B/pid")
-		kill "$pid"
+		# TERM qutebrowser, the cage's child, so it shuts down cleanly; the cage
+		# follows it out.
+		kill $(pgrep -P "$pid") 2>/dev/null || kill "$pid"
 		for i in {1..100}; do
 			running || break
 			sleep 0.1
@@ -349,7 +392,7 @@ start)
 	;;
 eval)
 	(($# == 2)) || die "usage: qute-sandbox eval <js>"
-	running || die "not running, use: qute-sandbox start"
+	need_running
 	eval_js "$2"
 	;;
 cmd)
@@ -364,6 +407,10 @@ serve)
 mem)
 	shift
 	cmd_mem "$@"
+	;;
+shot)
+	(($# == 2)) || die "usage: qute-sandbox shot <out.png>"
+	cmd_shot "$2"
 	;;
 stop) cmd_stop ;;
 -h | --help | help) usage ;;
