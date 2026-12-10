@@ -2,10 +2,20 @@
 # Builds the flake's checks on the staged files alone, so unstaged edits can't pass or fail a commit;
 # host evaluation is left to `nix flake check` (~25s).
 set -euo pipefail
+tree=
+# Printed last, since a bare build error above it reads as "committed, then a check failed" and invites an --amend that rewrites HEAD.
+finish() {
+  local code=$?
+  [ -n "$tree" ] && rm -rf "$tree"
+  if [ "$code" -ne 0 ]; then
+    echo "pre-commit: commit ABORTED, nothing was committed" >&2
+  fi
+  exit "$code"
+}
+trap finish EXIT
 # First, since it formats staged Lua in place and re-adds it.
 "$(dirname "$0")/pre-commit-dots"
 tree=$(mktemp -d)
-trap 'rm -rf "$tree"' EXIT
 # Skipping the LFS smudge leaves the wallpapers as pointers, which is all a check needs.
 GIT_LFS_SKIP_SMUDGE=1 git checkout-index -a --prefix="$tree/"
 attrs=$(nix eval --raw "path:$tree#checks.x86_64-linux" --apply \

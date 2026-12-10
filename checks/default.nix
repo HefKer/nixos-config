@@ -159,7 +159,7 @@ in
 
   one-line-comments =
     noMatches "one-line-comments"
-      "code comments are one line (CODING_STANDARDS.md); these continue one:"
+      "code comments are one line (CODING_STANDARDS.md); a comment line directly under another counts as its continuation, so merge them or move one:"
       "find . -name '*.nix' -exec awk 'FNR==1{p=0} /^[[:space:]]*#/{if(p)print FILENAME\":\"FNR\": \"$0; p=1; next} {p=0}' {} +";
 
   # filestatus trusts the sops metadata, so values are inspected too; only key paths are printed, never values; dots/ is skipped, since spotting a plaintext credential in a dotfile needs a secret scanner, not sops.

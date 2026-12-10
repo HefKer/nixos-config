@@ -44,7 +44,7 @@ Between reports, wait for the task notification without writing anything.
 
 After each report, in the integration worktree:
 
-1. The report names its `/code-review` outcome; one without it goes back to its implementer with SendMessage.
+1. The report names its `/code-review` outcome, `git -C R merge-base --is-ancestor <start commit> agent-N` succeeds and `git -C R rev-list --merges <start commit>..agent-N` is empty (an amend after a rejected commit rewrites the start commit); a report failing any of these goes back to its implementer with SendMessage.
 2. `git -C <integration> merge --no-ff agent-N -m "Merge agent-N (HefKer/nixos-issues#N)"` (conflicts: `/resolving-merge-conflicts`).
 3. `nix flake check`: green. `scripts/same-system main` differs only where the merged issues said they would.
 4. Green: remove its worktree and `git -C R branch -D agent-N` (`-d` checks against main, which lacks the merge), then start the issues that waited on it. Red: `git -C <integration> reset --hard HEAD~1` drops the merge; the issue has failed.
