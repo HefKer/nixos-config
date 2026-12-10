@@ -60,7 +60,6 @@ let
     ".config/nvim" = "nvim/.config/nvim";
     ".config/qutebrowser" = "qutebrowser/.config/qutebrowser";
     ".config/starship.toml" = "starship/.config/starship.toml";
-    ".config/swayimg" = "swayimg/.config/swayimg";
     ".config/tealdeer" = "tealdeer/.config/tealdeer";
     ".local/share/Terraria/tModLoader/modpacks-src" =
       "tmodloader/.local/share/Terraria/tModLoader/modpacks-src";
