@@ -127,10 +127,8 @@ config.bind(",ur", "reader")
 # The view is a local file, which loads remote images only with this; its CSP blocks scripts
 config.set("content.local_content_can_access_remote_urls", True, "file:///*/qute-reader/*")
 
-# Trans[l]ate this page in the same tab (back returns), or only the selected text in a new
-# tab. Sends the page URL or the selection to the service; refuses local and private pages.
-# The service setting: google or deepl (deepl translates selections only).
-# `:translate --service deepl` uses the other one once.
+# Trans[l]ate the page, or the selection, by sending it to the service: google or deepl
+# (selections only); `:translate --service deepl` uses the other one once
 TRANSLATE_SERVICE = "google"
 TRANSLATE_TARGET = "en"
 c.aliases["translate"] = (

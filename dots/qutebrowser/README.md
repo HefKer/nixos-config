@@ -113,8 +113,9 @@ file as it is now and to the commit that added it, which explains why.
   proxy in the same tab, so back returns to the original; with text selected,
   only that text goes to the service's text page, in a new tab. The service
   (Google or DeepL, which has no keyless whole-page form) and the target
-  language are one setting each. Refuses localhost, private and tailnet
-  addresses and `home.arpa`, whose URLs shouldn't leave the machine.
+  language are one setting each. Refuses local and private names and
+  addresses (localhost, `home.arpa`, the tailnet), which the service couldn't
+  fetch anyway.
   [`translate`](.local/share/qutebrowser/userscripts/translate),
   [`binds.py`](.config/qutebrowser/binds.py)
 - <a id="web-app-instance"></a>**One site as its own app.** A second
