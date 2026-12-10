@@ -1,6 +1,7 @@
 """call-overlay: one call window, floating small in a corner of whatever
 workspace has focus. Niri has no sticky windows, so `follow` (a user service)
-moves it there on every workspace change.
+moves it there on every workspace change. Dragged elsewhere, it keeps that
+spot, scaled to fit when it changes monitor.
 
   call-overlay pin      make the focused window the overlay; again to undo
   call-overlay hide     park it on the "hidden" workspace; again to show it
@@ -115,9 +116,51 @@ def on_screen(size):
     return min(max(size / 4, 10), 75)
 
 
+def geometry(win_id):
+    """The tile's top-left on its output (None unless floating), its size, and
+    the output's size, all logical px."""
+    win = windows()[win_id]
+    ws = next(w for w in request("Workspaces")["Workspaces"]
+              if w["id"] == win["workspace_id"])
+    out = request("Outputs")["Outputs"][ws["output"]]["logical"]
+    return (win["layout"]["tile_pos_in_workspace_view"],
+            win["layout"]["tile_size"], (out["width"], out["height"]))
+
+
+def remember(state):
+    """Note the spot the user dragged the overlay to, if they did.
+
+    A drag isn't announced, so compare with where it was last placed. The
+    spot is, per axis, how far along the room it has to move it sits (0 at
+    the left or top edge, 1 at the right or bottom), so it maps onto an
+    output of another size and orientation and stays fully on screen.
+
+    shortcut: measured against the whole output, as niri's IPC doesn't
+    report the working area; a dragged overlay lands off by up to a bar's
+    width on another output. The default corner is exact.
+    """
+    pos, size, out = geometry(state["id"])
+    placed = state.get("placed")
+    if pos is None or placed and all(abs(a - b) < 1
+                                     for a, b in zip(pos, placed)):
+        return
+    state["spot"] = [min(max(p / (o - s), 0.0), 1.0) if o > s else 0.0
+                     for p, s, o in zip(pos, size, out)]
+
+
+def go_to_spot(win_id, spot):
+    """Move to the remembered spot, relative to where niri has it now, as
+    niri's absolute moves count from the unreported working area."""
+    pos, size, out = geometry(win_id)
+    x, y = (f * max(o - s, 0) - p for f, p, s, o in zip(spot, pos, size, out))
+    action("MoveFloatingWindow", id=win_id,
+           x={"AdjustFixed": x}, y={"AdjustFixed": y})
+
+
 def place(state, sized=False):
     """Size and position for the state's mode; sized skips the resize, for a
-    window that stayed on the same output."""
+    window that stayed on the same output, where niri kept its position.
+    Notes in the state where a small overlay was put; save it after."""
     win_id = state["id"]
     if state.get("big"):
         if not sized:
@@ -125,10 +168,14 @@ def place(state, sized=False):
             resize(win_id, {"SetProportion": BIG_PERCENT},
                    {"SetProportion": BIG_PERCENT})
         action("CenterWindow", id=win_id)
-    else:
-        if not sized:
-            resize(win_id, {"SetFixed": WIDTH}, {"SetFixed": HEIGHT})
-        corner(win_id)
+        return
+    if not sized:
+        resize(win_id, {"SetFixed": WIDTH}, {"SetFixed": HEIGHT})
+        if state.get("spot"):
+            go_to_spot(win_id, state["spot"])
+        else:
+            corner(win_id)
+    state["placed"] = geometry(win_id)[0]
 
 
 def bring_here(state, resize_anyway=False):
@@ -162,6 +209,8 @@ def hide():
     state = overlay()
     if not state:
         return
+    if not state["hidden"] and not state["big"]:
+        remember(state)
     state["hidden"] = not state["hidden"]
     state["big"] = False
     save(state)
@@ -170,6 +219,7 @@ def hide():
                reference={"Name": HIDDEN_WS}, focus=False)
     else:
         bring_here(state, resize_anyway=True)
+        save(state)
 
 
 def focus():
@@ -194,9 +244,12 @@ def big():
         save(state)
         bring_here(state, resize_anyway=True)
         return
+    if not state["big"]:
+        remember(state)
     state["big"] = not state["big"]
     save(state)
     place(state)
+    save(state)
 
 
 def on_event(event):
@@ -204,7 +257,10 @@ def on_event(event):
         return
     state = overlay()
     if state and not state["hidden"]:
+        if not state["big"]:
+            remember(state)
         bring_here(state)
+        save(state)
 
 
 def follow():
