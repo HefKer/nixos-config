@@ -136,6 +136,9 @@ c.aliases["translate"] = (
 )
 config.bind(",ul", "translate")
 
+# Clear this site's storage, for a stuck login or bad site state
+c.aliases["clear-site"] = f"jseval -f {JS / 'clear-site.js'}"
+
 # --- Darkmode ---
 config.bind(
     ",ud", "config-cycle colors.webpage.darkmode.enabled true false ;; reload"

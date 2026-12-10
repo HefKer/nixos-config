@@ -118,6 +118,15 @@ file as it is now and to the commit that added it, which explains why.
   fetch anyway.
   [`translate`](.local/share/qutebrowser/userscripts/translate),
   [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="clear-site"></a>**Clear one site's storage.** `:clear-site` asks
+  first, then clears the current site's localStorage, sessionStorage,
+  IndexedDB, Cache Storage, service workers and the cookies script can reach,
+  and reloads: the fix for a stuck login or bad site state without clearing
+  every site. Other origins and HttpOnly cookies are left alone, and the message
+  says so. Runs through `:jseval`, so a strict CSP doesn't stop it; a part that
+  throws is reported and the rest still cleared.
+  [`js/clear-site.js`](.config/qutebrowser/js/clear-site.js),
+  [`binds.py`](.config/qutebrowser/binds.py)
 - <a id="web-app-instance"></a>**One site as its own app.** A second
   qutebrowser with a persistent basedir of its own opens claude.ai in a window
   apart from the main browser, keeps its own sign-in, and carries its own
