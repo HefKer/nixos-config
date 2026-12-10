@@ -71,6 +71,11 @@ doc=../../../../docs/agents/issue-tracker.md
 if [ -f "$doc" ]; then
 	read_cmd=$(grep -oE '^- \*\*Read\*\*: `[^`]*`' "$doc" | sed -E 's/^[^`]*`//; s/`$//')
 	expect $g rewrite 'gh issue view 12 --repo HefKer/nixos-issues --comments' "${read_cmd/<n>/12}"
+	# implement-ticket step 1 carries the same command literally.
+	grep -qF "\`$read_cmd\`" ../../../../.claude/skills/implement-ticket/SKILL.md || {
+		echo "✗ implement-ticket step 1 no longer holds the doc's Read command"
+		fail=1
+	}
 fi
 # --comments or no --json: rewritten to the Read form, other flags kept.
 expect $g rewrite 'gh issue view 12 --repo HefKer/nixos-issues --comments' "gh issue view 12 --repo HefKer/nixos-issues $ij"
@@ -81,6 +86,9 @@ expect $g rewrite 'gh pr view' "gh pr view $pj"
 expect $g rewrite 'cat docs/agents/issue-tracker.md; gh issue view 12 --comments --repo o/r && echo ok' "cat docs/agents/issue-tracker.md; gh issue view 12 --repo o/r $ij && echo ok"
 expect $g rewrite 'gh issue view 1 -c; gh issue view 2' "gh issue view 1 $ij; gh issue view 2 $ij"
 expect $g rewrite '(cd x && gh issue view 12 )' "(cd x && gh issue view 12 $ij )"
+# A redirection stays after the rewritten words.
+expect $g rewrite 'gh issue view 12 --comments > ~/out.txt 2>&1' "gh issue view 12 $ij > ~/out.txt 2>&1"
+expect $g rewrite 'gh issue view 12 2>/dev/null; echo' "gh issue view 12 $ij 2>/dev/null; echo"
 # --json with --comments: gh rejects it; blocked.
 expect $g block 'gh issue view 12 --comments --json title,body'
 expect $g block 'gh pr view 3 --json body --comments'
@@ -90,7 +98,7 @@ expect $g block 'x=$(gh issue view 12 --comments)'
 expect $g block 'gh issue view "$n" --comments'
 expect $g block 'gh issue view 12 --comments --web'
 expect $g block 'gh issue view 12 -wc'
-expect $g block 'gh issue view 12 --comments > ~/out.txt'
+expect $g block 'gh issue view 12 --comments 2>&1 | head'
 # Bare where a rewrite isn't safe, or --json already: unchanged.
 expect $g pass 'gh issue view 12 | head'
 expect $g pass 'gh issue view 12 --web'

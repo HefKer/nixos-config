@@ -41,6 +41,8 @@ VIEW = re.compile(
 BARE = re.compile(r"[A-Za-z0-9_./:=,@%+-]+")
 COMMENTS = {"--comments", "-c"}
 SHORT_C = re.compile(r"-[a-zA-Z]*c[a-zA-Z]*")
+REDIRECT = re.compile(r"(?=(?:^|(?<=[ \t]))\d*[<>])")
+PIPE_AFTER = re.compile(r"(?:&-?\d*[^;&|\n]*)*[ \t]*\|(?!\|)")
 # Flags that shape output themselves; a rewrite would fight them.
 OWN_OUTPUT = re.compile(r"--(web|jq|template)(=|$)|-[wqt]$")
 
@@ -83,7 +85,9 @@ def main():
     for m in VIEW.finditer(cmd):
         if quote_at(cmd, m.start("gh")):
             continue  # a word in an argument, such as a commit message
-        kind, words = m.group("kind"), m.group("args").split()
+        # A trailing redirection (`> f`, `2>&1`) stays after the rewritten words.
+        args = REDIRECT.split(m.group("args"), 1)[0]
+        kind, words = m.group("kind"), args.split()
         # --comments=… or -c inside a cluster of short flags: comments, but not dropped
         # by removing a word.
         tangled = any(
@@ -98,9 +102,9 @@ def main():
                     + read_form(kind, ["<n>", "--repo", "<repo>"])
                 )
             continue
-        args_end = m.start("args") + len(m.group("args").rstrip())
-        rest = cmd[args_end:].lstrip(" \t")
-        piped = rest.startswith("|") and not rest.startswith("||")
+        args_end = m.start("args") + len(args.rstrip())
+        # A pipe after the view, past any `&1` / `&> f` the separator class cut off.
+        piped = PIPE_AFTER.match(cmd, m.end("args"))
         safe = (
             all(BARE.fullmatch(w) for w in words)
             and not any(OWN_OUTPUT.match(w) for w in words)
