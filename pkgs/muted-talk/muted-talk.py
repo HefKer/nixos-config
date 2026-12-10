@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 # Tunables: speech is BLOCK_S blocks louder than THRESHOLD_DB; talk time grows by each loud block,
 # shrinks by DECAY times each quiet one, and HOLD_S of it is a stretch of talking.
-THRESHOLD_DB = -38.0
+THRESHOLD_DB = -48.0
 HOLD_S = 1.0
 DECAY = 1.0
 BLOCK_S = 0.05
