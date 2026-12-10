@@ -720,7 +720,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   discards it. Offline, the idea and its image
   are queued and filed by the next capture or a 15-minute timer; a public repo
   is refused unless its entry says `public_ok`. Projects come from a YAML file
-  in the dotfiles, so adding one needs no rebuild.
+  in the dotfiles, so adding one needs no rebuild. Reading back, `backlog
+  fetch N DIR` downloads an issue's embedded images with `gh`'s auth, and
+  `backlog triage-list` prints each open issue on one line, for picking work
+  without reading every body.
   [`pkgs/backlog/`](pkgs/backlog/) ·
   [`backlog.nix`](homes/modules/backlog.nix)
 - <a id="area-label"></a>**Area labels for new issues, from Jev.** An hourly
