@@ -136,6 +136,10 @@ c.aliases["translate"] = (
 )
 config.bind(",ul", "translate")
 
+# For a stuck login or bad site state: asks, clears this site's storage, cookies script can
+# reach, caches and service workers, then reloads. Rare, so a command and no key
+c.aliases["clear-site"] = f"jseval -f {JS / 'clear-site.js'}"
+
 # --- Darkmode ---
 config.bind(
     ",ud", "config-cycle colors.webpage.darkmode.enabled true false ;; reload"
