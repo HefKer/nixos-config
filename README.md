@@ -744,8 +744,10 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="steam-update"></a>**Steam opens without its update wait.** A
   user timer starts Steam windowless 10 minutes into each session and every 12
-  hours, waits until the client has started (its updater runs first), then
-  runs `steam -shutdown`. It skips if Steam is already running and leaves it
+  hours, waits until the client has started (its updater runs first) and,
+  unless `custom.home.steamUpdate.waitForGames` is off, until no game update
+  has been running for a minute (at most 4 hours, read from
+  `content_log.txt`), then runs `steam -shutdown`. It skips if Steam is already running and leaves it
   running if a Steam or game window opened meanwhile, so updates land without
   Steam staying resident. [`pkgs/steam-update/`](pkgs/steam-update/),
   [`homes/modules/steam-update.nix`](homes/modules/steam-update.nix)

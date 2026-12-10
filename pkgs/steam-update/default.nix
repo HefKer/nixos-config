@@ -1,5 +1,6 @@
 {
   coreutils,
+  gawk,
   gnugrep,
   jq,
   niri,
@@ -12,6 +13,7 @@ writeShellApplication {
   name = "steam-update";
   runtimeInputs = [
     coreutils
+    gawk
     gnugrep
     jq
     niri
