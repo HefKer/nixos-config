@@ -38,6 +38,6 @@ Local packages build with `nix build .#<name> --no-link`, `<name>` being its `pk
 
 `reference/` is a friend's config kept for inspiration, gitignored and not part of the flake: don't wire it into the build.
 
-Commit X is live when `git merge-base --is-ancestor X <rev>` succeeds, `<rev>` being `nixos-version --configuration-revision` minus any `-dirty` suffix (a build from uncommitted changes).
+Commit X is live when `git merge-base --is-ancestor X <rev>` succeeds, `<rev>` being `nixos-version --configuration-revision` minus any `-dirty` suffix (a build from uncommitted changes). For the lenovo, get `<rev>` through `scripts/on-lenovo`, which runs any bash there (`--help`); when ssh to another host is blocked, ask the user to run `nixos-version --configuration-revision` there.
 
 Each drive's SMART data, refreshed daily by root, is world-readable at `/var/lib/smart-status/<dev>.json` (`smartctl -j -a`).
