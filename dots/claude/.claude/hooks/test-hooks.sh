@@ -52,7 +52,8 @@ expect $p block "pkill -f '.*waybar'"
 # Safe already: pass.
 expect $p pass "pkill -f '[v]esktop'"
 expect $p pass "pkill waybar"
-expect $p pass "pgrep -f waybar"
+expect $p rewrite "pgrep -f waybar" "pgrep -f '[w]aybar'"
+expect $p rewrite 'until ! pgrep -f "scripts/same-system"; do sleep 5; done' 'until ! pgrep -f "[s]cripts/same-system"; do sleep 5; done'
 expect $p pass "pkill -x -f waybar"
 expect $p pass "echo pkill is a word"
 expect $p pass "ls -la"
