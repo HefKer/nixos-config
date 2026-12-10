@@ -296,7 +296,7 @@ window-rule {
 window-rule {
     // Quick run (Mod+;), a one-off command.
     match app-id="^quick-run$"
-    // The bind palette (Mod+Shift+/), fzf in a WezTerm, about fuzzel's size.
+    // The bind palette (Mod+Shift+/), fzf in a WezTerm.
     match app-id="^bind-palette$"
     // qutebrowser's external editor (Ctrl-E in a text field): nvim floating over the browser,
     // so editing a field feels inline rather than opening a new column.
