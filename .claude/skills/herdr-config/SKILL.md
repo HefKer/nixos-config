@@ -1,6 +1,6 @@
 ---
 name: herdr-config
-description: herdr setup in this repo (`dots/herdr/`, its plugins and scripts): which host runs panes and binds, the per-session servers, applying and validating config, safe test servers. Use when editing herdr's config.toml or keybindings, writing a script a bind or pane runs, starting, stopping or testing a herdr server or session, working on herdr over SSH, or changing which herdr files are linked into $HOME. Not for driving panes and agents (that is the vendor `herdr` skill).
+description: herdr setup in this repo (`dots/herdr/`, its plugins and scripts): which host runs panes and binds, the per-session servers, applying and validating config, safe test servers. Use when editing herdr's config.toml or keybindings, writing a script a bind or pane runs, starting or stopping a herdr server or session, working on herdr over SSH, or changing which herdr files are linked into $HOME. Not for driving panes and agents (that is the vendor `herdr` skill).
 ---
 
 # herdr config (dots)
@@ -9,11 +9,11 @@ Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
 
 ## The server host
 
-Each session's server runs on the desktop as the user unit `herdr-server@<session>` (`homes/modules/herdr-server.nix`), even when the client is attached over SSH from another machine. Panes, binds, plugins and the scripts they run all execute on that **server host**, with the unit's environment. So a bind script opens no GUI window (a fuzzel picker lands on the desktop's screen and hangs the bind); prompt inside a pane instead, e.g. with fzf. Its `wl-copy` and `notify-send` reach the desktop, never the attached client.
+Each session's server runs on the desktop as the user unit `herdr-server@<session>` (`homes/modules/herdr-server.nix`), even when the client is attached over SSH from another machine. Panes, binds, plugins and the scripts they run all execute on that **server host**, with the unit's environment. So a bind script prompts inside a pane, e.g. with fzf: a GUI picker such as fuzzel opens on the desktop's screen and hangs the bind. Its `wl-copy` and `notify-send` reach the desktop, never the attached client.
 
 ## Test servers
 
-A pane carries `HERDR_SOCKET_PATH`, which beats `HERDR_SESSION`, so a herdr command from a pane without `--session` reaches the live server hosting it, `herdr server stop` included. Test against a throwaway server instead: `~/nixos/dots/scripts/herdr-scratch [--config FILE] COMMAND…` starts one in a fresh temp dir, runs COMMAND against it, and removes the server, its panes and its files on exit (`--help` for the rest). Stop a real session's server only through its unit.
+A pane carries `HERDR_SOCKET_PATH`, which beats `HERDR_SESSION`, so a herdr command from a pane without `--session` reaches the live server hosting it, `herdr server stop` included. Run every test server through `~/nixos/dots/scripts/herdr-scratch COMMAND…` (`--help`), and stop a real session's server only through its unit.
 
 ## Link safety
 

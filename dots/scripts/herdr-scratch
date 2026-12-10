@@ -17,7 +17,7 @@ config=$cfghome/herdr/config.toml
 while (($#)); do
   case $1 in
     -h | --help) usage; exit 0 ;;
-    --config) config=$(realpath "${2:?--config needs a file}"); shift 2 ;;
+    --config) config=$(realpath -e "${2:?--config needs a file}"); shift 2 ;;
     --) shift; break ;;
     -*) usage >&2; exit 2 ;;
     *) break ;;
@@ -34,6 +34,7 @@ cleanup() {
       kill -0 "$spid" 2>/dev/null || break
       sleep 0.1
     done
+    pkill -KILL -P "$spid" || true
     kill -9 "$spid" 2>/dev/null || true
   fi
   rm -rf "$tmp"
@@ -64,7 +65,9 @@ if [[ ! -S $HERDR_SOCKET_PATH ]]; then
   cat "$tmp/server.out" >&2
   exit 1
 fi
-ln -s "$(readlink "/proc/$spid/exe")" "$tmp/bin/herdr"
+exe=$(readlink "/proc/$spid/exe")
+[[ ${exe##*/} == herdr ]] || { echo "herdr-scratch: server runs $exe, not herdr" >&2; exit 1; }
+ln -s "$exe" "$tmp/bin/herdr"
 export PATH=$tmp/bin:$PATH
 
 status=0
