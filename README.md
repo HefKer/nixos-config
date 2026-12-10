@@ -908,7 +908,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **checks**: Tests `nix flake check` runs on top of evaluating every host: formatting (`nix fmt`) and the module conventions. `.githooks/pre-commit` runs them on every commit once enabled with `git config core.hooksPath .githooks`.
 
-**scripts**: `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch.
+**scripts**: `check` runs `nix flake check` showing only its tail but keeping its exit code; `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch.
 
 **homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in the dotfiles root, [`dots/`](dots/), and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
 
