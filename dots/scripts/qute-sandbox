@@ -34,9 +34,9 @@ links to the repo's files, so edits apply on ':config-source' or the next start;
 replace a link to swap something (e.g. config/greasemonkey) without touching
 the repo. autoconfig.yml and other files qutebrowser writes are copies.
 
-One instance at a time. It runs in a headless cage (a Wayland compositor with no
-output), so its window never shows on a screen and pages render as they would on
-one; QT_QPA_PLATFORM=offscreen crashes on page load instead. When the instance
+One instance at a time. It runs in a headless cage, a Wayland compositor whose
+only output is virtual, so its window never shows on a screen yet pages render;
+QT_QPA_PLATFORM=offscreen crashes on page load. When the instance
 exits on its own, the next command prints the end of its log.
 EOF
 }
@@ -277,9 +277,8 @@ cmd_start() {
 		export QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:$cdp
 	fi
 	# setsid: survive the caller's shell, and give stop a process group to clean
-	# up. The cage is headless, so no window reaches the user's screens; it exits
-	# when qutebrowser does. Inside it, the shell records the cage's Wayland
-	# socket for shot, then becomes qutebrowser.
+	# up. The cage exits with qutebrowser; its shell records the Wayland socket
+	# for shot, then becomes qutebrowser.
 	# shellcheck disable=SC2016 # the inner sh expands these, inside the cage
 	WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 setsid cage -- sh -c \
 		'echo "$WAYLAND_DISPLAY" >"$0"; unset DISPLAY; export QT_QPA_PLATFORM=wayland; exec "$@"' \
@@ -332,11 +331,12 @@ cmd_serve() {
 # Selects by process group, which start's setsid made the instance's PID, so
 # renderers count and no command line pattern is involved.
 mem_rows() {
-	local p type rss
-	for p in $(pgrep -g "$(<"$B/pid")"); do
+	local p type rss cage
+	cage=$(<"$B/pid")
+	for p in $(pgrep -g "$cage"); do
 		rss=$(awk '/^VmRSS/{print int($2/1024)}' "/proc/$p/status" 2>/dev/null) || continue
 		type=$(tr '\0 ' '[\n*]' <"/proc/$p/cmdline" 2>/dev/null | sed -n 's/^--type=//p')
-		[[ $p == "$(<"$B/pid")" ]] && type=cage
+		[[ $p == "$cage" ]] && type=cage
 		printf '%s %s %s\n' "$p" "${type:-browser}" "${rss:-0}"
 	done
 }

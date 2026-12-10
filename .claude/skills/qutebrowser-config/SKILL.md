@@ -41,7 +41,7 @@ A Python userscript writes to `QUTE_FIFO` only through `userscripts/qutefifo.py`
 
 ## Testing in a live page
 
-To try a userscript, keybind or config change in a real page, or to debug a page (memory growth, crashes, DevTools protocol, local test pages), use `dots/scripts/qute-sandbox` (`--help` has the commands). It runs the repo's config in a throwaway instance inside a headless cage, so the window stays off the user's screens and `shot` shows the page; it leaves the user's browser alone; `--profile` covers pages that need the user's logins, and `start -- <args>` passes qutebrowser flags such as `--debug`. Use it rather than a hand-rolled `qutebrowser --basedir`.
+To try a userscript, keybind or config change in a real page, or to debug a page (memory growth, crashes, DevTools protocol, local test pages), use `dots/scripts/qute-sandbox` (`--help` has the commands). It runs the repo's config in a throwaway instance inside a headless cage, off the user's screens; `shot` screenshots it. It leaves the user's browser alone; `--profile` covers pages that need the user's logins, and `start -- <args>` passes qutebrowser flags such as `--debug`. Use it rather than a hand-rolled `qutebrowser --basedir`.
 
 ## Editor integration
 
