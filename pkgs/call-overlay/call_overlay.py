@@ -6,7 +6,7 @@ spot, scaled to fit when it changes monitor.
   call-overlay pin      make the focused window the overlay; again to undo
   call-overlay hide     park it on the "hidden" workspace; again to show it
   call-overlay focus    focus the overlay; again to go back
-  call-overlay big      near full screen over your work; again for the corner
+  call-overlay big      near full screen over your work; again to go back
   call-overlay follow   the service
 """
 
@@ -139,10 +139,14 @@ def remember(state):
     report the working area; a dragged overlay lands off by up to a bar's
     width on another output. The default corner is exact.
     """
+    if state["hidden"] or state["big"]:
+        return
     pos, size, out = geometry(state["id"])
+    if pos is None:
+        return
+    # No "placed": state from before it was kept, so a move can't be told.
     placed = state.get("placed")
-    if pos is None or placed and all(abs(a - b) < 1
-                                     for a, b in zip(pos, placed)):
+    if not placed or all(abs(a - b) < 1 for a, b in zip(pos, placed)):
         return
     state["spot"] = [min(max(p / (o - s), 0.0), 1.0) if o > s else 0.0
                      for p, s, o in zip(pos, size, out)]
@@ -160,7 +164,7 @@ def go_to_spot(win_id, spot):
 def place(state, sized=False):
     """Size and position for the state's mode; sized skips the resize, for a
     window that stayed on the same output, where niri kept its position.
-    Notes in the state where a small overlay was put; save it after."""
+    Saves the state with where a small overlay was put."""
     win_id = state["id"]
     if state.get("big"):
         if not sized:
@@ -168,6 +172,7 @@ def place(state, sized=False):
             resize(win_id, {"SetProportion": BIG_PERCENT},
                    {"SetProportion": BIG_PERCENT})
         action("CenterWindow", id=win_id)
+        save(state)
         return
     if not sized:
         resize(win_id, {"SetFixed": WIDTH}, {"SetFixed": HEIGHT})
@@ -176,6 +181,7 @@ def place(state, sized=False):
         else:
             corner(win_id)
     state["placed"] = geometry(win_id)[0]
+    save(state)
 
 
 def bring_here(state, resize_anyway=False):
@@ -202,15 +208,13 @@ def pin():
     state = {"id": focused["id"], "hidden": False, "big": False}
     action("MoveWindowToFloating", id=state["id"])
     place(state)
-    save(state)
 
 
 def hide():
     state = overlay()
     if not state:
         return
-    if not state["hidden"] and not state["big"]:
-        remember(state)
+    remember(state)
     state["hidden"] = not state["hidden"]
     state["big"] = False
     save(state)
@@ -219,7 +223,6 @@ def hide():
                reference={"Name": HIDDEN_WS}, focus=False)
     else:
         bring_here(state, resize_anyway=True)
-        save(state)
 
 
 def focus():
@@ -244,12 +247,10 @@ def big():
         save(state)
         bring_here(state, resize_anyway=True)
         return
-    if not state["big"]:
-        remember(state)
+    remember(state)
     state["big"] = not state["big"]
     save(state)
     place(state)
-    save(state)
 
 
 def on_event(event):
@@ -257,10 +258,8 @@ def on_event(event):
         return
     state = overlay()
     if state and not state["hidden"]:
-        if not state["big"]:
-            remember(state)
+        remember(state)
         bring_here(state)
-        save(state)
 
 
 def follow():
