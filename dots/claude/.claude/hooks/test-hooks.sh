@@ -107,5 +107,67 @@ expect $a pass "git -C $m log --amend"
 expect $a pass "echo git -C $m commit --amend"
 rm -rf "$amend_tmp"
 
+s=block-commit-all.sh
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+# A throwaway main checkout as the shared one, its linked worktree, and another repo; never the real repo's worktree list.
+sweep_tmp=$(mktemp -d)
+(
+	export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+	for r in main other; do
+		git init -q -b main "$sweep_tmp/$r" && git -C "$sweep_tmp/$r" -c core.hooksPath=/dev/null commit -q --allow-empty -m base
+	done
+	mkdir "$sweep_tmp/main/sub"
+	git -C "$sweep_tmp/main" -c core.hooksPath=/dev/null worktree add -q -b wt "$sweep_tmp/wt"
+)
+m=$sweep_tmp/main
+w=$sweep_tmp/wt
+o=$sweep_tmp/other
+export CLAUDE_SHARED_CHECKOUT=$m
+expect $s block "git -C $m commit -am x"
+expect $s block "git -C $m commit -a -m x"
+expect $s block "git -C $m commit --all -m x"
+expect $s block "git -C $m commit -qam x"
+expect $s block "cd $m && git add -A && git commit -m x"
+expect $s block "git -C $m add --all"
+expect $s block "git -C $m add -u"
+expect $s block "git -C $m add ."
+expect $s block "git -C $m add -A ."
+expect $s block "git -C $m/sub add :/"
+expect $s block "git -C $m commit -m 'a; b' -a"
+expect $s block "git --git-dir=$m/.git commit -am x"
+expect $s pass "git -C $w commit -am x"
+expect $s pass "cd $w && git add -A"
+expect $s pass "git -C $w add ."
+expect $s pass "git -C $o add -A"
+expect $s pass "git -C $m commit -m x -- path"
+expect $s pass "git -C $m commit -m x path"
+expect $s pass "git -C $m add path"
+expect $s pass "git -C $m add -A path"
+expect $s pass "git -C $m/sub add ."
+expect $s pass "git -C $m commit -m 'fix -a flag and --all, then -am' -- path"
+expect $s pass "git -C $m commit -m \"see git add -A\" path"
+expect $s pass "git -C $m commit -ma path"
+expect $s pass "git -C $m log --all"
+expect $s pass "echo git -C $m commit -am x"
+# Any pathspec naming the root, however spelled.
+expect $s block "git -C $m/sub add ../"
+expect $s block "git -C $m add sub/.."
+expect $s block "git -C $m add -A $m"
+expect $s block "sudo git -C $m add -A"
+# A heredoc body is message text, not commands; the command after it still counts.
+expect $s pass "git -C $m commit -F - -- path <<'EOF'
+don't run git add -A here
+EOF"
+expect $s block "git -C $m commit -F - -- path <<-EOF
+	text
+	EOF
+git -C $m add -A"
+# -u and -S take an attached argument: the a in it is no -a.
+expect $s pass "git -C $m commit -uall -m x -- path"
+expect $s pass "git -C $m commit -Sabc -m x -- path"
+unset CLAUDE_SHARED_CHECKOUT
+rm -rf "$sweep_tmp"
+
 [ $fail -eq 0 ] && echo "hook tests passed"
 exit $fail
