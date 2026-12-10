@@ -1,0 +1,2 @@
+# DMS writes a hidden bar into its settings; the dms-bar-visible clean filter (modules/core/packages.nix) keeps that out of the diff.
+dots/DankMaterialShell/.config/DankMaterialShell/settings.json filter=dms-bar-visible

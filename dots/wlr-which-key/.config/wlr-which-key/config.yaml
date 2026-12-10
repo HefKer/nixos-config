@@ -193,8 +193,8 @@ menu:
         desc: Keep awake
         cmd: dms ipc call inhibit toggle
       - key: b
-        desc: Hide or show the bar
-        cmd: dms ipc call bar toggle index 0
+        desc: Hide or show this screen's bar
+        cmd: ~/nixos/dots/scripts/bar-toggle
       - key: t
         desc: Light or dark theme
         cmd: dms ipc call theme toggle

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Hides or shows the DMS bar on the focused output (the desktop leader's bar entry): the bar whose
+# screen list in DMS's settings names that output or its model, else the first bar.
+#
+# DMS saves the bar's "visible" into its settings.json, which git tracks. The dms-bar-visible clean
+# filter (.gitattributes, modules/core/packages.nix) maps it back to true, but git compares sizes
+# before it filters, so status still says modified; re-recording the file's stat clears that, done
+# only when the filtered content is what the index already holds, so no real setting gets staged.
+
+set -euo pipefail
+
+settings=$(readlink -f "${XDG_CONFIG_HOME:-$HOME/.config}/DankMaterialShell/settings.json")
+id=$(niri msg -j focused-output | jq -r --slurpfile s "$settings" '
+	. as $o
+	| [$s[0].barConfigs[] | select(.screenPreferences | any(. == "all" or . == $o.name or . == $o.model))][0].id
+	// $s[0].barConfigs[0].id')
+
+before=$(stat -c %y "$settings")
+dms ipc call bar toggle id "$id"
+
+repo=$(git -C "${settings%/*}" rev-parse --show-toplevel 2>/dev/null) || exit 0
+for _ in {1..20}; do
+	[[ $(stat -c %y "$settings") != "$before" ]] && break
+	sleep 0.1
+done
+path=${settings#"$repo"/}
+if [[ $(git -C "$repo" hash-object --path="$path" "$settings") == "$(git -C "$repo" rev-parse ":$path")" ]]; then
+	git -C "$repo" update-index -- "$path" || true
+fi

@@ -36,6 +36,8 @@
     git = {
       enable = true;
       lfs.enable = true;
+      # .gitattributes puts DMS's settings.json through this: hiding a bar writes "visible": false there, which is state, not a setting.
+      config.filter.dms-bar-visible.clean = ''${pkgs.gnused}/bin/sed -E 's/^(      "visible": )false,$/\1true,/' '';
     };
   };
 }
