@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Start or end Claude Duet's voice conversation.
+
+Usage:
+    :spawn --userscript duet-voice
+
+Sent by ~/nixos/dots/scripts/claude-duet-voice (niri's Mod+T) to the Duet
+instance, so it works with the window hidden. Finds the voice control in the
+live DOM (QUTE_HTML) by its aria-label rather than a generated class name: an
+end control wins, else a start one. It is clicked with :click-element, a real
+mouse event, so the page takes it as a user gesture (content.autoplay is off).
+No control found notifies on the desktop as well as in the window, which may be
+hidden.
+
+The labels below are guesses not yet checked against the signed-in page; when
+the bind notifies on a page that has the control, read its aria-label and widen
+the patterns.
+"""
+
+import os
+import re
+import subprocess
+import sys
+from html.parser import HTMLParser
+
+import qutefifo
+
+# An end control: a verb that leaves, then what it leaves.
+END = re.compile(r"\b(end|stop|leave|exit|hang up)\b.*\b(voice|call|conversation)\b", re.I)
+# A start control names voice; dictation and voice settings also do, and aren't it.
+START = re.compile(r"\bvoice\b", re.I)
+NOT_START = re.compile(r"dictat|transcri|input|setting|select|choose|change|language", re.I)
+
+
+class Controls(HTMLParser):
+    """The aria-labels of the page's enabled buttons, in document order."""
+
+    def __init__(self):
+        super().__init__()
+        self.labels = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        label = a.get("aria-label")
+        if label and (tag == "button" or a.get("role") == "button") and "disabled" not in a:
+            self.labels.append(label)
+
+
+def pick(labels):
+    """The label to click: the first end control, else the first start control, else None."""
+    for label in labels:
+        if END.search(label):
+            return label
+    for label in labels:
+        if START.search(label) and not NOT_START.search(label):
+            return label
+    return None
+
+
+def css_string(text):
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\a ") + '"'
+
+
+def main():
+    with open(os.environ["QUTE_HTML"], encoding="utf-8", errors="replace") as f:
+        parser = Controls()
+        parser.feed(f.read())
+    label = pick(parser.labels)
+    if label is None:
+        text = "No voice control found on the page"
+        qutefifo.message("error", f"duet-voice: {text}")
+        subprocess.run(["notify-send", "-a", "Claude Duet", "Claude Duet", f"{text}; nothing toggled."], check=False)
+        return 1
+    value = css_string(label)
+    selector = f"button[aria-label={value}], [role=button][aria-label={value}]"
+    qutefifo.send(f"click-element --select-first css {qutefifo.text_arg(selector)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -483,6 +483,9 @@ binds {
     // Claude Duet in its own qutebrowser (~/nixos/dots/scripts/claude-duet), whose app-id keeps Mod+Alt+B off it; spawn-sh expands ~.
     // A scratch window like Notes: again while focused hides it on "hidden".
     Mod+Alt+C hotkey-overlay-title="Toggle Claude Duet" { spawn-sh "~/nixos/dots/scripts/scratch claude-duet ~/nixos/dots/scripts/claude-duet"; }
+    // Talk: starts Claude Duet's voice conversation, again ends it, from any window and with Duet hidden; focus stays put.
+    // No Duet running notifies (~/nixos/dots/scripts/claude-duet-voice). Not repeatable: a toggle, so a replay undoes it.
+    Mod+T repeat=false hotkey-overlay-title="Talk to Claude Duet: Start/End" { spawn-sh "~/nixos/dots/scripts/claude-duet-voice"; }
 
     // Call overlay (from the nixos flake's call-overlay package; pin it with the leader's w c). Not repeatable: each is a toggle, so a replay undoes it.
     Mod+M repeat=false hotkey-overlay-title="Focus the Call Overlay, Again to Go Back" { spawn "call-overlay" "focus"; }

@@ -36,4 +36,7 @@ for d in userscripts greasemonkey adblock-lists; do
 done
 
 (($#)) || set -- https://claude.ai/messages
-exec qutebrowser --basedir "$B" --desktop-file-name claude-duet --set tabs.show never "$@"
+# tab-silent: a ':' command sent by a later launch (claude-duet-voice) runs without raising the
+# window or taking focus; qutebrowser raises for any other target.
+exec qutebrowser --basedir "$B" --desktop-file-name claude-duet --set tabs.show never \
+	--set new_instance_open_target tab-silent "$@"
