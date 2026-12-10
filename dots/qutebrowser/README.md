@@ -134,6 +134,17 @@ file as it is now and to the commit that added it, which explains why.
   files, so binds and theme match, hides the tab bar, and keeps the GUI-written
   `autoconfig.yml` and quickmarks to itself.
   [`scripts/claude-duet`](../scripts/claude-duet)
+- <a id="web-app-voice"></a>**A global key for a web app's voice button.** One
+  niri bind starts Claude Duet's voice conversation, and again ends it, from
+  any window, with the Duet window hidden or not, and focus stays put. The
+  bind sends a userscript to the instance over IPC; the instance runs with
+  `new_instance_open_target tab-silent`, so the command neither raises the
+  window nor takes focus. The userscript finds the control in the live DOM by
+  its aria-label, the end control first, and clicks it with `:click-element`,
+  a real mouse event the page treats as a user gesture. No control, or no
+  instance, notifies on the desktop.
+  [`duet-voice`](.local/share/qutebrowser/userscripts/duet-voice),
+  [`scripts/claude-duet-voice`](../scripts/claude-duet-voice)
 
 ### Sessions
 
