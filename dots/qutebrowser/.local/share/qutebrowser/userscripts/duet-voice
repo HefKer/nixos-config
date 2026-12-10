@@ -12,9 +12,9 @@ mouse event, so the page takes it as a user gesture (content.autoplay is off).
 No control found notifies on the desktop as well as in the window, which may be
 hidden.
 
-The labels below are guesses not yet checked against the signed-in page; when
-the bind notifies on a page that has the control, read its aria-label and widen
-the patterns.
+The page's labels on 2026-12-10: "Talk with Claude" to start, "End conversation"
+to end. When the bind notifies on a page that has the control, read its
+aria-label and widen the patterns.
 """
 
 import os
@@ -27,9 +27,9 @@ import qutefifo
 
 # An end control: a verb that leaves, then voice or call ("Leave conversation" could close a chat).
 END = re.compile(r"\b(end|stop|leave|exit|hang up)\b.*\b(voice|call)\b|\bend conversation\b", re.I)
-# A start control names voice; dictation, read-aloud, a voice picker ("Voice: …") and voice
+# A start control names voice or "Talk with"; dictation, read-aloud, a voice picker ("Voice: …") and voice
 # settings also do, and aren't it.
-START = re.compile(r"\bvoice\b", re.I)
+START = re.compile(r"\bvoice\b|\btalk with\b", re.I)
 NOT_START = re.compile(r"dictat|transcri|input|setting|select|choose|change|language|play|aloud|:", re.I)
 
 
