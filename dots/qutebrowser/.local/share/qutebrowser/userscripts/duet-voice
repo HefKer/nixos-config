@@ -25,11 +25,12 @@ from html.parser import HTMLParser
 
 import qutefifo
 
-# An end control: a verb that leaves, then what it leaves.
-END = re.compile(r"\b(end|stop|leave|exit|hang up)\b.*\b(voice|call|conversation)\b", re.I)
-# A start control names voice; dictation and voice settings also do, and aren't it.
+# An end control: a verb that leaves, then voice or call ("Leave conversation" could close a chat).
+END = re.compile(r"\b(end|stop|leave|exit|hang up)\b.*\b(voice|call)\b|\bend conversation\b", re.I)
+# A start control names voice; dictation, read-aloud, a voice picker ("Voice: …") and voice
+# settings also do, and aren't it.
 START = re.compile(r"\bvoice\b", re.I)
-NOT_START = re.compile(r"dictat|transcri|input|setting|select|choose|change|language", re.I)
+NOT_START = re.compile(r"dictat|transcri|input|setting|select|choose|change|language|play|aloud|:", re.I)
 
 
 class Controls(HTMLParser):
@@ -42,7 +43,8 @@ class Controls(HTMLParser):
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         label = a.get("aria-label")
-        if label and (tag == "button" or a.get("role") == "button") and "disabled" not in a:
+        if (label and (tag == "button" or a.get("role") == "button") and "disabled" not in a
+                and a.get("aria-disabled") != "true"):
             self.labels.append(label)
 
 
@@ -71,8 +73,10 @@ def main():
         qutefifo.message("error", f"duet-voice: {text}")
         subprocess.run(["notify-send", "-a", "Claude Duet", "Claude Duet", f"{text}; nothing toggled."], check=False)
         return 1
-    value = css_string(label)
-    selector = f"button[aria-label={value}], [role=button][aria-label={value}]"
+    # The same elements Controls collects: an enabled button or role=button with this label.
+    quoted = css_string(label)
+    enabled = ':not([disabled]):not([aria-disabled="true"])'
+    selector = f"button[aria-label={quoted}]{enabled}, [role=button][aria-label={quoted}]{enabled}"
     qutefifo.send(f"click-element --select-first css {qutefifo.text_arg(selector)}")
     return 0
 
