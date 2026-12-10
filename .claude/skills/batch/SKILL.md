@@ -13,7 +13,7 @@ You coordinate; implementer subagents write the code, each running `/implement-t
 ## Setup
 
 1. `git -C R status` is clean and on main; otherwise stop and report.
-2. Queue: the **List** command in `docs/agents/issue-tracker.md` with `--label ready-for-agent` and `--json number,title,labels` (bodies come later), keeping only issues with no `capture` label (untriaged) and no `wayfinder:*` label (map work, resolved by comment, not commit; each goes in the report as skipped). Drop any already on main (`git -C R log main -P --grep 'nixos-issues#N\b'`). Read the rest with the **Read** command.
+2. Queue: the **List in full** command in `docs/agents/issue-tracker.md` with `--label ready-for-agent` and `--json number,title,labels` (bodies come later), keeping only issues with no `capture` label (untriaged) and no `wayfinder:*` label (map work, resolved by comment, not commit; each goes in the report as skipped). Drop any already on main (`git -C R log main -P --grep 'nixos-issues#N\b'`). Read the rest with the **Read** command.
 3. Order by blockers, read from `gh api repos/HefKer/nixos-issues/issues/N/dependencies/blocked_by`, then by number. An issue blocked by an open one outside the queue waits; it goes in the report.
 4. Create the integration branch `agent-batch-<YYYY-MM-DD>` from main in worktree `R/.claude/worktrees/agent-batch`. The user's checkout stays on main.
 

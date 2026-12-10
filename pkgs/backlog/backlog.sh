@@ -24,11 +24,17 @@ backlog prompt [PROJECT]                fuzzel: pick a project (or take PROJECT)
                                         Shift+Enter attaches the clipboard's image; Esc keeps the text as
                                         the project's draft, reopened next time; Ctrl+G discards it
 backlog upload FILE                     upload FILE to the config's attachments_repo and print its embed URL
+backlog fetch [--project NAME] N [DIR]  download every GitHub-hosted image embedded in issue N's body and
+                                        comments into DIR (default .) and print their paths
+backlog triage-list [--project NAME] [--label LABEL]...
+                                        one line per open issue: number, labels, age, comment count,
+                                        title and the start of the body
 backlog flush [--notify]                re-send the offline queue
 backlog queue                           list what is queued
 backlog setup                           create the configured labels in every configured repo, and the
                                         attachments_repo (private) if missing
 backlog projects                        list the configured projects, best guess first
+fetch and triage-list read the tracker of --project, else of the project the working directory guesses
 EOF
 }
 
@@ -56,6 +62,23 @@ attachments_repo() {
 
 project() {
   projects_json | jq -ce --arg n "$1" '.[] | select(.name == $n)' || die "no project '$1' (see: backlog projects)"
+}
+
+# The working directory's best-guess project, saying so on stderr when nothing matches it.
+cwd_project() {
+  local name
+  name=$(ordered "$PWD" | head -n 1)
+  [ -n "$name" ] || die "no projects in $config"
+  [ -n "$(guess "$PWD")" ] || echo "backlog: nothing matches $PWD; using the most recent project, $name" >&2
+  echo "$name"
+}
+
+# The repo of project $1, or of the working directory's guess when $1 is empty.
+target_repo() {
+  local name=$1 p
+  [ -n "$name" ] || name=$(cwd_project) || exit 1
+  p=$(project "$name") || exit 1
+  jq -r .repo <<<"$p"
 }
 
 # Names of the projects whose match words appear in $1, in config order.
@@ -350,10 +373,7 @@ cmd_add() {
     [ -n "$(attachments_repo)" ] || die "--image needs attachments_repo: OWNER/NAME in $config"
   fi
   case $# in
-    1)
-      name=$(ordered "$PWD" | head -n 1)
-      [ -n "$(guess "$PWD")" ] || echo "backlog: nothing matches $PWD; using the most recent project, $name" >&2
-      ;;
+    1) name=$(cwd_project) || exit 1 ;;
     2) name=$1 && shift ;;
     *) die "usage: backlog add [--image FILE] [PROJECT] \"TITLE // BODY\"" ;;
   esac
@@ -536,9 +556,95 @@ cmd_upload() {
   echo "$out"
 }
 
+# Each image URL embedded in stdin, as markdown ![…](URL) or <img src="URL">, once each.
+image_urls() {
+  grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]*[[:space:]]src="[^"]+' | sed -E 's/^!\[[^]]*\]\(//; s/^<img.*src="//' |
+    awk '!seen[$0]++' || true
+}
+
+# The `gh api` contents path of a GitHub file URL (github.com/O/R/blob|raw/REF/PATH or
+# raw.githubusercontent.com/O/R/REF/PATH); fails for any other URL.
+api_path() {
+  local u=${1%%[?#]*}
+  if [[ $u =~ ^https?://github\.com/([^/]+)/([^/]+)/(blob|raw)/([^/]+)/(.+)$ ]]; then
+    echo "repos/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/contents/${BASH_REMATCH[5]}?ref=${BASH_REMATCH[4]}"
+  elif [[ $u =~ ^https?://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.+)$ ]]; then
+    echo "repos/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/contents/${BASH_REMATCH[4]}?ref=${BASH_REMATCH[3]}"
+  else
+    return 1
+  fi
+}
+
+# Downloads an issue's images with gh's auth, so private attachments_repo ones come too.
+cmd_fetch() {
+  local name="" n dir repo text url api file err rc=0
+  local -a urls=()
+  local usage="usage: backlog fetch [--project NAME] N [DIR]"
+  if [ "${1:-}" = --project ]; then
+    [ $# -ge 2 ] || die "$usage"
+    name=$2 && shift 2
+  fi
+  [ $# -ge 1 ] && [ $# -le 2 ] && [[ $1 =~ ^[0-9]+$ ]] || die "$usage"
+  n=$1 dir=${2:-.}
+  repo=$(target_repo "$name") || exit 1
+  text=$(gh issue view "$n" --repo "$repo" --json body,comments --jq '.body, .comments[].body' 2>&1) ||
+    die "can't read $repo#$n: $text"
+  mapfile -t urls < <(image_urls <<<"$text")
+  if [ ${#urls[@]} = 0 ]; then
+    echo "backlog: $repo#$n embeds no images" >&2
+    return 0
+  fi
+  mkdir -p "$dir"
+  for url in "${urls[@]}"; do
+    if ! api=$(api_path "$url"); then
+      echo "backlog: skipped $url: not a GitHub file" >&2
+      continue
+    fi
+    file=${api%%\?*}
+    file=$dir/${file##*/}
+    if err=$(gh api "$api" -H 'Accept: application/vnd.github.raw' 2>&1 >"$file.part") && [ -s "$file.part" ]; then
+      mv -f "$file.part" "$file"
+      echo "$file"
+    else
+      rm -f "$file.part"
+      echo "backlog: can't fetch $url: $err" >&2
+      rc=1
+    fi
+  done
+  return "$rc"
+}
+
+# One line per open issue, clipped under 200 characters.
+cmd_triage_list() {
+  local name="" repo
+  local -a filters=()
+  local usage="usage: backlog triage-list [--project NAME] [--label LABEL]..."
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --label | --project)
+        [ $# -ge 2 ] || die "$usage"
+        if [ "$1" = --label ]; then filters+=(--label "$2"); else name=$2; fi
+        shift 2
+        ;;
+      *) die "$usage" ;;
+    esac
+  done
+  repo=$(target_repo "$name") || exit 1
+  gh issue list --repo "$repo" --state open --limit 1000 "${filters[@]}" \
+    --json number,title,body,labels,comments,createdAt |
+    jq -r 'def clip($n): if length > $n then .[:$n - 1] + "…" else . end;
+      .[] | (.body // "" | split("\n") | map(select(test("^\\s*(>|#|$)") | not)) | join(" ")
+        | gsub("\\*\\*|`"; "") | gsub("\\s+"; " ") | ltrimstr(" ") | clip(150)) as $b
+      | "#\(.number) [\([.labels[].name] | join(","))] \((now - (.createdAt | fromdateiso8601)) / 86400 | floor)d"
+        + " \(.comments | length)c \(.title)\(if $b == "" then "" else " — " + $b end)"
+      | clip(199)'
+}
+
 case ${1:-} in
   add) shift && cmd_add "$@" ;;
   upload) shift && cmd_upload "$@" ;;
+  fetch) shift && cmd_fetch "$@" ;;
+  triage-list) shift && cmd_triage_list "$@" ;;
   prompt) shift && cmd_prompt "$@" ;;
   flush) shift && cmd_flush "$@" ;;
   queue) cmd_queue ;;

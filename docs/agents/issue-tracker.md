@@ -17,10 +17,16 @@ each shell command runs in a fresh shell, so the variable is gone by the next ca
 
 - **Create**: `gh issue create --repo HefKer/nixos-issues --title "..." --body-file -` (heredoc into stdin for multi-line bodies)
 - **Read**: `gh issue view <n> --repo HefKer/nixos-issues --json title,body,labels,comments --jq '.title, ([.labels[].name] | join(", ")), .body, (.comments[].body)'` (piped, `--comments` prints only the comments, without the body)
-- **List**: `gh issue list --repo HefKer/nixos-issues --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`, with `--label` / `--state` / `--milestone` filters
+- **Read images**: `backlog fetch <n> <dir>`, `<dir>` in the session scratchpad, downloads every screenshot embedded in issue `<n>` (they live in the private `HefKer/backlog-attachments`, so plain URLs 404) and prints the paths to Read
+- **List**: `backlog triage-list`, one line per open issue (number, labels, age, comment count, title, start of the body), with repeatable `--label` filters; the tracker is the working directory's project, so from outside the repo add `--project nixos`
+- **List in full**, when the bodies are needed: `gh issue list --repo HefKer/nixos-issues --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`, with `--label` / `--state` / `--milestone` filters
+- **Search**: `gh issue list --repo HefKer/nixos-issues --state all --search "<words>"`, run before diagnosing a symptom from scratch, since an existing issue may already hold its triage plan
 - **Comment**: `gh issue comment <n> --repo HefKer/nixos-issues --body "..."`
 - **Label**: `gh issue edit <n> --repo HefKer/nixos-issues --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <n> --repo HefKer/nixos-issues --comment "..."`
+
+A bulk relabel is yours to decide: apply the labels, then report a handful of spot-checks
+for the user to sample.
 
 Dotfiles work (anything under `dots/`) carries the **`dots`** label, added at creation
 with `--label dots`; `--label dots` on **List** narrows to it.
