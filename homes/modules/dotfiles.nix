@@ -83,7 +83,6 @@ let
     "qutebrowser/.local/share/qutebrowser/userscripts"
     # starship reads one file directly in ~/.config, so the link is the file, not a directory.
     "starship/.config/starship.toml"
-    "swayimg/.config/swayimg"
     # The directory holds only config.toml; the page cache lives in ~/.cache/tealdeer.
     "tealdeer/.config/tealdeer"
     # The parent holds tModLoader's mods, worlds and players; tml-packs writes the packs there, not into the repo.
