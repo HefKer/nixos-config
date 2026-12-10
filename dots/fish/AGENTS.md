@@ -1,9 +1,6 @@
----
-name: fish-config
-description: Conventions for editing the fish package (`dots/fish`): which conf.d file owns a change, startup guards, and autoload vs eager definitions. Use when changing fish abbreviations, aliases, key bindings, functions, or shell startup.
----
+# fish package
 
-# fish config (dots)
+Conventions for fish abbreviations, aliases, key bindings, functions and shell startup: which `conf.d` file owns a change, startup guards, and autoload vs eager definitions. Paths here are relative to `.config/fish/`.
 
 ## Edit the right file
 

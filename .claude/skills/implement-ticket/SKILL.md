@@ -16,7 +16,8 @@ the number (merge, close the issue, skip review) override the matching step belo
    should change) or names the build differences it wants.
 2. **Branch in a new worktree** off `main`:
    `git worktree add -b <type>/<slug> /home/hefker/nixos/.claude/worktrees/<slug> main`, and work only there.
-3. **Commit in chunks**, one reviewable step each, the message ending
+3. **Commit in chunks**, one reviewable step each, loading `/writing-for-agents` before editing
+   `AGENTS.md`, `CLAUDE.md` or a skill, the message ending
    `(HefKer/nixos-issues#<n>)`, except the chunk that meets the last acceptance criterion, which
    ends `Closes HefKer/nixos-issues#<n>` (one per ticket the branch finishes): GitHub closes the
    ticket when that commit lands on `main`, whichever way it is merged. A chunk is done when

@@ -1,11 +1,6 @@
----
-name: herdr-config
-description: herdr setup in this repo (`dots/herdr/`, its plugins and scripts): which host runs panes and binds, the per-session servers, applying and validating config, safe test servers. Use when editing herdr's config.toml or keybindings, writing a script a bind or pane runs, starting or stopping a herdr server or session, working on herdr over SSH, or changing which herdr files are linked into $HOME. Not for driving panes and agents (that is the vendor `herdr` skill).
----
+# herdr package
 
-# herdr config (dots)
-
-Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
+herdr setup in this repo (this package, its plugins, the `herdr-*` scripts and packages): which host runs panes and binds, the per-session servers, applying and validating config, safe test servers, and which herdr files are linked into `$HOME`. Driving panes and agents is the vendor `herdr` skill's job.
 
 ## The server host
 

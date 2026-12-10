@@ -14,7 +14,7 @@
 // Vendored from https://github.com/urtzienriquez/config_files/blob/e31b2f8215d9749fd9a8b689bb23d21604a5cf8c/qutebrowser/greasemonkey/youtube-prune.js
 // antiSsap synced to uAssets quick-fixes.txt as of 2026-10-21 (strategies, start time, playlist restore)
 // Latest: https://github.com/urtzienriquez/config_files/tree/main/qutebrowser/greasemonkey
-// What YouTube detects, and how to find a new trigger: .claude/skills/qutebrowser-config/youtube-adblock.md at the repo root
+// What YouTube detects, and how to find a new trigger: dots/qutebrowser/youtube-adblock.md at the repo root
 
 (function () {
   'use strict';

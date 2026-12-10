@@ -929,7 +929,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **secrets**: Secrets encrypted with sops-nix, one file per host plus a shared one; `.sops.yaml` at the root says which keys can read which file. See [Secrets](#secrets).
 
-**.claude/skills**, **.out-of-scope**: Skills for AI coding agents working here (one per dotfiles package, plus ticket and research workflows), and the requests I've decided against, with the reason.
+**.claude/skills**, **.out-of-scope**: Skills for AI coding agents working here (ticket and research workflows; a dotfiles package's own conventions sit in its `AGENTS.md`), and the requests I've decided against, with the reason.
 
 **docs**: Notes to myself. Architecture decisions, research, and things I've learned along the way. `docs/agents/` documents the workflows I use with AI coding agents — including where issues live, which is the private `nixos-issues` repo rather than this one (see `docs/adr/0002-issues-live-in-a-separate-private-repo.md`).
 
