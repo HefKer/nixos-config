@@ -1,0 +1,94 @@
+#!/usr/bin/env qute-reader-node
+// Reader view of the current page in the same tab, so back returns to it.
+// Based on qutebrowser's bundled readability-js userscript.
+// Args: background, text, code-block background and link colors, from the theme.
+
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+const { Readability } = require("@mozilla/readability");
+const { JSDOM } = require("jsdom");
+const createDOMPurify = require("dompurify");
+
+// Shorter than this, the extraction is a stray fragment, not an article.
+const MIN_TEXT = 250;
+
+// Every FIFO line below is built from fixed text and a path this script picked, never page data.
+function send(command) {
+  fs.appendFileSync(process.env.QUTE_FIFO, command + "\n");
+}
+
+function escape(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
+
+// Colors land in a <style>; drop anything that could close the rule.
+function color(value, fallback) {
+  return /^[#\w(),.% -]+$/.test(value ?? "") ? value : fallback;
+}
+
+function page(article, url, [bg, fg, alt, link]) {
+  bg = color(bg, "Canvas");
+  fg = color(fg, "CanvasText");
+  alt = color(alt, bg);
+  link = color(link, "LinkText");
+  const source = article.siteName || new URL(url).hostname;
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src * data:; media-src *">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(article.title)}</title>
+<style>
+html { background: ${bg}; color: ${fg}; }
+body { margin: 2em auto; max-width: 68ch; padding: 0 1em; line-height: 1.6; }
+h1, h2, h3 { line-height: 1.25; }
+a { color: ${link}; }
+img, video, figure { max-width: 100%; height: auto; }
+pre, code { background: ${alt}; }
+pre { padding: 1em; overflow: auto; line-height: 1.45; }
+code { padding: .1em .3em; }
+pre > code { padding: 0; }
+table, th, td { border: 1px solid ${alt}; border-collapse: collapse; padding: .4em; }
+blockquote { border-inline-start: 3px solid ${alt}; margin-inline-start: 0; padding-inline-start: 1em; }
+hr { border: none; border-top: 1px solid ${alt}; }
+.source { opacity: .7; }
+</style>
+</head>
+<body>
+<h1>${escape(article.title)}</h1>
+<div class="source">${article.byline ? escape(article.byline) + " · " : ""}<a href="${escape(url)}">${escape(source)}</a></div>
+<hr>
+${article.content}
+</body>
+</html>
+`;
+}
+
+function main() {
+  const url = process.env.QUTE_URL;
+  const html = fs.readFileSync(process.env.QUTE_HTML, "utf8");
+  const dom = new JSDOM(html, { url });
+  const article = new Readability(dom.window.document).parse();
+  if (!article || (article.textContent || "").trim().length < MIN_TEXT) {
+    send("message-warning 'reader: no article found on this page'");
+    return;
+  }
+  const purify = createDOMPurify(new JSDOM("").window);
+  article.content = purify.sanitize(article.content);
+
+  const dir = path.join(process.env.XDG_RUNTIME_DIR || "/tmp", "qute-reader");
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const name = crypto.createHash("sha256").update(url).digest("hex").slice(0, 16) + ".html";
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, page(article, url, process.argv.slice(2)));
+  send(`open file://${file}`);
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(err);
+  send("message-error 'reader: extraction failed, see :messages'");
+}
