@@ -108,6 +108,15 @@ file as it is now and to the commit that added it, which explains why.
   output is sanitized and its CSP blocks scripts.
   [`reader`](.local/share/qutebrowser/userscripts/reader),
   [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="translate"></a>**Translate a page or a selection, no API key.** `,ul`
+  (or `:translate`) opens the page through Google Translate's `translate.goog`
+  proxy in the same tab, so back returns to the original; with text selected,
+  only that text goes to the service's text page, in a new tab. The service
+  (Google or DeepL, which has no keyless whole-page form) and the target
+  language are one setting each. Refuses localhost, private and tailnet
+  addresses and `home.arpa`, whose URLs shouldn't leave the machine.
+  [`translate`](.local/share/qutebrowser/userscripts/translate),
+  [`binds.py`](.config/qutebrowser/binds.py)
 - <a id="web-app-instance"></a>**One site as its own app.** A second
   qutebrowser with a persistent basedir of its own opens claude.ai in a window
   apart from the main browser, keeps its own sign-in, and carries its own
