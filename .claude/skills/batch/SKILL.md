@@ -13,7 +13,7 @@ You coordinate; implementer subagents write the code, each running `/implement-t
 ## Setup
 
 1. `git -C R status` is clean and on main; otherwise stop and report.
-2. Queue: the **List** command in `docs/agents/issue-tracker.md` with `--label ready-for-agent` and `--json number,title,labels` (bodies come later), keeping only issues with no `capture` label (untriaged) and no `wayfinder:*` label (map work, resolved by comment, not commit; each goes in the report as skipped). Drop any already on main (`git -C R log main -P --grep 'nixos-issues#N\b'`). Read the rest with the **Read** command.
+2. Queue: the **List in full** command in `docs/agents/issue-tracker.md` with `--label ready-for-agent` and `--json number,title,labels` (bodies come later), keeping only issues with no `capture` label (untriaged) and no `wayfinder:*` label (map work, resolved by comment, not commit; each goes in the report as skipped). Drop any already on main (`git -C R log main -P --grep 'nixos-issues#N\b'`). Read the rest with the **Read** command.
 3. Order by blockers, read from `gh api repos/HefKer/nixos-issues/issues/N/dependencies/blocked_by`, then by number. An issue blocked by an open one outside the queue waits; it goes in the report.
 4. Create the integration branch `agent-batch-<YYYY-MM-DD>` from main in worktree `R/.claude/worktrees/agent-batch`. The user's checkout stays on main.
 
@@ -44,9 +44,9 @@ Between reports, wait for the task notification without writing anything.
 
 After each report, in the integration worktree:
 
-1. The report names its `/code-review` outcome; one without it goes back to its implementer with SendMessage.
+1. The report names its `/code-review` outcome, `git -C R merge-base --is-ancestor <start commit> agent-N` succeeds and `git -C R rev-list --merges <start commit>..agent-N` is empty (an amend after a rejected commit rewrites the start commit); a report failing any of these goes back to its implementer with SendMessage.
 2. `git -C <integration> merge --no-ff agent-N -m "Merge agent-N (HefKer/nixos-issues#N)"` (conflicts: `/resolving-merge-conflicts`).
-3. `nix flake check`: green. `scripts/same-system main` differs only where the merged issues said they would.
+3. `scripts/check`: green. `scripts/same-system main` differs only where the merged issues said they would.
 4. Green: remove its worktree and `git -C R branch -D agent-N` (`-d` checks against main, which lacks the merge), then start the issues that waited on it. Red: `git -C <integration> reset --hard HEAD~1` drops the merge; the issue has failed.
 
 A failed issue stays unmerged and open, gets a comment saying why (**Comment** command), and the batch moves on.

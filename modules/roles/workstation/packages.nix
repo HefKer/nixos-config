@@ -10,6 +10,15 @@
 let
   cfg = config.custom.roles.workstation;
   inherit (secrets) sharedUserSecret;
+  # The reader userscript's interpreter (dots): node with readability-cli's Readability, jsdom and DOMPurify
+  quteReaderNode = pkgs.writeShellApplication {
+    name = "qute-reader-node";
+    runtimeInputs = [ pkgs.nodejs ];
+    text = ''
+      export NODE_PATH=${pkgs.readability-cli}/lib/node_modules/readability-cli/node_modules
+      exec node "$@"
+    '';
+  };
 in
 {
   config = lib.mkIf cfg.enable {
@@ -115,7 +124,7 @@ in
       oscclip # osc-copy/osc-paste: pipe to local clipboard over SSH via OSC 52
       wiremix
       wl-clipboard
-      # claude-shot --gui (dots): shoots a GUI app in a headless cage, typing into it with wtype
+      # claude-shot --gui and qute-sandbox (dots): a headless cage to run a GUI app in, wtype to type into it, grim to shoot it
       cage
       grim
       wtype
@@ -211,6 +220,7 @@ in
 
       # qutebrowser
       qutebrowser # https://github.com/nixos/nixpkgs/issues/508998
+      quteReaderNode
       nss.tools # certutil: edit QtWebEngine's ~/.pki/nssdb trust store
       ranger
       rbw # rust bitwarden

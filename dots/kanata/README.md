@@ -27,6 +27,16 @@ become a tap; [`tests/lift.sim`](tests/lift.sim) pins what kanata does then.
 `kanata-test --fuzz` reports a `wooting` profile beside the laptop's, its hold
 times a guess until the real windows are measured.
 
+## Debugging
+
+- Each instance's TCP port is its `port` in the root
+  `modules/roles/workstation/input.nix`:
+  `echo '{"RequestCurrentLayerName":{}}' | timeout 2 nc 127.0.0.1 <port>` prints
+  its current layer.
+- Logs: `journalctl -u kanata-other` (or `-u kanata-wooting`).
+- `kanata-test` runs the main checkout's keymap; `--keymap <absolute dir>` tests
+  another (a worktree's); a relative path fails to parse.
+
 ## Worth stealing
 
 - <a id="home-row-mods"></a>**Home-row mods that don't misfire while typing.**

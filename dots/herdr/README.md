@@ -110,5 +110,13 @@ It's where my Claude Code sessions, shells and editors live. Only
   the reload reported, which catch the invalid values `herdr config check`
   misses. Non-zero exit if any did.
   [`scripts/herdr-reload`](../scripts/herdr-reload)
+- <a id="scratch-server"></a>**`herdr-scratch`: a throwaway server, safe from
+  inside herdr.** A pane's `HERDR_SOCKET_PATH` beats `HERDR_SESSION`, so a test
+  server command run from one hits the live server, and a `herdr server stop`
+  kills it. This starts a server in a fresh temp dir with every herdr variable
+  cleared, a copy of your config (or `--config FILE`, e.g. an unlinked edit),
+  runs your command against it (`herdr-scratch herdr` attaches), then stops it
+  and deletes its files.
+  [`scripts/herdr-scratch`](../scripts/herdr-scratch)
 
 The prefix is `Ctrl+Space`.

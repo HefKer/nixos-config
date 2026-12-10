@@ -1,11 +1,14 @@
----
-name: herdr-config
-description: Edit the herdr config (`dots/herdr/.config/herdr/config.toml`): what is safe to link, how to apply changes to a running server, and how to validate them. Use when editing herdr's config.toml, adding or changing herdr keybindings, or changing which herdr files are linked into $HOME. Not for driving herdr itself (that is the vendor `herdr` skill).
----
+# herdr package
 
-# herdr config (dots)
+herdr setup in this repo (this package, its plugins, the `herdr-*` scripts and packages): which host runs panes and binds, the per-session servers, applying and validating config, safe test servers, and which herdr files are linked into `$HOME`. Driving panes and agents is the vendor `herdr` skill's job.
 
-Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
+## The server host
+
+Each session's server runs on the desktop as the user unit `herdr-server@<session>` (`homes/modules/herdr-server.nix`), even when the client is attached over SSH from another machine. Panes, binds, plugins and the scripts they run all execute on that **server host**, with the unit's environment. So a bind script prompts inside a pane, e.g. with fzf: a GUI picker such as fuzzel opens on the desktop's screen and hangs the bind. Its `wl-copy` and `notify-send` reach the desktop, never the attached client.
+
+## Test servers
+
+A pane carries `HERDR_SOCKET_PATH`, which beats `HERDR_SESSION`, so a herdr command from a pane without `--session` reaches the live server hosting it, `herdr server stop` included. Run every test server through `~/nixos/dots/scripts/herdr-scratch COMMAND…` (`--help`), and stop a real session's server only through its unit.
 
 ## Link safety
 

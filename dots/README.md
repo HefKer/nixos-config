@@ -89,14 +89,13 @@ stealing list][nixos-worth-stealing].
 | [mpv](mpv/) | Video player: uosc in Everforest, YouTube capped at 1080p and quick to start, thumbnails, AniList sync | [README](mpv/README.md) |
 | [yt-dlp](yt-dlp/) | Video downloader: no AV1, metadata on; [`scripts/ytdl`](scripts/ytdl) wraps it with subtitles for qutebrowser's `emd` binds | |
 | [lazygit](lazygit/) | Git TUI in the DMS accent: detailed graph, flat file list, g/G, edit in a herdr split | [README](lazygit/README.md) |
-| [swayimg](swayimg/) | Image viewer: vim keys, page-like scrolling | |
 | [vesktop](vesktop/) | Discord client: Vesktop and Vencord settings and Quick CSS; the theme comes from DankMaterialShell | [README](vesktop/README.md) |
 | [voxtype](voxtype/) | Local dictation: Whisper small.en, toggled by Mod+' (Mod+Shift+' discards), typed through a long-lived dotoold; a vocabulary prompt and spoken-term fixes for NixOS words, a local-model pass for misheard common words, fed by a 30-day log of raw dictations; Mod+Ctrl+' runs a spoken command from `commands.toml` instead | |
 | [wlr-which-key](wlr-which-key/) | The desktop leader (Mod+Ctrl+Space): a hint popup of rare desktop actions and app IPC actions, in LazyVim's groups; the bind palette (`s k`) searches it | |
 | [xdg](xdg/) | Default apps for file types and link schemes | [README](xdg/README.md) |
 | [xdg-desktop-portal-termfilechooser](xdg-desktop-portal-termfilechooser/) | File picker portal: apps that use it get yazi in WezTerm | |
 | [claude](claude/) | Claude Code: global `CLAUDE.md`, keybindings, statusline, hooks and the launch guard; `settings.json` stays in `~/.claude`, since Claude Code rewrites it | |
-| [scripts](scripts/) | Helpers the configs call (prompt pane, qutebrowser sandbox, unfocused screenshots, [`quick-run`](scripts/quick-run) behind Mod+;, [`scratch`](scripts/scratch) behind Mod+Alt+N, [`claude-duet`](scripts/claude-duet) behind Mod+Alt+C, [`workspace-merge`](scripts/workspace-merge) behind Mod+Shift+Ctrl+P); [`nvim-reload`](scripts/nvim-reload) reloads nvim's `lua/config/` in every running nvim, [`herdr-reload`](scripts/herdr-reload) herdr's config in every running session; [`jev`](scripts/jev) asks TypeSafe's decision model a yes/no, choice or rubric question from the shell, or where something is in an image (`jev box`); `jev ask --image` sends any request with images; [`proxy-why`](scripts/proxy-why) tells whether a site that failed through Proton is blocked on the exit, and [`proxy-watch`](scripts/proxy-watch) runs it on Privoxy's failures | |
+| [scripts](scripts/) | Helpers the configs call (prompt pane, qutebrowser sandbox, unfocused screenshots, [`quick-run`](scripts/quick-run) behind Mod+;, [`scratch`](scripts/scratch) behind Mod+Alt+N, [`claude-duet`](scripts/claude-duet) behind Mod+Alt+C, [`claude-duet-voice`](scripts/claude-duet-voice) behind Mod+T, [`workspace-merge`](scripts/workspace-merge) behind Mod+Shift+Ctrl+P); [`nvim-reload`](scripts/nvim-reload) reloads nvim's `lua/config/` in every running nvim, [`herdr-reload`](scripts/herdr-reload) herdr's config in every running session, and [`herdr-scratch`](scripts/herdr-scratch) runs a command against a throwaway herdr server; [`jev`](scripts/jev) asks TypeSafe's decision model a yes/no, choice or rubric question from the shell, or where something is in an image (`jev box`); `jev ask --image` sends any request with images; [`proxy-why`](scripts/proxy-why) tells whether a site that failed through Proton is blocked on the exit, and [`proxy-watch`](scripts/proxy-watch) runs it on Privoxy's failures | |
 
 Each package mirrors where its files go under `$HOME`, so
 `qutebrowser/.config/qutebrowser/` is `~/.config/qutebrowser/`. To borrow a
@@ -201,7 +200,8 @@ Every image is public for good, since LFS objects outlive a deleted file. So
 each one comes from a **throwaway instance** that has the repo's config and none
 of my data:
 
-- **qutebrowser**: [`scripts/qute-sandbox`][qute-sandbox], or `--basedir` on
+- **qutebrowser**: [`scripts/qute-sandbox`][qute-sandbox], which runs it in a
+  headless cage and captures it with `shot`, or `--basedir` on
   a short path holding a copy of the config. The IPC socket lives under the
   basedir, and a long path overflows the socket path limit.
 - **Terminal apps**: [`scripts/claude-shot`][claude-shot] opens the program in

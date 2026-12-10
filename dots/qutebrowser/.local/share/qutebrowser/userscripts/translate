@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Translate the current page, or the selected text, through a web translator.
+
+Usage:
+    :spawn --userscript translate --service google|deepl --target en
+
+Sends the page's URL, or with text selected only that text, to the service:
+the page opens translated in the same tab (back returns to the original), a
+selection on the service's text page in a new tab. A later --service or
+--target overrides an earlier one, so the alias holds the defaults and
+`:translate --service deepl` picks the other service once.
+
+DeepL has no keyless whole-page translation (only its browser extension, for
+Pro), so with deepl and nothing selected it says so instead.
+
+Refuses pages that aren't http(s) on a public name or address (LOCAL_SUFFIXES
+below): the service couldn't fetch them, and their URLs and text shouldn't
+leave the machine. Only the name is checked, nothing is resolved.
+"""
+
+import argparse
+import ipaddress
+import os
+import sys
+from urllib.parse import quote, urlencode, urlsplit
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from qutefifo import message, send, url_arg  # noqa: E402
+
+# Names that only resolve here or on the tailnet, never for the service.
+LOCAL_SUFFIXES = ("localhost", "home.arpa", "local", "lan", "internal", "ts.net")
+
+
+def local_reason(url):
+    """Why this URL mustn't be sent, or None when it may."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        return f"not a web page ({parts.scheme or 'no'} scheme)"
+    host = (parts.hostname or "").rstrip(".").lower()
+    try:
+        if not ipaddress.ip_address(host).is_global:
+            return f"{host} is a local or private address"
+        return None
+    except ValueError:
+        pass
+    if "." not in host or any(host == s or host.endswith("." + s) for s in LOCAL_SUFFIXES):
+        return f"{host} is a local name"
+    return None
+
+
+def google_page(url, target):
+    # The proxy form translate.google.com/translate?u= redirects to, built here: that
+    # endpoint answers a Proton exit with a captcha far more often than translate.goog.
+    # www.spiegel.de becomes www-spiegel-de.translate.goog (a `-` doubled first).
+    parts = urlsplit(url)
+    try:
+        ipaddress.ip_address(parts.hostname)
+        host = None  # an address has no translate.goog name
+    except ValueError:
+        try:
+            host = parts.hostname.encode("idna").decode()
+        except UnicodeError:
+            host = None
+    if parts.port or not host:  # no known translate.goog form; let Google build it
+        bare = parts._replace(netloc=parts.netloc.rpartition("@")[2]).geturl()
+        query = urlencode({"sl": "auto", "tl": target, "hl": target, "u": bare})
+        return f"https://translate.google.com/translate?{query}"
+    host = host.replace("-", "--").replace(".", "-")
+    params = {"_x_tr_sl": "auto", "_x_tr_tl": target, "_x_tr_hl": target}
+    if parts.scheme == "http":
+        params["_x_tr_sch"] = "http"
+    query = "&".join(filter(None, (parts.query, urlencode(params))))
+    fragment = f"#{parts.fragment}" if parts.fragment else ""
+    return f"https://{host}.translate.goog{parts.path or '/'}?{query}{fragment}"
+
+
+def google_text(text, target):
+    query = urlencode({"sl": "auto", "tl": target, "text": text, "op": "translate"})
+    return f"https://translate.google.com/?{query}"
+
+
+def deepl_text(text, target):
+    # DeepL reads source/target/text from the fragment, a `/` in the text escaped
+    # as `\/`. It ignores a fragment whose source is `auto` or unknown, but detects
+    # the language anyway, so any real code other than the target stands in.
+    source = "en" if target.startswith("de") else "de"
+    escaped = quote(text.replace("/", "\\/"), safe="")
+    return f"https://www.deepl.com/translator#{source}/{target}/{escaped}"
+
+
+SERVICES = {
+    "google": (google_page, google_text),
+    "deepl": (None, deepl_text),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--service", choices=SERVICES, required=True)
+    parser.add_argument("--target", required=True)
+    args = parser.parse_args()
+
+    url = os.environ.get("QUTE_URL", "")
+    reason = local_reason(url)
+    if reason:
+        message("error", f"translate: refused, {reason}")
+        return
+    if urlsplit(url).hostname.endswith(".translate.goog"):
+        message("warning", "translate: this page is already translated")
+        return
+    page_url, text_url = SERVICES[args.service]
+    selection = os.environ.get("QUTE_SELECTED_TEXT", "").strip()
+    if selection:
+        send(f"open -t {url_arg(text_url(selection, args.target))}")
+        message("info", f"translate: selection sent to {args.service}")
+    elif page_url:
+        send(f"open {url_arg(page_url(url, args.target))}")
+        message("info", f"translate: page URL sent to {args.service}")
+    else:
+        message("warning", f"translate: {args.service} has no whole-page form; select text to translate it")
+
+
+if __name__ == "__main__":
+    main()

@@ -60,7 +60,6 @@ let
     ".config/nvim" = "nvim/.config/nvim";
     ".config/qutebrowser" = "qutebrowser/.config/qutebrowser";
     ".config/starship.toml" = "starship/.config/starship.toml";
-    ".config/swayimg" = "swayimg/.config/swayimg";
     ".config/tealdeer" = "tealdeer/.config/tealdeer";
     ".local/share/Terraria/tModLoader/modpacks-src" =
       "tmodloader/.local/share/Terraria/tModLoader/modpacks-src";
@@ -143,6 +142,44 @@ in
     noMatches "custom-set-only-in-hosts" "custom.* is switched on only in hosts/*/default.nix:"
       "grep -rnE '^\\s*custom(\\.[A-Za-z.-]+)?\\s*=' --include='*.nix' . | grep -vE '^\\./hosts/[^/]+/default\\.nix:|^[^:]+:[0-9]+:\\s*custom\\.(health\\.probes|unitGrants)\\.'";
 
+  # Paths from before the dotfiles moved into this repo (ADR-0012); a script still reaching for one breaks silently.
+  no-stale-paths =
+    let
+      text = lib.fileset.toSource {
+        root = ../.;
+        fileset = lib.fileset.difference (lib.fileset.unions (
+          map lib.fileset.maybeMissing [
+            ../dots
+            ../pkgs
+            ../.claude
+          ]
+        )) (lib.fileset.fileFilter (file: lib.any file.hasExt binaryExts) ../.);
+      };
+      binaryExts = [
+        "jxl"
+        "png"
+        "jpg"
+        "jpeg"
+        "webp"
+        "gif"
+        "ico"
+        "ttf"
+        "otf"
+        "woff"
+        "woff2"
+      ];
+    in
+    pkgs.runCommandLocal "check-no-stale-paths" { } ''
+      cd ${text}
+      hits=$(grep -rnIE '(~|/home/[^/[:space:]]+|HOME[]})"'"'"' +.]*)/dots([^[:alnum:]_-]|$)|nixos/main([^[:alnum:]_-]|$)' . || true)
+      if [ -n "$hits" ]; then
+        echo "stale paths from before the dotfiles moved to ~/nixos/dots (ADR-0012):"
+        echo "$hits"
+        exit 1
+      fi
+      touch $out
+    '';
+
   hosts-are-plain =
     noMatches "hosts-are-plain"
       "host files other than default.nix are plain config, with no options or mkIf:"
@@ -159,7 +196,7 @@ in
 
   one-line-comments =
     noMatches "one-line-comments"
-      "code comments are one line (CODING_STANDARDS.md); these continue one:"
+      "code comments are one line (CODING_STANDARDS.md); a comment line directly under another counts as its continuation, so merge them or move one:"
       "find . -name '*.nix' -exec awk 'FNR==1{p=0} /^[[:space:]]*#/{if(p)print FILENAME\":\"FNR\": \"$0; p=1; next} {p=0}' {} +";
 
   # filestatus trusts the sops metadata, so values are inspected too; only key paths are printed, never values; dots/ is skipped, since spotting a plaintext credential in a dotfile needs a secret scanner, not sops.

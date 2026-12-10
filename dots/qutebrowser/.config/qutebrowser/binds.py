@@ -1,3 +1,5 @@
+import shlex
+
 # --- General binds ---
 if c.tabs.position == "top":
     config.bind("J", "tab-prev")
@@ -109,6 +111,33 @@ config.bind(
     ",ut",
     "config-cycle tabs.show always switching",
 )  # cycle showing tabs only
+
+# [r]eader view of this article in the same tab, in the theme's colors; back returns
+_READER_COLORS = " ".join(
+    shlex.quote(str(color))
+    for color in (
+        c.colors.webpage.bg,
+        c.colors.completion.fg,
+        c.colors.completion.odd.bg,
+        c.colors.statusbar.url.success.https.fg,
+    )
+)
+c.aliases["reader"] = f"spawn --userscript reader {_READER_COLORS}"
+config.bind(",ur", "reader")
+# The view is a local file, which loads remote images only with this; its CSP blocks scripts
+config.set("content.local_content_can_access_remote_urls", True, "file:///*/qute-reader/*")
+
+# Trans[l]ate the page, or the selection, by sending it to the service: google or deepl
+# (selections only); `:translate --service deepl` uses the other one once
+TRANSLATE_SERVICE = "google"
+TRANSLATE_TARGET = "en"
+c.aliases["translate"] = (
+    f"spawn --userscript translate --service {TRANSLATE_SERVICE} --target {TRANSLATE_TARGET}"
+)
+config.bind(",ul", "translate")
+
+# Clear this site's storage, for a stuck login or bad site state
+c.aliases["clear-site"] = f"jseval -f {JS / 'clear-site.js'}"
 
 # --- Darkmode ---
 config.bind(

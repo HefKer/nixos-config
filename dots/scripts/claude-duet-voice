@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Starts or ends Claude Duet's voice conversation from any window (niri's Mod+T): sends the
+# duet-voice userscript over IPC to the running Duet instance, which claude-duet starts with
+# new_instance_open_target tab-silent, so the command neither raises nor focuses its window.
+# With no instance it notifies rather than starting one: a new one opens on its own workspace,
+# takes focus, and has no page loaded to click yet.
+
+set -euo pipefail
+
+if ! niri msg -j windows | jq -e 'any(.[]; .app_id == "claude-duet")' >/dev/null; then
+	notify-send -a "Claude Duet" "Claude Duet isn't running" "Mod+Alt+C opens it; then Mod+T starts talking."
+	exit 1
+fi
+exec "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/claude-duet" ":spawn --userscript duet-voice"

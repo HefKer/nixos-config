@@ -1,17 +1,12 @@
----
-name: nvim-config
-description: nvim package (`dots/nvim`), a LazyVim config: plugins, keymaps, options, and the `lua/config/` modules (prompt pane, issue picker). Use when editing or testing any of them.
----
+# nvim package
 
-# nvim config (dots)
-
-Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
-
-This is a **LazyVim** distro, not a from-scratch config.
+A **LazyVim** distro, not a from-scratch config: plugins, keymaps, options, and the `lua/config/` modules (prompt pane, issue picker). Paths here are relative to `.config/nvim/` unless they say otherwise.
 
 ## Don't reinvent what LazyVim provides
 
 Before adding a plugin, keymap, or autocmd, check whether LazyVim already ships it. LazyVim bundles LSP, formatting, completion, pickers, statusline, and a large keymap set. Adding a competing plugin or re-binding something LazyVim owns causes conflicts that are hard to trace.
+
+Before building a feature, check nvim's own defaults too (`$VIMRUNTIME`, `:h`).
 
 Prefer extending or overriding LazyVim's spec over replacing it — return a plugin spec table with `opts` that merge, rather than re-declaring the plugin wholesale.
 

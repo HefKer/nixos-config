@@ -290,28 +290,21 @@ window-rule {
     open-floating true
 }
 
-// Quick run (Mod+;), a one-off command: small, floating, centred.
+// Small floating windows, centred, one size that fits both screens: 1000 px leaves 40 px each
+// side on the 1080-wide vertical DP-2. A floating window keeps its pixel size when moved to the
+// other screen, so a proportion would not fit both. Add a window here with one more match.
 window-rule {
+    // Quick run (Mod+;), a one-off command.
     match app-id="^quick-run$"
-    open-floating true
-    default-column-width { fixed 1100; }
-    default-window-height { fixed 560; }
-}
-
-// The bind palette (Mod+Shift+/), fzf in a WezTerm: floating and centred, about fuzzel's size.
-window-rule {
+    // The bind palette (Mod+Shift+/), fzf in a WezTerm.
     match app-id="^bind-palette$"
-    open-floating true
-    default-column-width { fixed 1100; }
-    default-window-height { fixed 560; }
-}
-
-// qutebrowser's external editor (Ctrl-E in a text field): nvim floating over the browser, so
-// editing a field feels inline rather than opening a new column.
-window-rule {
+    // qutebrowser's external editor (Ctrl-E in a text field): nvim floating over the browser,
+    // so editing a field feels inline rather than opening a new column.
     match app-id="^qute-editor$"
+    // The backlog capture (Mod+B): nvim on one idea, filed on :wq.
+    match app-id="^backlog-capture$"
     open-floating true
-    default-column-width { fixed 1100; }
+    default-column-width { fixed 1000; }
     default-window-height { fixed 560; }
 }
 
@@ -432,7 +425,7 @@ binds {
     Mod+Shift+G hotkey-overlay-title="Pick a Meme" { spawn "meme-pick"; }
     // Type "10m tea", "7:30 standup" or "weekdays 7:30 gym" to set a timer, alarm or repeating alarm, or pick a pending one to cancel or snooze; synced across hosts (from the nixos flake's alarm package).
     Mod+A hotkey-overlay-title="Set an Alarm" { spawn "alarm" "prompt"; }
-    // Pick the project (guessed from this window), type "title // body"; filed as a GitHub issue in the background, queued if offline (from the nixos flake's backlog package).
+    // Pick the project (guessed from this window), write the idea in a floating nvim (first line the title); :wq files it as a GitHub issue in the background, queued if offline (from the nixos flake's backlog package).
     Mod+B hotkey-overlay-title="Capture an Idea" { spawn "backlog" "prompt"; }
     // vim's : for the desktop: a floating fish prompt in normal mode, the clipboard a `p` away, unrun until Enter;
     // its output stays until a key, and a failure or a run over 10 s notifies. Again while a command runs hides it
@@ -492,6 +485,8 @@ binds {
     // Claude Duet in its own qutebrowser (~/nixos/dots/scripts/claude-duet), whose app-id keeps Mod+Alt+B off it; spawn-sh expands ~.
     // A scratch window like Notes: again while focused hides it on "hidden".
     Mod+Alt+C hotkey-overlay-title="Toggle Claude Duet" { spawn-sh "~/nixos/dots/scripts/scratch claude-duet ~/nixos/dots/scripts/claude-duet"; }
+    // ~/nixos/dots/scripts/claude-duet-voice. Not repeatable: a toggle, so a replay undoes it.
+    Mod+T repeat=false hotkey-overlay-title="Talk to Claude Duet: Start/End" { spawn-sh "~/nixos/dots/scripts/claude-duet-voice"; }
 
     // Call overlay (from the nixos flake's call-overlay package; pin it with the leader's w c). Not repeatable: each is a toggle, so a replay undoes it.
     Mod+M repeat=false hotkey-overlay-title="Focus the Call Overlay, Again to Go Back" { spawn "call-overlay" "focus"; }

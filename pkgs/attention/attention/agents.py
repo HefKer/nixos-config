@@ -2,8 +2,9 @@
 
 A mark is only kept while the live agent still carries the sequence number it was made for, so a
 restarted herdr, a closed pane or a new prompt leaves nothing behind. The marks hold what a
-snapshot can't: when the agent entered its band, where it was requeued to, and how long it has
-been watched.
+snapshot can't: when the agent entered its band, where it was requeued to, how long it has been
+watched, and whether it has been seen. A seen done agent stays open, behind the unseen ones, until
+prompted or closed.
 """
 
 from . import bands
@@ -33,7 +34,10 @@ def observe(marks, agents, now, unreachable=()):
         if key is None:
             continue
         if key in marks or agent.status in ("blocked", "done"):
-            live[key] = marks.get(key) or {"since": now, "order": now, "watched": 0, "handled": False}
+            live[key] = marks.get(key) or {"since": now, "order": now, "watched": 0, "seen": False}
+            # A mark stored as handled is a done agent already watched: a seen one.
+            if "handled" in live[key]:
+                live[key]["seen"] = live[key].pop("handled")
     marks.clear()
     marks.update(live)
 
@@ -43,7 +47,7 @@ def items(marks, agents, busy):
     found = []
     for agent in agents:
         mark = marks.get(mark_key(agent) or "")
-        if not mark or mark["handled"]:
+        if not mark:
             continue
         band = bands.BLOCKED_AGENT if agent.status == "blocked" else bands.DONE_AGENT
         if band == bands.DONE_AGENT and busy(agent):
@@ -54,6 +58,7 @@ def items(marks, agents, busy):
                 "kind": "agent",
                 "band": band,
                 "order": mark["order"],
+                "seen": band == bands.DONE_AGENT and mark["seen"],
                 "title": f"{agent.kind} {'needs you' if band == bands.BLOCKED_AGENT else 'finished'}",
                 "detail": " · ".join(filter(None, [agent.title, agent.place])),
                 "agent": agent,
@@ -63,8 +68,10 @@ def items(marks, agents, busy):
 
 
 def watched(marks, item, seeing, now):
-    """Counts a look at a done agent's item; handled once seen for WATCH_SECONDS without a break."""
+    """Counts a look at a done agent's item; seen once watched for WATCH_SECONDS without a break."""
     mark = marks[item["id"]]
+    if mark["seen"]:
+        return
     if not seeing or item["band"] != bands.DONE_AGENT:
         mark["watched"] = 0
         mark.pop("seen_at", None)
@@ -74,4 +81,4 @@ def watched(marks, item, seeing, now):
         mark["watched"] += now - last
     mark["seen_at"] = now
     if mark["watched"] >= WATCH_SECONDS:
-        mark["handled"] = True
+        mark["seen"] = True

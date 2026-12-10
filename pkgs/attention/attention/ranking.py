@@ -1,12 +1,12 @@
 """The attention queue: agent items and stored items merged, ranked by band, then oldest first.
-A failed command leads its band until skipped."""
+A failed command leads its band until skipped; a seen agent goes behind everything unseen in it."""
 
 from . import agents as agent_items
 from . import commands, herdr, messages
 
 
 def ranked(items):
-    return sorted(items, key=lambda item: (item["band"], not (item.get("failed") and not item.get("skipped")), item["order"]))
+    return sorted(items, key=lambda item: (item["band"], not (item.get("failed") and not item.get("skipped")), bool(item.get("seen")), item["order"]))
 
 
 def build(state, live_agents, now, busy=herdr.background_busy, unreachable=()):

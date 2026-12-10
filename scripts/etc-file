@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Usage: scripts/etc-file <path> [host]
+# Builds host's toplevel (default: this machine's hostname) from the working tree
+# and prints <path> from its /etc, e.g. `scripts/etc-file nix/nix.conf lenovo`.
+# Shows what a switch would install, without switching; untracked files are
+# invisible to the flake, so git add them first.
+set -euo pipefail
+
+case "${1:-}" in
+  -h | --help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  "") sed -n '2s/^# //p' "$0" >&2; exit 2 ;;
+esac
+
+path=${1#/}
+path=${path#etc/}
+host=${2:-$(hostname)}
+root=$(git rev-parse --show-toplevel)
+
+toplevel=$(nix build --no-link --print-out-paths \
+  "$root#nixosConfigurations.\"$host\".config.system.build.toplevel")
+file="$toplevel/etc/$path"
+if [ -d "$file" ]; then
+  ls -l "$file/"
+elif [ -e "$file" ]; then
+  cat "$file"
+else
+  echo "etc-file: $host builds no /etc/$path" >&2
+  exit 1
+fi

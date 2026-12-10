@@ -6,7 +6,9 @@ description: "Implement one HefKer/nixos-issues ticket on a new branch, verified
 Implement ticket `$ARGUMENTS` from `HefKer/nixos-issues`. Instructions the user gives alongside
 the number (merge, close the issue, skip review) override the matching step below.
 
-1. **Read the ticket** with the **Read** command in `docs/agents/issue-tracker.md`, then the
+1. **Read the ticket** with
+   `gh issue view <n> --repo HefKer/nixos-issues --json title,body,labels,comments --jq '.title, ([.labels[].name] | join(", ")), .body, (.comments[].body)'`
+   (the **Read** command of `docs/agents/issue-tracker.md`), then the
    ADRs and `GLOSSARY.md` terms it names as its authority, plus every ADR in `docs/adr/`
    covering the files or subsystem it touches. Where the ticket contradicts an ADR, stop and
    ask the user which wins before coding. Done when you can write its acceptance criteria as a
@@ -14,11 +16,12 @@ the number (merge, close the issue, skip review) override the matching step belo
    should change) or names the build differences it wants.
 2. **Branch in a new worktree** off `main`:
    `git worktree add -b <type>/<slug> /home/hefker/nixos/.claude/worktrees/<slug> main`, and work only there.
-3. **Commit in chunks**, one reviewable step each, the message ending
+3. **Commit in chunks**, one reviewable step each, loading `/writing-for-agents` before editing
+   `AGENTS.md`, `CLAUDE.md` or a skill, the message ending
    `(HefKer/nixos-issues#<n>)`, except the chunk that meets the last acceptance criterion, which
    ends `Closes HefKer/nixos-issues#<n>` (one per ticket the branch finishes): GitHub closes the
    ticket when that commit lands on `main`, whichever way it is merged. A chunk is done when
-   `nix flake check` passes and `scripts/same-system main` shows either `identical`/a reorder
+   `scripts/check` passes and `scripts/same-system main` shows either `identical`/a reorder
    with matching lists (neutral tickets) or only the differences the ticket names. Run `git add`
    on new files first, since the flake can't see untracked files.
 4. **Check acceptance**: every criterion from step 1 ticked off by a command whose output you

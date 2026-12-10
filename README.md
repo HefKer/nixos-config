@@ -77,6 +77,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   prints any `bwrap:` error, and any library `ldd` can't resolve in the new
   build that resolves for the same app on the running system.
   [`scripts/fhs-smoke`](scripts/fhs-smoke)
+- <a id="etc-file"></a>**Read a generated `/etc` file before you switch.**
+  `scripts/etc-file <path> [host]` builds the host's toplevel from the working
+  tree and prints `<path>` from its `/etc`, so you see the `nix.conf` or unit a
+  switch would install. [`scripts/etc-file`](scripts/etc-file)
+- <a id="on-lenovo"></a>**Run bash on a host whose login shell is fish.**
+  `ssh host '<bash>'` hands the snippet to fish, which rejects bash syntax.
+  `scripts/on-lenovo` pipes the snippet or stdin script to `bash -s` there,
+  passing output and exit code back, after a time-bounded probe that fails
+  fast with a hint when Tailscale SSH's check or a down host blocks it.
+  [`scripts/on-lenovo`](scripts/on-lenovo)
 - <a id="flake-update-check"></a>**Try the lock bump before you switch.** A
   weekly user timer bumps `flake.lock` in a throwaway worktree of `main`, runs
   `nix flake check` and builds every host, then writes a report of each
@@ -177,18 +187,20 @@ together](#how-it-fits-together) for what that means when you copy one.
   agent, Reply soon, finished agent, Later, oldest first within each. Agent
   items are read live from every herdr session, so a restart leaves none
   stale, and a Claude whose turn ended with subagents or background shells
-  still running counts as working. A finished agent drops out once watched
-  for 5 s or prompted; pressing the bind on one you haven't dealt with sends
-  it behind its peers. Discord and phone notifications are banded by rules,
-  then by TypeSafe's Jev from a few yes/no judgments that a truth table in
-  code combines. A burst from one channel, group chat or direct message is
-  one item with a count, in the highest band any of its messages earned, so
-  one press gets past it. A shell command that ran 30 s or more and ended
+  still running counts as working. A finished agent watched for 5 s turns
+  seen: it stays reachable behind the unseen ones, out of the bar's count,
+  until prompted or closed; pressing the bind on the one you're watching
+  sends it behind its peers, so repeats cycle through everything open.
+  Discord and phone notifications are banded by rules, then by TypeSafe's
+  Jev from a few yes/no judgments that a truth table in code combines. A
+  burst from one channel, group chat or direct message is one item with a
+  count, in the highest band any of its messages earned, so one press gets
+  past it. A shell command that ran 30 s or more and ended
   while its pane was out of view joins the finished agents, failures first,
   and the bind lands on its pane; fish's postexec hook makes no call at all
   for a short one. [`pkgs/attention/`](pkgs/attention/)
 - <a id="stale-tabs"></a>**Finished herdr tabs close themselves, resumably.**
-  A tab whose Claude is done and handled, untouched for 3 days, with nothing
+  A tab whose Claude is done and seen, untouched for 3 days, with nothing
   else alive in it (an idle shell, or an nvim with no unsaved buffers) gets a
   `⌫` in its tab bar label for a day, then closes. Its notification stays in
   the notification center and resumes the Claude session in a new tab. The
@@ -494,7 +506,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   `call-overlay pin` floats the focused call window (Vesktop's Pop Out, a
   Teams meeting) small in the bottom-right corner. Niri has no sticky windows,
   so a user service reads its event stream and moves the window to every
-  workspace that gets focus, on either monitor, without taking focus. The app's
+  workspace that gets focus, on either monitor, without taking focus. Drag it
+  elsewhere and it keeps that spot, scaled to the other monitor's shape. The app's
   own window shows the speakers, streams and buttons. `big` toggles it to 90%
   of the screen over your work, `hide` parks it on a spare workspace, and
   `focus` jumps to it and back. Adapted from
@@ -707,20 +720,26 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`alarm.nix`](homes/modules/alarm.nix)
 - <a id="backlog"></a>**Ideas straight into a project's GitHub backlog.**
   Mod+B picks the project (guessed from the focused window, then the most
-  recently used), takes one line, `title // body`, and files it with `gh` in
-  the background as a `needs-triage` + `capture` issue, so the prompt is gone
+  recently used) and opens a small floating nvim: the first line is the
+  title, the rest a Markdown body of any length. `:wq` files it with `gh` in
+  the background as a `needs-triage` + `capture` issue, so the window is gone
   at once. `backlog add [project] "…"` does the same from a shell or an agent,
-  guessing from the working directory. Shift+Enter in the box (or
-  `--image FILE`) attaches the clipboard's image, committed to one private
-  attachments repo and embedded in the issue; `backlog upload FILE` uploads
-  one alone and prints its URL, for a comment. Esc keeps the text as that
-  project's draft, back in its box next time and marked in the picker; Ctrl+G
-  discards it. Offline, the idea and its image
+  guessing from the working directory. An image pasted into the buffer (or
+  `--image FILE`) is kept beside the text by path, then committed to one
+  private attachments repo on filing and embedded where it was pasted;
+  `backlog upload FILE` uploads one alone and prints its URL, for a comment.
+  `:q!` keeps the text as that project's draft, back in the editor next time
+  and marked in the picker; emptying the buffer discards it. Offline, the
+  idea and its images
   are queued and filed by the next capture or a 15-minute timer; a public repo
   is refused unless its entry says `public_ok`. Projects come from a YAML file
-  in the dotfiles, so adding one needs no rebuild.
+  in the dotfiles, so adding one needs no rebuild. Reading back, `backlog
+  fetch N DIR` downloads an issue's embedded images with `gh`'s auth, and
+  `backlog triage-list` prints each open issue on one line, for picking work
+  without reading every body.
   [`pkgs/backlog/`](pkgs/backlog/) ·
-  [`backlog.nix`](homes/modules/backlog.nix)
+  [`backlog.nix`](homes/modules/backlog.nix) ·
+  [`config/backlog.lua`](dots/nvim/.config/nvim/lua/config/backlog.lua)
 - <a id="area-label"></a>**Area labels for new issues, from Jev.** An hourly
   timer asks TypeSafe's Jev one yes/no question per area label about each
   open issue that has none, and adds those above 0.7. Each issue is asked
@@ -902,11 +921,11 @@ This repository is structured in a modularized format, with each directory servi
 
 **hosts**: One directory per machine. `default.nix` picks the platform and roles and turns them on; the other files hold facts unique to that one machine, such as its disk layout and site-specific wifi profiles.
 
-**lib**: Utility functions and constants used throughout the flake.
+**lib**: Constants, secrets wiring, and the flake's package set generated from `pkgs/`.
 
 **checks**: Tests `nix flake check` runs on top of evaluating every host: formatting (`nix fmt`) and the module conventions. `.githooks/pre-commit` runs them on every commit once enabled with `git config core.hooksPath .githooks`.
 
-**scripts**: `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch.
+**scripts**: `check` runs `nix flake check` showing only its tail but keeping its exit code; `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch. `etc-file` prints a file from a host's built `/etc`. `share-links` prints a Worth stealing entry's GitHub URLs and flags what isn't pushed.
 
 **homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in the dotfiles root, [`dots/`](dots/), and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
 
@@ -914,7 +933,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **secrets**: Secrets encrypted with sops-nix, one file per host plus a shared one; `.sops.yaml` at the root says which keys can read which file. See [Secrets](#secrets).
 
-**.claude/skills**, **.out-of-scope**: Skills for AI coding agents working here (one per dotfiles package, plus ticket and research workflows), and the requests I've decided against, with the reason.
+**.claude/skills**, **.out-of-scope**: Skills for AI coding agents working here (ticket and research workflows; a dotfiles package's own conventions sit in its `AGENTS.md`), and the requests I've decided against, with the reason.
 
 **docs**: Notes to myself. Architecture decisions, research, and things I've learned along the way. `docs/agents/` documents the workflows I use with AI coding agents — including where issues live, which is the private `nixos-issues` repo rather than this one (see `docs/adr/0002-issues-live-in-a-separate-private-repo.md`).
 

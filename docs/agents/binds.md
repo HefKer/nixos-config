@@ -6,8 +6,8 @@ defined in `GLOSSARY.md`.
 
 ## Before proposing a bind
 
-Answer each of these in the proposal itself. A bind is ready when every one has
-an answer:
+Answer each of these in the proposal itself, or in the commit message for a
+bind that is already implemented. A bind is ready when every one has an answer:
 
 1. **Rung**: how often the action is used, and whether it is needed mid-task.
    That decides its rung (below).

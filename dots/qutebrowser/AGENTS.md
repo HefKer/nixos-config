@@ -1,11 +1,6 @@
----
-name: qutebrowser-config
-description: qutebrowser package (`dots/qutebrowser`): which module to edit, how to reload config, GUI-written state, and qute-sandbox for running a throwaway instance. Use when changing, testing or debugging anything in qutebrowser: settings, binds, userscripts, sessions, pages.
----
+# qutebrowser package
 
-# qutebrowser config (dots)
-
-Before proposing, adding or changing a bind, read `docs/agents/binds.md`.
+Changing, testing or debugging anything in qutebrowser: settings, binds, userscripts, sessions, pages. Paths here are relative to `.config/qutebrowser/` unless they say otherwise.
 
 ## Edit the right module
 
@@ -25,6 +20,8 @@ Prefer `cc` over telling the user to restart; `cs` is enough when a change only 
 
 `autoconfig.yml` is state written by qutebrowser's own GUI/`:set` commands, and is gitignored. Changes belong in the Python config modules so they survive.
 
+Quickmarks live in `~/.config/qutebrowser/quickmarks`.
+
 ## Removing a keybind
 
 Because `cc` clears first, it rebuilds bindings from qutebrowser's defaults plus the config as it is now, so the key's default status decides the edit:
@@ -41,7 +38,7 @@ A Python userscript writes to `QUTE_FIFO` only through `userscripts/qutefifo.py`
 
 ## Testing in a live page
 
-To try a userscript, keybind or config change in a real page, or to debug a page (memory growth, crashes, DevTools protocol, local test pages), use `dots/scripts/qute-sandbox` (`--help` has the commands). It runs the repo's config in a throwaway instance and leaves the user's browser alone; `--profile` covers pages that need the user's logins, and `start -- <args>` passes qutebrowser flags such as `--debug`. Use it rather than a hand-rolled `qutebrowser --basedir`.
+To try a userscript, keybind or config change in a real page, or to debug a page (memory growth, crashes, DevTools protocol, local test pages), use `dots/scripts/qute-sandbox` (`--help` has the commands). It runs the repo's config in a throwaway instance inside a headless cage, off the user's screens; `shot` screenshots it. It leaves the user's browser alone; `--profile` covers pages that need the user's logins, and `start -- <args>` passes qutebrowser flags such as `--debug`. Use it rather than a hand-rolled `qutebrowser --basedir`.
 
 ## Editor integration
 

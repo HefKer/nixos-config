@@ -5,9 +5,11 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ["ATTENTION_STATE_DIR"] = tempfile.mkdtemp()
 
+from attention import __main__ as main  # noqa: E402
 from attention import agents, bands, claude, classify, messages, store  # noqa: E402
 from attention.herdr import Agent  # noqa: E402
 from attention.ranking import build, requeue  # noqa: E402
@@ -89,19 +91,52 @@ class Queue(unittest.TestCase):
         self.assertEqual(self.build([agent("a")], 1, busy=lambda _: True), [])
         self.assertEqual(len(self.build([agent("a")], 2)), 1)
 
-    def test_watching_five_seconds_handles_a_done_agent(self):
-        queue = self.build([agent("a")], 0)
+    def watch(self, item, start):
         with store.locked() as state:
-            for now in range(0, 6):
-                agents.watched(state.agents, queue[0], True, now)
-        self.assertEqual(self.build([agent("a")], 6), [])
+            for now in range(start, start + 6):
+                agents.watched(state.agents, item, True, now)
+
+    def test_watching_five_seconds_makes_a_done_agent_seen_not_handled(self):
+        queue = self.build([agent("a")], 0)
+        self.assertFalse(queue[0]["seen"])
+        self.watch(queue[0], 0)
+        queue = self.build([agent("a")], 6)
+        self.assertEqual(ids(queue), ["default/a/done/1"])
+        self.assertTrue(queue[0]["seen"])
+        # herdr marks it idle once looked at there; it stays seen and open.
+        self.assertTrue(self.build([agent("a", "idle")], 7)[0]["seen"])
+
+    def test_a_seen_agent_goes_behind_every_unseen_one_in_its_band(self):
+        live = [agent("old"), agent("new", completion=2), agent("blocked", "blocked")]
+        queue = self.build(live, 0)
+        self.watch(queue[1], 1)  # queue[0] is the blocked agent
+        with store.locked() as state:
+            state.agents["default/new/done/2"]["order"] = 5
+            state.messages["m/later"] = {"id": "m/later", "kind": "message", "band": bands.LATER, "order": 0, "title": "", "detail": ""}
+        queue = self.build(live, 10)
+        self.assertEqual(ids(queue), ["default/blocked/blocked/1", "default/new/done/2", "default/old/done/1", "m/later"])
+        self.assertEqual([item.get("seen") for item in queue], [False, False, True, None])
+
+    def test_prompting_or_closing_ends_a_seen_agent(self):
+        queue = self.build([agent("a"), agent("b")], 0)
+        self.watch(queue[0], 0)
+        self.watch(queue[1], 0)
+        self.assertEqual(len(self.build([agent("a"), agent("b")], 6)), 2)
+        self.assertEqual(ids(self.build([agent("a", "working"), agent("b", "idle")], 7)), ["default/b/done/1"])
+        self.assertEqual(self.build([agent("a", "working")], 8), [])
+
+    def test_a_mark_handled_before_seen_existed_reads_as_seen(self):
+        with store.locked() as state:
+            state.agents["default/a/done/1"] = {"since": 0, "order": 0, "watched": 5, "handled": True}
+        queue = self.build([agent("a", "idle")], 1)
+        self.assertTrue(queue[0]["seen"])
 
     def test_leaving_before_five_seconds_restarts_the_count(self):
         queue = self.build([agent("a")], 0)
         with store.locked() as state:
             for now, seeing in [(0, True), (1, True), (2, True), (3, False), (4, True), (5, True), (6, True)]:
                 agents.watched(state.agents, queue[0], seeing, now)
-        self.assertEqual(len(self.build([agent("a")], 7)), 1)
+        self.assertFalse(self.build([agent("a")], 7)[0]["seen"])
 
     def test_watching_does_not_handle_a_blocked_agent(self):
         queue = self.build([agent("a", "blocked")], 0)
@@ -109,6 +144,33 @@ class Queue(unittest.TestCase):
             for now in range(0, 10):
                 agents.watched(state.agents, queue[0], True, now)
         self.assertEqual(len(self.build([agent("a", "blocked")], 10)), 1)
+
+    def test_next_goes_to_the_unseen_agent_then_cycles_the_seen_ones(self):
+        live = [agent("s1"), agent("s2"), agent("u")]
+        queue = self.build(live, 0)
+        self.watch(queue[0], 0)
+        self.watch(queue[1], 0)
+        watching, went = [None], []
+
+        def current(state, now):
+            return build(state, live, now, idle)
+
+        def go(item):
+            went.append(item["agent"].terminal_id)
+            watching[0] = item["agent"].terminal_id
+            self.watch(item, 0)
+
+        with (
+            mock.patch.object(main, "current", current),
+            mock.patch.object(main, "go", go),
+            mock.patch.object(main.herdr, "watching", lambda a: a.terminal_id == watching[0]),
+            mock.patch.object(main.subprocess, "run"),
+            mock.patch.object(main.time, "time", side_effect=range(10, 20)),
+        ):
+            for _ in range(5):
+                main.cmd_next()
+        # u, once watched, joins the seen ones behind them; each press moves on and it wraps.
+        self.assertEqual(went, ["u", "s1", "s2", "u", "s1"])
 
     def test_going_to_a_message_handles_it(self):
         item, _ = messages.ingest({"summary": "Sam", "body": "hi", "id": 4}, 1, place=lambda _: "reply_soon")

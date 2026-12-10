@@ -100,6 +100,33 @@ file as it is now and to the commit that added it, which explains why.
   `Ctrl+Shift+V` pastes the clipboard as plain text.
   [`js/number.js`](.config/qutebrowser/js/number.js),
   [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="reader"></a>**Reader view in the theme's colors.** `,ur` (or
+  `:reader`) turns the current article into a clean page of title and body,
+  coloured from the theme and in the browser's own fonts, in the same tab so
+  back returns to it. A page with no article says so and stays as it was. Built
+  on Mozilla's Readability, like qutebrowser's bundled `readability-js`; the
+  output is sanitized and its CSP blocks scripts.
+  [`reader`](.local/share/qutebrowser/userscripts/reader),
+  [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="translate"></a>**Translate a page or a selection, no API key.** `,ul`
+  (or `:translate`) opens the page through Google Translate's `translate.goog`
+  proxy in the same tab, so back returns to the original; with text selected,
+  only that text goes to the service's text page, in a new tab. The service
+  (Google or DeepL, which has no keyless whole-page form) and the target
+  language are one setting each. Refuses local and private names and
+  addresses (localhost, `home.arpa`, the tailnet), which the service couldn't
+  fetch anyway.
+  [`translate`](.local/share/qutebrowser/userscripts/translate),
+  [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="clear-site"></a>**Clear one site's storage.** `:clear-site` asks
+  first, then clears the current site's localStorage, sessionStorage,
+  IndexedDB, Cache Storage, service workers and the cookies script can reach,
+  and reloads: the fix for a stuck login or bad site state without clearing
+  every site. Other origins and HttpOnly cookies are left alone, and the message
+  says so. Runs through `:jseval`, so a strict CSP doesn't stop it; a part that
+  throws is reported and the rest still cleared.
+  [`js/clear-site.js`](.config/qutebrowser/js/clear-site.js),
+  [`binds.py`](.config/qutebrowser/binds.py)
 - <a id="web-app-instance"></a>**One site as its own app.** A second
   qutebrowser with a persistent basedir of its own opens claude.ai in a window
   apart from the main browser, keeps its own sign-in, and carries its own
@@ -107,6 +134,17 @@ file as it is now and to the commit that added it, which explains why.
   files, so binds and theme match, hides the tab bar, and keeps the GUI-written
   `autoconfig.yml` and quickmarks to itself.
   [`scripts/claude-duet`](../scripts/claude-duet)
+- <a id="web-app-voice"></a>**A global key for a web app's voice button.** One
+  niri bind starts Claude Duet's voice conversation, and again ends it, from
+  any window, with the Duet window hidden or not, and focus stays put. The
+  bind sends a userscript to the instance over IPC; the instance runs with
+  `new_instance_open_target tab-silent`, so the command neither raises the
+  window nor takes focus. The userscript finds the control in the live DOM by
+  its aria-label, the end control first, and clicks it with `:click-element`,
+  a real mouse event the page treats as a user gesture. No control, or no
+  instance, notifies on the desktop.
+  [`duet-voice`](.local/share/qutebrowser/userscripts/duet-voice),
+  [`scripts/claude-duet-voice`](../scripts/claude-duet-voice)
 
 ### Sessions
 
@@ -252,6 +290,10 @@ file as it is now and to the commit that added it, which explains why.
 - **Passwords:** the `,q…` binds call
   [qutewarden](https://github.com/HefKer/qutewarden), a Bitwarden userscript kept
   in its own repo.
+- **Reader view:** Node.js with `@mozilla/readability`, `jsdom` and
+  `dompurify`, found through `NODE_PATH`; the script's interpreter is
+  `qute-reader-node`, a wrapper that sets it (the nixos flake builds it from
+  readability-cli's bundle).
 - **Spellcheck (en-US)**, on NixOS:
 
   ```sh

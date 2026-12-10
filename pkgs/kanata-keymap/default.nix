@@ -41,6 +41,14 @@ stdenvNoCC.mkDerivation {
     # An open overlay answers IPC and closes; --no-duplicate stops a press landing before it answers from starting a second.
     cat >$out/bin/kanata-keymap <<EOF
     #!${runtimeShell}
+    usage="Usage: kanata-keymap
+    Toggles the keymap overlay: opens it, or closes an open one. In it, a number
+    key picks a layer and / searches. kanata-keymap-render redraws its images."
+    case "\''${1-}" in
+      "") ;;
+      -h | --help) echo "\$usage"; exit 0 ;;
+      *) echo "\$usage" >&2; exit 2 ;;
+    esac
     export PATH=${systemdBin}:\$PATH
     export KANATA_KEYMAP_FOLLOW=$out/bin/kanata-keymap-follow
     overlay=$out/share/kanata-keymap/overlay
