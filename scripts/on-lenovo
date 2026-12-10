@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Usage: scripts/on-lenovo 'bash snippet'   or   scripts/on-lenovo < script.sh
+# Runs bash on the lenovo through `bash -s`, since its fish login shell breaks `ssh lenovo '<bash>'`.
+# Passes stdout, stderr and the remote exit code back. A probe bounded by ON_LENOVO_TIMEOUT
+# (seconds, default 15) fails fast with exit 255 when ssh can't get through: host down, or
+# Tailscale SSH's additional check waiting for approval. ON_LENOVO_HOST overrides the host.
+set -euo pipefail
+
+host=${ON_LENOVO_HOST:-lenovo}
+limit=${ON_LENOVO_TIMEOUT:-15}
+
+usage() { sed -n '2,6s/^# \{0,1\}//p' "$0"; }
+
+case ${1:-} in
+  -h | --help) usage; exit 0 ;;
+esac
+if [ $# -gt 1 ] || { [ $# -eq 0 ] && [ -t 0 ]; }; then
+  usage >&2
+  exit 2
+fi
+
+probe_err=$(mktemp)
+trap 'rm -f "$probe_err"' EXIT
+if ! timeout "$limit" ssh -n -o BatchMode=yes -o ConnectTimeout="$limit" "$host" true 2>"$probe_err"; then
+  cat "$probe_err" >&2
+  echo "on-lenovo: ssh to $host didn't get through within ${limit}s (host down, or Tailscale SSH's additional check is waiting for approval)." >&2
+  echo "on-lenovo: ask the user to approve the check (open the URL above, if any) or to run the command on $host and send its output." >&2
+  exit 255
+fi
+
+if [ $# -eq 1 ]; then
+  printf '%s\n' "$1" | ssh -o BatchMode=yes "$host" bash -s
+else
+  ssh -o BatchMode=yes "$host" bash -s
+fi

@@ -77,6 +77,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   prints any `bwrap:` error, and any library `ldd` can't resolve in the new
   build that resolves for the same app on the running system.
   [`scripts/fhs-smoke`](scripts/fhs-smoke)
+- <a id="on-lenovo"></a>**Run bash on a host whose login shell is fish.**
+  `ssh host '<bash>'` hands the snippet to fish, which rejects bash syntax.
+  `scripts/on-lenovo` pipes the snippet or stdin script to `bash -s` there,
+  passing output and exit code back, after a time-bounded probe that fails
+  fast with a hint when Tailscale SSH's check or a down host blocks it.
+  [`scripts/on-lenovo`](scripts/on-lenovo)
 - <a id="flake-update-check"></a>**Try the lock bump before you switch.** A
   weekly user timer bumps `flake.lock` in a throwaway worktree of `main`, runs
   `nix flake check` and builds every host, then writes a report of each
