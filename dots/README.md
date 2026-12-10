@@ -201,7 +201,8 @@ Every image is public for good, since LFS objects outlive a deleted file. So
 each one comes from a **throwaway instance** that has the repo's config and none
 of my data:
 
-- **qutebrowser**: [`scripts/qute-sandbox`][qute-sandbox], or `--basedir` on
+- **qutebrowser**: [`scripts/qute-sandbox`][qute-sandbox], which runs it in a
+  headless cage and captures it with `shot`, or `--basedir` on
   a short path holding a copy of the config. The IPC socket lives under the
   basedir, and a long path overflows the socket path limit.
 - **Terminal apps**: [`scripts/claude-shot`][claude-shot] opens the program in
