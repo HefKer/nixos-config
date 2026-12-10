@@ -6,7 +6,7 @@ A **LazyVim** distro, not a from-scratch config: plugins, keymaps, options, and 
 
 Before adding a plugin, keymap, or autocmd, check whether LazyVim already ships it. LazyVim bundles LSP, formatting, completion, pickers, statusline, and a large keymap set. Adding a competing plugin or re-binding something LazyVim owns causes conflicts that are hard to trace.
 
-Before building a feature, check nvim's own defaults too (`$VIMRUNTIME`, `:h`): nvim may already handle it.
+Before building a feature, check nvim's own defaults too (`$VIMRUNTIME`, `:h`).
 
 Prefer extending or overriding LazyVim's spec over replacing it — return a plugin spec table with `opts` that merge, rather than re-declaring the plugin wholesale.
 
