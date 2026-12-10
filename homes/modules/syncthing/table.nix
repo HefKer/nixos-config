@@ -137,6 +137,8 @@ in
       id = "ha1jq-rn4g0";
       path = ".local/state/alarms";
       peers = workstations;
+      # A dismiss should stop the other host's ring within a second or two, not after Syncthing's default 10 s batching.
+      watcherDelay = 1;
     };
     Downloads = {
       id = "yftau-peu5g";

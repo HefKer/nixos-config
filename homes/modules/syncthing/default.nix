@@ -118,6 +118,7 @@ in
         }
         // lib.optionalAttrs (row ? versioning) { versioning = versioning name row.versioning; }
         // lib.optionalAttrs (row.ignorePerms or false) { ignorePerms = true; }
+        // lib.optionalAttrs (row ? watcherDelay) { fsWatcherDelayS = row.watcherDelay; }
         // lib.optionalAttrs (isAppState row) { maxConflicts = 0; }
       ) rows;
 
