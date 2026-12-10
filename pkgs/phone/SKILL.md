@@ -62,6 +62,8 @@ The phone baseline is `phone/baseline/default.nix` in the nixos repo: the settin
 
 UI work needs the phone awake and unlocked. If `dumpsys window` shows `isKeyguardShowing=true`, ask the user to unlock it; the PIN stays with the user.
 
+For a UI errand on a charging phone, run `adb shell svc power stayon true` once it is unlocked, so it stays awake between steps, and `svc power stayon false` when done; unplugged, stayon does nothing.
+
 Every touch is grounded in a fresh UI dump: read the dump, act, dump again to confirm the screen moved where you meant. A swipe that doesn't register leaves you on the old screen, and a long-press then lands on whatever sits there.
 
 - `adb exec-out uiautomator dump /dev/tty` prints the tree on one line; split it with `tr '>' '\n'` before grepping. `bounds` are in screen pixels (1440×3120), the same space `input` takes.
