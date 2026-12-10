@@ -2,7 +2,7 @@
 let
   # The OLED on DP-1, by model as DMS's OLED Bar matches it.
   model = "AW2725D";
-  idleSeconds = 300;
+  idleSeconds = 180;
 in
 {
   systemd.user.services.idle-blank = {

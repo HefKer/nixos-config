@@ -876,7 +876,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   No TLP, so it sits beside `power-profiles-daemon`.
   [`hosts/lenovo/battery.nix`](hosts/lenovo/battery.nix)
 - <a id="idle-blank"></a>**Black out one OLED when idle, not power it off.**
-  A quickshell of its own covers just that output in a black overlay after 5
+  A quickshell of its own covers just that output in a black overlay after 3
   idle minutes, and the next key or pointer move uncovers it at once: no
   panel wake-up, no output reshuffle, no lock. Black OLED pixels are off, so
   it guards against burn-in like DPMS does. Idle inhibitors hold it off, so a
