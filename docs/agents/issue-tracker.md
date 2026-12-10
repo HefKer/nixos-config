@@ -48,6 +48,11 @@ Every effort lives in `HefKer/nixos-issues`, the homelab included (migrated 2026
 milestone `homelab`, map `#88`). `.scratch/` holds no tickets, only throwaway scripts and
 logs, so it is never a place to look for work.
 
+The exception is `.scratch/notes/`: live reference notes (household facts, exact hardware
+models) recorded nowhere else. It is gitignored and lives only in the main checkout, so from
+any worktree read `/home/hefker/nixos/.scratch/notes/` (`homelab.md` for the homelab) before
+asking the user a fact, and keep it out of commits.
+
 The homelab was once kept local so its notes stayed readable while the homelab was down.
 That only bites a tracker hosted *on* the homelab; GitHub stays reachable over phone data.
 If the tracker ever moves to a self-hosted Forgejo, the argument returns — see ADR-0002.
@@ -94,3 +99,13 @@ Used by `/wayfinder`. The **map** is one issue; each ticket is a **child** issue
   first write.
 - **Resolve**: comment the answer, close the issue, then append a context pointer (gist +
   link) to the map's Decisions-so-far.
+- **Research tickets**: findings go to `/home/hefker/nixos/docs/research/<name>.md`, with no
+  branch and no push, and the agent given the ticket does the reading itself rather than
+  spawning another agent. This overrides what the wayfinder and research skills say about
+  branches, pushing and background agents.
+- **Grilling**: gloss any term in a question that the user hasn't used themselves.
+- **nixpkgs source**: `nix eval --raw .#nixosConfigurations.desktop.pkgs.path` prints the
+  store path of the nixpkgs the config builds from; read module sources and option
+  definitions there.
+- **Agent briefs**: before working from a ticket's Agent Brief, check its claims about the
+  repo against the current tree, and say in the hand-back which no longer held.
