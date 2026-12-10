@@ -44,6 +44,9 @@ show() {
 	ws_out=$(niri msg -j workspaces | jq -r --arg i "$hidden_id" '.[] | select((.id | tostring) == $i) | .output')
 	if [[ $ws_out != "$out" ]]; then
 		niri msg action move-window-to-monitor --id "$id" "$out"
+		# niri keeps its position as a fraction of the old screen, which can push it off a
+		# narrower one: centre it again.
+		niri msg action center-window --id "$id"
 	else
 		idx=$(niri msg -j workspaces | jq -r --arg o "$out" '.[] | select(.output == $o and .is_active) | .idx')
 		niri msg action move-window-to-workspace --window-id "$id" --focus false "$idx"
