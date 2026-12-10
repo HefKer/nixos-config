@@ -87,11 +87,11 @@ let
     exec "$@"
   '';
 
-  # The capture's nvim: $FAKE/edit's first line is how it leaves (file, draft, crash), the rest the text left; @IMG:F@ pastes $FAKE/F by path, @DROP:F@ pastes then deletes it.
+  # The capture's nvim: $FAKE/edit's first line is how it leaves (file, draft, crash), the rest the text left; draft copies the buffer as config.backlog does; @IMG:F@ pastes $FAKE/F by path, @DROP:F@ pastes then deletes it.
   fakeNvim = writeShellScriptBin "nvim" ''
     f=''${!#}
     cp "$f" "$FAKE/seen"
-    env | grep -E '^BACKLOG_(IMAGES|PROJECT|RESULT)=' | sed 's/=.*//' | sort | tr '\n' ' ' >"$FAKE/nvim-env"
+    env | grep -E '^BACKLOG_(DRAFT|IMAGES|PROJECT|RESULT)=' | sed 's/=.*//' | sort | tr '\n' ' ' >"$FAKE/nvim-env"
     echo "$BACKLOG_PROJECT" >>"$FAKE/nvim-projects"
     result=$(head -n 1 "$FAKE/edit")
     text=$(tail -n +2 "$FAKE/edit")
@@ -101,9 +101,10 @@ let
       [ "''${BASH_REMATCH[1]}" = IMG ] && new="![image]($BACKLOG_IMAGES/''${BASH_REMATCH[2]})"
       text=''${text//"''${BASH_REMATCH[0]}"/"$new"}
     done
-    [ "$result" = crash ] && exit 1
-    printf '%s\n' "$text" >"$f"
-    echo "$result" >"$BACKLOG_RESULT"
+    case $result in
+      file) printf '%s\n' "$text" >"$f" && echo file >"$BACKLOG_RESULT" ;;
+      draft) printf '%s\n' "$text" >"$BACKLOG_DRAFT" ;;
+    esac
   '';
 
   backlog = callPackage ./. {
@@ -375,7 +376,7 @@ runCommandLocal "backlog-tests"
     expect "$([ -e "$record" ] && echo recorded || echo none)" none "leaving with a draft records nothing"
     expect "$(cat "$FAKE/wezterm-args" | cut -d' ' -f1-4)" "start --always-new-process --class backlog-capture" \
       "the editor opens in a backlog-capture window"
-    expect "$(cat "$FAKE/nvim-env")" "BACKLOG_IMAGES BACKLOG_PROJECT BACKLOG_RESULT " "telling nvim where things go"
+    expect "$(cat "$FAKE/nvim-env")" "BACKLOG_DRAFT BACKLOG_IMAGES BACKLOG_PROJECT BACKLOG_RESULT " "telling nvim where things go"
     rm "$drafts/dots"
 
     : >"$LOG"

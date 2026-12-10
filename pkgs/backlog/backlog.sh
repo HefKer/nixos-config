@@ -263,13 +263,16 @@ local_images() {
   done < <(image_urls)
 }
 
-# Removes the pasted images the text on stdin embeds, and each one's capture directory once empty.
+# Removes pasted image $1, and its capture's directory once empty.
+remove_image() {
+  rm -f "$1"
+  [ "${1%/*}" = "$images" ] || rmdir "${1%/*}" 2>/dev/null || true
+}
+
+# Removes the pasted images the text on stdin embeds.
 drop_images() {
   local f
-  while IFS= read -r f; do
-    rm -f "$f"
-    [ "${f%/*}" = "$images" ] || rmdir "${f%/*}" 2>/dev/null || true
-  done < <(local_images)
+  while IFS= read -r f; do remove_image "$f"; done < <(local_images)
 }
 
 # Files one issue, image $6 embedded. Exit 0 filed (URL on stdout), 2 refused as public, 3 network, 4 other (message).
@@ -292,7 +295,6 @@ send() {
     fi
     body=${body:+$body$'\n\n'}"![image]($url)"
   fi
-  # A pasted image's local path becomes its upload's URL, in place.
   local pasted=$body f
   while IFS= read -r f; do
     if ! url=$(upload "$f"); then
@@ -393,12 +395,12 @@ cmd_flush() {
 }
 
 cmd_add() {
-  local p name repo labels public_ok out rc=0 extra="" image="" from_box=0
+  local p name repo labels public_ok out rc=0 extra="" image="" from_capture=0
   while :; do
     case ${1:-} in
       -h | --help) usage && exit 0 ;;
       --notify) notify=1 && shift ;;
-      --from-box) from_box=1 && shift ;;
+      --from-capture) from_capture=1 && shift ;;
       --image)
         [ $# -ge 2 ] || die "usage: backlog add [--image FILE] [PROJECT] \"TITLE // BODY\""
         image=$2 && shift 2
@@ -407,9 +409,10 @@ cmd_add() {
     esac
   done
   # The prompt cleared its draft on filing, so text exiting unfiled and unqueued goes back, unless a newer draft was written meanwhile.
-  if [ "$from_box" = 1 ] && [ $# = 2 ]; then
-    box_name=$1 box_line=$2
-    trap 'has_draft "$box_name" || save_draft "$box_name" "$box_line"' EXIT
+  if [ "$from_capture" = 1 ] && [ $# = 2 ]; then
+    capture_name=$1 capture_text=$2
+    # A newer draft wins, so this text's pasted images go.
+    trap 'if has_draft "$capture_name"; then drop_images <<<"$capture_text"; else save_draft "$capture_name" "$capture_text"; fi' EXIT
   fi
   if [ -n "$image" ]; then
     [ -f "$image" ] && [ -r "$image" ] || die "no readable image at $image"
@@ -464,11 +467,11 @@ cmd_add() {
   wait
 }
 
-# Opens $1 in a floating nvim and waits; its config.backlog writes $2 (file or draft) on leaving and pastes images into $3; env, not WezTerm, carries them.
-edit() {
+# Opens capture dir $1's text for project $2 in a floating nvim and waits; config.backlog's env contract, passed by env so WezTerm can't drop it.
+open_capture() {
   wezterm start --always-new-process --class backlog-capture -- \
-    env BACKLOG_RESULT="$2" BACKLOG_IMAGES="$3" BACKLOG_PROJECT="$4" \
-    nvim -c "lua require('config.backlog').start()" "$1"
+    env BACKLOG_RESULT="$1/result" BACKLOG_DRAFT="$1/draft" BACKLOG_IMAGES="$3" BACKLOG_PROJECT="$2" \
+    nvim -c "lua require('config.backlog').start()" "$1/text.md"
 }
 
 # Removes the images that the old text $1 embedded or that were pasted into $3, unless the new text $2 embeds them.
@@ -477,14 +480,13 @@ forget_images() {
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     grep -qF -- "]($f)" <<<"$2" && continue
-    rm -f "$f"
-    [ "${f%/*}" = "$images" ] || rmdir "${f%/*}" 2>/dev/null || true
+    remove_image "$f"
   done < <({ local_images <<<"$1"; find "$3" -type f; } | sort -u)
   rmdir "$3" 2>/dev/null || true
 }
 
 cmd_prompt() {
-  local name idx n cap shots file old="" text result
+  local name idx n cap pasted old="" text result
   local -a names=() shown=() rest=()
   if [ $# -gt 0 ]; then
     name=$1
@@ -510,21 +512,21 @@ cmd_prompt() {
   fi
   mkdir -p "$state/captures" "$images"
   cap=$(mktemp -d "$state/captures/XXXXXXXX")
-  shots=$(mktemp -d "$images/XXXXXXXX")
-  n=$(draft_file "$name")
-  file=$cap/${n##*/}.md
-  if has_draft "$name"; then
-    old=$(read_draft "$name")
-    printf '%s\n' "$old" >"$file"
-  else
-    : >"$file"
-  fi
-  edit "$file" "$cap/result" "$shots" "$name" || true
-  # No result means nvim never got to say: keep whatever reached the file, as a draft.
+  pasted=$(mktemp -d "$images/XXXXXXXX")
+  if has_draft "$name"; then old=$(read_draft "$name"); fi
+  printf '%s' "$old" >"$cap/text.md"
+  open_capture "$cap" "$name" "$pasted" || true
   result=$(cat "$cap/result" 2>/dev/null || true)
-  text=$(<"$file")
+  # Filed, the written file; else the buffer as nvim last copied it; else, if nvim never ran or changed nothing, the old draft.
+  if [ "$result" = file ]; then
+    text=$(<"$cap/text.md")
+  elif [ -f "$cap/draft" ]; then
+    text=$(<"$cap/draft")
+  else
+    text=$old
+  fi
   rm -rf "$cap"
-  forget_images "$old" "$text" "$shots"
+  forget_images "$old" "$text" "$pasted"
   if [ -z "$(trim "$text")" ]; then
     clear_draft "$name"
     exit 0
@@ -535,7 +537,7 @@ cmd_prompt() {
   fi
   # Filed or queued, the text needs no draft; add restores it if the repo refuses it.
   clear_draft "$name"
-  setsid -f "$self" add --notify --from-box "$name" "$text" </dev/null >/dev/null 2>&1
+  setsid -f "$self" add --notify --from-capture "$name" "$text" </dev/null >/dev/null 2>&1
   repeat record backlog prompt "$name"
 }
 
