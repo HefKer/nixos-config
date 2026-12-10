@@ -37,7 +37,7 @@ for site in (
 config.set("content.cookies.store", True)
 # Bad certs on third-party resources are blocked silently; the page's own still asks.
 config.set("content.tls.certificate_errors", "ask-block-thirdparty")
-# config.set("content.javascript.enabled", False) # tsh keybind to toggle
+# config.set("content.javascript.enabled", False) # ts keybind to toggle
 
 # Brave Search's bot check keeps re-flagging the stock QtWebEngine UA, which
 # reports an old Chromium major; present as current desktop Chrome instead.

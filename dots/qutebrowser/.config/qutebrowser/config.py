@@ -3,6 +3,7 @@ config.load_autoconfig()  # Load settings done via the GUI
 config.source("appearance.py")
 config.source("privacy.py")
 config.source("filepicker.py")
+config.source("unbinds.py")
 config.source("binds.py")
 config.source("search_engines.py")
 config.source("spotify.py")

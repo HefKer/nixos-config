@@ -22,13 +22,15 @@ Prefer `cc` over telling the user to restart; `cs` is enough when a change only 
 
 Quickmarks live in `~/.config/qutebrowser/quickmarks`.
 
-## Removing a keybind
+## Binding and unbinding
+
+Binds go through `bind()` / `unbind()` from `keys.py`, never `config.bind` / `config.unbind`: those apply each bind at once and make `cc` re-read every bind per call, freezing the browser for seconds; `keys.py` batches them into one change per file.
 
 Because `cc` clears first, it rebuilds bindings from qutebrowser's defaults plus the config as it is now, so the key's default status decides the edit:
 
-- **Custom key** (absent from the defaults): delete its `config.bind()` line; `cc` drops it. `config.unbind()` on such a key errors with `Can't find binding`.
+- **Custom key** (absent from the defaults): delete its `bind()` line; `cc` drops it.
 - **Default key overridden by the config** (e.g. `d`, `u`): deleting the line restores qutebrowser's default action.
-- **Default key to disable**: keep `config.unbind("key")` in the config permanently.
+- **Default key to disable**: an `unbind("key")` in `unbinds.py`, with its reason.
 
 The defaults are listed under `bindings.default` in `qute://help/settings.html`.
 

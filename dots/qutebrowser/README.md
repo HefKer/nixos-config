@@ -19,7 +19,9 @@ and greasemonkey scripts for the things qutebrowser doesn't do on its own.
 |---|---|
 | [`appearance.py`](.config/qutebrowser/appearance.py) | Theme, left-hand icon-only tabs, dark mode, fonts |
 | [`privacy.py`](.config/qutebrowser/privacy.py) | WebRTC, cookies, adblock lists |
+| [`unbinds.py`](.config/qutebrowser/unbinds.py) | Default keybindings taken away, with the reason |
 | [`binds.py`](.config/qutebrowser/binds.py) | Every keybinding, grouped by prefix |
+| [`keys.py`](.config/qutebrowser/keys.py) | Batched `bind()`/`unbind()` the two above use instead of `config.bind` |
 | [`search_engines.py`](.config/qutebrowser/search_engines.py) | Search engine shortcuts (`:open nix foo`, `:open aw foo`, …) |
 | [`filepicker.py`](.config/qutebrowser/filepicker.py) | yazi as the file picker |
 | [`printing.py`](.config/qutebrowser/printing.py) | Print-to-PDF fixes |
@@ -258,6 +260,12 @@ file as it is now and to the commit that added it, which explains why.
   similar links go to the Spotify desktop app instead of the web player.
   [`spotify.py`](.config/qutebrowser/spotify.py) ·
   [5bd8683](https://github.com/HefKer/dots/commit/5bd8683)
+- <a id="batched-binds"></a>**`config-source --clear` in under a second.**
+  `config.bind` applies each bind at once, and every key parser re-reads all
+  binds on each one; after a clear, ~100 binds froze the browser for 5.7 s. A
+  helper writes them into `c.bindings.commands` instead, applied once per file:
+  0.6 s, same binds.
+  [`keys.py`](.config/qutebrowser/keys.py)
 - <a id="qutefifo"></a>**Userscript messages a page can't inject into.**
   qutebrowser splits a `QUTE_FIFO` line on `;;` and line breaks before it looks
   at quotes, so a page title with `;; spawn …` in it, echoed in a userscript's
