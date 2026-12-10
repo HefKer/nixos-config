@@ -74,5 +74,33 @@ expect $g pass 'gh issue list --json number'
 expect $g pass 'gh issue comment 12 --body "see --comments"'
 expect $g pass 'echo gh issue view --comments'
 
+a=block-amend-merge.sh
+# Run from pre-commit, git exports GIT_DIR and GIT_INDEX_FILE, which would aim every git call below at the repo being committed to and recurse through its hook.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+# Two throwaway repos: HEAD a merge in one, a plain commit in the other.
+amend_tmp=$(mktemp -d)
+(
+	export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+	gt() { git -C "$amend_tmp/$1" -c core.hooksPath=/dev/null "${@:2}"; }
+	for r in merge plain; do git init -q -b main "$amend_tmp/$r" && gt $r commit -q --allow-empty -m base; done
+	gt merge checkout -q -b side && gt merge commit -q --allow-empty -m side
+	gt merge checkout -q main && gt merge commit -q --allow-empty -m main
+	gt merge merge -q --no-ff --no-edit side
+)
+m=$amend_tmp/merge
+n=$amend_tmp/plain
+expect $a block "git -C $m commit --amend"
+expect $a block "git -C $m commit --amend --no-edit"
+expect $a block "git -C $m -c core.hooksPath=x commit -a --amend -m 'x'"
+expect $a block "cd $m && git commit --amend"
+expect $a block "(cd $m && git add -A && git commit --amend --no-edit)"
+expect $a pass "git -C $n commit --amend"
+expect $a pass "cd $n && git commit --amend --no-edit"
+expect $a pass "git -C $m commit -m 'fix'"
+expect $a pass "git -C $m log --amend"
+expect $a pass "echo git -C $m commit --amend"
+rm -rf "$amend_tmp"
+
 [ $fail -eq 0 ] && echo "hook tests passed"
 exit $fail
