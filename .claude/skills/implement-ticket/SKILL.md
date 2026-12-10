@@ -6,7 +6,9 @@ description: "Implement one HefKer/nixos-issues ticket on a new branch, verified
 Implement ticket `$ARGUMENTS` from `HefKer/nixos-issues`. Instructions the user gives alongside
 the number (merge, close the issue, skip review) override the matching step below.
 
-1. **Read the ticket** with the **Read** command in `docs/agents/issue-tracker.md`, then the
+1. **Read the ticket** with
+   `gh issue view <n> --repo HefKer/nixos-issues --json title,body,labels,comments --jq '.title, ([.labels[].name] | join(", ")), .body, (.comments[].body)'`
+   (the **Read** command of `docs/agents/issue-tracker.md`), then the
    ADRs and `GLOSSARY.md` terms it names as its authority, plus every ADR in `docs/adr/`
    covering the files or subsystem it touches. Where the ticket contradicts an ADR, stop and
    ask the user which wins before coding. Done when you can write its acceptance criteria as a
