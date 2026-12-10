@@ -12,6 +12,9 @@ for setting in "cspi":
     for scope in "hHu":
         unbind(f"t{setting}{scope}")
         unbind(f"t{setting.upper()}{scope}")
+# back/forward into a new tab; leaves t to the per-site toggles alone.
+unbind("th")
+unbind("tl")
 
 # Mute linter warnings
 # ruff: noqa: F821
