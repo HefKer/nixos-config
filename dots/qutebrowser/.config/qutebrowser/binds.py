@@ -75,7 +75,6 @@ c.content.javascript.log_message.excludes["userscript:_qute_js"] = [
 bind("<Ctrl-h>", "history")
 bind("cs", "config-source")
 bind("cc", "config-source --clear")  # --clear so deleted binds drop
-bind("cb", "bookmarks-reload")
 bind("cm", "quickmarks-reload")
 # m's quickmark-save, with the name prompt opened holding the group Jev picks for the page
 bind(",m", "spawn --userscript quickmark-file")

@@ -17,14 +17,17 @@ unbind("th")
 unbind("tl")
 
 # Duplicates of binds kept: co is x, ga is <Ctrl-T>, <F5>/<Ctrl-F5> are r/R,
-# g0/g^ are <Alt-1>, g$ is <Alt-9>.
-for key in ("co", "ga", "<F5>", "<Ctrl-F5>", "g0", "g^", "g$"):
+# g0/g^ are <Alt-1>, g$ is <Alt-9>, <Ctrl-^> is <Ctrl-Tab>.
+for key in ("co", "ga", "<F5>", "<Ctrl-F5>", "g0", "g^", "g$", "<Ctrl-^>"):
     unbind(key)
 # Bound to nop.
 unbind("<Ctrl-Shift-Tab>")
+# Background-tab opens, unreachable anyway: binds.py's x (close other tabs) fires first.
+unbind("xo")
+unbind("xO")
 
-# Copies to the primary selection (middle-click paste), unused on Wayland.
-for key in ("yY", "yT", "yD", "yP", "yM"):
+# Primary selection (middle-click paste) copies and opens, unused on Wayland.
+for key in ("yY", "yT", "yD", "yP", "yM", "pP", "PP", "wP"):
     unbind(key)
 
 # Bookmarks: quickmarks cover saving pages.
