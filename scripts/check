@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # Usage: scripts/check [nix flake check args...]
 # Runs nix flake check on the repo, prints only the last lines of its output and
-# exits with nix's status, so `scripts/check && git commit` stops on a failure
-# where `nix flake check | tail && git commit` would take tail's status.
-set -uo pipefail
+# exits with nix's status, so `scripts/check && git commit` stops on a failure.
+set -euo pipefail
 
-cd "$(git rev-parse --show-toplevel)" || exit 1
+cd "$(git rev-parse --show-toplevel)"
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
 
-nix flake check "$@" >"$out" 2>&1
-status=$?
+status=0
+nix flake check "$@" >"$out" 2>&1 || status=$?
 tail -n 30 "$out"
 exit "$status"
