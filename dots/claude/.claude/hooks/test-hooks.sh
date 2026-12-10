@@ -150,6 +150,22 @@ expect $s pass "git -C $m commit -m \"see git add -A\" path"
 expect $s pass "git -C $m commit -ma path"
 expect $s pass "git -C $m log --all"
 expect $s pass "echo git -C $m commit -am x"
+# Any pathspec naming the root, however spelled.
+expect $s block "git -C $m/sub add ../"
+expect $s block "git -C $m add sub/.."
+expect $s block "git -C $m add -A $m"
+expect $s block "sudo git -C $m add -A"
+# A heredoc body is message text, not commands; the command after it still counts.
+expect $s pass "git -C $m commit -F - -- path <<'EOF'
+don't run git add -A here
+EOF"
+expect $s block "git -C $m commit -F - -- path <<-EOF
+	text
+	EOF
+git -C $m add -A"
+# -u and -S take an attached argument: the a in it is no -a.
+expect $s pass "git -C $m commit -uall -m x -- path"
+expect $s pass "git -C $m commit -Sabc -m x -- path"
 unset CLAUDE_SHARED_CHECKOUT
 rm -rf "$sweep_tmp"
 
