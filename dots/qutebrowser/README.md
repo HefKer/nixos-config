@@ -100,6 +100,14 @@ file as it is now and to the commit that added it, which explains why.
   `Ctrl+Shift+V` pastes the clipboard as plain text.
   [`js/number.js`](.config/qutebrowser/js/number.js),
   [`binds.py`](.config/qutebrowser/binds.py)
+- <a id="reader"></a>**Reader view in the theme's colors.** `,ur` (or
+  `:reader`) turns the current article into a clean page of title and body,
+  coloured from the theme and in the browser's own fonts, in the same tab so
+  back returns to it. A page with no article says so and stays as it was. Built
+  on Mozilla's Readability, like qutebrowser's bundled `readability-js`; the
+  output is sanitized and its CSP blocks scripts.
+  [`reader`](.local/share/qutebrowser/userscripts/reader),
+  [`binds.py`](.config/qutebrowser/binds.py)
 - <a id="web-app-instance"></a>**One site as its own app.** A second
   qutebrowser with a persistent basedir of its own opens claude.ai in a window
   apart from the main browser, keeps its own sign-in, and carries its own
@@ -252,6 +260,10 @@ file as it is now and to the commit that added it, which explains why.
 - **Passwords:** the `,q…` binds call
   [qutewarden](https://github.com/HefKer/qutewarden), a Bitwarden userscript kept
   in its own repo.
+- **Reader view:** Node.js with `@mozilla/readability`, `jsdom` and
+  `dompurify`, found through `NODE_PATH`; the script's interpreter is
+  `qute-reader-node`, a wrapper that sets it (the nixos flake builds it from
+  readability-cli's bundle).
 - **Spellcheck (en-US)**, on NixOS:
 
   ```sh

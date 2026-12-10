@@ -1,3 +1,5 @@
+import shlex
+
 # --- General binds ---
 if c.tabs.position == "top":
     config.bind("J", "tab-prev")
@@ -109,6 +111,21 @@ config.bind(
     ",ut",
     "config-cycle tabs.show always switching",
 )  # cycle showing tabs only
+
+# [r]eader view of this article in the same tab, in the theme's colors; back returns
+_READER_COLORS = " ".join(
+    shlex.quote(str(color))
+    for color in (
+        c.colors.webpage.bg,
+        c.colors.completion.fg,
+        c.colors.completion.odd.bg,
+        c.colors.statusbar.url.success.https.fg,
+    )
+)
+c.aliases["reader"] = f"spawn --userscript reader {_READER_COLORS}"
+config.bind(",ur", "reader")
+# The view is a local file, which loads remote images only with this; its CSP blocks scripts
+config.set("content.local_content_can_access_remote_urls", True, "file:///*/qute-reader/*")
 
 # --- Darkmode ---
 config.bind(
