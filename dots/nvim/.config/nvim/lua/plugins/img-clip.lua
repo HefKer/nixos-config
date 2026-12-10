@@ -48,6 +48,24 @@ return {
   opts = {
     custom = {
       {
+        -- The backlog capture (config/backlog.lua): kept local and embedded by
+        -- path, so an offline capture keeps it; `backlog add` uploads it to the
+        -- attachments repo on filing and swaps the path for the URL.
+        trigger = function()
+          return vim.b.backlog_images ~= nil
+        end,
+        dir_path = function()
+          return vim.b.backlog_images
+        end,
+        use_absolute_path = true,
+        -- Unique within a second too, so a second quick paste can't overwrite the first.
+        file_name = function()
+          return os.date("%Y%m%d-%H%M%S-") .. vim.uv.hrtime()
+        end,
+        prompt_for_file_name = false,
+        template = "![image]($FILE_PATH)",
+      },
+      {
         -- Inside a vault, match Obsidian: its attachment folder, its file
         -- names, and a ![[name]] embed, which it resolves by name alone.
         trigger = in_vault,

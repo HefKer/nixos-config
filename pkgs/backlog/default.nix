@@ -1,6 +1,7 @@
 {
   callPackage,
   coreutils,
+  findutils,
   fuzzel,
   gawk,
   gh,
@@ -9,7 +10,7 @@
   libnotify,
   niri,
   util-linux,
-  wl-clipboard,
+  wezterm,
   writeShellApplication,
   yq-go,
 }:
@@ -17,6 +18,7 @@ writeShellApplication {
   name = "backlog";
   runtimeInputs = [
     coreutils
+    findutils
     fuzzel
     gawk
     gh
@@ -26,7 +28,8 @@ writeShellApplication {
     niri
     (callPackage ../repeat { })
     util-linux
-    wl-clipboard
+    # The capture window; nvim comes from PATH, so it runs with the user's config.
+    wezterm
     yq-go
   ];
   text = builtins.readFile ./backlog.sh;
