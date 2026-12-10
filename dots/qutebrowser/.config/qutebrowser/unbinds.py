@@ -16,6 +16,29 @@ for setting in "cspi":
 unbind("th")
 unbind("tl")
 
+# Duplicates of binds kept: co is x, ga is <Ctrl-T>, <F5>/<Ctrl-F5> are r/R,
+# g0/g^ are <Alt-1>, g$ is <Alt-9>.
+for key in ("co", "ga", "<F5>", "<Ctrl-F5>", "g0", "g^", "g$"):
+    unbind(key)
+# Bound to nop.
+unbind("<Ctrl-Shift-Tab>")
+
+# Copies to the primary selection (middle-click paste), unused on Wayland.
+for key in ("yY", "yT", "yD", "yP", "yM"):
+    unbind(key)
+
+# Bookmarks: quickmarks cover saving pages.
+for key in ("M", "gb", "gB"):
+    unbind(key)
+
+# Unused: increment/decrement the URL's last number; save config, :set, :set -t,
+# :bind prompts (the : command line does these); S* lists (<Ctrl-h> is history).
+for key in ("<Ctrl-A>", "<Ctrl-X>", "sf", "ss", "sl", "sk", "Ss", "Sb", "Sq", "Sh"):
+    unbind(key)
+
+# Passthrough mode sends every key to the page; entered by accident more than on purpose.
+unbind("<Ctrl-V>")
+
 # Mute linter warnings
 # ruff: noqa: F821
 # pyright: reportUndefinedVariable=false
