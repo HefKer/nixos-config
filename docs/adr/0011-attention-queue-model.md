@@ -16,9 +16,14 @@ an attention item waits on an action, and most notifications produce none.
   Later.
 - **Agent items are derived, never stored.** They are computed from herdr's
   snapshot at read time, merged with the stored third-party items. A done
-  agent is handled once watched for 5 s or prompted, a blocked one once
-  unblocked; a third-party item once gone to. An agent whose turn ended while
-  background work still runs is still working.
+  agent is handled once prompted or once its tab closes, a blocked one once
+  unblocked; a third-party item once gone to. Watching a done agent for 5 s
+  makes it seen, not handled: it stays in the done-agent band behind every
+  unseen item there, so the bind still reaches a conversation that waits on
+  an answer after a first look, and the bar's count leaves it out. The seen
+  mark rides on the agent's derived mark, so it lasts exactly as long as the
+  state it was made for. An agent whose turn ended while background work still
+  runs is still working.
 - **A long shell command that finished unseen is a stored item of its own.**
   fish's postexec hook hands over a command that ran 30 s or more, unless its
   pane (or, outside herdr, its terminal) was in view when it ended, or it was
@@ -44,3 +49,8 @@ an attention item waits on an action, and most notifications produce none.
   restarts or a pane closes.
 - **Jumping counts as handled for agents.** Rejected: opening an agent and
   leaving without reading or answering it would drop it from the queue.
+- **Watching for 5 s counts as handled for agents.** Accepted at first, then
+  replaced by seen: a look is not an answer, and once a watched agent left
+  the queue the bind could no longer find a conversation still waiting on the
+  user. A seen agent's only ways out are a prompt or its tab closing,
+  including a stale tab's close.
