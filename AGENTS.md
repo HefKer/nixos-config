@@ -36,6 +36,10 @@ See `README.md` for repo layout.
 
 Local packages build with `nix build .#<name> --no-link`, `<name>` being its `pkgs/` entry; one needing module arguments is listed with the reason in `lib/packages.nix`, built only through its module.
 
+A generated `/etc` file a host would install: `scripts/etc-file <path> [host]` builds the host and prints it (`--help`).
+
+Sharing a Worth stealing entry (links for a friend): `scripts/share-links <anchor>` prints its GitHub URLs and flags what isn't pushed yet (`--help`).
+
 `reference/` is a friend's config kept for inspiration, gitignored and not part of the flake: don't wire it into the build.
 
 Commit X is live when `git merge-base --is-ancestor X <rev>` succeeds, `<rev>` being `nixos-version --configuration-revision` minus any `-dirty` suffix (a build from uncommitted changes). For the lenovo, get `<rev>` through `scripts/on-lenovo`, which runs any bash there (`--help`); when ssh to another host is blocked, ask the user to run `nixos-version --configuration-revision` there.

@@ -77,6 +77,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   prints any `bwrap:` error, and any library `ldd` can't resolve in the new
   build that resolves for the same app on the running system.
   [`scripts/fhs-smoke`](scripts/fhs-smoke)
+- <a id="etc-file"></a>**Read a generated `/etc` file before you switch.**
+  `scripts/etc-file <path> [host]` builds the host's toplevel from the working
+  tree and prints `<path>` from its `/etc`, so you see the `nix.conf` or unit a
+  switch would install. [`scripts/etc-file`](scripts/etc-file)
 - <a id="on-lenovo"></a>**Run bash on a host whose login shell is fish.**
   `ssh host '<bash>'` hands the snippet to fish, which rejects bash syntax.
   `scripts/on-lenovo` pipes the snippet or stdin script to `bash -s` there,
@@ -917,7 +921,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **checks**: Tests `nix flake check` runs on top of evaluating every host: formatting (`nix fmt`) and the module conventions. `.githooks/pre-commit` runs them on every commit once enabled with `git config core.hooksPath .githooks`.
 
-**scripts**: `check` runs `nix flake check` showing only its tail but keeping its exit code; `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch.
+**scripts**: `check` runs `nix flake check` showing only its tail but keeping its exit code; `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch. `etc-file` prints a file from a host's built `/etc`. `share-links` prints a Worth stealing entry's GitHub URLs and flags what isn't pushed.
 
 **homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in the dotfiles root, [`dots/`](dots/), and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
 

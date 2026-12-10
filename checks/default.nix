@@ -143,6 +143,44 @@ in
     noMatches "custom-set-only-in-hosts" "custom.* is switched on only in hosts/*/default.nix:"
       "grep -rnE '^\\s*custom(\\.[A-Za-z.-]+)?\\s*=' --include='*.nix' . | grep -vE '^\\./hosts/[^/]+/default\\.nix:|^[^:]+:[0-9]+:\\s*custom\\.(health\\.probes|unitGrants)\\.'";
 
+  # Paths from before the dotfiles moved into this repo (ADR-0012); a script still reaching for one breaks silently.
+  no-stale-paths =
+    let
+      text = lib.fileset.toSource {
+        root = ../.;
+        fileset = lib.fileset.difference (lib.fileset.unions (
+          map lib.fileset.maybeMissing [
+            ../dots
+            ../pkgs
+            ../.claude
+          ]
+        )) (lib.fileset.fileFilter (file: lib.any file.hasExt binaryExts) ../.);
+      };
+      binaryExts = [
+        "jxl"
+        "png"
+        "jpg"
+        "jpeg"
+        "webp"
+        "gif"
+        "ico"
+        "ttf"
+        "otf"
+        "woff"
+        "woff2"
+      ];
+    in
+    pkgs.runCommandLocal "check-no-stale-paths" { } ''
+      cd ${text}
+      hits=$(grep -rnIE '(~|/home/[^/[:space:]]+|HOME[]})"'"'"' +.]*)/dots([^[:alnum:]_-]|$)|nixos/main([^[:alnum:]_-]|$)' . || true)
+      if [ -n "$hits" ]; then
+        echo "stale paths from before the dotfiles moved to ~/nixos/dots (ADR-0012):"
+        echo "$hits"
+        exit 1
+      fi
+      touch $out
+    '';
+
   hosts-are-plain =
     noMatches "hosts-are-plain"
       "host files other than default.nix are plain config, with no options or mkIf:"

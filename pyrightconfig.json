@@ -1,0 +1,13 @@
+{
+  "exclude": [
+    "**/node_modules",
+    "**/__pycache__",
+    ".git",
+    ".scratch",
+    ".claude/worktrees",
+    "docs/lessons",
+    "docs/research",
+    "reference",
+    "result"
+  ]
+}
