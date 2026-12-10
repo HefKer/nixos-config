@@ -1,6 +1,4 @@
-// :clear-site. Asks, then clears the top-level page's origin: localStorage, sessionStorage,
-// IndexedDB, Cache Storage, service workers and every cookie script can reach, and reloads.
-// HttpOnly cookies are out of a script's reach, so a login kept in one survives.
+// :clear-site. HttpOnly cookies are out of a script's reach, so a login kept in one survives.
 // The value it returns is the message :jseval shows. The asynchronous parts finish after
 // that, and console messages from :jseval never reach the UI, so their failures alert.
 (() => {
@@ -8,19 +6,24 @@
   if (location.origin === "null") return `clear-site: ${location.protocol} pages have no storage of their own`;
   if (!confirm(`Clear storage for ${site}?`)) return "clear-site: nothing cleared";
 
-  const failed = [];
-  const fail = (what, e) => failed.push(`${what} (${e?.message ?? e})`);
-  const sync = (what, fn) => {
+  const failure = (what, e) => `${what} (${e?.message ?? e})`;
+  const failedNow = [];
+  const attempt = (what, fn) => {
     try {
       fn();
     } catch (e) {
-      fail(what, e);
+      failedNow.push(failure(what, e));
     }
   };
+  const cookieNames = () =>
+    document.cookie
+      .split(";")
+      .map((pair) => pair.split("=")[0].trim())
+      .filter(Boolean);
 
-  sync("localStorage", () => localStorage.clear());
-  sync("sessionStorage", () => sessionStorage.clear());
-  sync("cookies", () => {
+  attempt("localStorage", () => localStorage.clear());
+  attempt("sessionStorage", () => sessionStorage.clear());
+  attempt("cookies", () => {
     // A cookie is removed only by one with its name, domain and path, which script
     // can't read: expire it under every domain and path this page could have set it with.
     const labels = location.hostname.split(".");
@@ -28,16 +31,14 @@
     const parts = location.pathname.split("/");
     const paths = parts.map((_, i) => `; path=${parts.slice(0, i + 1).join("/") || "/"}`);
     const secure = location.protocol === "https:" ? "; Secure" : "";
-    for (const pair of document.cookie.split(";")) {
-      const name = pair.split("=")[0].trim();
-      if (!name) continue;
+    for (const name of cookieNames()) {
       for (const domain of domains) {
         for (const path of paths) {
           document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT${domain}${path}${secure}`;
         }
       }
     }
-    if (document.cookie) throw new Error(`left: ${document.cookie.split(";").map((p) => p.split("=")[0].trim()).join(", ")}`);
+    if (document.cookie) throw new Error(`left: ${cookieNames().join(", ")}`);
   });
 
   // A deletion the page's own open connection blocks finishes once the reload closes it.
@@ -57,15 +58,14 @@
         Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister())),
     ],
   ];
-  const failedNow = failed.length;
-  Promise.all(later.map(([what, fn]) => fn().catch((e) => fail(what, e)))).then(() => {
-    const failedLater = failed.slice(failedNow);
+  const failedLater = [];
+  Promise.all(later.map(([what, fn]) => fn().catch((e) => failedLater.push(failure(what, e))))).then(() => {
     if (failedLater.length) alert(`clear-site: couldn't clear ${failedLater.join(", ")} for ${site}`);
     location.reload();
   });
 
   const note = "HttpOnly cookies are not touched";
-  return failed.length
-    ? `clear-site: cleared the rest for ${site}, not ${failed.join(", ")}; ${note}`
-    : `clear-site: cleared storage, caches, service workers and script cookies for ${site}; ${note}`;
+  return failedNow.length
+    ? `clear-site: couldn't clear ${failedNow.join(", ")} for ${site}; clearing the rest and reloading. ${note}`
+    : `clear-site: cleared web storage and script cookies for ${site}; clearing IndexedDB, caches and service workers, then reloading. ${note}`;
 })();
