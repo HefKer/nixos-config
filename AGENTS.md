@@ -45,3 +45,7 @@ Sharing a Worth stealing entry (links for a friend): `scripts/share-links <ancho
 Commit X is live when `git merge-base --is-ancestor X <rev>` succeeds, `<rev>` being `nixos-version --configuration-revision` minus any `-dirty` suffix (a build from uncommitted changes). For the lenovo, get `<rev>` through `scripts/on-lenovo`, which runs any bash there (`--help`); when ssh to another host is blocked, ask the user to run `nixos-version --configuration-revision` there.
 
 Each drive's SMART data, refreshed daily by root, is world-readable at `/var/lib/smart-status/<dev>.json` (`smartctl -j -a`).
+
+On the desktop, `~/Phone` is the phone's photos, screenshots and recordings (Syncthing folder `Phone Images`), and `/games` is the games drive (`hosts/desktop/disks.nix`): the Steam library at `/games/steam`, Bottles at `/games/bottles`.
+
+A per-app runtime tweak (an env var, a PipeWire rule) is done once the running process shows it: read the app's wrapper and `/proc/<pid>/environ` before committing, since a wrapper can override it (osu! runs in bwrap and sets its own `PIPEWIRE_LATENCY`).

@@ -2,6 +2,10 @@ To find past Claude Code work, including subagents, run `~/nixos/dots/scripts/se
 
 The `!` prefix has no tty, so `sudo` can't prompt there: give root commands for the user to run in their own terminal, output redirected to a file you then read.
 
+Fence a command the user will paste in a bare ``` with no language tag: a ```` ```fish ```` fence got its tag pasted along and started a nested shell.
+
+A branch with no upstream has nothing pushed, and `git log @{u}..` errors there instead of listing commits: check unpushed work with `git log --branches --not --remotes`.
+
 Installed skills in `~/.claude/skills` link into the skillshare source `~/.config/skillshare`, its own git repo: before editing one, read that repo's `AGENTS.md`, which lists the local edits to installed skills.
 
 To move Claude sessions from WezTerm panes into herdr, run `~/nixos/dots/scripts/claude-to-herdr` per pane (its header gives the arguments).
