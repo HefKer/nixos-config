@@ -127,6 +127,15 @@ config.bind(",ur", "reader")
 # The view is a local file, which loads remote images only with this; its CSP blocks scripts
 config.set("content.local_content_can_access_remote_urls", True, "file:///*/qute-reader/*")
 
+# Trans[l]ate the page, or the selection, by sending it to the service: google or deepl
+# (selections only); `:translate --service deepl` uses the other one once
+TRANSLATE_SERVICE = "google"
+TRANSLATE_TARGET = "en"
+c.aliases["translate"] = (
+    f"spawn --userscript translate --service {TRANSLATE_SERVICE} --target {TRANSLATE_TARGET}"
+)
+config.bind(",ul", "translate")
+
 # --- Darkmode ---
 config.bind(
     ",ud", "config-cycle colors.webpage.darkmode.enabled true false ;; reload"
