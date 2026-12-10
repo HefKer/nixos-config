@@ -30,6 +30,8 @@ See `README.md` for repo layout.
 
 `dots/` holds the dotfiles: read `dots/AGENTS.md` before changing anything under it.
 
+Work on a dots package from outside its directory doesn't load its instructions, so read them first: `dots/herdr/AGENTS.md` for herdr servers, sessions and `pkgs/herdr-*`; `dots/niri/AGENTS.md` for `niri msg` and DankMaterialShell; `dots/qutebrowser/AGENTS.md` for `qute-sandbox`.
+
 `docs/research/` is gitignored notes living only in the main checkout: from any worktree, read and write `/home/hefker/nixos/docs/research/`, and keep it out of commits.
 
 `.scratch/notes/` is the one live part of `.scratch/`: gitignored reference notes (household facts, hardware models) living only in the main checkout. Read `/home/hefker/nixos/.scratch/notes/` before asking the user a fact, and keep it out of commits.
