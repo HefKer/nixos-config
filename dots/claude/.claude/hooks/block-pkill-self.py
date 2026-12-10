@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse Bash hook: keeps `pkill -f PAT` and `kill $(pgrep -f PAT)` from killing
+"""PreToolUse Bash hook: keeps pkill/pgrep -f patterns (`pkill -f PAT`, `kill $(pgrep -f PAT)`,
+`until ! pgrep -f PAT` wait loops) from killing or hanging
 the shell that runs them.
 
 The shell's own command line holds the whole command, so PAT matches it whenever PAT,
@@ -41,7 +42,10 @@ COMMAND_START = re.compile(
     r"|\bsudo(?:\s+-\S+)*|\btimeout(?:\s+-\S+)*\s+\S+|\benv(?:\s+\S+=\S*)*)\s*$"
 )
 SUBST = re.compile(r"(\$\(|`)\s*$")
-KILL = re.compile(r"(?<![\w.-])kill(?![\w.-])")
+REMEDY = (
+    " To find the PID: `pgrep -af X | grep -v pgrep`, then `kill <pid>` "
+    "(a wait loop: poll that PID, not `pgrep -f`)."
+)
 
 
 def tokens(text, pos):
@@ -169,14 +173,11 @@ def quote_at(text, pos):
 def finds(cmd):
     """(tool, pattern word, ignore, exact) for each -f pattern that can kill the shell."""
     found = []
-    has_kill = bool(KILL.search(cmd))
     for m in TOOL.finditer(cmd):
         start = COMMAND_START.search(cmd, 0, m.start())
         quote = quote_at(cmd, m.start())
         if not start or quote == "'" or quote == '"' and not SUBST.search(start.group()):
             continue  # a word in an argument, such as a commit message
-        if m.group(1) == "pgrep" and not has_kill:
-            continue
         words, ok = tokens(cmd, m.end())
         if not ok:
             continue
@@ -218,7 +219,7 @@ def main():
                 f"`{tool} -f {cmd[word[1]:word[2]]}` takes its pattern from an expansion, so "
                 "this hook can't tell whether it matches this command's own text (then the "
                 "shell running it is killed, exit 144). Write the pattern out with its first "
-                "character bracketed, e.g. '[v]esktop', or kill a recorded PID."
+                "character bracketed, e.g. '[v]esktop', or kill a recorded PID." + REMEDY
             )
     hits = [h for h in finds(cmd) if matches(h[1][0], cmd, h[2], h[3])]
     if not hits:
@@ -234,7 +235,7 @@ def main():
                 f"`{tool} -f {word[0]}` would kill this shell: the pattern, as a regex, "
                 "matches this command's own text, and the shell's command line holds that "
                 f"text. Its first character can't be bracketed safely here; write it as "
-                f"'[x]rest' (e.g. '[v]esktop'), or kill a recorded PID."
+                f"'[x]rest' (e.g. '[v]esktop'), or kill a recorded PID." + REMEDY
             )
         new = rewritten
 
@@ -245,7 +246,7 @@ def main():
             f"`{tool} -f {word[0]}` would kill this shell (exit 144): the pattern, as a "
             "regex, still matches other text in this same command (the plain word appears "
             "elsewhere, e.g. the program being restarted), so bracketing a character "
-            f"doesn't help. Run the {tool} as its own Bash call, or kill a recorded PID."
+            f"doesn't help. Run the {tool} as its own Bash call, or kill a recorded PID." + REMEDY
         )
 
     print(json.dumps({
