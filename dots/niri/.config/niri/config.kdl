@@ -290,28 +290,19 @@ window-rule {
     open-floating true
 }
 
-// Quick run (Mod+;), a one-off command: small, floating, centred.
+// Small floating windows, centred, one size that fits both screens: 1000 px leaves 40 px each
+// side on the 1080-wide vertical DP-2. A floating window keeps its pixel size when moved to the
+// other screen, so a proportion would not fit both. Add a window here with one more match.
 window-rule {
+    // Quick run (Mod+;), a one-off command.
     match app-id="^quick-run$"
-    open-floating true
-    default-column-width { fixed 1100; }
-    default-window-height { fixed 560; }
-}
-
-// The bind palette (Mod+Shift+/), fzf in a WezTerm: floating and centred, about fuzzel's size.
-window-rule {
+    // The bind palette (Mod+Shift+/), fzf in a WezTerm, about fuzzel's size.
     match app-id="^bind-palette$"
-    open-floating true
-    default-column-width { fixed 1100; }
-    default-window-height { fixed 560; }
-}
-
-// qutebrowser's external editor (Ctrl-E in a text field): nvim floating over the browser, so
-// editing a field feels inline rather than opening a new column.
-window-rule {
+    // qutebrowser's external editor (Ctrl-E in a text field): nvim floating over the browser,
+    // so editing a field feels inline rather than opening a new column.
     match app-id="^qute-editor$"
     open-floating true
-    default-column-width { fixed 1100; }
+    default-column-width { fixed 1000; }
     default-window-height { fixed 560; }
 }
 
