@@ -177,18 +177,20 @@ together](#how-it-fits-together) for what that means when you copy one.
   agent, Reply soon, finished agent, Later, oldest first within each. Agent
   items are read live from every herdr session, so a restart leaves none
   stale, and a Claude whose turn ended with subagents or background shells
-  still running counts as working. A finished agent drops out once watched
-  for 5 s or prompted; pressing the bind on one you haven't dealt with sends
-  it behind its peers. Discord and phone notifications are banded by rules,
-  then by TypeSafe's Jev from a few yes/no judgments that a truth table in
-  code combines. A burst from one channel, group chat or direct message is
-  one item with a count, in the highest band any of its messages earned, so
-  one press gets past it. A shell command that ran 30 s or more and ended
+  still running counts as working. A finished agent watched for 5 s turns
+  seen: it stays reachable behind the unseen ones, out of the bar's count,
+  until prompted or closed; pressing the bind on the one you're watching
+  sends it behind its peers, so repeats cycle through everything open.
+  Discord and phone notifications are banded by rules, then by TypeSafe's
+  Jev from a few yes/no judgments that a truth table in code combines. A
+  burst from one channel, group chat or direct message is one item with a
+  count, in the highest band any of its messages earned, so one press gets
+  past it. A shell command that ran 30 s or more and ended
   while its pane was out of view joins the finished agents, failures first,
   and the bind lands on its pane; fish's postexec hook makes no call at all
   for a short one. [`pkgs/attention/`](pkgs/attention/)
 - <a id="stale-tabs"></a>**Finished herdr tabs close themselves, resumably.**
-  A tab whose Claude is done and handled, untouched for 3 days, with nothing
+  A tab whose Claude is done and seen, untouched for 3 days, with nothing
   else alive in it (an idle shell, or an nvim with no unsaved buffers) gets a
   `⌫` in its tab bar label for a day, then closes. Its notification stays in
   the notification center and resumes the Claude session in a new tab. The

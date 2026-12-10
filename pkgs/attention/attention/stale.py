@@ -1,8 +1,8 @@
 """Stale tabs (GLOSSARY.md › Herdr): marked in the tab bar for a day, then closed with a
 notification whose action resumes their Claude session in a new tab.
 
-A tab is stale when its one agent is a Claude that is done and handled by the attention queue's
-own rule (agents.py), its last input is IDLE_SECONDS old, and its other panes hold nothing
+A tab is stale when its one agent is a Claude that is done and no longer an unseen attention item
+(agents.py), its last input is IDLE_SECONDS old, and its other panes hold nothing
 alive. Whatever can't be read keeps the tab.
 """
 
@@ -64,7 +64,7 @@ def named_by_hand(tab):
 
 def candidates(snap, agents, open_ids, mark_key):
     """(tab, its agent, its other panes) for each tab whose state alone allows it to be stale: one
-    agent, a Claude with a session id, done or idle, and no open attention item."""
+    agent, a Claude with a session id, done or idle, and no open attention item among `open_ids` (the caller leaves out seen ones)."""
     for tab in snap.get("tabs", []):
         inside = [a for a in agents if a.tab_id == tab["tab_id"]]
         if len(inside) != 1:

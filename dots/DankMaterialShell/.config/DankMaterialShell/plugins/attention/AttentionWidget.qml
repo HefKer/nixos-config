@@ -6,12 +6,14 @@ import qs.Widgets
 import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
-// The attention queue's depth; clicking goes to the top item, as Mod+Shift+N does.
+// The attention queue's depth: the items not yet seen, then dimmed the agents seen but not answered.
+// Clicking goes to the top item, as Mod+Shift+N does.
 PluginComponent {
     id: root
 
     property var queue: []
-    readonly property int depth: queue.length
+    readonly property int seenCount: queue.filter(item => item.seen).length
+    readonly property int depth: queue.length - seenCount
     readonly property color tint: depth > 0 ? Theme.primary : Theme.surfaceVariantText
 
     pillClickAction: () => nextProc.running = true
@@ -60,6 +62,14 @@ PluginComponent {
                 font.pixelSize: Theme.fontSizeSmall
                 anchors.verticalCenter: parent.verticalCenter
             }
+
+            StyledText {
+                visible: root.seenCount > 0
+                text: (root.depth > 0 ? "+" : "") + root.seenCount
+                color: Theme.surfaceVariantText
+                font.pixelSize: Theme.fontSizeSmall
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
 
@@ -78,6 +88,14 @@ PluginComponent {
                 visible: root.depth > 0
                 text: root.depth
                 color: Theme.surfaceText
+                font.pixelSize: Theme.fontSizeSmall
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
+
+            StyledText {
+                visible: root.seenCount > 0
+                text: (root.depth > 0 ? "+" : "") + root.seenCount
+                color: Theme.surfaceVariantText
                 font.pixelSize: Theme.fontSizeSmall
                 anchors.horizontalCenter: parent.horizontalCenter
             }

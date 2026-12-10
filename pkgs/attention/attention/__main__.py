@@ -1,7 +1,7 @@
 """attention: go to whatever needs you most (docs/adr/0011-attention-queue-model.md).
 
-    attention next      go to the top item; on an unhandled agent you're watching, requeue it first
-    attention list      the queue, highest first (--json for the bar widget)
+    attention next      go to the top item; on an agent you're watching, requeue it first
+    attention list      the queue, highest first, seen agents marked (--json for the bar widget)
     attention go ID     go to one item (a popup's click)
     attention ingest    read a DMS notification as JSON on stdin; store it if it is an item; pop up a new one, or one it raised
     attention command STATUS MS PID LINE
@@ -75,7 +75,7 @@ def cmd_list(as_json):
         print(json.dumps([public(item) for item in queue]))
         return 0
     for item in queue:
-        print(f"{bands.NAMES[item['band']]:<14} {messages.heading(item)}" + (f" · {item['detail'].splitlines()[0]}" if item["detail"] else ""))
+        print(f"{bands.NAMES[item['band']]:<14} {messages.heading(item)}" + (" (seen)" if item.get("seen") else "") + (f" · {item['detail'].splitlines()[0]}" if item["detail"] else ""))
     return 0
 
 
@@ -197,7 +197,8 @@ def cmd_stale():
     live = herdr.agents_in(snaps)
     with store.locked() as state:
         queue = build(state, live, now, unreachable=unreachable)
-        open_ids = {item["id"] for item in queue if item["kind"] == "agent"}
+        # A seen agent stays open but doesn't hold its tab back from going stale.
+        open_ids = {item["id"] for item in queue if item["kind"] == "agent" and not item["seen"]}
         stale.sweep(state.stale, snaps, unreachable, live, open_ids, agent_items.mark_key, now, judge, TabOps)
     return 0
 

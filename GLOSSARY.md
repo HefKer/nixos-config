@@ -270,7 +270,7 @@ from where the user put it; work outside any repo shares one catch-all space.
 _Avoid_: workspace, project
 
 **Stale tab**:
-A tab whose agent is done and handled, that the user has left untouched for
+A tab whose agent is done and seen, that the user has left untouched for
 days and that holds nothing else alive. It is marked before it is closed, and
 closing it loses nothing: its Claude session can be resumed.
 _Avoid_: dead tab, old tab
@@ -354,18 +354,23 @@ _Avoid_: thread, chat
 **Attention queue**:
 Every open attention item, ranked by how much each one needs the user. A
 blocked agent outranks a finished one, and a finished command sits with
-finished agents, a failed one first; within a rank the oldest comes first,
-and a skipped item goes behind its peers.
+finished agents, a failed one first, and seen agents last; within a rank the
+oldest comes first, and a skipped item goes behind its peers.
 _Avoid_: inbox, notification list
 
 **Handled**:
 An attention item the user has dealt with. A blocked agent is handled once it
-is no longer blocked; a finished agent once the user has watched it for a few
-seconds or given it a new prompt. A conversation's messages are handled
+is no longer blocked; a finished agent once the user has given it a new
+prompt or its tab has closed. A conversation's messages are handled
 together once the user goes to it; a finished command once the user goes to
-it or looks at its pane. Leaving an agent before then does not
-handle it.
+it or looks at its pane. Watching or leaving an agent does not handle it.
 _Avoid_: dismissed, seen, read
+
+**Seen**:
+A finished agent the user has watched for a few seconds but not yet handled.
+It stays in the attention queue behind the finished items not yet seen, and
+the bar's count leaves it out.
+_Avoid_: read, handled
 
 ### Audio
 
