@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Run a command against a throwaway herdr server, then stop that server and delete its
+# files. Safe from inside a live herdr pane: the pane's HERDR_SOCKET_PATH beats
+# HERDR_SESSION, so a "throwaway" server command there reaches the live server. Here every
+# herdr variable is cleared and HERDR_SOCKET_PATH points at a fresh temp dir, which
+# also holds the server's state (XDG_CONFIG_HOME, its other entries linked to yours)
+# and a copy of the config. In COMMAND, `herdr` is the plain binary, so a bare `herdr`
+# attaches to the scratch server and never starts a herdr-server@ unit.
+# Usage: herdr-scratch [--config FILE] [--] COMMAND [ARG...]
+#   --config FILE  config.toml to load (default: the linked one), e.g. a worktree's copy.
+# Examples: herdr-scratch herdr
+#           herdr-scratch --config dots/herdr/.config/herdr/config.toml herdr server reload-config
+set -euo pipefail
+usage() { sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; }
+cfghome=${XDG_CONFIG_HOME:-$HOME/.config}
+config=$cfghome/herdr/config.toml
+while (($#)); do
+  case $1 in
+    -h | --help) usage; exit 0 ;;
+    --config) config=$(realpath "${2:?--config needs a file}"); shift 2 ;;
+    --) shift; break ;;
+    -*) usage >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+(($#)) || { usage >&2; exit 2; }
+
+tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/herdr-scratch.XXXXXX")
+spid=""
+# shellcheck disable=SC2329 # run by the EXIT trap
+cleanup() {
+  if [[ -n $spid ]] && kill "$spid" 2>/dev/null; then
+    for _ in $(seq 50); do
+      kill -0 "$spid" 2>/dev/null || break
+      sleep 0.1
+    done
+    kill -9 "$spid" 2>/dev/null || true
+  fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+mkdir "$tmp/config" "$tmp/config/herdr" "$tmp/bin"
+shopt -s nullglob dotglob
+for f in "$cfghome"/*; do
+  [[ ${f##*/} == herdr ]] || ln -s "$f" "$tmp/config/"
+done
+[[ -e $config ]] && cp -L "$config" "$tmp/config/herdr/config.toml"
+
+unset "${!HERDR_@}"
+export HERDR_SOCKET_PATH=$tmp/herdr.sock XDG_CONFIG_HOME=$tmp/config
+
+herdr server </dev/null >"$tmp/server.out" 2>&1 &
+spid=$!
+for _ in $(seq 50); do
+  [[ -S $HERDR_SOCKET_PATH ]] && break
+  kill -0 "$spid" 2>/dev/null || break
+  sleep 0.1
+done
+if [[ ! -S $HERDR_SOCKET_PATH ]]; then
+  echo "herdr-scratch: server didn't start:" >&2
+  cat "$tmp/server.out" >&2
+  exit 1
+fi
+ln -s "$(readlink "/proc/$spid/exe")" "$tmp/bin/herdr"
+export PATH=$tmp/bin:$PATH
+
+status=0
+"$@" || status=$?
+exit "$status"
