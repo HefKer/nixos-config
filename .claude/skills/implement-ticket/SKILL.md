@@ -20,7 +20,7 @@ the number (merge, close the issue, skip review) override the matching step belo
    `(HefKer/nixos-issues#<n>)`, except the chunk that meets the last acceptance criterion, which
    ends `Closes HefKer/nixos-issues#<n>` (one per ticket the branch finishes): GitHub closes the
    ticket when that commit lands on `main`, whichever way it is merged. A chunk is done when
-   `nix flake check` passes and `scripts/same-system main` shows either `identical`/a reorder
+   `scripts/check` passes and `scripts/same-system main` shows either `identical`/a reorder
    with matching lists (neutral tickets) or only the differences the ticket names. Run `git add`
    on new files first, since the flake can't see untracked files.
 4. **Check acceptance**: every criterion from step 1 ticked off by a command whose output you
