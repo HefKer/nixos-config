@@ -67,34 +67,43 @@ let
     echo "notify $*" >>"$FAKE/notes"
   '';
 
-  # Answers with the next line of $FAKE/answers (ESC and CTRLG print the box's text, ESC:TEXT or the refill), logging args, prompt, refill and list.
+  # The picker: answers with the next line of $FAKE/answers (RCLICK cancels), logging args, prompt and list.
   fakeFuzzel = writeShellScriptBin "fuzzel" ''
-    prev="" search="" box=0
     echo "$*" >>"$FAKE/fuzzel-args"
-    for a; do
-      case $a in *"> ") echo "$a" >>"$FAKE/fuzzel-prompts" ;; --prompt-only) box=1 ;; esac
-      if [ "$prev" = --search ]; then echo "$a" >>"$FAKE/fuzzel-search" && search=$a; fi
-      prev=$a
-    done
-    [ "$box" = 1 ] || cat >"$FAKE/fuzzel-list"
+    for a; do case $a in *"> ") echo "$a" >>"$FAKE/fuzzel-prompts" ;; esac; done
+    cat >"$FAKE/fuzzel-list"
     n=$(($(cat "$FAKE/fuzzel-n" 2>/dev/null || echo 0) + 1))
     echo "$n" >"$FAKE/fuzzel-n"
     a=$(sed -n "''${n}p" "$FAKE/answers")
-    case $a in
-      CTRLG) echo "$search" && exit 12 ;;
-      RCLICK) exit 2 ;;
-      ESC) [ "$box" = 1 ] || exit 2; echo "$search" && exit 11 ;;
-      ESC:*) echo "''${a#ESC:}" && exit 11 ;;
-      SHIFT:*) echo "''${a#SHIFT:}" && exit 10 ;;
-      *) echo "$a" ;;
-    esac
+    [ "$a" = RCLICK ] && exit 2
+    echo "$a"
   '';
 
-  # The clipboard: $FAKE/clip-types lists its types, $FAKE/clip holds the bytes.
-  fakeWlPaste = writeShellScriptBin "wl-paste" ''
-    case $1 in
-      --list-types) cat "$FAKE/clip-types" 2>/dev/null || true ;;
-      *) echo "$*" >>"$FAKE/wl-paste-args" && cat "$FAKE/clip" ;;
+  # The capture window: logs its args and runs the command after --, which ends in the fake nvim.
+  fakeWezterm = writeShellScriptBin "wezterm" ''
+    echo "$*" >>"$FAKE/wezterm-args"
+    while [ "$1" != -- ]; do shift; done
+    shift
+    exec "$@"
+  '';
+
+  # The capture's nvim: $FAKE/edit's first line is how it leaves (file, draft, crash), the rest the text left; draft copies the buffer as config.backlog does; @IMG:F@ pastes $FAKE/F by path, @DROP:F@ pastes then deletes it.
+  fakeNvim = writeShellScriptBin "nvim" ''
+    f=''${!#}
+    cp "$f" "$FAKE/seen"
+    env | grep -E '^BACKLOG_(DRAFT|IMAGES|PROJECT|RESULT)=' | sed 's/=.*//' | sort | tr '\n' ' ' >"$FAKE/nvim-env"
+    echo "$BACKLOG_PROJECT" >>"$FAKE/nvim-projects"
+    result=$(head -n 1 "$FAKE/edit")
+    text=$(tail -n +2 "$FAKE/edit")
+    while [[ $text =~ @(IMG|DROP):([^@]+)@ ]]; do
+      cp "$FAKE/''${BASH_REMATCH[2]}" "$BACKLOG_IMAGES/''${BASH_REMATCH[2]}"
+      new=""
+      [ "''${BASH_REMATCH[1]}" = IMG ] && new="![image]($BACKLOG_IMAGES/''${BASH_REMATCH[2]})"
+      text=''${text//"''${BASH_REMATCH[0]}"/"$new"}
+    done
+    case $result in
+      file) printf '%s\n' "$text" >"$f" && echo file >"$BACKLOG_RESULT" ;;
+      draft) printf '%s\n' "$text" >"$BACKLOG_DRAFT" ;;
     esac
   '';
 
@@ -102,13 +111,14 @@ let
     gh = fakeGh;
     libnotify = fakeNotify;
     fuzzel = fakeFuzzel;
-    wl-clipboard = fakeWlPaste;
+    wezterm = fakeWezterm;
   };
 in
 runCommandLocal "backlog-tests"
   {
     nativeBuildInputs = [
       backlog
+      fakeNvim
       jq
     ];
   }
@@ -157,6 +167,18 @@ runCommandLocal "backlog-tests"
       "create --repo o/dots-issues --title one --body two"$'\n\n'"from stdin --label needs-triage --label capture" \
       "stdin is appended to the body"
 
+    backlog add dots "lines // first"$'\n'"  - second"$'\n\n'"third  "$'\n' </dev/null >/dev/null
+    expect "$(tail -n 4 "$LOG")" \
+      "create --repo o/dots-issues --title lines --body first"$'\n'"  - second"$'\n\n'"third --label needs-triage --label capture" \
+      "lines after the first continue the body, keeping their Markdown"
+    backlog add dots $'\n  \ntitled\n\n\nbody\n' </dev/null >/dev/null
+    expect "$(tail -n 1 "$LOG")" "create --repo o/dots-issues --title titled --body body --label needs-triage --label capture" \
+      "blank lines before the title and before the body are dropped"
+    backlog add dots 'local // ![x](/tmp/elsewhere.png)' </dev/null >/dev/null
+    expect "$(tail -n 1 "$LOG")" \
+      "create --repo o/dots-issues --title local --body ![x](/tmp/elsewhere.png) --label needs-triage --label capture" \
+      "an image path outside the capture's images is left as written"
+
     mkdir -p "$PWD/dev/homelab-thing"
     (cd "$PWD/dev/homelab-thing" && backlog add 'guessed' </dev/null >/dev/null)
     expect "$(tail -n 1 "$LOG" | cut -d' ' -f3)" "o/nixos-issues" "the cwd picks the project by its match words"
@@ -197,7 +219,7 @@ runCommandLocal "backlog-tests"
     backlog flush
     expect "$(wc -l <"$queue")" 1 "a flush while offline keeps the line"
     rm "$FAKE/offline"
-    expect "$(backlog flush)" "https://github.com/o/nixos-issues/issues/8" "a flush back online files it"
+    expect "$(backlog flush)" "https://github.com/o/nixos-issues/issues/11" "a flush back online files it"
     expect "$([ -e "$queue" ] && echo queued || echo none)" none "and empties the queue"
 
     touch "$FAKE/broken"
@@ -332,122 +354,132 @@ runCommandLocal "backlog-tests"
 
     # The prompt runs last: the add it starts is backgrounded, so its log lines land late.
     record=$HOME/.local/state/repeat/last
-    printf 'ESC\n' >"$FAKE/answers"
-    backlog prompt dots
-    expect "$([ -e "$record" ] && echo recorded || echo none)" none "Esc in the text box records nothing"
-
-    printf '0\nfrom the picker\nESC\nagain\n' >"$FAKE/answers"
-    rm -f "$FAKE/fuzzel-n" "$FAKE/fuzzel-prompts"
-    backlog prompt
-    expect "$(tr '\0' ' ' <"$record")" "backlog prompt dots " "a filed line records the box for its project"
-    backlog prompt dots
-    expect "$(tr '\n' '|' <"$FAKE/fuzzel-prompts")" "backlog> |dots> |dots> |" \
-      "the replay opens the project's box without the picker"
-    expect "$(tr '\0' ' ' <"$record")" "backlog prompt dots " "Esc in the replayed box leaves the record"
-    backlog prompt nixos
-    expect "$(tr '\0' ' ' <"$record")" "backlog prompt nixos " "the next filed line overwrites it"
-
-    : >"$FAKE/notes"
-    backlog prompt removed
-    expect "$(cat "$FAKE/notes")" "notify -a backlog backlog: no project removed it is no longer in $BACKLOG_CONFIG" \
-      "a replay for a project gone from the config notifies and does nothing else"
-    expect "$(cat "$FAKE/fuzzel-n")" 4 "and opens no box"
-
-    # Shift+Enter: with no attachments_repo, then no image, the box reopens with the text; then the image is filed.
+    images=$HOME/.local/state/backlog/images
+    drafts=$HOME/.local/state/backlog/drafts
     filed() {
       for _ in $(seq 100); do grep -q "title $1 " "$LOG" && return 0; sleep 0.1; done
     }
-    : >"$FAKE/notes"
-    rm -f "$FAKE/fuzzel-n" "$FAKE/fuzzel-search"
-    printf 'SHIFT:pic // see\nESC\n' >"$FAKE/answers"
-    BACKLOG_CONFIG=$PWD/x.yaml backlog prompt x
-    expect "$(grep "can't attach" "$FAKE/notes")" "notify -a backlog backlog: can't attach an image set attachments_repo: OWNER/NAME in $PWD/x.yaml" \
-      "Shift+Enter without attachments_repo says so"
-    expect "$(cat "$FAKE/fuzzel-search")" "pic // see" "and reopens the box with the text kept"
-
-    : >"$FAKE/notes"
-    rm -f "$FAKE/fuzzel-n" "$FAKE/fuzzel-search"
-    printf 'text/plain\n' >"$FAKE/clip-types"
-    printf 'SHIFT:nopic // see\nESC\n' >"$FAKE/answers"
-    backlog prompt nixos
-    expect "$(grep "can't attach" "$FAKE/notes")" "notify -a backlog backlog: can't attach an image no image on the clipboard" \
-      "Shift+Enter with no image on the clipboard says so"
-    expect "$(cat "$FAKE/fuzzel-search")" "nopic // see" "and reopens the box with the text kept"
-
-    rm -f "$FAKE/fuzzel-n"
-    printf 'image/jpeg\nimage/png\n' >"$FAKE/clip-types"
-    printf 'PNG3' >"$FAKE/clip"
-    printf 'SHIFT:pic // see\n' >"$FAKE/answers"
-    backlog prompt nixos
-    filed pic
-    expect "$(cat "$FAKE/wl-paste-args")" "--no-newline --type image/png" "PNG is preferred among the offered types"
-    expect "$(grep -A2 'title pic ' "$LOG")" \
-      "create --repo o/nixos-issues --title pic --body see"$'\n\n'"![image]($(raw "$FAKE/clip")) --label needs-triage --label capture" \
-      "the second Shift+Enter files the line with the clipboard's image"
-    for _ in $(seq 100); do compgen -G "$HOME/.local/state/backlog/clip.*" >/dev/null || break; sleep 0.1; done
-    expect "$(compgen -G "$HOME/.local/state/backlog/clip.*" || true)" "" "and removes the clipboard's copy"
-    expect "$(tr '\0' ' ' <"$record")" "backlog prompt nixos " "an image filing records the box like a plain one"
-
-    # Drafts: Esc keeps the box's text per project, reopened in the box and marked in the picker.
-    drafts=$HOME/.local/state/backlog/drafts
-    box() {
-      rm -f "$FAKE/fuzzel-n" "$FAKE/fuzzel-search" "$FAKE/fuzzel-list" "$FAKE/fuzzel-args"
-      printf '%s\n' "''${@:2}" >"$FAKE/answers"
+    # capture PROJECT HOW TEXT: one prompt for PROJECT ("" picks with $FAKE/answers), its nvim leaving as HOW with TEXT.
+    capture() {
+      rm -f "$FAKE/fuzzel-n" "$FAKE/fuzzel-list" "$FAKE/fuzzel-prompts" "$FAKE/seen"
+      printf '%s\n%s' "$2" "$3" >"$FAKE/edit"
       backlog prompt ''${1:+"$1"}
     }
     draft() { if [ -e "$drafts/$1" ]; then cat "$drafts/$1"; else echo none; fi; }
-    text='foo // bar "q" ✓  '
-    box openok "ESC:$text"
-    expect "$(draft openok)" "$text" "Esc keeps the text, byte for byte, as the project's draft"
-    expect "$(grep -c -- --no-exit-on-keyboard-focus-loss "$FAKE/fuzzel-args")" 1 "the box stays open on focus loss"
+    pics() { find "$images" -type f | wc -l; }
 
-    box "" 0 ESC
+    printf 'PNGA' >"$FAKE/a.png"
+    printf 'PNGB' >"$FAKE/b.png"
+    printf 'PNGC' >"$FAKE/c.png"
+
+    capture dots draft 'no'
+    expect "$([ -e "$record" ] && echo recorded || echo none)" none "leaving with a draft records nothing"
+    expect "$(cat "$FAKE/wezterm-args" | cut -d' ' -f1-4)" "start --always-new-process --class backlog-capture" \
+      "the editor opens in a backlog-capture window"
+    expect "$(cat "$FAKE/nvim-env")" "BACKLOG_DRAFT BACKLOG_IMAGES BACKLOG_PROJECT BACKLOG_RESULT " "telling nvim where things go"
+    rm "$drafts/dots"
+
+    : >"$LOG"
+    printf '0\n' >"$FAKE/answers"
+    capture "" file "multi title"$'\n'"first line"$'\n\n'"- item **md**"$'\n'"    code"
+    filed multi
+    expect "$(tail -n 5 "$LOG")" \
+      "create --repo o/dots-issues --title multi title --body first line"$'\n\n'"- item **md**"$'\n'"    code --label needs-triage --label capture" \
+      "the first line is the title and the rest the body, Markdown kept"
+    expect "$(cat "$FAKE/seen")" "" "a project without a draft opens an empty buffer"
+    expect "$(tr '\0' ' ' <"$record")" "backlog prompt dots " "a filed capture records the editor for its project"
+    capture dots file "only a title"
+    filed only
+    expect "$(tail -n 1 "$LOG")" "create --repo o/dots-issues --title only a title --body  --label needs-triage --label capture" \
+      "a title-only buffer files an empty body"
+    capture nixos file "again"
+    filed again
+    expect "$(tr '\0' ' ' <"$record")" "backlog prompt nixos " "the next filed capture overwrites the record"
+
+    before=$(wc -l <"$LOG")
+    capture dots file $'\n  \n'
+    sleep 0.5
+    expect "$(wc -l <"$LOG")" "$before" "an empty buffer files nothing"
+    expect "$(draft dots)" none "and leaves no draft"
+
+    rm -f "$FAKE/wezterm-args"
+    printf 'RCLICK\n' >"$FAKE/answers"
+    capture "" file "never"
+    expect "$([ -e "$FAKE/wezterm-args" ] && echo opened || echo none)" none "cancelling the picker opens no editor"
+
+    : >"$FAKE/notes"
+    rm -f "$FAKE/wezterm-args"
+    capture removed file "never"
+    expect "$(cat "$FAKE/notes")" "notify -a backlog backlog: no project removed it is no longer in $BACKLOG_CONFIG" \
+      "a replay for a project gone from the config notifies"
+    expect "$([ -e "$FAKE/wezterm-args" ] && echo opened || echo none)" none "and opens no editor"
+
+    # Drafts: :q! keeps the text per project, reopened in the editor and marked in the picker.
+    text="foo // bar \"q\" ✓"$'\n\n'"second  line"
+    capture openok draft "$text"
+    expect "$(draft openok)" "$text" "leaving without filing keeps the text as the project's draft"
+    printf '0\n' >"$FAKE/answers"
+    capture "" draft "$text"
     expect "$(tr '\n' '|' <"$FAKE/fuzzel-list")" "openok ✎|$(backlog projects | grep -vx openok | tr '\n' '|')" \
       "a project with a draft leads the picker, marked"
-    expect "$(cat "$FAKE/fuzzel-prompts" | tail -n 1)" "openok> " "picking it opens its box by its bare name"
-    expect "$(cat "$FAKE/fuzzel-search")" "$text" "with the draft in it"
-    expect "$(draft openok)" "$text" "Esc on the untouched box keeps the draft"
-
-    box "" 0 'drafted // filed'
-    filed drafted
-    expect "$(draft openok)" none "Enter files it and clears the draft"
-    box "" 0 ESC
-    expect "$(grep -c '✎' "$FAKE/fuzzel-list" || true)" 0 "the next picker marks nothing"
-    expect "$([ -e "$FAKE/fuzzel-search" ] && echo refilled || echo empty)" empty "and the next box is empty"
-
-    box dots "ESC:keep"
-    box nixos "ESC:mine"
-    box dots CTRLG
-    expect "$(cat "$FAKE/fuzzel-search")" keep "the box reopens with its own project's draft"
-    expect "$(draft dots)" none "Ctrl+G discards the draft"
+    expect "$(cat "$FAKE/nvim-projects" | tail -n 1)" openok "picking it opens its editor by its bare name"
+    expect "$(cat "$FAKE/seen")" "$text" "with the draft in it"
+    capture openok crash ""
+    expect "$(draft openok)" "$text" "an editor that never says how it left keeps the draft"
+    capture openok file "$text"
+    filed foo
+    expect "$(draft openok)" none "filing clears the draft"
+    capture dots draft keep
+    capture nixos draft mine
+    capture dots file ""
+    expect "$(cat "$FAKE/seen")" keep "the editor opens with its own project's draft"
+    expect "$(draft dots)" none "an emptied buffer discards the draft"
     expect "$(draft nixos)" mine "and leaves another project's"
-    box nixos RCLICK
-    expect "$(draft nixos)" mine "a right-click, which prints nothing, leaves the draft"
-    box nixos "ESC:   "
-    expect "$(draft nixos)" none "Esc on an emptied box clears the draft"
+    rm "$drafts/nixos"
 
-    box dots "ESC:cli"
+    capture dots draft "cli"
     backlog add dots 'from the cli' </dev/null >/dev/null
     expect "$(draft dots)" cli "the CLI's add leaves drafts alone"
     rm "$drafts/dots"
 
-    box open 'secret // s'
+    capture open file "secret"$'\n'"s"
     for _ in $(seq 100); do [ -e "$drafts/open" ] && break; sleep 0.1; done
-    expect "$(draft open)" "secret // s" "a line the repo refuses becomes the draft again"
+    expect "$(draft open)" "secret"$'\n'"s" "text the repo refuses becomes the draft again"
+    rm "$drafts/open"
 
-    box dots "ESC:kept"
-    box dots ' // no title'
-    for _ in $(seq 100); do [ -e "$drafts/dots" ] && break; sleep 0.1; done
-    expect "$(draft dots)" " // no title" "a line add rejects before filing becomes the draft again"
-    rm "$drafts/dots"
+    # Images: pasted into the buffer as local paths, uploaded and swapped for their URLs on filing.
+    capture nixos file "two pics"$'\n'"first @IMG:a.png@ mid"$'\n'"@DROP:c.png@@IMG:b.png@ end"
+    filed two
+    expect "$(grep -A2 'title two pics' "$LOG")" \
+      "create --repo o/nixos-issues --title two pics --body first ![image]($(raw "$FAKE/a.png")) mid"$'\n'"![image]($(raw "$FAKE/b.png")) end --label needs-triage --label capture" \
+      "each pasted image is uploaded and embedded where it was pasted"
+    expect "$(pics)" 0 "and the local copies, the dropped one too, are removed"
+
+    capture nixos draft "pic draft"$'\n'"@IMG:a.png@"
+    expect "$(pics)" 1 "a draft keeps its pasted image"
+    capture nixos file ""
+    expect "$(pics)" 0 "discarding the draft removes it"
 
     touch "$FAKE/offline"
-    box nixos "ESC:later"
-    box nixos 'queued draft'
-    for _ in $(seq 100); do grep -q 'queued draft' "$queue" 2>/dev/null && break; sleep 0.1; done
-    expect "$(jq -r .title "$queue")" "queued draft" "an offline line is queued"
-    expect "$(draft nixos)" none "and clears the draft, as filing does"
+    capture nixos file "offline pic"$'\n'"@IMG:c.png@"
+    for _ in $(seq 100); do grep -q 'offline pic' "$queue" 2>/dev/null && break; sleep 0.1; done
+    expect "$(jq -r .title "$queue")" "offline pic" "offline, a capture with an image is queued"
+    expect "$(cat "$(jq -r '.body | capture("\\((?<p>/[^)]+)\\)").p' "$queue")")" PNGC "its image kept beside it"
     rm "$FAKE/offline"
+    backlog flush >/dev/null
+    expect "$(tail -n 1 "$LOG")" \
+      "create --repo o/nixos-issues --title offline pic --body ![image]($(raw "$FAKE/c.png")) --label needs-triage --label capture" \
+      "a flush back online files it with the image"
+    expect "$(pics)" 0 "and removes the copy"
+
+    : >"$FAKE/notes"
+    : >"$LOG"
+    BACKLOG_CONFIG=$PWD/x.yaml capture x file "no repo"$'\n'"@IMG:a.png@"
+    for _ in $(seq 100); do [ -e "$drafts/x" ] && break; sleep 0.1; done
+    expect "$(grep -c 'pasted images need attachments_repo' "$FAKE/notes")" 1 "without an attachments repo a pasted image says so"
+    expect "$(cat "$LOG")" "" "nothing is uploaded or filed"
+    expect "$(head -n 1 "$drafts/x")" "no repo" "the text goes back to the draft"
+    expect "$(pics)" 1 "with its image"
 
     if [ "$fail" != 0 ]; then exit 1; fi
     touch $out

@@ -523,7 +523,7 @@ _Avoid_: prompt editor, nvim-claude, nvim-claude pane
 
 **Draft**:
 Text typed but not yet sent: a prompt in the prompt pane, or an idea in a
-project's backlog box. Kept across crashes, one per agent pane or per project, until it is
+project's backlog capture. Kept across crashes, one per agent pane or per project, until it is
 sent, filed or discarded.
 _Avoid_: prompt (for the unsent text), buffer, saved input
 

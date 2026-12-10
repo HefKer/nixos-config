@@ -720,15 +720,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`alarm.nix`](homes/modules/alarm.nix)
 - <a id="backlog"></a>**Ideas straight into a project's GitHub backlog.**
   Mod+B picks the project (guessed from the focused window, then the most
-  recently used), takes one line, `title // body`, and files it with `gh` in
-  the background as a `needs-triage` + `capture` issue, so the prompt is gone
+  recently used) and opens a small floating nvim: the first line is the
+  title, the rest a Markdown body of any length. `:wq` files it with `gh` in
+  the background as a `needs-triage` + `capture` issue, so the window is gone
   at once. `backlog add [project] "…"` does the same from a shell or an agent,
-  guessing from the working directory. Shift+Enter in the box (or
-  `--image FILE`) attaches the clipboard's image, committed to one private
-  attachments repo and embedded in the issue; `backlog upload FILE` uploads
-  one alone and prints its URL, for a comment. Esc keeps the text as that
-  project's draft, back in its box next time and marked in the picker; Ctrl+G
-  discards it. Offline, the idea and its image
+  guessing from the working directory. An image pasted into the buffer (or
+  `--image FILE`) is kept beside the text by path, then committed to one
+  private attachments repo on filing and embedded where it was pasted;
+  `backlog upload FILE` uploads one alone and prints its URL, for a comment.
+  `:q!` keeps the text as that project's draft, back in the editor next time
+  and marked in the picker; emptying the buffer discards it. Offline, the
+  idea and its images
   are queued and filed by the next capture or a 15-minute timer; a public repo
   is refused unless its entry says `public_ok`. Projects come from a YAML file
   in the dotfiles, so adding one needs no rebuild. Reading back, `backlog
@@ -736,7 +738,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   `backlog triage-list` prints each open issue on one line, for picking work
   without reading every body.
   [`pkgs/backlog/`](pkgs/backlog/) ·
-  [`backlog.nix`](homes/modules/backlog.nix)
+  [`backlog.nix`](homes/modules/backlog.nix) ·
+  [`config/backlog.lua`](dots/nvim/.config/nvim/lua/config/backlog.lua)
 - <a id="area-label"></a>**Area labels for new issues, from Jev.** An hourly
   timer asks TypeSafe's Jev one yes/no question per area label about each
   open issue that has none, and adds those above 0.7. Each issue is asked
