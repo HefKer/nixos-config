@@ -4,7 +4,7 @@ The `!` prefix has no tty, so `sudo` can't prompt there: give root commands for 
 
 Fence a command the user will paste in a bare ``` with no language tag: a ```` ```fish ```` fence got its tag pasted along and started a nested shell.
 
-A branch with no upstream has nothing pushed, and `git log @{u}..` errors there instead of listing commits: check unpushed work with `git log --branches --not --remotes`.
+On a branch with no upstream, `git log @{u}..` errors instead of listing unpushed commits: check unpushed work with `git log --branches --not --remotes`.
 
 Installed skills in `~/.claude/skills` link into the skillshare source `~/.config/skillshare`, its own git repo: before editing one, read that repo's `AGENTS.md`, which lists the local edits to installed skills.
 

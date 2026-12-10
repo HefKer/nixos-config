@@ -29,9 +29,10 @@ times a guess until the real windows are measured.
 
 ## Debugging
 
-- `kanata-wooting` listens on TCP 6661, `kanata-other` on 6662:
-  `echo '{"RequestCurrentLayerName":{}}' | timeout 2 nc 127.0.0.1 6662` prints the
-  current layer.
+- Each instance's TCP port is its `port` in the root
+  `modules/roles/workstation/input.nix`:
+  `echo '{"RequestCurrentLayerName":{}}' | timeout 2 nc 127.0.0.1 <port>` prints
+  its current layer.
 - Logs: `journalctl -u kanata-other` (or `-u kanata-wooting`).
 - `kanata-test` runs the main checkout's keymap; `--keymap <absolute dir>` tests
   another (a worktree's); a relative path fails to parse.

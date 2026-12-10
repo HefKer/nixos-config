@@ -29,8 +29,8 @@ no check can make.
 - A user unit Home Manager starts or restarts on switch finishes in seconds. One that waits on
   the network, a lock or a device runs from a timer or path unit, or carries
   `X-SwitchMethod = "keep-old"`, so it can't time out the activation.
-- A unit's PATH is its `path` plus coreutils, findutils, grep, sed and systemd, so a unit whose
-  program shells out lists the shell and every command it runs, e.g. `path = [ pkgs.bash ]`.
+- A NixOS unit's PATH is its `path` plus coreutils, findutils, grep, sed and systemd, so a unit whose
+  program shells out lists the shell and every other command it runs, e.g. `path = [ pkgs.bash ]`.
 
 ## Docs and comments
 

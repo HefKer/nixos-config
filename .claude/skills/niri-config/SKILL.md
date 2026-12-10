@@ -1,6 +1,6 @@
 ---
 name: niri-config
-description: KDL editing conventions for the niri and DankMaterialShell packages under `dots/`. Use when changing niri config.kdl, its split files under dms/, or DMS shell settings.
+description: KDL editing conventions for the niri and DankMaterialShell packages under `dots/`. Use when changing niri config.kdl, its split files under dms/, DMS shell settings, or running `niri msg`.
 ---
 
 # niri / DMS config (dots)
@@ -43,4 +43,4 @@ DMS loads plugin QML once: a plugin edit takes effect only after `systemctl --us
 
 ## niri msg
 
-`niri msg action … --reference N` reads a number as a workspace index, never a name; a workspace named `1` is reached only by writing `{"Action":{"<Action>":{…,"reference":{"Name":"1"}}}}` to `$NIRI_SOCKET`. Run a `niri msg` command once before handing it to the user.
+`niri msg action … --reference N` reads a number as a workspace index, never a name; a workspace named `1` is reached only by writing `{"Action":{"<Action>":{…,"reference":{"Name":"1"}}}}` to `$NIRI_SOCKET`.
