@@ -506,7 +506,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   `call-overlay pin` floats the focused call window (Vesktop's Pop Out, a
   Teams meeting) small in the bottom-right corner. Niri has no sticky windows,
   so a user service reads its event stream and moves the window to every
-  workspace that gets focus, on either monitor, without taking focus. The app's
+  workspace that gets focus, on either monitor, without taking focus. Drag it
+  elsewhere and it keeps that spot, scaled to the other monitor's shape. The app's
   own window shows the speakers, streams and buttons. `big` toggles it to 90%
   of the screen over your work, `hide` parks it on a spare workspace, and
   `focus` jumps to it and back. Adapted from
