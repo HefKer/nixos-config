@@ -172,7 +172,7 @@ in
     in
     pkgs.runCommandLocal "check-no-stale-paths" { } ''
       cd ${text}
-      hits=$(grep -rnIE '(~|/home/[^/[:space:]]+|HOME[]})"'"'"' +]*)/dots([^[:alnum:]_-]|$)|nixos/main([^[:alnum:]_-]|$)' . || true)
+      hits=$(grep -rnIE '(~|/home/[^/[:space:]]+|HOME[]})"'"'"' +.]*)/dots([^[:alnum:]_-]|$)|nixos/main([^[:alnum:]_-]|$)' . || true)
       if [ -n "$hits" ]; then
         echo "stale paths from before the dotfiles moved to ~/nixos/dots (ADR-0012):"
         echo "$hits"

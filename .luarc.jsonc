@@ -6,6 +6,8 @@
 {
   "runtime.version": "LuaJIT",
   "workspace.checkThirdParty": false,
+  // Kept even with the runtime below as a library, for a host whose system path lacks nvim.
+  "diagnostics.globals": ["vim"],
   // reference/ holds other people's dotfiles, kept only to read.
   "workspace.ignoreDir": ["reference"],
   "workspace.library": [

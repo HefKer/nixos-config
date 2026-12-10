@@ -61,8 +61,9 @@ for link in "${links[@]}"; do
   echo "file: $repo/$kind/main/$path"
   if ! git cat-file -e "$pushed:$path" 2>/dev/null; then
     warn "$path is not on $pushed"
-  elif [ -n "$(git log --format=%h "$pushed..HEAD" -- "$path")" ]; then
-    warn "$path has commits not on $pushed: $(git log --format=%h "$pushed..HEAD" -- "$path" | tr '\n' ' ')"
+  else
+    unpushed=$(git log --format=%h "$pushed..HEAD" -- "$path" | tr '\n' ' ')
+    [ -z "$unpushed" ] || warn "$path has commits not on $pushed: $unpushed"
   fi
 done
 
@@ -78,5 +79,9 @@ while read -r hash; do
   [ -n "$hash" ] && commit_line commit "$hash"
 done < <(grep -oE '/commit/[0-9a-f]{7,40}' <<<"$entry" | sed 's|/commit/||' | sort -u)
 
-added=$(git log --format=%h --reverse -S"<a id=\"$anchor\"></a>" -- "$readme" | head -n 1)
-[ -n "$added" ] && commit_line "entry added in" "$added"
+added=$(git log --format=%h --reverse -S"<a id=\"$anchor\"></a>" -- "$readme" | sed -n 1p)
+if [ -n "$added" ]; then
+  commit_line "entry added in" "$added"
+else
+  warn "no commit adds the entry yet"
+fi

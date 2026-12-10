@@ -44,12 +44,10 @@ stdenvNoCC.mkDerivation {
     usage="Usage: kanata-keymap
     Toggles the keymap overlay: opens it, or closes an open one. In it, a number
     key picks a layer and / searches. kanata-keymap-render redraws its images."
-    case \$# in
-      0) ;;
-      *) case "\$1" in
-        -h | --help) echo "\$usage"; exit 0 ;;
-        *) echo "\$usage" >&2; exit 2 ;;
-      esac ;;
+    case "\''${1-}" in
+      "") ;;
+      -h | --help) echo "\$usage"; exit 0 ;;
+      *) echo "\$usage" >&2; exit 2 ;;
     esac
     export PATH=${systemdBin}:\$PATH
     export KANATA_KEYMAP_FOLLOW=$out/bin/kanata-keymap-follow
