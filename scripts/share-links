@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Usage: scripts/share-links [<readme>#]<anchor>
+# For a Worth stealing entry (<a id="anchor"> in a tracked README.md), prints
+# GitHub URLs to share: the entry, each file it links on main, each commit it
+# names, and the commit that added the entry. Flags what GitHub lacks: a commit,
+# file or change not on origin/main as last fetched (run `git fetch` first).
+set -euo pipefail
+
+case "${1:-}" in
+  -h | --help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+  "") sed -n '2s/^# //p' "$0" >&2; exit 2 ;;
+esac
+
+anchor=${1##*#}
+only=${1%"$anchor"}
+only=${only%#}
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+remote=$(git remote get-url origin)
+remote=${remote%.git}
+case "$remote" in
+  git@github.com:*) repo="https://github.com/${remote#git@github.com:}" ;;
+  https://github.com/*) repo=$remote ;;
+  *) echo "share-links: origin $remote is not on GitHub" >&2; exit 1 ;;
+esac
+pushed=origin/main
+
+mapfile -t readmes < <(git grep -lF "<a id=\"$anchor\"></a>" -- "${only:-*README.md}")
+case ${#readmes[@]} in
+  0) echo "share-links: no README.md has <a id=\"$anchor\">" >&2; exit 1 ;;
+  1) readme=${readmes[0]} ;;
+  *) echo "share-links: several READMEs have it, so name one as <readme>#$anchor: ${readmes[*]}" >&2; exit 1 ;;
+esac
+dir=$(dirname "$readme")
+
+# The entry runs from its anchor to the next list item, heading or blank line.
+entry_of() {
+  awk -v a="<a id=\"$anchor\"></a>" '
+    index($0, a) { on = 1; print; next }
+    on && /^(- |#|$)/ { exit }
+    on { print }
+  '
+}
+entry=$(entry_of <"$readme")
+
+warn() { echo "  ! $*"; }
+
+if [ "$readme" = README.md ]; then
+  echo "entry: $repo#$anchor"
+else
+  echo "entry: $repo/blob/main/$readme#$anchor"
+fi
+if [ "$entry" != "$(git show "$pushed:$readme" 2>/dev/null | entry_of)" ]; then
+  warn "the entry in $readme differs from $pushed's or is missing there"
+fi
+
+mapfile -t links < <(grep -oE '\]\([^)#]+\)' <<<"$entry" | sed -E 's/^\]\((.*)\)$/\1/' | grep -vE '^[a-z]+:' | sort -u)
+for link in "${links[@]}"; do
+  path=$(realpath -m --relative-to=. "$dir/$link")
+  if [ -d "$path" ]; then kind=tree; else kind=blob; fi
+  echo "file: $repo/$kind/main/$path"
+  if ! git cat-file -e "$pushed:$path" 2>/dev/null; then
+    warn "$path is not on $pushed"
+  elif [ -n "$(git log --format=%h "$pushed..HEAD" -- "$path")" ]; then
+    warn "$path has commits not on $pushed: $(git log --format=%h "$pushed..HEAD" -- "$path" | tr '\n' ' ')"
+  fi
+done
+
+commit_line() {
+  echo "$1: $repo/commit/$2"
+  if ! git cat-file -e "$2^{commit}" 2>/dev/null; then
+    warn "$2 is not a commit here"
+  elif ! git merge-base --is-ancestor "$2" "$pushed"; then
+    warn "$2 is not on $pushed"
+  fi
+}
+while read -r hash; do
+  [ -n "$hash" ] && commit_line commit "$hash"
+done < <(grep -oE '/commit/[0-9a-f]{7,40}' <<<"$entry" | sed 's|/commit/||' | sort -u)
+
+added=$(git log --format=%h --reverse -S"<a id=\"$anchor\"></a>" -- "$readme" | head -n 1)
+[ -n "$added" ] && commit_line "entry added in" "$added"
