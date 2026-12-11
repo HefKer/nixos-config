@@ -8,6 +8,7 @@
   iproute2,
   gawk,
   gnugrep,
+  gnused,
   jq,
   tailscale,
   symlinkJoin,
@@ -85,6 +86,17 @@ symlinkJoin {
   paths = [
     phone-connect
     phone-set
+    (writeShellApplication {
+      name = "phone-alarm";
+      runtimeInputs = [
+        android-tools
+        coreutils
+        gnugrep
+        gnused
+        phone-connect
+      ];
+      text = builtins.readFile ./phone-alarm.sh;
+    })
     (writeShellApplication {
       name = "phone-baseline";
       runtimeInputs = [

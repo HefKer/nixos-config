@@ -58,6 +58,20 @@ The phone baseline is `phone/baseline/default.nix` in the nixos repo: the settin
 - A setting is either an exact value or `{ contains = [ ... ]; }`, for a comma list the phone also writes to (`icon_blacklist`): only missing entries count as drift, and applying appends them.
 - Add a setting once the user wants it held, not because an errand changed it. Name no payment or health app (ADR 0009). The tools pick up an edit after the user's next switch.
 
+## Alarms
+
+Alarms live in NFC Alarm Clock (`com.nfcalarmclock`); Samsung Clock is not used for them.
+
+```sh
+phone-alarm [--label TEXT] [--days mon,tue,...] HH:MM...
+phone-alarm --list
+```
+
+- `phone-alarm 07:30 08:00` sets two alarms that ring once, at the next 07:30 and 08:00; `--days` makes each ring once on every listed day's next HH:MM. It prints what it set, checked against the phone's alarm schedule, and needs the phone unlocked: the app adds an intent's alarm only once its screen shows.
+- The app honours the intent's hour, minutes, label (`MESSAGE`), days and vibrate, and ignores `SKIP_UI`. Repeat and text-to-speech come from the app's default alarm (Settings → General → Default alarm), held at repeat off and text-to-speech off; so `--repeat` and `--tts` are refused with that message instead of being dropped. A weekly repeat is set by `--days`, then Repeat on in the alarm's card.
+- `--list` prints only the enabled alarms' next rings, read from `dumpsys alarm`. The app offers no full list, labels or disabled alarms outside its screen, and no intent to remove an alarm: remove one by swiping its card sideways in the app.
+- The app re-adds the alarm of the intent it holds on every resume, so `phone-alarm` ends by handing it a launcher intent. A hand-sent `SET_ALARM` needs the same, or a return through Recents adds the alarm again.
+
 ## Driving the screen
 
 UI work needs the phone awake and unlocked. If `dumpsys window` shows `isKeyguardShowing=true`, ask the user to unlock it; the PIN stays with the user.

@@ -238,6 +238,20 @@ runCommandLocal "phone-tests" { nativeBuildInputs = [ phone ]; } ''
 
   if phone-baseline --bogus >/dev/null 2>&1; then echo "FAIL phone-baseline accepted --bogus"; fail=1; fi
 
+  for bad in "" "24:00" "7:60" "0730" "--list 07:30" "--days 07:30" "--days someday 07:30" "--repeat mon 07:30" "--tts 07:30"; do
+    status=0
+    # shellcheck disable=SC2086
+    phone-alarm $bad >/dev/null 2>&1 || status=$?
+    expect "$status" 2 "phone-alarm refuses: $bad"
+  done
+  expect "$(phone-alarm --tts 07:30 2>&1)" "phone-alarm: NFC Alarm Clock takes text-to-speech from its default alarm, not the intent; turn it on in the alarm's card under Options, Settings" "an option the app ignores is named, not dropped"
+  status=0
+  (unset ANDROID_SERIAL; phone-alarm 07:30 >/dev/null 2>&1) || status=$?
+  expect "$status" 3 "phone-alarm exits 3 with the phone out of reach"
+  status=0
+  phone-alarm 07:30 >/dev/null 2>"$PHONE/stderr" || status=$?
+  expect "$status:$(cat "$PHONE/stderr")" "1:phone-alarm: NFC Alarm Clock (com.nfcalarmclock) isn't installed on the phone" "phone-alarm fails clearly without the app"
+
   # phone-connect with PHONE_HOST=phone, which the fake tailscale puts at 100.64.0.2.
   connect() { PHONE_HOST=phone phone-connect 2>"$PHONE/stderr"; }
 
