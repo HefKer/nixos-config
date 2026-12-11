@@ -100,6 +100,16 @@ c.content.blocking.adblock.lists.append(
     (config.datadir / "adblock-lists" / "bpc-paywall-filter.txt").as_uri()
 )
 
+# Tracking parameters dropped from every yanked URL: yy, ym and hint yanks. Exact
+# names, no wildcards. yank-link trims YouTube and Amazon links further.
+c.url.yank_ignored_parameters += [
+    "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic",
+    "fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid",
+    "twclid", "ttclid", "li_fat_id", "igshid", "igsh", "mc_cid", "mc_eid",
+    "_hsenc", "_hsmi", "mkt_tok", "oly_anon_id", "oly_enc_id", "vero_id",
+    "ref_src", "ref_url", "s_cid", "si", "spm", "trk", "trkCampaign", "sc_cid",
+]
+
 # Mute linter warnings
 # ruff: noqa: F821
 # pyright: reportUndefinedVariable=false

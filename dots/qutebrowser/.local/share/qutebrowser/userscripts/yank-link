@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Yank the current page's URL trimmed to what the link needs, or as Markdown.
+
+Usage:
+    :spawn --userscript yank-link url {url:yank}
+    :spawn --userscript yank-link url --no-time {url:yank}
+    :spawn --userscript yank-link markdown {url:yank}
+
+`{url:yank}` has already lost the tracking parameters in privacy.py's
+url.yank_ignored_parameters, a list that works on every site. This adds what a
+list of names can't: on YouTube only the video, playlist and start time stay,
+since `si`, `pp` and `feature` are joined by new ones often; an Amazon product
+link becomes /dp/<id>. --no-time also drops YouTube's `t`, which
+youtube-timestamp.js keeps current as the video plays.
+
+Markdown escapes `\\`, `[` and `]` in the title and percent-encodes `(`, `)` in
+the URL, either of which would end the link early.
+"""
+
+import os
+import re
+import sys
+from urllib.parse import urlsplit, urlunsplit
+
+import qutefifo
+
+# Query parameters a YouTube link keeps, by path.
+_YOUTUBE_KEEP = {"/watch": {"v", "list", "t"}, "/playlist": {"list"}}
+_YOUTUBE_KEEP_OTHER = {"t"}  # youtu.be/<id>, /shorts/<id>, /live/<id>
+
+
+def _keep_query(query, keep):
+    """The query with only the parameters named in keep, each left as encoded."""
+    pieces = [p for p in query.split("&") if p.split("=", 1)[0] in keep]
+    return "&".join(pieces)
+
+
+def trim(url, no_time=False):
+    parts = urlsplit(url)
+    host = (parts.hostname or "").removeprefix("www.").removeprefix("m.")
+    path, query = parts.path, parts.query
+
+    if host in ("youtube.com", "music.youtube.com", "youtu.be"):
+        keep = set(_YOUTUBE_KEEP.get(path, _YOUTUBE_KEEP_OTHER))
+        if no_time:
+            keep.discard("t")
+        query = _keep_query(query, keep)
+    elif re.fullmatch(r"amazon\.[a-z.]+", host):
+        product = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", path)
+        if product:
+            path, query = f"/dp/{product[1]}", ""
+
+    return urlunsplit((parts.scheme, parts.netloc, path, query, parts.fragment))
+
+
+def markdown(title, url):
+    title = re.sub(r"([\\\[\]])", r"\\\1", title.strip()) or url
+    url = url.replace("(", "%28").replace(")", "%29")
+    return f"[{title}]({url})"
+
+
+def main():
+    args = sys.argv[1:]
+    no_time = "--no-time" in args
+    args = [a for a in args if a != "--no-time"]
+    if len(args) != 2 or args[0] not in ("url", "markdown"):
+        sys.exit(__doc__)
+    mode, url = args
+
+    url = trim(url, no_time)
+    text = markdown(os.environ.get("QUTE_TITLE", ""), url) if mode == "markdown" else url
+    qutefifo.send(f"yank inline {qutefifo.text_arg(text)}")
+
+
+if __name__ == "__main__":
+    main()

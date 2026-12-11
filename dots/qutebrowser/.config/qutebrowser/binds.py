@@ -103,6 +103,13 @@ c.hints.selectors["upload"] = ["[data-qb-hint=upload]"]
 bind(";g", "spawn --userscript js-hint --follow-lone osug normal")
 c.hints.selectors["osug"] = ["[data-qb-hint=osug]"]
 
+# Yank the URL trimmed of tracking and site junk (userscripts/yank-link): yy as a URL,
+# ym as a Markdown link whose title's brackets are escaped, ys without YouTube's
+# start time (youtube-timestamp.js keeps t= current, so yy resumes there).
+bind("yy", "spawn --userscript yank-link url {url:yank}")
+bind("ym", "spawn --userscript yank-link markdown {url:yank}")
+bind("ys", "spawn --userscript yank-link url --no-time {url:yank}")
+
 bind("gG", "tab-give")
 
 bind("T", "cmd-set-text -s :tab-select")

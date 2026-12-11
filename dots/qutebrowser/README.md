@@ -56,6 +56,13 @@ file as it is now and to the commit that added it, which explains why.
   pages `cell` becomes `crosshair`, whether the page sets it inline, in its
   HTML or from a stylesheet; resize cursors are left alone.
   [`office-cell-cursor.js`](.config/qutebrowser/greasemonkey/office-cell-cursor.js)
+- <a id="yank-link"></a>**Clean links when yanking.** `yy` and hint yanks drop
+  some 30 tracking parameters (`fbclid`, `gclid`, `si`, …); YouTube links keep
+  only the video, playlist and start time, and Amazon ones shrink to `/dp/<id>`.
+  `ys` also drops YouTube's `t=`, and `ym`'s Markdown link escapes brackets in
+  the title and parentheses in the URL.
+  [`yank-link`](.local/share/qutebrowser/userscripts/yank-link) ·
+  [`privacy.py`](.config/qutebrowser/privacy.py)
 - <a id="escape-dialogs"></a>**Escape stubborn dialogs.** `;o` hints overlays,
   modals and backdrops, so you can click out of a popup that ignores Escape.
   [`binds.py`](.config/qutebrowser/binds.py)
