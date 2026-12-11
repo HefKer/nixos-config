@@ -38,5 +38,10 @@ done
 (($#)) || set -- https://claude.ai/messages
 # tab-silent: a ':' command sent by a later launch (claude-duet-voice) runs without raising the
 # window or taking focus; qutebrowser raises for any other target.
+# webrtc policy: the main config's disable-non-proxied-udp puts a voice call's audio on TCP
+# through Privoxy and Proton, where each lost packet stalls it for seconds (speech goes missing,
+# Claude cuts out). Here the call's audio goes by UDP outside the VPN, so Anthropic's media server
+# sees the real IP; pages still go through the proxy.
 exec qutebrowser --basedir "$B" --desktop-file-name claude-duet --set tabs.show never \
-	--set new_instance_open_target tab-silent "$@"
+	--set new_instance_open_target tab-silent \
+	--set content.webrtc_ip_handling_policy default-public-interface-only "$@"
