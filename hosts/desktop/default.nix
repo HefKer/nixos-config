@@ -10,6 +10,7 @@ in
     ./hardware.nix
     ./idle-blank.nix
     ./peripherals.nix
+    ./streaming.nix
   ];
 
   system.stateVersion = "25.11";
