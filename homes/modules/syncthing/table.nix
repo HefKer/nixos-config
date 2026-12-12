@@ -190,6 +190,8 @@ in
       path = ".local/share/qutebrowser";
       peers = workstations;
       syncOnly = [ "sessions" ];
+      # Each host writes its own open tabs here on quit; synced, the last host to quit overwrote the other's.
+      exclude = [ "/sessions/default.yml" ];
     };
   };
 }
