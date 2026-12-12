@@ -45,6 +45,8 @@
             id = "HCCprivate";
             type = "wifi";
             autoconnect = "true";
+            # DMS sets priority 100 on any network joined through it, HCCpublic included; above that, NM picks HCCprivate when both are in range.
+            autoconnect-priority = "200";
           };
           wifi = {
             mode = "infrastructure";
