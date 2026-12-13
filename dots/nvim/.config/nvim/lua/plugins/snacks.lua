@@ -84,6 +84,14 @@ return {
         Snacks.picker.files({
           cwd = vim.uv.fs_stat(phone) and phone or nil,
           ft = { "jpg", "jpeg", "png", "webp", "gif", "heic" },
+          -- Newest first, the empty query included; a query still ranks by match first.
+          transform = function(item)
+            local path = Snacks.picker.util.path(item)
+            local stat = path and vim.uv.fs_stat(path)
+            item.mtime = stat and stat.mtime.sec or 0
+          end,
+          matcher = { sort_empty = true },
+          sort = { fields = { "score:desc", "mtime:desc" } },
         })
       end,
       desc = "Find Images (~/Phone, else cwd)",
