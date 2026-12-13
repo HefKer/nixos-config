@@ -1,6 +1,5 @@
 {
   imports = [
-    ./hardware.nix
     ./home-manager.nix
     ./networking.nix
     ./nix.nix
