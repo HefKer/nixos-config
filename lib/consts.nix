@@ -5,4 +5,9 @@ rec {
   home = "/home/${username}";
   # The phone's Tailscale address: fixed for the device, unlike its LAN lease on a randomized MAC.
   phoneTailnetIp = "100.87.103.16";
+  # One SSH key per admin device, each allowed to log in to every headless host.
+  adminKeys = {
+    desktop = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfcIrs5G8UEYsliDteDcoVvDlrYhsyz4oFvSA5N/Nz6 desktop";
+    lenovo = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGKKbCOdUX1F7QBSmHiiaxrKKJqjHIplJIb2ZN29dn/u lenovo";
+  };
 }

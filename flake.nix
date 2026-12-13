@@ -34,6 +34,12 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
+    # Declares a host's partitions and filesystems, so nixos-anywhere can create them on a blank disk.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
