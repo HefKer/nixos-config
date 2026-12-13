@@ -9,5 +9,6 @@ rec {
   adminKeys = {
     desktop = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIfcIrs5G8UEYsliDteDcoVvDlrYhsyz4oFvSA5N/Nz6 desktop";
     lenovo = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGKKbCOdUX1F7QBSmHiiaxrKKJqjHIplJIb2ZN29dn/u lenovo";
+    phone = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDhWytcGPfndq/mfSHco3eSsEjv+/GJ12aEYUh1U4dKE phone";
   };
 }

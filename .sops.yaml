@@ -10,6 +10,10 @@ creation_rules:
   - path_regex: ^secrets/lenovo\.yaml$
     key_groups:
       - age: [*user, *lenovo]
+  # The hub joins these recipients when its host key is generated, before the install (nixos-issues#420); until then it could not read its own password hash.
+  - path_regex: ^secrets/hub\.yaml$
+    key_groups:
+      - age: [*user]
   - path_regex: ^secrets/shared\.yaml$
     key_groups:
       - age: [*user, *desktop, *lenovo]

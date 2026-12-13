@@ -15,6 +15,9 @@ in
     # Core keeps port 22 closed for hosts reached by Tailscale SSH; here LAN SSH is the path that must work with the tailnet down.
     networking.firewall.allowedTCPPorts = [ 22 ];
 
+    # consts.adminKeys is the whole list: a hand-written ~/.ssh/authorized_keys on the host adds nothing.
+    services.openssh.authorizedKeysInHomedir = false;
+
     # Declared users only, so the sops hash stays the password; a mutable host would keep whatever `passwd` last set.
     users.mutableUsers = false;
 

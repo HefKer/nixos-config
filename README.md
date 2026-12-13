@@ -825,6 +825,14 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 ### Networking
 
+- <a id="headless-role"></a>**A headless host in one line.**
+  `custom.roles.headless.enable` opens SSH on the LAN to one key per admin
+  device, listed once in `consts.adminKeys`, with passwords and root login
+  off. The user's password comes from a sops hash decrypted before users are
+  created, so sudo asks for it and a keyboard and monitor still work as a
+  rescue, and `users.mutableUsers = false` keeps that hash the only password.
+  [`modules/roles/headless/default.nix`](modules/roles/headless/default.nix),
+  [`modules/core/networking.nix`](modules/core/networking.nix)
 - <a id="vpn-torrent"></a>**Torrents that can only leave through the VPN.**
   qbittorrent-nox runs in a VPN-Confinement network namespace whose only route
   out is a Proton WireGuard tunnel from sops, started on demand without sudo
@@ -915,8 +923,8 @@ This repository is structured in a modularized format, with each directory servi
 **modules**: Reusable chunks of configuration that can be toggled on or off.
 
 - `core` contains the baseline configuration that applies to every machine.
-- `platforms` contains setup shared by a class of hardware (desktop, laptop); each host picks exactly one, and several hosts may share it.
-- `roles` contains configurations that apply to specific types of machines — currently just workstation.
+- `platforms` contains setup shared by a class of hardware (desktop, laptop, server); each host picks exactly one, and several hosts may share it.
+- `roles` contains configurations that apply to specific types of machines: workstation, and headless for a host administered over SSH.
   - Workstation is further split into sub-roles: development, gaming, local-ai and virtualization.
 
 **hosts**: One directory per machine. `default.nix` picks the platform and roles and turns them on; the other files hold facts unique to that one machine, such as its disk layout and site-specific wifi profiles.
