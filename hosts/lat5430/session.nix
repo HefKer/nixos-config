@@ -23,6 +23,11 @@
     neovim.enable = true;
   };
 
+  environment.sessionVariables = {
+    EDITOR = "nvim";
+    SUDO_EDITOR = "nvim";
+  };
+
   environment.systemPackages = [
     pkgs.vesktop
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
