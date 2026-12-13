@@ -831,7 +831,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   off. The user's password comes from a sops hash decrypted before users are
   created, so sudo asks for it and a keyboard and monitor still work as a
   rescue, and `users.mutableUsers = false` keeps that hash the only password.
-  [`modules/roles/headless/default.nix`](modules/roles/headless/default.nix)
+  [`modules/roles/headless/default.nix`](modules/roles/headless/default.nix),
+  [`modules/core/networking.nix`](modules/core/networking.nix)
 - <a id="vpn-torrent"></a>**Torrents that can only leave through the VPN.**
   qbittorrent-nox runs in a VPN-Confinement network namespace whose only route
   out is a Proton WireGuard tunnel from sops, started on demand without sudo
