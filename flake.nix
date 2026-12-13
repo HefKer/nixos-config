@@ -109,6 +109,16 @@
           ];
         };
 
+        hub = lib.nixosSystem {
+          specialArgs = {
+            inherit inputs consts secrets;
+          };
+          modules = [
+            ./modules
+            ./hosts/hub
+          ];
+        };
+
         lat5430 = lib.nixosSystem {
           specialArgs = {
             inherit inputs consts secrets;

@@ -10,6 +10,9 @@ creation_rules:
   - path_regex: ^secrets/lenovo\.yaml$
     key_groups:
       - age: [*user, *lenovo]
+  - path_regex: ^secrets/hub\.yaml$
+    key_groups:
+      - age: [*user]
   - path_regex: ^secrets/shared\.yaml$
     key_groups:
       - age: [*user, *desktop, *lenovo]
