@@ -53,9 +53,8 @@ in
     sops.secrets.seatwatch-contact = sharedUserSecret "seatwatch-contact";
 
     # sops reads the user's age key from Bitwarden; host keys decrypt at activation without it.
-    environment.sessionVariables.SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
-
     environment.sessionVariables = {
+      SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
       EDITOR = "nvim";
       SUDO_EDITOR = "nvim";
     };
