@@ -53,12 +53,22 @@ in
     sops.secrets.seatwatch-contact = sharedUserSecret "seatwatch-contact";
 
     # sops reads the user's age key from Bitwarden; host keys decrypt at activation without it.
-    environment.sessionVariables.SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
+    environment.sessionVariables = {
+      SOPS_AGE_KEY_CMD = "rbw get sops-age-key";
+      EDITOR = "nvim";
+      SUDO_EDITOR = "nvim";
+    };
 
     # Insecure for trusting eMudhra's roots, which ~/.pki/nssdb distrusts (certutil); the pinned version makes a bump re-raise it.
     nixpkgs.config.permittedInsecurePackages = [ "qutebrowser-3.7.0" ];
 
     nixpkgs.overlays = [
+      # cargo-setup-hook sets AWS_LC_SYS_USE_SYSTEM=1 but tectonic lacks aws-lc in buildInputs, so its build panics; drop once nixpkgs fixes it
+      (final: prev: {
+        tectonic-unwrapped = prev.tectonic-unwrapped.overrideAttrs (old: {
+          buildInputs = (old.buildInputs or [ ]) ++ [ final.aws-lc ];
+        });
+      })
       # DRM, plus caret.js's <style> via textContent: Trusted Types pages (YouTube, GitHub) reject its innerHTML, aborting caret mode
       (final: prev: {
         qutebrowser = (prev.qutebrowser.override { enableWideVine = true; }).overrideAttrs (old: {
@@ -128,6 +138,17 @@ in
       cage
       grim
       wtype
+
+      tree-sitter
+      # File conversions
+      imagemagick
+      pandoc
+      ffmpeg
+      poppler-utils # pdftotext, pdfinfo, pdftoppm, ...
+      # snacks.image in nvim: PDFs, LaTeX math, Mermaid diagrams
+      ghostscript
+      tectonic
+      mermaid-cli
 
       # --- System Information & Diagnostics ---
       pciutils
@@ -253,6 +274,9 @@ in
 
     programs = {
       neovim.enable = true;
+      # .gitattributes puts DMS's settings.json through this: hiding a bar writes "visible": false there, which is state, not a setting.
+      git.config.filter.dms-bar-visible.clean =
+        ''${pkgs.gnused}/bin/sed -E 's/^(      "visible": )false,$/\1true,/' '';
       fish.enable = true;
       zoxide.enable = true;
       bat.enable = true;

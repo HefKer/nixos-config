@@ -1,11 +1,6 @@
 { inputs, lib, ... }:
 
 {
-  environment.sessionVariables = {
-    EDITOR = "nvim";
-    SUDO_EDITOR = "nvim";
-  };
-
   # nixos-version --configuration-revision names the commit the running system was built from; -dirty when uncommitted.
   system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
 

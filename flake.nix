@@ -84,7 +84,6 @@
     {
       nixosConfigurations = {
         desktop = lib.nixosSystem {
-          inherit system;
           specialArgs = {
             inherit inputs consts secrets;
           };
@@ -95,7 +94,6 @@
         };
 
         lenovo = lib.nixosSystem {
-          inherit system;
           specialArgs = {
             inherit inputs consts secrets;
           };
@@ -106,7 +104,6 @@
         };
 
         lat5430 = lib.nixosSystem {
-          inherit system;
           specialArgs = {
             inherit inputs consts secrets;
           };
