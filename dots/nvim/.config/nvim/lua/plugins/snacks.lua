@@ -92,6 +92,19 @@ return {
           end,
           matcher = { sort_empty = true },
           sort = { fields = { "score:desc", "mtime:desc" } },
+          -- Absolute paths of the selected images (Tab), else the current one,
+          -- one per line on the clipboard: the files picker has no yank of its own.
+          actions = {
+            yank_paths = function(picker)
+              local paths = vim.tbl_map(Snacks.picker.util.path, picker:selected({ fallback = true }))
+              vim.fn.setreg("+", table.concat(paths, "\n"))
+              Snacks.notify.info("Copied " .. #paths .. " path(s)")
+            end,
+          },
+          win = {
+            input = { keys = { ["<c-y>"] = { "yank_paths", mode = { "n", "i" } } } },
+            list = { keys = { ["y"] = "yank_paths" } },
+          },
         })
       end,
       desc = "Find Images (~/Phone, else cwd)",
