@@ -109,7 +109,11 @@ in
         desktopName = "Yazi (WezTerm)";
         icon = "yazi";
         exec = "wezterm start --always-new-process --class yazi -- yazi %f";
-        mimeTypes = [ "inode/directory" ];
+        # A mount point (a USB drive udiskie opens) types as inode/mount-point, not inode/directory.
+        mimeTypes = [
+          "inode/directory"
+          "inode/mount-point"
+        ];
         categories = [
           "System"
           "FileManager"

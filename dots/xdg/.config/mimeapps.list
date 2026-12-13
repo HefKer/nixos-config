@@ -6,6 +6,7 @@ x-scheme-handler/https=org.qutebrowser.qutebrowser.desktop
 x-scheme-handler/about=org.qutebrowser.qutebrowser.desktop
 x-scheme-handler/unknown=org.qutebrowser.qutebrowser.desktop
 inode/directory=yazi-wezterm.desktop
+inode/mount-point=yazi-wezterm.desktop
 application/zip=org.gnome.Nautilus.desktop
 application/pdf=org.pwmt.zathura-pdf-mupdf.desktop
 text/plain=nvim.desktop
