@@ -127,6 +127,7 @@ in
       mediainfo # yazi's "Show media info" opener
       exiftool # yazi's "Show EXIF" opener
       ripdrag # yazi's `c r`: drag files out of the terminal
+      chafa # yazi's image preview inside nvim's :terminal, which has no graphics protocol
       python313Packages.youtube-transcript-api
       rclone
       yq

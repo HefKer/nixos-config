@@ -75,6 +75,19 @@ return {
       end,
       desc = "Image Under Cursor (Float)",
     },
+    -- Yazi in nvim's :terminal gets no graphics protocol, so its previews are
+    -- chafa's block art. This picker's preview is snacks.image: the real image.
+    {
+      "<leader>fP",
+      function()
+        local phone = vim.fs.normalize("~/Phone")
+        Snacks.picker.files({
+          cwd = vim.uv.fs_stat(phone) and phone or nil,
+          ft = { "jpg", "jpeg", "png", "webp", "gif", "heic" },
+        })
+      end,
+      desc = "Find Images (~/Phone, else cwd)",
+    },
   },
   opts = {
     -- In an issue buffer, Enter or gf on a #n in the Blocked by, Blocking,
