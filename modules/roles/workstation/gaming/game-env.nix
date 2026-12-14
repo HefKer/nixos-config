@@ -18,6 +18,11 @@ let
       name = "Hollow Knight: Silksong";
       wrap = [ mangohud ];
     };
+    "1091500" = {
+      name = "Cyberpunk 2077";
+      # Wine prefers its builtin winmm/version.dll; RED4ext and Cyber Engine Tweaks ship their loaders as those DLLs.
+      env.WINEDLLOVERRIDES = "winmm,version=n,b";
+    };
   };
 in
 {
