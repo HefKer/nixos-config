@@ -1,0 +1,90 @@
+diff --git a/internal/app/config.go b/internal/app/config.go
+index 53f2831..0c668b0 100644
+--- a/internal/app/config.go
++++ b/internal/app/config.go
+@@ -171,7 +171,7 @@ func LoadConfig() (Config, []string) {
+ 		MaxLength:        resolver.DefaultMaxLength,
+ 		BranchMax:        resolver.DefaultBranchMaxLength,
+ 		ShowPosition:     true,
+-		ManualPath:       ownPath(manualFile),
++		ManualPath:       sessionPath(ownPath(manualFile)),
+ 		ReadSessions:     true,
+ 		RenamePanes:      true,
+ 		ReportWorkspaces: true,
+diff --git a/internal/app/config_test.go b/internal/app/config_test.go
+index 7a9dd20..f2ded34 100644
+--- a/internal/app/config_test.go
++++ b/internal/app/config_test.go
+@@ -43,6 +43,8 @@ func isolate(t *testing.T) {
+ 		// Config field, so a developer's real home would otherwise be read.
+ 		EnvClaudeDirs, EnvClaudeConfigDir, EnvCodexHome, EnvForeignProcesses,
+ 		EnvGrokConfigDir, EnvLabelURL, EnvLabelModel, EnvLabelTimeout,
++		// A test run inside a Herdr pane would otherwise get that session's file.
++		"HERDR_SOCKET_PATH",
+ 	}
+ 
+ 	for _, name := range names {
+@@ -689,3 +691,28 @@ func TestLoadConfigReadsTheLabelModel(t *testing.T) {
+ 		t.Errorf("label = %q, %q, %s, want what was set", cfg.LabelURL, cfg.LabelModel, cfg.LabelTimeout)
+ 	}
+ }
++
++func TestTheManualFileIsTheSessions(t *testing.T) {
++	isolate(t)
++
++	dir := t.TempDir()
++	t.Setenv("HERDR_SOCKET_PATH", filepath.Join(dir, "herdr.sock"))
++
++	shared := ownPath(manualFile)
++	if err := os.MkdirAll(filepath.Dir(shared), 0o700); err != nil {
++		t.Fatal(err)
++	}
++
++	if err := os.WriteFile(shared, []byte(`{"locked_panes":{"wE:p1":"prompt"}}`), 0o600); err != nil {
++		t.Fatal(err)
++	}
++
++	cfg, _ := LoadConfig()
++	if want := filepath.Join(dir, "herdr-auto-title-manual-names.json"); cfg.ManualPath != want {
++		t.Fatalf("manual path = %q, want %q beside the socket", cfg.ManualPath, want)
++	}
++
++	if raw, err := os.ReadFile(cfg.ManualPath); err != nil || !strings.Contains(string(raw), "prompt") {
++		t.Errorf("session file = %q, %v, want it seeded from the shared one", raw, err)
++	}
++}
+diff --git a/internal/app/paths.go b/internal/app/paths.go
+index 0f977c0..7fb624d 100644
+--- a/internal/app/paths.go
++++ b/internal/app/paths.go
+@@ -38,6 +38,30 @@ func ownPath(name string) string {
+ 	return filepath.Join(dirs[len(dirs)-1], ownDir, name)
+ }
+ 
++// sessionPath is where one Herdr session keeps the file shared at path: beside
++// that session's socket, since every session runs its own Auto Title and pane
++// and tab ids repeat between sessions. One file for all of them had each
++// instance write its locks over the others', so a session's claimed labels
++// were gone when it restarted and its first poll renamed them. A session
++// without its own file yet starts from the shared one, whose locks for other
++// sessions' ids are released by the first poll that sees different labels.
++// Outside Herdr, with no socket, the shared path stays.
++func sessionPath(path string) string {
++	socket := os.Getenv("HERDR_SOCKET_PATH")
++	if socket == "" || path == "" {
++		return path
++	}
++
++	own := filepath.Join(filepath.Dir(socket), ownDir+"-"+filepath.Base(path))
++	if _, err := os.Stat(own); err != nil {
++		if raw, err := os.ReadFile(path); err == nil { //nolint:gosec // our own file
++			_ = os.WriteFile(own, raw, 0o600)
++		}
++	}
++
++	return own
++}
++
+ // StateDir is where Auto Title keeps what it writes for itself alone, or empty
+ // when there is no platform directory. It is always the platform's, never the
+ // first match ownPath would take, so every instance agrees on it.
