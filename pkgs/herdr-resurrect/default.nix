@@ -42,15 +42,43 @@ stdenvNoCC.mkDerivation {
         const name = allowlist.baseName((pane.command.argv || [])[0] || pane.command.name);
         if ((relaunch.programCommands || {})[name]) return relaunch.programCommands[name];
         if (String(pane.command.cmdline || "").startsWith("${builtins.storeDir}/")) return name;'
-    # herdr keeps pane ids across a restart, so rehydrate pairs panes by id when the tab still has every one; id order needn't match layout order.
+    # herdr keeps tab numbers and pane ids across a restart, so rehydrate finds a tab by its number alone and fills only the panes whose ids it still holds, splitting none: a tab or pane gone since the snapshot stays gone.
     substituteInPlace lib/restore.js --replace-fail \
+      'const liveTab = liveTabs.find((t) => t.number === tab.number) || liveTabs[ti];' \
+      'const liveTab = liveTabs.find((t) => t.number === tab.number);' \
+      --replace-fail \
       '    livePanes = orderLive(livePanes);' \
       '    livePanes = orderLive(livePanes);
-        if (tab.panes.every((p) => livePanes.some((l) => l.pane_id === p.pane_id)))
-          livePanes = tab.panes.map((p) => livePanes.find((l) => l.pane_id === p.pane_id));'
+        tab.panes.forEach((p) => {
+          const live = livePanes.find((l) => l.pane_id === p.pane_id);
+          if (live) fillPane(live.pane_id, p, o, act);
+        });
+        return;'
+    # A program run with `exec` (the prompt pane's nvim) takes over the shell's pid, which upstream reads as an idle shell: that pid counts as idle only while it still runs a shell.
+    substituteInPlace lib/restore.js --replace-fail \
+      'const real = pinfo.foreground_processes.filter((p) => p && p.pid !== pinfo.shell_pid);' \
+      'const real = pinfo.foreground_processes.filter((p) => p && (p.pid !== pinfo.shell_pid || !allowlist.isShell(p)));'
     # The startup hook restores each boot once a client attaches and agents resume; events only autosave, and not before that restore is done.
     substituteInPlace bin/on-event.js --replace-fail \
       "if (st === 'restoring') return;" "if (st !== 'done') return;"
+    # An event inside the debounce isn't dropped: one waiter per debounce saves when it ends, so the last event in a burst is in the snapshot.
+    substituteInPlace bin/on-event.js \
+      --replace-fail 'function autosaveDebounced() {' 'async function autosaveDebounced() {' \
+      --replace-fail \
+      '  try { if (Date.now() - fs.statSync(LAST).mtimeMs < DEBOUNCE_MS) return; } catch { /* no last.json yet */ }' \
+      '  try {
+        const last = fs.statSync(LAST).mtimeMs;
+        const wait = DEBOUNCE_MS - (Date.now() - last);
+        if (wait > 0) {
+          const pending = LAST + ".pending";
+          try { fs.writeFileSync(pending, "", { flag: "wx" }); } catch {
+            try { if (Date.now() - fs.statSync(pending).mtimeMs < 2 * DEBOUNCE_MS) return; } catch { return; }
+            fs.writeFileSync(pending, "");
+          }
+          await new Promise((r) => setTimeout(r, wait));
+          try { fs.unlinkSync(pending); } catch {}
+        }
+      } catch { /* no last.json yet */ }'
     cat >>herdr-plugin.toml <<'EOF'
 
     [[startup]]
