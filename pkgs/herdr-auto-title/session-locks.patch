@@ -54,21 +54,20 @@ index 7a9dd20..f2ded34 100644
 +	}
 +}
 diff --git a/internal/app/paths.go b/internal/app/paths.go
-index 0f977c0..7fb624d 100644
+index 0f977c0..971e075 100644
 --- a/internal/app/paths.go
 +++ b/internal/app/paths.go
-@@ -38,6 +38,30 @@ func ownPath(name string) string {
+@@ -38,6 +38,29 @@ func ownPath(name string) string {
  	return filepath.Join(dirs[len(dirs)-1], ownDir, name)
  }
  
 +// sessionPath is where one Herdr session keeps the file shared at path: beside
 +// that session's socket, since every session runs its own Auto Title and pane
-+// and tab ids repeat between sessions. One file for all of them had each
-+// instance write its locks over the others', so a session's claimed labels
-+// were gone when it restarted and its first poll renamed them. A session
-+// without its own file yet starts from the shared one, whose locks for other
-+// sessions' ids are released by the first poll that sees different labels.
-+// Outside Herdr, with no socket, the shared path stays.
++// and tab ids repeat between sessions, so each instance's locks must outlive
++// its restart untouched by the others. A session without its own file yet
++// starts from the shared one, whose locks for other sessions' ids are released
++// by the first poll that sees different labels. Outside Herdr, with no socket,
++// the shared path stays.
 +func sessionPath(path string) string {
 +	socket := os.Getenv("HERDR_SOCKET_PATH")
 +	if socket == "" || path == "" {
