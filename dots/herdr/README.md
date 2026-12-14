@@ -97,12 +97,17 @@ It's where my Claude Code sessions, shells and editors live. Only
   starts, once herdr's own `resume_agents_on_restore` has resumed Claude,
   relaunches it: nvim with its directory's session loaded, a prompt pane zoomed
   over its tab's Claude with the saved draft (closed if the tab has no one
-  Claude), and the other programs on an explicit allowlist. Stopped sessions
-  stay stopped until attached. Snapshots follow pane and workspace events; for
-  a timed one too, open its `resurrect autosave` pane and leave it running.
+  Claude), and the other programs on an explicit allowlist. Each goes back
+  into the pane it ran in, found by tab number and pane id: a pane or tab
+  closed since the snapshot stays closed, and a pane already running something,
+  even a program `exec`ed over its shell, is left alone. Stopped sessions
+  stay stopped until attached. Snapshots follow pane and workspace events, the
+  last one in a burst too; for a timed one, open its `resurrect autosave` pane
+  and leave it running.
   [`allowlist.txt`](.config/herdr/plugins/config/ntindle.herdr-resurrect/allowlist.txt),
   [`settings.json`](.config/herdr/plugins/config/ntindle.herdr-resurrect/settings.json),
-  [`scripts/claude-prompt`](../scripts/claude-prompt)
+  [`scripts/claude-prompt`](../scripts/claude-prompt),
+  [`pkgs/herdr-resurrect`](../../pkgs/herdr-resurrect/default.nix)
 - <a id="reload-all"></a>**`HRL`: reload the config in every running session.**
   Each named session runs its own server, and a bare `herdr server
   reload-config` reaches only `default`. This reloads each running one, leaves
