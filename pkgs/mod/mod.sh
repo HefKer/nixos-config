@@ -1,6 +1,4 @@
-# The game-mod archive: each mod file once under $MOD_DIR/archive/<sha256>/ beside a record.json of its source,
-# mod and file ids, version and hash (that dir is what gets backed up), and in the Nix store under a GC root at the
-# path a fixed-output fetch of the same name and hash gives, so a mod whose page is gone still builds.
+# Every mod file once under archive/<sha256>/ with its record.json, the dir to back up; also in the store under a GC root.
 shopt -s nullglob
 archive=$MOD_DIR/archive
 roots=$MOD_DIR/roots
@@ -39,14 +37,14 @@ nexus_gql() {
 nexus_key() {
   if [ -n "${NEXUS_API_KEY:-}" ]; then
     printf '%s' "$NEXUS_API_KEY"
-  elif [ -r "${NEXUS_API_KEY_FILE:-/run/secrets/nexus-api-key}" ]; then
-    cat "${NEXUS_API_KEY_FILE:-/run/secrets/nexus-api-key}"
+  elif [ -r "$NEXUS_API_KEY_FILE" ]; then
+    cat "$NEXUS_API_KEY_FILE"
   fi
 }
 
 # Sets the record fields for Nexus file $3 of mod $2 in game $1, from the keyless v2 API.
 nexus_meta() {
-  local game=$1 modid=$2 fileid=$3 gid info
+  local game=$1 modid=$2 fileid=$3 gid info file
   gid=$(nexus_gql 'query($d:String!){game(domainName:$d){id}}' "$(jq -nc --arg d "$game" '{d:$d}')" |
     jq -er '.data.game.id') || die "no Nexus game $game"
   info=$(nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){name} modFiles(modId:$m,gameId:$g){fileId version uri category}}' \
@@ -65,7 +63,7 @@ nexus_meta() {
 nexus_download() {
   local key q link
   key=$(nexus_key)
-  [ -n "$key" ] || die "a Nexus download needs an API key (NEXUS_API_KEY or /run/secrets/nexus-api-key); without Premium, also the nxm:// link from the site's Mod Manager Download button. Or download it by hand and run: mod fetch FILE --from '$page'"
+  [ -n "$key" ] || die "a Nexus download needs an API key (NEXUS_API_KEY or $NEXUS_API_KEY_FILE); without Premium, also the nxm:// link from the site's Mod Manager Download button. Or download it by hand and run: mod fetch FILE --from '$page'"
   q=$(sed -E 's/(^|&)user_id=[^&]*//g; s/^&//' <<<"$4")
   link=$(curl -fsS "${appname[@]}" -H "apikey: $key" \
     "https://api.nexusmods.com/v1/games/$1/mods/$2/files/$3/download_link.json${q:+?$q}" | jq -er '.[0].URI') ||
@@ -135,6 +133,7 @@ resolve() {
     return
   fi
   [[ $s == https://* ]] || die "not a source mod knows: $s"
+  [[ $s != https://github.com/*/releases/latest/* ]] || die "pin a release: use the asset's /releases/download/TAG/ URL"
   url=$s page=$s
   name=$(basename "${s%%[?#]*}")
 }
@@ -176,8 +175,9 @@ fetch() {
     else
       source=local game='' mod='' fid='' version='' title='' url='' page='' name=''
     fi
-    # A hand download only matches a pinned URL's bytes when it is that release asset.
-    [[ $source == github || $source == thunderstore ]] || url=''
+    # A hand download only matches a pinned URL's bytes when it is that release asset; a page's name isn't the file's.
+    [[ $source == github || $source == thunderstore ]] && [ -f "$path" ] || url=''
+    [ "$source" != url ] || name=''
     if [ -d "$path" ]; then
       pack "$path"
       [ -n "$name" ] || name=$(basename "$path").tar
@@ -196,6 +196,8 @@ fetch() {
         local sc=${XDG_CACHE_HOME:-$HOME/.cache}/mod/steamcmd
         local item=$sc/steamapps/workshop/content/$game/$mod
         mkdir -p "$sc"
+        # steamcmd failing leaves an earlier run's copy in place, which would be archived as this version.
+        rm -rf -- "${item:?}"
         HOME=$sc/home steamcmd +force_install_dir "$sc" +login anonymous \
           +workshop_download_item "$game" "$mod" +quit >&2 || true
         [ -d "$item" ] ||
@@ -212,20 +214,25 @@ fetch() {
   hex=$(sha256sum "$tmp/dl" | cut -d' ' -f1)
   sri=sha256-$(tr a-f A-F <<<"$hex" | basenc --base16 -d | base64 -w0)
   dir=$archive/$hex
+  local original=$name
   if [ -f "$dir/record.json" ]; then
     name=$(jq -r .name "$dir/record.json")
+    original=$(jq -r .original "$dir/record.json")
     echo "mod: already archived as $name" >&2
   else
-    local original=$name
     name=$(storename "$name")
     mkdir -p "$dir"
     mv "$tmp/dl" "$dir/$name"
     chmod 444 "$dir/$name"
+  fi
+  # Kept as first recorded, except that a hand download's record gains the ids a later --from names.
+  if [ ! -f "$dir/record.json" ] || { [ "$(jq -r .source "$dir/record.json")" = local ] && [ "$source" != local ]; }; then
     jq -n --arg name "$name" --arg original "$original" --arg hash "$sri" --arg source "$source" \
       --arg game "$game" --arg mod "$mod" --arg file "$fid" --arg version "$version" --arg title "$title" \
       --arg url "$url" --arg page "$page" --arg fetched "$(date -u +%FT%TZ)" --argjson size "$(stat -c %s "$dir/$name")" \
       '{$name, $original, $hash, $size, $source, $game, $mod, $file, $version, $title, $url, $page, $fetched}
-       | with_entries(select(.value != ""))' >"$dir/record.json"
+       | with_entries(select(.value != ""))' >"$tmp/record.json"
+    mv "$tmp/record.json" "$dir/record.json"
   fi
   store=$(add "$dir")
   echo "mod: $store" >&2

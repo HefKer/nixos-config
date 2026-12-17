@@ -1,5 +1,6 @@
 {
   dir,
+  keyFile,
   callPackage,
   coreutils,
   curl,
@@ -27,8 +28,8 @@ writeShellApplication {
   excludeShellChecks = [ "SC2016" ];
   text = ''
     MOD_DIR=''${MOD_DIR:-${dir}}
+    NEXUS_API_KEY_FILE=''${NEXUS_API_KEY_FILE:-${keyFile}}
   ''
   + builtins.readFile ./mod.sh;
-  # A mod list turns each entry `mod fetch` prints into its store path with this.
   passthru.file = callPackage ./file.nix { };
 }
