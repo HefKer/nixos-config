@@ -66,6 +66,11 @@
 
     vpn-confinement.url = "github:Maroka-chan/VPN-Confinement";
 
+    steam-config-nix = {
+      url = "github:different-name/steam-config-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     qutewarden = {
       url = "github:HefKer/qutewarden";
       inputs.nixpkgs.follows = "nixpkgs";

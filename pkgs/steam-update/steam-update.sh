@@ -13,11 +13,6 @@ if pgrep -u "$(id -u)" -x steam >/dev/null; then
   exit 0
 fi
 
-# Steam is closed, so its launch options can be written; game-env-apply comes with the gaming role.
-if command -v game-env-apply >/dev/null; then
-  game-env-apply || echo "game-env-apply failed; starting Steam anyway"
-fi
-
 offset=$(stat -c %s "$log" 2>/dev/null || echo 0)
 content_offset=$(stat -c %s "$content" 2>/dev/null || echo 0)
 

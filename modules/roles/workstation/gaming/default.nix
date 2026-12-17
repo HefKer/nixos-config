@@ -1,7 +1,7 @@
 { lib, ... }:
 {
   imports = [
-    ./game-env.nix
+    ./steam-config.nix
     ./packages.nix
   ];
 
