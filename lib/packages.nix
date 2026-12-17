@@ -5,7 +5,6 @@ let
     alarm = "needs store, the synced alarm folder";
     bind-palette = "needs kanataKeymap, the dotfiles' keymap";
     flake-update-check = "needs repo, the checkout it watches, and dms";
-    game-env = "needs games, the host's game list";
     gcal-alarms = "needs alarm built for the synced store, and urlFile, a sops secret";
     go-palette = "needs scripts, the dotfiles' scripts dir";
     health = "needs probes from its module";
