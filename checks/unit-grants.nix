@@ -6,6 +6,8 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "unit-grants";
+  # It passes in ~30 s under full load; a hang (HefKer/nixos-issues#472) otherwise stalls flake check for the 1 h default.
+  globalTimeout = 300;
   node.specialArgs = { inherit consts; };
 
   nodes.machine = {
