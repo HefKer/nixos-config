@@ -802,6 +802,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   steam-config-nix merges it into the install dir every activation.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
+- <a id="game-mods-skill"></a>**An agent skill that adds a mod and leaves only
+  the rebuild.** "Add X to game Y" pins the installed build from the Steam
+  manifest and the game's patch notes, researches the mod and every requirement
+  against that patch (Nexus through its keyless GraphQL API, since its pages
+  refuse scripts), tags each fact verified or not, fetches with `mod fetch`, adds
+  the tagged entries and builds the game's mod tree. Also recommends vetted mods
+  per type, and re-checks a list after a game update.
+  [`.claude/skills/game-mods/`](.claude/skills/game-mods/)
+
 - <a id="qutebrowser-caret"></a>**Caret mode on Trusted Types pages.**
   qutebrowser's `caret.js` fills a `<style>` through `innerHTML`, which YouTube,
   Google and GitHub reject, so caret mode never starts there; a `postPatch`
