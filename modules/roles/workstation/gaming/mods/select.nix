@@ -26,7 +26,8 @@ let
     "library"
   ];
 
-  bad = msg: throw "mods.${game}: ${msg}";
+  prefix = "mods.${game}:";
+  bad = msg: throw "${prefix} ${msg}";
 
   entries = lib.mapAttrs (
     key: m:
@@ -62,31 +63,57 @@ let
       }
     );
 
-  out = key: lib.any holdApplies (requiresClosure [ key ]);
+  blocked = key: lib.any holdApplies (requiresClosure [ key ]);
+
+  playthroughs = lib.unique (
+    lib.filter (p: p != null) (lib.mapAttrsToList (_: e: e.playthrough) entries)
+  );
+  checked =
+    if
+      lib.attrNames (
+        removeAttrs selection [
+          "types"
+          "playthrough"
+        ]
+      ) != [ ]
+    then
+      bad "the selection names more than types and a playthrough"
+    else if lib.any (t: t == "library" || !lib.elem t types) selection.types then
+      bad "the selection enables a type that isn't one of ${toString (lib.remove "library" types)}"
+    else if selection.playthrough or null != null && !lib.elem selection.playthrough playthroughs then
+      bad "the selection's playthrough ${selection.playthrough} has no mods"
+    else
+      selection;
 
   matches =
     _: e:
     lib.elem e.side sides.${side}
     && (
       if e.playthrough != null then
-        e.playthrough == selection.playthrough or null
+        e.playthrough == checked.playthrough or null
       else
         e.type != "library"
-        && !(e.type == "content" && selection.playthrough or null != null)
-        && lib.elem e.type selection.types
+        && !(e.type == "content" && checked.playthrough or null != null)
+        && lib.elem e.type checked.types
     );
 
-  picked = lib.filter (key: !out key) (lib.attrNames (lib.filterAttrs matches entries));
+  picked = lib.filter (key: !blocked key) (lib.attrNames (lib.filterAttrs matches entries));
 in
 {
-  mods = lib.attrVals (requiresClosure picked) entries;
+  mods = map (
+    key:
+    if lib.elem entries.${key}.side sides.${side} then
+      entries.${key}
+    else
+      bad "${key} is pulled in by requires but is ${entries.${key}.side}-side, not for ${side}"
+  ) (requiresClosure picked);
 
   warnings = lib.concatLists (
     lib.mapAttrsToList (
       key: e:
       lib.optional (
         e.hold != null && !holdApplies key
-      ) "mods.${game}: the hold on ${key} names a build it no longer has, so it lapsed (${e.hold.why})"
+      ) "${prefix} the hold on ${key} names a build it no longer has, so it lapsed (${e.hold.why})"
     ) entries
   );
 }

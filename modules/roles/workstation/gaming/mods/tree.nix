@@ -11,37 +11,51 @@
   mods,
 }:
 runCommand "mods-${game}" { nativeBuildInputs = [ libarchive ]; } ''
-  mkdir -p ${lib.concatMapStringsSep " " (r: "$out/${lib.escapeShellArg r}") roots}
+  set -euo pipefail
   roots=(${lib.escapeShellArgs roots})
-  owner=$TMPDIR/owner
-  : >"$owner"
-  ${lib.concatMapStrings (m: ''
-    unpacked=$TMPDIR/unpacked
-    rm -rf "$unpacked" && mkdir "$unpacked"
-    bsdtar -xf ${
-      file (
-        builtins.intersectAttrs {
-          name = null;
-          hash = null;
-          url = null;
-          page = null;
-        } m
-      )
-    } -C "$unpacked"
-    src=$unpacked/${lib.escapeShellArg (if m.root == null then "" else m.root)}
-    [ -d "$src" ] || { echo "${m.name}: no ${toString m.root} inside" >&2; exit 1; }
-    (cd "$src" && find . -type f -printf '%P\n') | while IFS= read -r f; do
-      top=''${f%%/*}
-      ok=
-      for r in "''${roots[@]}"; do [ "$top" = "$r" ] && ok=1; done
-      [ -n "$ok" ] || { echo "${m.name} ships $f, outside the roots: ''${roots[*]}" >&2; exit 1; }
-      if [ -e "$out/$f" ]; then
-        cmp -s "$src/$f" "$out/$f" ||
-          { echo "${m.name} and $(grep -F -x -A1 -- "$f" "$owner" | tail -1) ship different $f" >&2; exit 1; }
-      else
-        install -D -m 644 "$src/$f" "$out/$f"
-        printf '%s\n%s\n' "$f" ${lib.escapeShellArg m.name} >>"$owner"
-      fi
-    done
-  '') mods}
+  for r in "''${roots[@]}"; do mkdir -p "$out/$r"; done
+  # Proton resolves paths case-insensitively, so clashes and roots compare lowercased.
+  declare -A owner dirs
+  ${lib.concatMapStrings (
+    m:
+    let
+      name = lib.escapeShellArg m.name;
+    in
+    ''
+      unpacked=$TMPDIR/unpacked
+      rm -rf "$unpacked" && mkdir "$unpacked"
+      bsdtar -xf ${
+        file (
+          builtins.intersectAttrs {
+            name = null;
+            hash = null;
+            url = null;
+            page = null;
+          } m
+        )
+      } -C "$unpacked"
+      src=$unpacked/${lib.escapeShellArg (if m.root == null then "" else m.root)}
+      [ -d "$src" ] || { echo ${name}": no ${lib.escapeShellArg (toString m.root)} inside" >&2; exit 1; }
+      link=$(find "$src" -type l -printf '%P\n' | head -1)
+      [ -z "$link" ] || { echo ${name}" ships a symlink, $link" >&2; exit 1; }
+      while IFS= read -r f; do
+        top=''${f%%/*} dest=
+        for r in "''${roots[@]}"; do [ "''${top,,}" = "''${r,,}" ] && dest=$r/''${f#*/}; done
+        [ -n "$dest" ] && [ "$top" != "$f" ] || { echo ${name}" ships $f, outside the roots: ''${roots[*]}" >&2; exit 1; }
+        key=''${dest,,} d=$dest
+        while [[ $d == */* ]]; do
+          d=''${d%/*} seen=''${dirs[''${d,,}]:-}
+          [ -z "$seen" ] || [ "$seen" = "$d" ] || { echo ${name}" spells $seen as $d" >&2; exit 1; }
+          dirs[''${d,,}]=$d
+        done
+        if [ -n "''${owner[$key]:-}" ]; then
+          cmp -s "$src/$f" "$out/''${owner[$key]#*:}" ||
+            { echo ${name}" and ''${owner[$key]%%:*} ship different $dest" >&2; exit 1; }
+        else
+          install -D -m 644 "$src/$f" "$out/$dest"
+          owner[$key]=${name}:$dest
+        fi
+      done < <(cd "$src" && find . -type f -printf '%P\n')
+    ''
+  ) mods}
 ''
