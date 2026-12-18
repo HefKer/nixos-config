@@ -14,6 +14,8 @@ Branches, each starting at step 1:
   [`recommend.md`](recommend.md), then steps 3–5 for the picks the user keeps.
 - **After a game update**: step 1, then [`update.md`](update.md).
 - A game with no mod list yet: [`new-game.md`](new-game.md) before step 3.
+- Every branch: the game's profile in [`games/`](games/), if it has one, for its loader,
+  sides and quirks.
 
 1. **Pin the game build.** Read `buildid` and `LastUpdated` from
    `steamapps/appmanifest_<appId>.acf` in the game's library (`/games/steam` or
