@@ -781,6 +781,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`modules/roles/workstation/gaming/steam-config.nix`](modules/roles/workstation/gaming/steam-config.nix),
   [`modules/roles/workstation/gaming/packages.nix`](modules/roles/workstation/gaming/packages.nix)
 
+- <a id="mod-archive"></a>**A content-addressed game-mod archive.** `mod fetch`
+  takes a GitHub release asset, Thunderstore package, Nexus file (API key, plus
+  an `nxm://` link without Premium), Steam Workshop item (anonymous steamcmd),
+  plain URL or hand download, files it once by sha256 with a record of its
+  source, ids and version, adds it to the Nix store under a GC root, and prints
+  a Nix entry. The entry builds to the same store path whether Nix fetches the
+  pinned URL or takes the archived copy, so a mod whose page dies still builds;
+  a hand-downloaded Nexus file is identified by its md5 through Nexus's keyless
+  API. [`pkgs/mod/`](pkgs/mod/),
+  [`modules/roles/workstation/gaming/mods.nix`](modules/roles/workstation/gaming/mods.nix)
+
 - <a id="qutebrowser-caret"></a>**Caret mode on Trusted Types pages.**
   qutebrowser's `caret.js` fills a `<style>` through `innerHTML`, which YouTube,
   Google and GitHub reject, so caret mode never starts there; a `postPatch`

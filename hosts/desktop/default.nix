@@ -21,7 +21,10 @@ in
     roles.workstation = {
       enable = true;
 
-      gaming.enable = true;
+      gaming = {
+        enable = true;
+        mods.dir = "/games/mods";
+      };
       development.enable = true;
       local-ai.enable = true;
     };
