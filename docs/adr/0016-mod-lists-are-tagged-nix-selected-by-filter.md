@@ -1,0 +1,39 @@
+# Mod lists are tagged Nix, selected by filter
+
+Status: accepted
+
+Each game's mods are declared in a Nix file of their own (HefKer/nixos-issues#466). An
+entry is the `{ name; hash; url; page; }` that `mod fetch` prints, plus `side`
+(`client` / `shared` / `server`), `type` (`visual` / `performance` / `qol` / `fix` /
+`content` / `library`), the names it `requires`, and an optional `hold`. A mod can
+also belong to one named **playthrough**. A game's single **mod selection** names the
+types it enables and at most one playthrough, and nothing else. The deployed set is
+the mods matching that selection plus everything they `requires`, minus held mods and
+whatever needs them. Changing the selection means editing a line and rebuilding.
+
+Requirements are data, so eval fails when a mod `requires` a name the list doesn't
+hold. A `library` is never enabled by type, only pulled in through `requires`. A
+`hold = { hash; why; }` keeps out the build whose hash it names, along with every mod
+that requires it. Once an update gives the entry a different hash, the hold no longer
+matches: eval warns that it is stale and the mod comes back. This is the
+`tml-packs` `held.txt` behaviour, with dependents worked out from `requires` instead
+of being listed by hand.
+
+## Considered options
+
+- **A TOML or JSON data file per game.** Rejected: `mod fetch` already prints Nix,
+  agents edit Nix as easily, and the eval checks would sit in a second file.
+- **Named packs listing their mods** (the `tml-packs` shape, with stackable and
+  standalone packs). Rejected: every new mod has to be added to a pack by hand as
+  well as tagged. Tags plus a filter give the same groups from one field.
+- **Building every set and switching at runtime** (`mod use <game> <set>`).
+  Rejected: the active set would live outside the config, and steam-config-nix's
+  `place` puts the declared directory back on every activation.
+- **A hold as a plain flag, lifted by hand.** Rejected: nothing would say when a
+  fixed build had landed.
+
+## Consequences
+
+- Trying a different playthrough or dropping a type costs a rebuild.
+- A server build selects by `side` from the same list; no second list is kept.
+- Whether `tml-packs` moves onto this schema is still open on the map (#463).

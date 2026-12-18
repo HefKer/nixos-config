@@ -606,3 +606,24 @@ A private repo, holding only issues, kept beside a public project so ideas can
 be captured into it unfiltered. Only capture-heavy public projects have one;
 every other project keeps its issues on its own repo.
 _Avoid_: issues repo, inbox
+
+### Game mods
+
+**Mod list**:
+A game's declared mods, each tagged with the side that needs it and its type.
+_Avoid_: modpack, load order, profile
+
+**Mod selection**:
+The types and the one **playthrough**, if any, that a game's **mod list**
+deploys. A game has exactly one.
+_Avoid_: profile, active set
+
+**Playthrough**:
+A standalone group of mods for one way of playing a game, which replaces the
+other content-type mods and isn't stacked with another playthrough.
+_Avoid_: modpack, preset
+
+**Hold**:
+A mod build kept out of the game because it is broken. It lapses once the mod
+moves to another build, and every mod that requires the held one follows it.
+_Avoid_: block, disable, pin
