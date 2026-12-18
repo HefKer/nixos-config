@@ -614,8 +614,9 @@ A game's declared mods, each tagged with the side that needs it and its type.
 _Avoid_: modpack, load order, profile
 
 **Mod selection**:
-The types and the one **playthrough**, if any, that a game's **mod list**
-deploys. A game has exactly one.
+A named choice of sides, types and at most one **playthrough** from a game's
+**mod list**, picked when the game is launched. A game has one or more, one of
+them its default; launching vanilla needs none.
 _Avoid_: profile, active set
 
 **Playthrough**:

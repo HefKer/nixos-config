@@ -1,6 +1,7 @@
 # Mod lists are tagged Nix, selected by filter
 
-Status: accepted
+Status: accepted; the single selection, switched by rebuild, is replaced by ADR 0017
+once that is accepted.
 
 Each game's mods are declared in a Nix file of their own (HefKer/nixos-issues#466). An
 entry is the `{ name; hash; url; page; }` that `mod fetch` prints, plus `side`
