@@ -2,7 +2,7 @@
 {
   imports = [
     ./steam-config.nix
-    ./mods.nix
+    ./mods
     ./packages.nix
   ];
 
