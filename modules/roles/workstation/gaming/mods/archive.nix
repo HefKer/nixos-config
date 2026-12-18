@@ -11,7 +11,7 @@ in
 {
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
-      (pkgs.callPackage ../../../../pkgs/mod {
+      (pkgs.callPackage ../../../../../pkgs/mod {
         inherit (cfg.mods) dir;
         # A free account also needs the site's nxm:// link.
         keyFile = "/run/secrets/nexus-api-key";

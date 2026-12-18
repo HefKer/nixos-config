@@ -112,7 +112,6 @@ in
       mangohud
       wine
       me3
-      limo # native mod manager; its desktop file takes Nexus's nxm:// "Mod Manager Download" links
 
       # osu-stable deps
       zenity
