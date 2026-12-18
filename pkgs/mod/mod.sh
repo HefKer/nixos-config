@@ -47,14 +47,15 @@ nexus_meta() {
   local game=$1 modid=$2 fileid=$3 gid info file
   gid=$(nexus_gql 'query($d:String!){game(domainName:$d){id}}' "$(jq -nc --arg d "$game" '{d:$d}')" |
     jq -er '.data.game.id') || die "no Nexus game $game"
-  info=$(nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){name} modFiles(modId:$m,gameId:$g){fileId version uri category}}' \
+  info=$(nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){name} modFiles(modId:$m,gameId:$g){fileId name version uri detectedFileExtension category}}' \
     "$(jq -nc --arg m "$modid" --arg g "$gid" '{m:$m,g:$g}')")
   file=$(jq -c --argjson f "$fileid" '.data.modFiles[] | select(.fileId == $f)' <<<"$info")
   [ -n "$file" ] || die "Nexus mod $game/$modid has no file $fileid"
   source=nexus mod=$modid fid=$fileid
   title=$(jq -r '.data.mod.name' <<<"$info")
   version=$(jq -r '.version' <<<"$file")
-  name=$(jq -r '.uri' <<<"$file")
+  # Newer uploads have a CDN path for a uri, so their name is built from the title, file id and extension.
+  name=$(jq -r 'if (.uri | contains("/")) then "\(.name)-\(.fileId)" + (if .detectedFileExtension then ".\(.detectedFileExtension)" else "" end) else .uri end' <<<"$file")
   page="https://www.nexusmods.com/$game/mods/$modid?tab=files&file_id=$fileid"
   [ "$(jq -r .category <<<"$file")" != REMOVED ] || echo "mod: Nexus lists $name as removed" >&2
 }
@@ -68,7 +69,7 @@ nexus_download() {
   link=$(curl -fsS "${appname[@]}" -H "apikey: $key" \
     "https://api.nexusmods.com/v1/games/$1/mods/$2/files/$3/download_link.json${q:+?$q}" | jq -er '.[0].URI') ||
     die "Nexus refused the download link (free accounts need a fresh nxm:// link)"
-  curl -fsSL --retry 3 -o "$tmp/dl" "$link"
+  curl -fsSL --retry 3 -o "$tmp/dl" "${link// /%20}"
 }
 
 # Sets the record fields for Workshop item $1, from the keyless Steam web API.
