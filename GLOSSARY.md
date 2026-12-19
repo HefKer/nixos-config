@@ -628,3 +628,9 @@ _Avoid_: modpack, preset
 A mod build kept out of the game because it is broken. It lapses once the mod
 moves to another build, and every mod that requires the held one follows it.
 _Avoid_: block, disable, pin
+
+**Verified build**:
+The game build a **mod list** was last checked against. When the installed game
+has moved to another build, the game launches vanilla until the list is checked
+again, unless one launch is told to ignore it.
+_Avoid_: pinned version, supported patch
