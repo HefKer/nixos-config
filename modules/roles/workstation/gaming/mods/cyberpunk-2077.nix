@@ -5,6 +5,11 @@
   install = "Cyberpunk 2077";
   # The verified build (update guard): another installed buildid launches vanilla.
   build = "27201887";
+  # Wine prefers its builtin winmm/version.dll; RED4ext and Cyber Engine Tweaks ship their loaders as those DLLs.
+  app.dllOverrides = {
+    winmm = "n,b";
+    version = "n,b";
+  };
   # Every mod unpacks over the install dir; a file outside these fails the build.
   roots = [
     "archive"

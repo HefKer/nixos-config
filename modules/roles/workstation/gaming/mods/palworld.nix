@@ -5,6 +5,8 @@
   install = "Palworld";
   # v1.1 "Side by Side"; another installed buildid launches vanilla.
   build = "27199634";
+  # UE4SS ships its loader as dwmapi.dll, which Wine would take from its builtins.
+  app.dllOverrides.dwmapi = "n,b";
   # `Mods` too, for the game's own Mod Management files under settings below.
   roots = [
     "Pal"

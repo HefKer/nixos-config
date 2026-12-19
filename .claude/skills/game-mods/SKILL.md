@@ -43,7 +43,8 @@ Branches, each starting at step 1:
    entry plus `side`, `type`, `requires` (sorted list keys), `root` when the archive nests the
    game's layout under a folder, `to` when its files land below the install root (a flat
    archive), `settings` globs for files it writes its options to, and `playthrough` (a list)
-   for a mod that belongs to one. Done when
+   for a mod that belongs to one. A FOMOD installer isn't run: each option picked with the
+   user is its own entry on the same file, with its own `root` and `to`, requiring the core one. Done when
    `git add` on the list, then `scripts/check`, passes, and the game's mod tree builds:
 
    ```

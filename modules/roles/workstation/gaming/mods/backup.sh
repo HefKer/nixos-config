@@ -1,4 +1,4 @@
-# mods-backup DEST CONFIG...: a dated tarball in DEST of each game's settings-glob files, owned dirs and vanilla saves, no caches (#476, #485).
+# mods-backup DEST CONFIG...: a dated tarball in DEST of each game's settings-glob files, owned dirs and vanilla saves, no caches.
 shopt -s nullglob
 dest=$1
 shift

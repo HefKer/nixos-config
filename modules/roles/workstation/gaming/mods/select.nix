@@ -72,6 +72,8 @@ let
   playthroughs = lib.unique (lib.concatLists (lib.mapAttrsToList (_: e: e.playthrough) entries));
   sel = {
     playthrough = null;
+    sides = bad "selection ${name} names no sides";
+    types = bad "selection ${name} names no types";
   }
   // selection;
   checked =

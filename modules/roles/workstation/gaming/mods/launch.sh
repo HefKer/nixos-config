@@ -76,7 +76,7 @@ tree=$(get ".selections[\"$sel\"] // empty")
   vanilla "no selection $sel" "$@"
 }
 
-# Update guard (#468): a build the mod list wasn't verified on launches vanilla.
+# Update guard: a build the mod list wasn't verified on launches vanilla.
 installed=$(grep -oP '"buildid"\s+"\K[0-9]+' "$(get .library)/appmanifest_$(get .appId).acf" 2>/dev/null || echo unknown)
 if [ "$installed" != "$build" ] && [ "$ignore" != ignore-build ]; then
   notify "Build $installed isn't the verified $build: launching vanilla. Mods anyway: mods-pick $game $sel --ignore-build. Re-check the list with the game-mods skill."
@@ -93,11 +93,13 @@ dir=$base/$sel
 layer=$dir/layer upper=$dir/upper work=$dir/work owned=$dir/owned
 mkdir -p "$upper" "$owned"
 
-# A writable dir written under another build is cleared, its settings kept (#476, #485).
+# A writable dir written under another build is cleared, its settings kept.
 if [ "$ignore" != ignore-build ]; then
   if [ -f "$dir/stamp" ] && [ "$(cat "$dir/stamp")" != "$build" ]; then
     log "writable dir stamped $(cat "$dir/stamp"), clearing for $build"
     tar --zstd -C "$upper" -cf "$dir/stale-$stamp_now.tar.zst" .
+    stale=("$dir"/stale-*.tar.zst)
+    [ ${#stale[@]} -le 3 ] || rm -f "${stale[@]:0:${#stale[@]}-3}"
     mapfile -t globs < <(jq -r '.settings[]' "$cfg")
     kept=$dir/kept
     rm -rf "$kept" && mkdir -p "$kept"
@@ -115,7 +117,7 @@ if [ "$ignore" != ignore-build ]; then
   echo "$build" >"$dir/stamp"
 fi
 
-# overlayfs can't use store dirs, so the tree is copied once, renamed to the install dir's spelling where only case differs (#484).
+# overlayfs can't use store dirs, so the tree is copied once, renamed to the install dir's spelling where only case differs.
 if [ "$(cat "$layer.src" 2>/dev/null)" != "$tree" ]; then
   log "layer from $tree"
   chmod -R u+w "$layer" 2>/dev/null || true
@@ -143,7 +145,7 @@ if [ "$(cat "$layer.src" 2>/dev/null)" != "$tree" ]; then
   echo "$tree" >"$layer.src"
 fi
 
-# Each owned path (saves, loader state) gets the selection's own copy, seeded once from vanilla's (#485).
+# Each owned path (saves, loader state) gets the selection's own copy, seeded once from vanilla's.
 binds=()
 save_paths=()
 while IFS=$'\t' read -r in path isfile save; do

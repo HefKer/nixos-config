@@ -46,6 +46,8 @@ let
         owned = [ ];
         state = _: [ ];
         prefix = true;
+        # steam-config-nix settings the mods need, e.g. a loader's DLL override.
+        app = { };
       }
       // list;
       picked = lib.mapAttrs (
@@ -105,15 +107,36 @@ let
     assert lib.assertMsg (
       l.selections ? ${l.default}
     ) "mods.${game}: default ${l.default} isn't a selection";
+    assert lib.assertMsg (
+      !l.selections ? vanilla
+    ) "mods.${game}: vanilla is the launch without mods, not a selection name";
+    assert lib.assertMsg (lib.all (
+      o:
+      lib.elem o."in" [
+        "prefix"
+        "home"
+      ]
+    ) l.owned) "mods.${game}: an owned path is in prefix or home";
+    assert lib.assertMsg (lib.all
+      (
+        p:
+        lib.all (s: lib.any (o: o."in" == s."in" && lib.hasPrefix "${o.path}/" "${s.path}/") l.owned) (
+          l.state p.mods
+        )
+      )
+      (lib.attrValues picked)
+    ) "mods.${game}: rendered loader state lies outside every owned path, so no launch would see it";
     {
       inherit json;
       warnings = lib.unique (lib.concatMap (p: p.warnings) (lib.attrValues picked));
-      app.${l.appId} = {
-        preHook = ''
-          wrappers=(${lib.getExe launch} ${json} "''${wrappers[@]}")
-        '';
-      }
-      // lib.optionalAttrs (prefixPath != null) { inherit prefixPath; };
+      app.${l.appId} =
+        l.app
+        // {
+          preHook = ''
+            wrappers=(${lib.getExe launch} ${json} "''${wrappers[@]}")
+          '';
+        }
+        // lib.optionalAttrs (prefixPath != null) { inherit prefixPath; };
       desktop = map (
         e:
         pkgs.makeDesktopItem {
