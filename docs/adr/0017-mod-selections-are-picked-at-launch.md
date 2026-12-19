@@ -1,7 +1,8 @@
 # Mod selections are picked at launch, through an overlay
 
-Status: proposed; accepted once the overlay launches modded Cyberpunk under Proton
-(HefKer/nixos-issues#477)
+Status: accepted; the Cyberpunk prototype (HefKer/nixos-issues#477) launched through
+Steam, Proton and pressure-vessel under the overlay, kept the install dir untouched and
+loaded the mods exactly as files placed in the install dir do
 
 A game can need different mods per session: Palworld solo wants server-side mods,
 joining someone else's game wants client-only ones. So a game holds several named
