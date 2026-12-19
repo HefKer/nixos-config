@@ -13,9 +13,10 @@ Checked against v1.1 "SIDE BY SIDE", build 27199634.
   - Lua mods: `Pal/Binaries/Win64/ue4ss/Mods/<Mod>/`
   - Blueprint mods (`.pak` + `.json`): `Pal/Content/Paks/LogicMods/`
   - asset paks: `Pal/Content/Paks/~mods/`
-- Most Nexus archives are flat, holding a bare `.pak` or `<Mod>/Scripts/`. Give each entry a
-  destination under `Pal`. If the schema has no field for one yet, take it to the user
-  before you add the entry.
+- Most Nexus archives are flat, holding a bare `.pak` or `<Mod>/Scripts/`: give each entry a
+  `to` under `Pal`, e.g. `to = "Pal/Binaries/Win64/ue4ss/Mods/<Mod>"`.
+- A Lua mod loads when its folder holds `enabled.txt`; one without needs its line in
+  `ue4ss/Mods/mods.txt`, which UE4SS's entry ships.
 
 ## Loader and its launch
 
@@ -44,10 +45,10 @@ Install dir, so each selection's writable upper:
 - `Mods/ManagedMods/`: written by the game's Mod Management menu, along with `.bak` files.
 - Per-mod configs sit beside the mod's `Scripts/`.
 
-Prefix, shared by every selection:
+Prefix:
 
-- `drive_c/users/steamuser/AppData/Local/Pal/Saved/SaveGames`: saves.
-- `drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/Windows`: game config.
+- `drive_c/users/steamuser/AppData/Local/Pal/Saved/SaveGames`: saves, owned per selection.
+- `drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/Windows`: game config, shared.
 
 ## Sides
 
@@ -68,14 +69,8 @@ Prefix, shared by every selection:
 ## Overlay fit and blockers
 
 ADR 0017's overlay carries Palworld: mods and every file they write sit in the install dir.
-Blockers:
-
-- Deploy the selection tree as a user-owned copy. UE4SS and BPModLoaderMod create
-  directories at runtime (`LogicMods`, `ue4ss/Mods/*`).
-- Clear the upper on a buildid change: a stale `PalModSettings.ini` or `.bak` file shadows
-  the new patch's files.
-- Saves are shared across selections. Open a world only under the selection that made it.
-- Hold UE4SS-dependent mods after each patch until UE4SS is confirmed on it.
+The mod list is `palworld.nix`; its selections are `solo` (default) and `online`. Hold
+UE4SS-dependent mods after each patch until UE4SS is confirmed on it.
 
 ## Quirks
 

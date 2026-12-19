@@ -29,11 +29,6 @@
           # GE-Proton, pinned in packages.nix, supplies the FSR 4 DLL the game needs to offer FSR 4.
           compatTool = "GE-Proton";
           env.PROTON_FSR4_UPGRADE = 1;
-          # Wine prefers its builtin winmm/version.dll; RED4ext and Cyber Engine Tweaks ship their loaders as those DLLs.
-          dllOverrides = {
-            winmm = "n,b";
-            version = "n,b";
-          };
           # -skipStartScreen: with mods, the "press SPACE" screen can hang.
           args = [
             "--launcher-skip"

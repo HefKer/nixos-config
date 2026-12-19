@@ -52,9 +52,8 @@ its side.
 The overlay carries it: file replacement in `Managed` plus `Managed/Mods/` (which the loader
 creates at launch, into the writable dir). Before writing a list:
 
-- `tree.nix` places by archive top folder and `bsdtar`-extracts; this game needs a per-mod
-  destination folder and bare-`.dll` downloads. Return to the user until the schema has both.
-- ADR 0016 `place` must never deploy this game: it would replace `hollow_knight_Data` whole.
+- Give each mod a `to` under `hollow_knight_Data/Managed/Mods/<Mod>`; a bare `.dll`
+  download is placed as-is under its `to`.
 - Save-dir settings and `user<N>.modded.json` are shared by every selection.
 
 ## Quirks

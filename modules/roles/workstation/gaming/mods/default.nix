@@ -1,13 +1,17 @@
-# Each game's mod list (ADR 0016) placed into its install dir by steam-config-nix, which puts it back after a reinstall.
+# Each game's mod list (ADR 0016), one tree per mod selection, run over the untouched install dir through a bwrap overlay at launch (ADR 0017).
 {
   config,
   lib,
   pkgs,
+  consts,
   ...
 }:
 let
+  cfg = config.custom.roles.workstation.gaming.mods;
+
   lists = {
     cyberpunk-2077 = import ./cyberpunk-2077.nix;
+    palworld = import ./palworld.nix;
   };
 
   select = import ./select.nix { inherit lib; };
@@ -15,33 +19,198 @@ let
     file = pkgs.callPackage ../../../../../pkgs/mod/file.nix { };
   };
 
-  deploy =
+  script =
+    name: file:
+    pkgs.writeShellApplication {
+      inherit name;
+      runtimeInputs = with pkgs; [
+        bubblewrap
+        coreutils
+        findutils
+        gnugrep
+        gnutar
+        jq
+        libnotify
+        zstd
+      ];
+      text = builtins.readFile file;
+    };
+  launch = script "mods-launch" ./launch.sh;
+  backup = script "mods-backup" ./backup.sh;
+
+  build =
     game: list:
     let
-      picked = select {
-        inherit game;
-        inherit (list) mods selection;
-      };
-      merged = tree {
-        inherit game;
-        inherit (list) roots;
-        inherit (picked) mods;
-      };
+      l = {
+        settings = [ ];
+        owned = [ ];
+        state = _: [ ];
+        prefix = true;
+        # steam-config-nix settings the mods need, e.g. a loader's DLL override.
+        app = { };
+      }
+      // list;
+      picked = lib.mapAttrs (
+        name: selection:
+        select {
+          inherit game name selection;
+          inherit (l) mods;
+        }
+      ) l.selections;
+      prefixPath = if l.prefix then "${cfg.dir}/prefix/${game}" else null;
+      json = pkgs.writeText "mods-${game}.json" (
+        builtins.toJSON {
+          inherit game prefixPath;
+          inherit (l)
+            appId
+            title
+            build
+            default
+            ;
+          inherit (cfg) library;
+          install = "${cfg.library}/common/${l.install}";
+          base = "${cfg.dir}/overlay/${game}";
+          prefix = if prefixPath != null then prefixPath else "${cfg.library}/compatdata/${l.appId}";
+          selections = lib.mapAttrs (
+            name: p:
+            tree {
+              inherit game name;
+              inherit (l) roots;
+              inherit (p) mods;
+            }
+          ) picked;
+          # Mod settings: the game's globs plus each entry's, relative to the install dir.
+          settings = lib.unique (l.settings ++ lib.concatMap (m: m.settings or [ ]) (lib.attrValues l.mods));
+          owned = map (
+            o:
+            {
+              file = false;
+              save = false;
+            }
+            // o
+          ) l.owned;
+          # Loader state each selection renders at launch: { in; path; text; } from its mods.
+          state = lib.mapAttrs (
+            _: p:
+            map (s: {
+              inherit (s) "in" path;
+              source = pkgs.writeText "mods-${game}-state" s.text;
+            }) (l.state p.mods)
+          ) picked;
+        }
+      );
+      entries = map (sel: {
+        inherit sel;
+        label = if sel == "vanilla" then "${l.title} (vanilla)" else "${l.title} (mods: ${sel})";
+      }) (lib.attrNames l.selections ++ [ "vanilla" ]);
     in
+    assert lib.assertMsg (
+      l.selections ? ${l.default}
+    ) "mods.${game}: default ${l.default} isn't a selection";
+    assert lib.assertMsg (
+      !l.selections ? vanilla
+    ) "mods.${game}: vanilla is the launch without mods, not a selection name";
+    assert lib.assertMsg (lib.all (
+      o:
+      lib.elem o."in" [
+        "prefix"
+        "home"
+      ]
+    ) l.owned) "mods.${game}: an owned path is in prefix or home";
+    assert lib.assertMsg (lib.all
+      (
+        p:
+        lib.all (s: lib.any (o: o."in" == s."in" && lib.hasPrefix "${o.path}/" "${s.path}/") l.owned) (
+          l.state p.mods
+        )
+      )
+      (lib.attrValues picked)
+    ) "mods.${game}: rendered loader state lies outside every owned path, so no launch would see it";
     {
-      inherit (picked) warnings;
-      app.${list.appId}.files.game.place = lib.genAttrs list.roots (r: {
-        source = "${merged}/${r}";
-      });
+      inherit json;
+      warnings = lib.unique (lib.concatMap (p: p.warnings) (lib.attrValues picked));
+      app.${l.appId} =
+        l.app
+        // {
+          preHook = ''
+            wrappers=(${lib.getExe launch} ${json} "''${wrappers[@]}")
+          '';
+        }
+        // lib.optionalAttrs (prefixPath != null) { inherit prefixPath; };
+      desktop = map (
+        e:
+        pkgs.makeDesktopItem {
+          name = "mods-${game}-${e.sel}";
+          desktopName = e.label;
+          exec = "mods-pick ${game} ${e.sel} --launch";
+          icon = "steam_icon_${l.appId}";
+          categories = [ "Game" ];
+        }
+      ) entries;
+      pick = {
+        inherit (l) appId;
+        selections = lib.attrNames l.selections;
+      };
     };
 
-  deployed = lib.mapAttrsToList deploy lists;
+  built = lib.mapAttrs build lists;
+
+  # mods-pick GAME SELECTION [--ignore-build] [--launch]: the game's next launch within 5 minutes uses SELECTION.
+  pickCmd = pkgs.writeShellApplication {
+    name = "mods-pick";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''
+      games=${lib.escapeShellArg (builtins.toJSON (lib.mapAttrs (_: b: b.pick) built))}
+      usage() { echo "usage: mods-pick GAME SELECTION|vanilla [--ignore-build] [--launch]; games and selections: $(jq -r 'to_entries[] | "\(.key): \(.value.selections | join(" "))"' <<<"$games" | paste -sd ';')" >&2; exit 2; }
+      [ $# -ge 2 ] || usage
+      game=$1 sel=$2 ignore="" launch=""
+      shift 2
+      for a; do
+        case $a in
+        --ignore-build) ignore="ignore-build" ;;
+        --launch) launch=1 ;;
+        *) usage ;;
+        esac
+      done
+      app=$(jq -r --arg g "$game" --arg s "$sel" '.[$g] | select(. != null and ($s == "vanilla" or (.selections | index($s)))) | .appId' <<<"$games")
+      [ -n "$app" ] || usage
+      d=''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mods
+      mkdir -p "$d"
+      printf '%s\n%s\n' "$sel" "$ignore" >"$d/$game.pick"
+      echo "next launch of $game within 5 minutes: $sel''${ignore:+, build not checked}"
+      [ -z "$launch" ] || exec steam "steam://rungameid/$app"
+    '';
+  };
 in
 {
   imports = [ ./archive.nix ];
 
   config = lib.mkIf config.custom.roles.workstation.gaming.enable {
-    programs.steam.config.apps = lib.mkMerge (map (d: d.app) deployed);
-    warnings = lib.concatMap (d: d.warnings) deployed;
+    programs.steam.config.apps = lib.mkMerge (lib.mapAttrsToList (_: b: b.app) built);
+    warnings = lib.concatMap (b: b.warnings) (lib.attrValues built);
+    environment.systemPackages = [ pickCmd ] ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
+
+    # steam-config-nix's prefixPath never creates the parent, so an unmounted drive fails instead.
+    systemd.tmpfiles.rules = [ "d ${cfg.dir}/prefix 0755 ${consts.username} users -" ];
+
+    systemd.user.services.mods-backup = {
+      description = "Back up modded games' mod settings and saves";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe backup} ${cfg.dir}/backup ${
+          lib.concatMapStringsSep " " (b: "${b.json}") (lib.attrValues built)
+        }";
+      };
+    };
+    systemd.user.timers.mods-backup = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "daily";
+        Persistent = true;
+      };
+    };
   };
 }

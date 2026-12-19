@@ -51,18 +51,19 @@ Single-player: every mod is `client`.
 
 ## Overlay fit and blockers
 
-The overlay carries `Data/` and the root files; vanilla (no overlay) runs without SKSE. Before
-adding the first Skyrim mod list, these go back to the user, since each needs work in
-`modules/roles/workstation/gaming/mods/`:
+The overlay carries `Data/` and the root files; vanilla (no overlay) runs without SKSE. How a
+Skyrim mod list uses the schema; item 7 still needs work in
+`modules/roles/workstation/gaming/mods/`, so take it to the user before the first list:
 
-1. `Plugins.txt`, saves and inis sit in the prefix, shared by every selection and vanilla. A
-   selection needs its own `Plugins.txt` (and saves) mounted or written by the wrapper.
-2. `tree.nix` rejects root-level files (SKSE's loader and DLL).
-3. No option to place a `Data`-relative archive under `Data/`; `root` only strips a folder.
-4. Loose-file overwrites between mods are normal here and need a declared priority; `tree.nix`
-   fails on them.
-5. `tree.nix` fails on case-variant dirs (`Textures`/`textures`), common in Skyrim archives.
-6. No FOMOD choices.
+1. `Plugins.txt` and saves go in the list's `owned` paths, and `Plugins.txt` is rendered per
+   selection through `state`; inis stay shared.
+2. SKSE's loader and DLL sit at the install root: name them in `roots`.
+3. A `Data`-relative archive takes `to = "Data"`.
+4. Loose-file overwrites between mods are normal here: declare each pair with `overrides`.
+5. Case-variant dirs (`Textures`/`textures`) fold to one spelling.
+6. FOMOD choices are entries: one per picked option, on the same file, with its own
+   `root`/`to`, requiring the core entry.
+7. SKSE is started by the launch wrapper swapping the game exe: not built yet.
 
 ## Quirks
 

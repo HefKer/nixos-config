@@ -1,22 +1,17 @@
-# ADR 0016: the mods a mod list deploys for one side, given its selection; throws on a bad entry.
+# ADR 0016/0017: the mods one mod selection deploys from a game's mod list; throws on a bad entry or selection.
 { lib }:
 {
   game,
   mods,
+  name,
   selection,
-  side ? "client",
 }:
 let
-  sides = {
-    client = [
-      "client"
-      "shared"
-    ];
-    server = [
-      "shared"
-      "server"
-    ];
-  };
+  sideNames = [
+    "client"
+    "shared"
+    "server"
+  ];
   types = [
     "visual"
     "performance"
@@ -33,23 +28,32 @@ let
     key: m:
     let
       e = {
+        inherit key;
         requires = [ ];
+        overrides = [ ];
+        settings = [ ];
         hold = null;
-        playthrough = null;
+        playthrough = [ ];
         root = null;
+        to = "";
       }
       // m;
+      named =
+        field:
+        lib.foldl' (
+          acc: r: if mods ? ${r} then acc else bad "${key} ${field} ${r}, which the list doesn't hold"
+        );
     in
-    if !lib.elem e.side (sides.client ++ sides.server) then
+    if !lib.elem e.side sideNames then
       bad "${key} has side ${e.side}"
     else if !lib.elem e.type types then
       bad "${key} has type ${e.type}"
-    else if e.type == "library" && e.playthrough != null then
+    else if !lib.isList e.playthrough then
+      bad "${key}'s playthrough is a list of playthroughs"
+    else if e.type == "library" && e.playthrough != [ ] then
       bad "${key} is a library, which only comes in through requires, but names a playthrough"
     else
-      lib.foldl' (
-        acc: r: if mods ? ${r} then acc else bad "${key} requires ${r}, which the list doesn't hold"
-      ) e e.requires
+      named "overrides" (named "requires" e e.requires) e.overrides
   ) mods;
 
   holdApplies = key: entries.${key}.hold != null && entries.${key}.hold.hash == entries.${key}.hash;
@@ -65,35 +69,42 @@ let
 
   blocked = key: lib.any holdApplies (requiresClosure [ key ]);
 
-  playthroughs = lib.unique (
-    lib.filter (p: p != null) (lib.mapAttrsToList (_: e: e.playthrough) entries)
-  );
+  playthroughs = lib.unique (lib.concatLists (lib.mapAttrsToList (_: e: e.playthrough) entries));
+  sel = {
+    playthrough = null;
+    sides = bad "selection ${name} names no sides";
+    types = bad "selection ${name} names no types";
+  }
+  // selection;
   checked =
     if
       lib.attrNames (
         removeAttrs selection [
+          "sides"
           "types"
           "playthrough"
         ]
       ) != [ ]
     then
-      bad "the selection names more than types and a playthrough"
-    else if lib.any (t: t == "library" || !lib.elem t types) selection.types then
-      bad "the selection enables a type that isn't one of ${toString (lib.remove "library" types)}"
-    else if selection.playthrough or null != null && !lib.elem selection.playthrough playthroughs then
-      bad "the selection's playthrough ${selection.playthrough} has no mods"
+      bad "selection ${name} names more than sides, types and a playthrough"
+    else if sel.sides == [ ] || lib.any (s: !lib.elem s sideNames) sel.sides then
+      bad "selection ${name} deploys sides that aren't among ${toString sideNames}"
+    else if lib.any (t: t == "library" || !lib.elem t types) sel.types then
+      bad "selection ${name} enables a type that isn't one of ${toString (lib.remove "library" types)}"
+    else if sel.playthrough != null && !lib.elem sel.playthrough playthroughs then
+      bad "selection ${name}'s playthrough ${sel.playthrough} has no mods"
     else
-      selection;
+      sel;
 
   matches =
     _: e:
-    lib.elem e.side sides.${side}
+    lib.elem e.side checked.sides
     && (
-      if e.playthrough != null then
-        e.playthrough == checked.playthrough or null
+      if e.playthrough != [ ] then
+        lib.elem checked.playthrough e.playthrough
       else
         e.type != "library"
-        && !(e.type == "content" && checked.playthrough or null != null)
+        && !(e.type == "content" && checked.playthrough != null)
         && lib.elem e.type checked.types
     );
 
@@ -102,10 +113,10 @@ in
 {
   mods = map (
     key:
-    if lib.elem entries.${key}.side sides.${side} then
+    if lib.elem entries.${key}.side checked.sides then
       entries.${key}
     else
-      bad "${key} is pulled in by requires but is ${entries.${key}.side}-side, not for ${side}"
+      bad "${key} is pulled in by requires but is ${entries.${key}.side}-side, which selection ${name} doesn't deploy"
   ) (requiresClosure picked);
 
   warnings = lib.concatLists (

@@ -14,5 +14,7 @@ to the user before any file is written.
    wiki and its script extender's install notes. Done when every mod researched for the game
    lands under one of them.
 3. **Write `modules/roles/workstation/gaming/mods/<game>.nix`** in the shape of
-   `cyberpunk-2077.nix`: `appId`, `roots`, a `selection` with the types the user wants, and
-   the mods. Add it to `lists` in that folder's `default.nix`, then return to SKILL.md step 3.
+   `palworld.nix`: `appId`, `title`, `install` (its folder under `steamapps/common`), `build`
+   (step 1's buildid, the verified build), `roots`, `settings` globs and `owned` save paths
+   from the profile, the `selections` the user wants (sides and types each) and their
+   `default`, and the mods. Add it to `lists` in that folder's `default.nix`, then return to SKILL.md step 3.

@@ -1,4 +1,4 @@
-# One directory merging the unpacked mod files; fails on a file outside the game's roots or one two mods ship differently.
+# One selection's mod files merged into one directory (ADR 0016 placement); fails on a file outside the game's roots or an undeclared clash.
 {
   lib,
   runCommand,
@@ -7,55 +7,85 @@
 }:
 {
   game,
+  name,
   roots,
   mods,
 }:
-runCommand "mods-${game}" { nativeBuildInputs = [ libarchive ]; } ''
+let
+  isArchive = n: builtins.match ".*\\.(zip|7z|rar|tar|tar\\..*)" (lib.toLower n) != null;
+in
+runCommand "mods-${game}-${name}" { nativeBuildInputs = [ libarchive ]; } ''
   set -euo pipefail
   roots=(${lib.escapeShellArgs roots})
-  for r in "''${roots[@]}"; do mkdir -p "$out/$r"; done
-  # Proton resolves paths case-insensitively, so clashes and roots compare lowercased.
-  declare -A owner dirs
+  # Proton resolves paths case-insensitively: compare lowercased, fold a folder to its first spelling (a root's first).
+  declare -A owner dirs overrides
+  for r in "''${roots[@]}"; do dirs[''${r,,}]=$r; done
+  ${lib.concatMapStrings (
+    m: lib.concatMapStrings (o: "overrides[${lib.escapeShellArg "${m.key}>${o}"}]=1\n") m.overrides
+  ) mods}
   ${lib.concatMapStrings (
     m:
     let
-      name = lib.escapeShellArg m.name;
+      key = lib.escapeShellArg m.key;
+      src = file (
+        builtins.intersectAttrs {
+          name = null;
+          hash = null;
+          url = null;
+          page = null;
+        } m
+      );
     in
     ''
       unpacked=$TMPDIR/unpacked
       rm -rf "$unpacked" && mkdir "$unpacked"
-      bsdtar -xf ${
-        file (
-          builtins.intersectAttrs {
-            name = null;
-            hash = null;
-            url = null;
-            page = null;
-          } m
-        )
-      } -C "$unpacked"
-      src=$unpacked/${lib.escapeShellArg (if m.root == null then "" else m.root)}
-      [ -d "$src" ] || { echo ${name}": no ${lib.escapeShellArg (toString m.root)} inside" >&2; exit 1; }
-      link=$(find "$src" -type l -printf '%P\n' | head -1)
-      [ -z "$link" ] || { echo ${name}" ships a symlink, $link" >&2; exit 1; }
-      while IFS= read -r f; do
-        top=''${f%%/*} dest=
-        for r in "''${roots[@]}"; do [ "''${top,,}" = "''${r,,}" ] && dest=$r/''${f#*/}; done
-        [ -n "$dest" ] && [ "$top" != "$f" ] || { echo ${name}" ships $f, outside the roots: ''${roots[*]}" >&2; exit 1; }
-        key=''${dest,,} d=$dest
-        while [[ $d == */* ]]; do
-          d=''${d%/*} seen=''${dirs[''${d,,}]:-}
-          [ -z "$seen" ] || [ "$seen" = "$d" ] || { echo ${name}" spells $seen as $d" >&2; exit 1; }
-          dirs[''${d,,}]=$d
-        done
-        if [ -n "''${owner[$key]:-}" ]; then
-          cmp -s "$src/$f" "$out/''${owner[$key]#*:}" ||
-            { echo ${name}" and ''${owner[$key]%%:*} ship different $dest" >&2; exit 1; }
+      ${
+        if isArchive m.name then
+          ''
+            bsdtar -xf ${src} -C "$unpacked"
+            src=$unpacked/${lib.escapeShellArg (if m.root == null then "" else m.root)}
+          ''
+        else if m.root != null then
+          ''echo ${key}": ${m.name} is a single file, so it takes no root" >&2; exit 1''
         else
+          ''
+            cp ${src} "$unpacked"/${lib.escapeShellArg m.name}
+            src=$unpacked
+          ''
+      }
+      [ -d "$src" ] || { echo ${key}": no ${lib.escapeShellArg (toString m.root)} inside" >&2; exit 1; }
+      link=$(find "$src" -type l -printf '%P\n' | head -1)
+      [ -z "$link" ] || { echo ${key}" ships a symlink, $link" >&2; exit 1; }
+      to=${lib.escapeShellArg (lib.removeSuffix "/" m.to)}
+      while IFS= read -r f; do
+        dest=''${to:+$to/}$f
+        inroot=
+        for r in "''${roots[@]}"; do
+          [[ ''${dest,,} == "''${r,,}" || ''${dest,,} == "''${r,,}"/* ]] && inroot=1
+        done
+        [ -n "$inroot" ] || { echo ${key}" ships $dest, outside the roots: ''${roots[*]}" >&2; exit 1; }
+        folded= rest=$dest
+        while [[ $rest == */* ]]; do
+          d=''${folded:+$folded/}''${rest%%/*} rest=''${rest#*/}
+          folded=''${dirs[''${d,,}]:-$d}
+          dirs[''${d,,}]=$folded
+        done
+        dest=''${folded:+$folded/}$rest lc=''${dest,,}
+        if [ -z "''${owner[$lc]:-}" ]; then
           install -D -m 644 "$src/$f" "$out/$dest"
-          owner[$key]=${name}:$dest
+          owner[$lc]=${key}:$dest
+        elif ! cmp -s "$src/$f" "$out/''${owner[$lc]#*:}"; then
+          other=''${owner[$lc]%%:*}
+          if [ -n "''${overrides[${key}>$other]:-}" ]; then
+            install -m 644 "$src/$f" "$out/''${owner[$lc]#*:}"
+            owner[$lc]=${key}:''${owner[$lc]#*:}
+          elif [ -z "''${overrides[$other>${key}]:-}" ]; then
+            echo ${key}" and $other ship different $dest; declare which overrides the other" >&2
+            exit 1
+          fi
         fi
       done < <(cd "$src" && find . -type f -printf '%P\n')
     ''
   ) mods}
+  mkdir -p "$out"
 ''

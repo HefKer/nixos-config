@@ -13,3 +13,7 @@
    steps 3–5 for the newer file), or hold it with ADR 0016's
    `hold = { hash = <its current hash>; why = "<report link>"; }`, which drops it and its
    dependents until a newer file changes the hash.
+4. **Bump `build`** to the installed `buildid` once every entry is works, update or held
+   (updates and holds applied). Until then the update guard launches the game vanilla;
+   `mods-pick <game> <selection> --ignore-build` runs the mods once anyway. The rebuild
+   clears each selection's stale writable dir at its next launch, keeping its settings.

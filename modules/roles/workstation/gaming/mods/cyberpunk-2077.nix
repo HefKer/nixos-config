@@ -1,6 +1,15 @@
 # Mod list for Cyberpunk 2077 (ADR 0016); entries are what `mod fetch` prints, plus side, type and requires.
 {
   appId = "1091500";
+  title = "Cyberpunk 2077";
+  install = "Cyberpunk 2077";
+  # The verified build (update guard): another installed buildid launches vanilla.
+  build = "27201887";
+  # Wine prefers its builtin winmm/version.dll; RED4ext and Cyber Engine Tweaks ship their loaders as those DLLs.
+  app.dllOverrides = {
+    winmm = "n,b";
+    version = "n,b";
+  };
   # Every mod unpacks over the install dir; a file outside these fails the build.
   roots = [
     "archive"
@@ -11,7 +20,29 @@
     "red4ext"
   ];
 
-  selection = {
+  # Mod settings, kept when a stale writable dir is cleared and backed up.
+  settings = [
+    "red4ext/config.ini"
+    "red4ext/plugins/mod_settings/user.ini"
+    "bin/x64/plugins/cyber_engine_tweaks/*.json"
+    "bin/x64/plugins/cyber_engine_tweaks/mods/*.json"
+  ];
+  # Each selection keeps its own saves.
+  owned = [
+    {
+      "in" = "prefix";
+      path = "drive_c/users/steamuser/Saved Games/CD Projekt Red/Cyberpunk 2077";
+      save = true;
+    }
+  ];
+
+  default = "default";
+  selections.default = {
+    sides = [
+      "client"
+      "shared"
+      "server"
+    ];
     types = [
       "visual"
       "performance"
@@ -19,7 +50,6 @@
       "fix"
       "content"
     ];
-    playthrough = null;
   };
 
   mods = {

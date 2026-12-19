@@ -24,6 +24,7 @@ in
       gaming = {
         enable = true;
         mods.dir = "/games/mods";
+        mods.library = "/games/steam/steamapps";
       };
       development.enable = true;
       local-ai.enable = true;
