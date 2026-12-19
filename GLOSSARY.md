@@ -640,7 +640,8 @@ _Avoid_: config, preferences
 
 **Playthrough**:
 A standalone group of mods for one way of playing a game, which replaces the
-other content-type mods and isn't stacked with another playthrough.
+other content-type mods and isn't stacked with another playthrough. One
+playthrough can build on another by sharing its mods.
 _Avoid_: modpack, preset
 
 **Hold**:

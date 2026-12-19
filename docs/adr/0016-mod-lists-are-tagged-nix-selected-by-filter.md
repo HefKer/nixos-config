@@ -7,7 +7,9 @@ Each game's mods are declared in a Nix file of their own (HefKer/nixos-issues#46
 entry is the `{ name; hash; url; page; }` that `mod fetch` prints, plus `side`
 (`client` / `shared` / `server`), `type` (`visual` / `performance` / `qol` / `fix` /
 `content` / `library`), the names it `requires`, and an optional `hold`. A mod can
-also belong to one named **playthrough**. A game's single **mod selection** names the
+also belong to named **playthroughs**: `playthrough` is a list, so a playthrough that
+builds on another (Calamity-Hard on Calamity) tags the shared mods with both, with no
+"extends" (HefKer/nixos-issues#489). A game's single **mod selection** names the
 types it enables and at most one playthrough, and nothing else. The deployed set is
 the mods matching that selection plus everything they `requires`, minus held mods and
 whatever needs them. Changing the selection means editing a line and rebuilding.
@@ -48,4 +50,7 @@ renamed exe (SKSE) are started by the game's launch wrapper, not by renaming fil
 
 - Trying a different playthrough or dropping a type costs a rebuild.
 - A server build selects by `side` from the same list; no second list is kept.
-- Whether `tml-packs` moves onto this schema is still open on the map (#463).
+- tModLoader moves onto this schema as a loader-selected game (ADR 0017,
+  HefKer/nixos-issues#489): each selection owns a copy of tModLoader's data dir with its
+  `enabled.json`, entries pin the verified build's single `.tmod`, `requires` comes from
+  each `.tmod`'s `build.txt`, and `tml-packs` retires with that move.
