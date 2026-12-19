@@ -37,4 +37,8 @@ install with no overlay, which the update guard (#468) uses.
   store dirs as they are.
 - After a game update, files the game rewrote into a selection's writable dir can go
   stale and need clearing.
+- Files outside the install dir (prefix or home) that a game's profile declares as
+  the selection's own, such as saves and load order, get a dir per selection that
+  the wrapper bind-mounts over them, seeded once from vanilla's copy. Shared game
+  settings and vanilla keep the real paths (HefKer/nixos-issues#485).
 - Research: `docs/research/mods-launch-switching.md` (main checkout only).

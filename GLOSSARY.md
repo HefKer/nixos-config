@@ -616,7 +616,8 @@ _Avoid_: modpack, load order, profile
 **Mod selection**:
 A named choice of sides, types and at most one **playthrough** from a game's
 **mod list**, picked when the game is launched. A game has one or more, one of
-them its default; launching vanilla needs none.
+them its default; launching vanilla needs none. Each keeps its own saves and
+load order, apart from the other selections and from vanilla.
 _Avoid_: profile, active set
 
 **Mod settings**:
