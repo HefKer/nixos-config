@@ -24,6 +24,11 @@
           name = "Hollow Knight: Silksong";
           wrappers = [ (lib.getExe' pkgs.mangohud "mangohud") ];
         };
+        "1623730" = {
+          name = "Palworld";
+          # UE4SS ships its loader as dwmapi.dll, which Wine would take from its builtins.
+          dllOverrides.dwmapi = "n,b";
+        };
         "1091500" = {
           name = "Cyberpunk 2077";
           # GE-Proton, pinned in packages.nix, supplies the FSR 4 DLL the game needs to offer FSR 4.
