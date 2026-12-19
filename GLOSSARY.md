@@ -634,6 +634,11 @@ A mod build kept out of the game because it is broken. It lapses once the mod
 moves to another build, and every mod that requires the held one follows it.
 _Avoid_: block, disable, pin
 
+**Override**:
+One mod's file replacing another mod's copy of the same file, allowed only where
+the **mod list** declares it for that pair; any other clash is an error.
+_Avoid_: overwrite, priority, load order
+
 **Verified build**:
 The game build a **mod list** was last checked against. When the installed game
 has moved to another build, the game launches vanilla until the list is checked

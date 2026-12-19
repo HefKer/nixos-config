@@ -20,6 +20,17 @@ matches: eval warns that it is stale and the mod comes back. This is the
 `tml-packs` `held.txt` behaviour, with dependents worked out from `requires` instead
 of being listed by hand.
 
+Where an entry's files land (HefKer/nixos-issues#484): `root` names the archive folder
+to take, and `to` (default the install root) is where its contents land, so an entry
+can take part of an archive. A download whose name isn't `.zip`, `.7z`, `.rar` or
+`.tar.*` is a single file placed as-is under `to`. A game's `roots` name the
+top-level folders *and files* a mod may write. Two mods shipping different copies of
+one file fail the build unless one lists the other in `overrides`, and then its copy wins.
+Folder names differing only in case fold to one spelling: the install dir's, else the
+first mod's. FOMOD installers aren't run: each option picked when adding the mod is
+its own entry on the same file, with its own `root` and `to`. Loaders that need a
+renamed exe (SKSE) are started by the game's launch wrapper, not by renaming files.
+
 ## Considered options
 
 - **A TOML or JSON data file per game.** Rejected: `mod fetch` already prints Nix,
