@@ -41,18 +41,20 @@ Branches, each starting at step 1:
    a URL Nix can fetch on its own. Done when `mod fetch` printed an entry for every new mod.
 4. **Add the entries** to the mod list, keyed by the mod's name in kebab-case: the printed
    entry plus `side`, `type`, `requires` (sorted list keys), `root` when the archive nests the
-   game's layout under a folder, and `playthrough` for a mod that belongs to one. Done when
+   game's layout under a folder, `to` when its files land below the install root (a flat
+   archive), `settings` globs for files it writes its options to, and `playthrough` (a list)
+   for a mod that belongs to one. Done when
    `git add` on the list, then `scripts/check`, passes, and the game's mod tree builds:
 
    ```
-   drv=$(nix eval --raw '.#nixosConfigurations.desktop.config.programs.steam.config.apps."<appId>".files.game.place.<any root>.source' --apply 's: builtins.head (builtins.attrNames (builtins.getContext s))')
-   nix build --no-link "$drv^out"
+   nix build --no-link '.#nixosConfigurations.desktop.config.programs.steam.config.apps."<appId>".wrapper.package'
    ```
 
-   `scripts/check` only evaluates; the build is where a file outside the game's roots, or two
-   mods shipping different copies of one file, fails. A mod outside its roots gets a `root`;
-   a clash goes back to the user, naming both mods and the file.
+   That builds the game's launch wrapper and with it every selection's tree. `scripts/check`
+   only evaluates; the build is where a file outside the game's roots, or two mods shipping
+   different copies of one file, fails. A mod outside its roots gets a `root` and `to`; a
+   clash goes back to the user, naming both mods and the file, to settle with `overrides`.
 5. **Hand back**: per mod, the version and its support for the pinned patch, its unverified
-   facts, and whether the list's selection deploys it (its `type` and `playthrough` against
-   `selection`); the commit, made with `git commit -m … -- <paths>` and naming the patch and
+   facts, and which of the list's `selections` deploy it (its `side`, `type` and
+   `playthrough` against each); the commit, made with `git commit -m … -- <paths>` and naming the patch and
    build checked; and the rebuild for the user to run.

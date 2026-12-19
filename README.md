@@ -792,14 +792,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   API. [`pkgs/mod/`](pkgs/mod/),
   [`modules/roles/workstation/gaming/mods/archive.nix`](modules/roles/workstation/gaming/mods/archive.nix)
 
-- <a id="mod-deploy"></a>**Game mods declared per game, put back after a
-  reinstall.** A game's mod list is Nix: each `mod fetch` entry tagged with side
-  and type and the mods it requires. One selection of types (plus at most one
-  playthrough) picks what deploys; requirements come along, a missing one fails
-  eval, and a hold on a broken build drops it and its dependents until an update
-  moves its hash. The picked archives unpack into one store directory, failing
-  on a file outside the game's roots or one two mods ship differently, and
-  steam-config-nix merges it into the install dir every activation.
+- <a id="mod-deploy"></a>**Game mods declared per game, picked per launch
+  over an untouched install.** A game's mod list is Nix: each `mod fetch` entry
+  tagged with side and type and the mods it requires. Each named selection (solo,
+  online) picks sides, types and at most one playthrough; requirements come
+  along, a missing one fails eval, and a hold on a broken build drops it and its
+  dependents until an update moves its hash. Each selection's archives unpack
+  into one store directory, failing on a file outside the game's roots or an
+  undeclared clash. Steam's launch wrapper runs the game in a bwrap overlay of
+  that tree and a writable dir of the selection's own over the install dir, with
+  its own saves bind-mounted in; a launcher per selection picks it. A game build
+  the list wasn't verified on launches vanilla with a notification.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
 - <a id="game-mods-skill"></a>**An agent skill that adds a mod and leaves only
