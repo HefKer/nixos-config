@@ -619,6 +619,11 @@ A named choice of sides, types and at most one **playthrough** from a game's
 them its default; launching vanilla needs none.
 _Avoid_: profile, active set
 
+**Mod settings**:
+Files a mod writes while the game runs to remember its options. Each **mod
+selection** keeps its own, and they outlive an uninstall of the game.
+_Avoid_: config, preferences
+
 **Playthrough**:
 A standalone group of mods for one way of playing a game, which replaces the
 other content-type mods and isn't stacked with another playthrough.
