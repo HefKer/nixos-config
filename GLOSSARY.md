@@ -616,9 +616,22 @@ _Avoid_: modpack, load order, profile
 **Mod selection**:
 A named choice of sides, types and at most one **playthrough** from a game's
 **mod list**, picked when the game is launched. A game has one or more, one of
-them its default; launching vanilla needs none. Each keeps its own saves and
+them its default unless it is a **loader-selected game**; launching vanilla
+needs none. Each keeps its own saves and
 load order, apart from the other selections and from vanilla.
 _Avoid_: profile, active set
+
+**Loader-selected game**:
+A game whose own mod loader picks the mods at each launch from outside the
+install, leaving the install untouched, so each **mod selection** becomes one
+of that loader's **loader profiles**. Steam's Play launches it vanilla.
+_Avoid_: me3 game, unmanaged game
+
+**Loader profile**:
+The file a **loader-selected game**'s loader reads to know which mods one
+**mod selection** loads. It is generated from the selection, never written by
+hand.
+_Avoid_: mod profile, preset
 
 **Mod settings**:
 Files a mod writes while the game runs to remember its options. Each **mod

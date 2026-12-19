@@ -19,6 +19,21 @@ entry per selection, plus one for vanilla, writes a one-shot pick and starts the
 through Steam; a pick no launch takes within 5 minutes lapses. Vanilla is the
 install with no overlay, which the update guard (#468) uses.
 
+A **loader-selected game** is the one exception (HefKer/nixos-issues#486): its own
+loader already picks mods per launch from outside the install and leaves the install
+untouched, as me3 does for Elden Ring. Its mod list renders one loader profile per
+selection instead of an overlay layer: we only write the loader's file, the loader
+does the deploy, so this is not a second deploy path of ours. The loader launches
+outside Steam's launch command, so Steam's Play stays vanilla, there is no `default`
+and no one-shot pick, and each selection's launcher entry runs the loader directly.
+Everything else holds as for overlay games: each selection's tree is copied into its
+writable dir and the loader profile points there, with the same settings keep-list,
+build-stamp clearing and backup; an update guard mismatch launches vanilla through
+Steam with a notification, and `mods-pick --ignore-build` runs the loader anyway.
+Separate saves come from the loader where it renames them per profile (me3's
+`savefile`, seeded from the vanilla save), since no wrapper of ours can bind-mount
+under it.
+
 ## Considered options
 
 - **steam-config-nix `place` into the install dir** (ADR 0016, built in #467).
@@ -28,6 +43,8 @@ install with no overlay, which the update guard (#468) uses.
   paths, two sets of bugs.
 - **A second install per selection.** Rejected: Steam holds one install per app, and
   a copy doubles disk use.
+- **Elden Ring through the overlay too.** Rejected: it would overlay
+  `start_protected_game.exe` with a proxy loader to reach what me3 already does.
 - **A variable typed into Steam's launch options.** Rejected: steam-config-nix owns
   that field and overwrites it.
 

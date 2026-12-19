@@ -45,8 +45,10 @@ Why behind each fact: `/home/hefker/nixos/docs/research/mods-profile-elden-ring.
 
 ## Overlay fit
 
-- ADR 0017's overlay is not used here: me3 profiles are the selections, picked per launch,
-  install untouched. Emit one `.me3` per selection plus a launcher running it.
+- A loader-selected game (ADR 0017's exception): no overlay. Emit one `.me3` per selection,
+  `savefile = "<selection>.<ext>"`, its paths into the selection's writable copy, plus a
+  launcher entry running `me3 launch -p`. Play stays vanilla (EAC); a build mismatch
+  launches vanilla too.
 - Blockers before the first declared list, back to the user:
   - the install dir carries a hand install: Elden Mod Loader (`Game/dinput8.dll`,
     `mod_loader_config.ini`, `Game/mods/`), and `ELDEN RING/ELDEN VINS/` with its profiles;
