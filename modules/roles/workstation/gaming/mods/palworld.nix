@@ -5,8 +5,11 @@
   install = "Palworld";
   # v1.1 "Side by Side"; another installed buildid launches vanilla.
   build = "27199634";
-  # UE4SS ships its loader as dwmapi.dll, which Wine would take from its builtins.
-  app.dllOverrides.dwmapi = "n,b";
+  # UE4SS (dwmapi.dll) and Pal Toolkit (winmm.dll) load as proxy DLLs, which Wine would take from its builtins.
+  app.dllOverrides = {
+    dwmapi = "n,b";
+    winmm = "n,b";
+  };
   # `Mods` too, for the game's own Mod Management files under settings below.
   roots = [
     "Pal"
@@ -170,6 +173,62 @@
       requires = [ "pal-spawn-finder" ];
       root = "LogicMods";
       to = "Pal/Content/Paks/LogicMods";
+    };
+    # IVs and gender for each Pal on the incubator results screen; updated for v1.1; side unstated, UI only.
+    incubator-ivs = {
+      name = "Incubator_IVs_-_Steam-26685.zip";
+      hash = "sha256-nyqwabdXOlEFyFZtd1bUEZPc4pwdvB+TXlOG8HFn1iI=";
+      page = "https://www.nexusmods.com/palworld/mods/5175?tab=files&file_id=26685";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Pal";
+      to = "Pal";
+    };
+    # Freezes the build preview to nudge position and rotation; the host still validates placement.
+    perfect-placement = {
+      name = "PerfectPlacement-26699.zip";
+      hash = "sha256-mH3aTEcvRfTP7ajDF19sbIhb+iSyMFhSTXs6C/lwQwk=";
+      page = "https://www.nexusmods.com/palworld/mods/3884?tab=files&file_id=26699";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Pal";
+      to = "Pal";
+    };
+    # Base Doctor: why each worker idles or sticks, unstick and job pinning (host only); a native DLL without UE4SS.
+    pal-toolkit = {
+      name = "PalToolkit_1.3.0-26952.zip";
+      hash = "sha256-ftzKR6nrzWaIu64nTa6qjfburrGEYehwKW3jlV7vb/Y=";
+      page = "https://www.nexusmods.com/palworld/mods/6217?tab=files&file_id=26952";
+      side = "server";
+      type = "qol";
+      # Beside Pal/ sit a Windows setup program and a README.
+      root = "Pal";
+      to = "Pal";
+      settings = [ "Pal/Binaries/Win64/PalToolkit/PalToolkit.ini" ];
+    };
+    # Shares food across the guild's feed boxes; host only.
+    guild-feed-box-sync = {
+      name = "GuildFeedBox-0.4.2-manual.zip";
+      hash = "sha256-mseVZ9xdweDFrTUXCBlX7t8qHje+pTrNkD/hNYbp8mI=";
+      url = "https://github.com/Stians92/palworld-guild-feed-box-sync/releases/download/v0.4.2/GuildFeedBox-0.4.2-manual.zip";
+      page = "https://github.com/Stians92/palworld-guild-feed-box-sync/releases/tag/v0.4.2";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+    };
+    # Expedition crews earn XP; tuning goes in a config.lua made from its config.lua.example.
+    expedition-xp = {
+      name = "ExpeditionXP-1.6.4-23750.zip";
+      hash = "sha256-LA9he5BVQVSSe5NzM1x6XeHDm0DzQThqzGBmM81CcRw=";
+      page = "https://www.nexusmods.com/palworld/mods/4315?tab=files&file_id=23750";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "ExpeditionXP";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/ExpeditionXP";
     };
     hd-map = {
       name = "HD_Map_X2_V7-15785.zip";
