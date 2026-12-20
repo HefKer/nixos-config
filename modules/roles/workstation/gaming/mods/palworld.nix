@@ -123,6 +123,48 @@
       type = "qol";
       requires = [ "ue4ss" ];
     };
+    # Fast travel from the world map anywhere, to points already unlocked; the game does the teleport; client-only per its author.
+    remote-fast-travel = {
+      name = "RemoteFastTravel-1.1.1.tar";
+      hash = "sha256-NdNzKMPA1QEtMa6FwgMsMMyKlvQTCqvvvsAt/vrH/dM=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3762839811";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/RemoteFastTravel/Scripts";
+    };
+    # The Workshop package leaves enabling to the game's loader, so UE4SS needs this marker to load it.
+    remote-fast-travel-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "client";
+      type = "qol";
+      requires = [ "remote-fast-travel" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/RemoteFastTravel";
+    };
+    # Circles on the map where Pals caught fewer than N times live (N set in its panel); predates v1.1's map widget rename.
+    pal-spawn-finder = {
+      name = "PalSpawnFinder-1.3.0.tar";
+      hash = "sha256-z9DvwVKAf8cCUpSxOKlC1QYIz4Wbg2N26gQVlJIXuUU=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3812669200";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "UE4SS/Mods";
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalSpawnFinder/settings.ini" ];
+    };
+    pal-spawn-finder-logic = {
+      name = "PalSpawnFinder-1.3.0.tar";
+      hash = "sha256-z9DvwVKAf8cCUpSxOKlC1QYIz4Wbg2N26gQVlJIXuUU=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3812669200";
+      side = "client";
+      type = "qol";
+      requires = [ "pal-spawn-finder" ];
+      root = "LogicMods";
+      to = "Pal/Content/Paks/LogicMods";
+    };
     hd-map = {
       name = "HD_Map_X2_V7-15785.zip";
       hash = "sha256-gBUZ8rCzWFhkittNHhl81bwWXJ6vXCdvMKpom6ikPOU=";
