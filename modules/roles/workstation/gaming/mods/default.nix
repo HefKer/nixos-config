@@ -3,7 +3,6 @@
   config,
   lib,
   pkgs,
-  consts,
   ...
 }:
 let
@@ -37,6 +36,22 @@ let
     };
   launch = script "mods-launch" ./launch.sh;
   backup = script "mods-backup" ./backup.sh;
+  # Every key a mod list may set; any other, such as the dropped prefix, fails eval instead of being ignored.
+  keys = [
+    "appId"
+    "title"
+    "install"
+    "build"
+    "app"
+    "roots"
+    "settings"
+    "config"
+    "owned"
+    "state"
+    "default"
+    "selections"
+    "mods"
+  ];
 
   build =
     game: list:
@@ -45,7 +60,8 @@ let
         settings = [ ];
         owned = [ ];
         state = _: [ ];
-        prefix = true;
+        # Globs under the prefix's pfx/ for the game's own config, which no selection owns: backed up only.
+        config = [ ];
         # steam-config-nix settings the mods need, e.g. a loader's DLL override.
         app = { };
       }
@@ -57,12 +73,12 @@ let
           inherit (l) mods;
         }
       ) l.selections;
-      prefixPath = if l.prefix then "${cfg.dir}/prefix/${game}" else null;
       json = pkgs.writeText "mods-${game}.json" (
         builtins.toJSON {
-          inherit game prefixPath;
+          inherit game;
           inherit (l)
             appId
+            config
             title
             build
             default
@@ -70,7 +86,7 @@ let
           inherit (cfg) library;
           install = "${cfg.library}/common/${l.install}";
           base = "${cfg.dir}/overlay/${game}";
-          prefix = if prefixPath != null then prefixPath else "${cfg.library}/compatdata/${l.appId}";
+          prefix = "${cfg.library}/compatdata/${l.appId}";
           selections = lib.mapAttrs (
             name: p:
             tree {
@@ -105,6 +121,9 @@ let
       }) (lib.attrNames l.selections ++ [ "vanilla" ]);
     in
     assert lib.assertMsg (
+      lib.subtractLists keys (lib.attrNames list) == [ ]
+    ) "mods.${game}: unknown keys ${toString (lib.subtractLists keys (lib.attrNames list))}";
+    assert lib.assertMsg (
       l.selections ? ${l.default}
     ) "mods.${game}: default ${l.default} isn't a selection";
     assert lib.assertMsg (
@@ -129,14 +148,11 @@ let
     {
       inherit json;
       warnings = lib.unique (lib.concatMap (p: p.warnings) (lib.attrValues picked));
-      app.${l.appId} =
-        l.app
-        // {
-          preHook = ''
-            wrappers=(${lib.getExe launch} ${json} "''${wrappers[@]}")
-          '';
-        }
-        // lib.optionalAttrs (prefixPath != null) { inherit prefixPath; };
+      app.${l.appId} = l.app // {
+        preHook = ''
+          wrappers=(${lib.getExe launch} ${json} "''${wrappers[@]}")
+        '';
+      };
       desktop = map (
         e:
         pkgs.makeDesktopItem {
@@ -192,9 +208,6 @@ in
     programs.steam.config.apps = lib.mkMerge (lib.mapAttrsToList (_: b: b.app) built);
     warnings = lib.concatMap (b: b.warnings) (lib.attrValues built);
     environment.systemPackages = [ pickCmd ] ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
-
-    # steam-config-nix's prefixPath never creates the parent, so an unmounted drive fails instead.
-    systemd.tmpfiles.rules = [ "d ${cfg.dir}/prefix 0755 ${consts.username} users -" ];
 
     systemd.user.services.mods-backup = {
       description = "Back up modded games' mod settings and saves";

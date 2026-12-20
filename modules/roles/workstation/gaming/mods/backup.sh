@@ -1,4 +1,4 @@
-# mods-backup DEST CONFIG...: a dated tarball in DEST of each game's settings-glob files, owned dirs and vanilla saves, no caches.
+# mods-backup DEST CONFIG...: a dated tarball in DEST of each game's settings-glob files, owned dirs, vanilla saves and the game's config-glob files in its prefix, no caches.
 shopt -s nullglob
 dest=$1
 shift
@@ -30,6 +30,20 @@ for cfg in "$@"; do
     esac
     [ ! -e "$real" ] || { mkdir -p "$stage/$game/vanilla/$in/$(dirname "$path")" && cp -a "$real" "$stage/$game/vanilla/$in/$path"; }
   done < <(jq -r '.owned[] | select(.save) | [.in, .path] | @tsv' "$cfg")
+  # Each config glob is searched from its literal leading dirs only, not the whole prefix.
+  while IFS= read -r g; do
+    lit=${g%%[*?[]*}
+    root=$prefix/pfx
+    [[ $lit != */* ]] || root=$root/${lit%/*}
+    [ -d "$root" ] || continue
+    while IFS= read -r f; do
+      rel=${f#"$prefix/pfx/"}
+      # shellcheck disable=SC2053 # $g is a glob on purpose
+      if [[ $rel == $g ]]; then
+        install -D -m 644 "$f" "$stage/$game/config/$rel"
+      fi
+    done < <(find "$root" -type f)
+  done < <(jq -r '.config[]' "$cfg")
 done
 
 mkdir -p "$dest"

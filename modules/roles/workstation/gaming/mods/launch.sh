@@ -48,15 +48,6 @@ vanilla() {
   exec "$@"
 }
 
-# A relocated prefix (steam-config-nix prefixPath) starts empty: refuse to launch while the old one waits to be moved.
-oldprefix=$(get '.library')/compatdata/$(get .appId)
-if [ -n "${STEAM_COMPAT_DATA_PATH:-}" ] && [ "$(get .prefixPath)" != null ] &&
-  [ ! -d "$STEAM_COMPAT_DATA_PATH/pfx" ] && [ -d "$oldprefix/pfx" ]; then
-  log "prefix still at $oldprefix"
-  notify "Its Proton prefix is still at $oldprefix. Move it first: mv '$oldprefix' '$STEAM_COMPAT_DATA_PATH'"
-  exit 1
-fi
-
 sel=$(get .default) ignore=
 pick=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mods/$game.pick
 if [ -f "$pick" ]; then

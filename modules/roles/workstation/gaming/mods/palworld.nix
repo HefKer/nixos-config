@@ -19,7 +19,9 @@
     "Pal/Binaries/Win64/ue4ss/Mods/*/config*"
     "Mods/PalModSettings.ini"
   ];
-  # Each selection keeps its own worlds; the game's own config stays shared.
+  # The game's own config, shared by every selection: backed up, since an uninstall deletes the prefix.
+  config = [ "drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/**" ];
+  # Each selection keeps its own worlds.
   owned = [
     {
       "in" = "prefix";
