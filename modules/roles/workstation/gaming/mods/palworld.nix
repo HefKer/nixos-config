@@ -26,6 +26,8 @@
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/**"
     # Where mods such as HUD Locator keep their options.
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/Mods/**"
+    # Pal Insight: Quick Stack's live settings.
+    "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsightQuickStackSettings.lua"
   ];
   # Each selection keeps its own worlds.
   owned = [
@@ -235,6 +237,75 @@
       requires = [ "ue4ss" ];
       root = "ExpeditionXP";
       to = "Pal/Binaries/Win64/ue4ss/Mods/ExpeditionXP";
+    };
+    # Which parent pairs breed a chosen Pal, in game; updated for v1.1; its key lives in Mods/BreedingPlanner.ini.
+    breeding-planner = {
+      name = "BreedingPlanner-0.3.0.tar";
+      hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3767920270";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingPlanner/Scripts";
+      settings = [ "Mods/BreedingPlanner.ini" ];
+    };
+    breeding-planner-logic = {
+      name = "BreedingPlanner-0.3.0.tar";
+      hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3767920270";
+      side = "client";
+      type = "qol";
+      requires = [ "breeding-planner" ];
+      root = "LogicMods";
+      to = "Pal/Content/Paks/LogicMods";
+    };
+    breeding-planner-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "client";
+      type = "qol";
+      requires = [ "breeding-planner" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingPlanner";
+    };
+    # Stores the backpack across the base, empty fitting chests included, and routes food, eggs and medicine to stations; default key F5.
+    pal-insight-quick-stack = {
+      name = "Pal_Insight_Quick_Stack-26767.zip";
+      hash = "sha256-xlroXakChYzMhVGfvZ4ohru+/Bh0WVCNvG7r9dKMgpA=";
+      page = "https://www.nexusmods.com/palworld/mods/5474?tab=files&file_id=26767";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Pal";
+      to = "Pal";
+    };
+    # Building and crafting draw on every base's chests; the host checks and consumes, so both ends need it.
+    brick-shared-storage = {
+      name = "BrickSharedStorage-0.1.0-rev29.tar";
+      hash = "sha256-OjtYATGY/ryEoBhBCETdWsFJ6PTR97Co9u2xnvtDmSc=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3798143466";
+      side = "shared";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/BrickSharedStorage/Scripts";
+    };
+    brick-shared-storage-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "shared";
+      type = "qol";
+      requires = [ "brick-shared-storage" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/BrickSharedStorage";
+    };
+    # Returns stuck base workers on its own; Pal Toolkit's Base Doctor does the same by hand.
+    base-worker-unstuck = {
+      name = "Base_Worker_Unstuck-26270.zip";
+      hash = "sha256-Ue6wesztyagMQJW2veZGZS6jr3v50za9IVVSXDppXuw=";
+      page = "https://www.nexusmods.com/palworld/mods/6075?tab=files&file_id=26270";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
     };
     hd-map = {
       name = "HD_Map_X2_V7-15785.zip";
