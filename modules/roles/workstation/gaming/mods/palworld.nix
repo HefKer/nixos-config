@@ -103,6 +103,8 @@
       side = "client";
       type = "qol";
       requires = [ "ue4ss" ];
+      # Its keys go in config.ini, which the list's config* glob keeps.
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalMiniMap/minimap_settings.json" ];
     };
     # In-world markers for chosen Pal species, effigies, journals, chests and eggs; menu on Alt+F6; client-only per its author.
     hud-locator = {
@@ -122,6 +124,10 @@
       side = "client";
       type = "qol";
       requires = [ "ue4ss" ];
+      settings = [
+        "Pal/Binaries/Win64/ue4ss/Mods/MapCollectablesNative/Settings.ini"
+        "Pal/Binaries/Win64/ue4ss/Mods/MapCollectablesNative/Presets.ini"
+      ];
     };
     # Fast travel from the world map anywhere, to points already unlocked; the game does the teleport; client-only per its author.
     remote-fast-travel = {
