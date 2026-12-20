@@ -638,6 +638,12 @@ Files a mod writes while the game runs to remember its options. Each **mod
 selection** keeps its own, and they outlive an uninstall of the game.
 _Avoid_: config, preferences
 
+**Game config**:
+Files the game itself writes in its Proton prefix to remember its own options
+(graphics, controls), shared by every **mod selection** and vanilla. A mod list's
+`config` globs name them for the mod backup; an uninstall deletes them.
+_Avoid_: mod settings
+
 **Playthrough**:
 A standalone group of mods for one way of playing a game, which replaces the
 other content-type mods and isn't stacked with another playthrough. One

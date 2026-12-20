@@ -27,6 +27,9 @@
     "bin/x64/plugins/cyber_engine_tweaks/*.json"
     "bin/x64/plugins/cyber_engine_tweaks/mods/*.json"
   ];
+  config = [
+    "drive_c/users/steamuser/AppData/Local/CD Projekt Red/Cyberpunk 2077/UserSettings.json"
+  ];
   # Each selection keeps its own saves.
   owned = [
     {

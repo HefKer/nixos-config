@@ -15,6 +15,6 @@ to the user before any file is written.
    lands under one of them.
 3. **Write `modules/roles/workstation/gaming/mods/<game>.nix`** in the shape of
    `palworld.nix`: `appId`, `title`, `install` (its folder under `steamapps/common`), `build`
-   (step 1's buildid, the verified build), `roots`, `settings` globs and `owned` save paths
-   from the profile, the `selections` the user wants (sides and types each) and their
-   `default`, and the mods. Add it to `lists` in that folder's `default.nix`, then return to SKILL.md step 3.
+   (step 1's buildid, the verified build), `roots`, `settings` globs, `owned` save paths
+   and `config` globs from the profile, the `selections` the user wants (sides and types
+   each) and their `default`, and the mods. Add it to `lists` in that folder's `default.nix`, then return to SKILL.md step 3.
