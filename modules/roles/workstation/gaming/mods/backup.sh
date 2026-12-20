@@ -5,6 +5,23 @@ shift
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
+# copy_matching ROOT SUB OUT GLOB...: copies each file under ROOT/SUB whose ROOT-relative path matches a GLOB, case ignored, to OUT.
+copy_matching() {
+  local root=$1 sub=$2 out=$3 f g
+  shift 3
+  [ -d "$root/$sub" ] || return 0
+  while IFS= read -r f; do
+    f=${f#./}
+    for g; do
+      # shellcheck disable=SC2053 # $g is a glob on purpose
+      if [[ ${f,,} == ${g,,} ]]; then
+        install -D -p -m 644 "$root/$f" "$out/$f"
+        break
+      fi
+    done
+  done < <(cd "$root" && find "./$sub" -type f)
+}
+
 for cfg in "$@"; do
   get() { jq -r "$1" "$cfg"; }
   game=$(get .game) base=$(get .base) prefix=$(get .prefix)
@@ -12,15 +29,7 @@ for cfg in "$@"; do
   for dir in "$base"/*/; do
     sel=$(basename "$dir")
     [ -d "$dir/upper" ] || continue
-    while IFS= read -r f; do
-      for g in "${globs[@]}"; do
-        # shellcheck disable=SC2053 # $g is a glob on purpose
-        if [[ ${f,,} == ${g,,} ]]; then
-          install -D -m 644 "$dir/upper/$f" "$stage/$game/$sel/settings/$f"
-          break
-        fi
-      done
-    done < <(cd "$dir/upper" && find . -type f -printf '%P\n')
+    copy_matching "$dir/upper" "" "$stage/$game/$sel/settings" "${globs[@]}"
     [ ! -d "$dir/owned" ] || { mkdir -p "$stage/$game/$sel" && cp -a "$dir/owned" "$stage/$game/$sel/owned"; }
   done
   while IFS=$'\t' read -r in path; do
@@ -32,17 +41,9 @@ for cfg in "$@"; do
   done < <(jq -r '.owned[] | select(.save) | [.in, .path] | @tsv' "$cfg")
   # Each config glob is searched from its literal leading dirs only, not the whole prefix.
   while IFS= read -r g; do
-    lit=${g%%[*?[]*}
-    root=$prefix/pfx
-    [[ $lit != */* ]] || root=$root/${lit%/*}
-    [ -d "$root" ] || continue
-    while IFS= read -r f; do
-      rel=${f#"$prefix/pfx/"}
-      # shellcheck disable=SC2053 # $g is a glob on purpose
-      if [[ $rel == $g ]]; then
-        install -D -m 644 "$f" "$stage/$game/config/$rel"
-      fi
-    done < <(find "$root" -type f)
+    lit=${g%%[*?[]*} sub=
+    [[ $lit != */* ]] || sub=${lit%/*}
+    copy_matching "$prefix/pfx" "$sub" "$stage/$game/config" "$g"
   done < <(jq -r '.config[]' "$cfg")
 done
 

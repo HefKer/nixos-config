@@ -36,18 +36,13 @@ let
     };
   launch = script "mods-launch" ./launch.sh;
   backup = script "mods-backup" ./backup.sh;
-  # Every key a mod list may set; any other, such as the dropped prefix, fails eval instead of being ignored.
-  keys = [
+  # The keys a mod list must set; with the optional ones in build's defaults, any other key fails eval instead of being ignored.
+  required = [
     "appId"
     "title"
     "install"
     "build"
-    "app"
     "roots"
-    "settings"
-    "config"
-    "owned"
-    "state"
     "default"
     "selections"
     "mods"
@@ -56,16 +51,17 @@ let
   build =
     game: list:
     let
-      l = {
+      defaults = {
         settings = [ ];
         owned = [ ];
         state = _: [ ];
-        # Globs under the prefix's pfx/ for the game's own config, which no selection owns: backed up only.
+        # Game config: globs under the prefix's pfx/ for the game's own settings, shared by every selection and only backed up.
         config = [ ];
         # steam-config-nix settings the mods need, e.g. a loader's DLL override.
         app = { };
-      }
-      // list;
+      };
+      l = defaults // list;
+      unknown = lib.subtractLists (required ++ lib.attrNames defaults) (lib.attrNames list);
       picked = lib.mapAttrs (
         name: selection:
         select {
@@ -120,9 +116,7 @@ let
         label = if sel == "vanilla" then "${l.title} (vanilla)" else "${l.title} (mods: ${sel})";
       }) (lib.attrNames l.selections ++ [ "vanilla" ]);
     in
-    assert lib.assertMsg (
-      lib.subtractLists keys (lib.attrNames list) == [ ]
-    ) "mods.${game}: unknown keys ${toString (lib.subtractLists keys (lib.attrNames list))}";
+    assert lib.assertMsg (unknown == [ ]) "mods.${game}: unknown keys ${toString unknown}";
     assert lib.assertMsg (
       l.selections ? ${l.default}
     ) "mods.${game}: default ${l.default} isn't a selection";
@@ -210,7 +204,7 @@ in
     environment.systemPackages = [ pickCmd ] ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
 
     systemd.user.services.mods-backup = {
-      description = "Back up modded games' mod settings and saves";
+      description = "Back up modded games' mod settings, saves and game config";
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${lib.getExe backup} ${cfg.dir}/backup ${
