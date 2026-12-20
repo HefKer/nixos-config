@@ -48,7 +48,7 @@ Install dir, so each selection's writable upper:
 Prefix:
 
 - `drive_c/users/steamuser/AppData/Local/Pal/Saved/SaveGames`: saves, owned per selection.
-- `drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/Windows`: game config, shared.
+- `drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/`: game config, shared; the list's `config`.
 
 ## Sides
 
