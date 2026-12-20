@@ -34,6 +34,12 @@
       path = "drive_c/users/steamuser/AppData/Local/Pal/Saved/SaveGames";
       save = true;
     }
+    # Pal Insight's live settings, so each selection keeps its own (online turns off the Palbox count scan).
+    {
+      "in" = "prefix";
+      path = "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsightSettings.lua";
+      file = true;
+    }
   ];
 
   default = "solo";
