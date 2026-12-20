@@ -58,4 +58,11 @@ under it.
   the selection's own, such as saves and load order, get a dir per selection that
   the wrapper bind-mounts over them, seeded once from vanilla's copy. Shared game
   settings and vanilla keep the real paths (HefKer/nixos-issues#485).
+- The Proton prefix stays in Steam's `compatdata/<id>`. Moved elsewhere, Steam
+  still builds a prefix there and syncs Cloud saves into it, apart from the one
+  the game runs on. An uninstall can delete the game's own config and vanilla's
+  local saves: Cloud and the mod backup hold the saves, and the backup alone holds
+  the config each mod list declares (HefKer/nixos-issues#495).
+- A selection's own saves never reach Steam Cloud: the mod backup is their only
+  off-machine copy.
 - Research: `docs/research/mods-launch-switching.md` (main checkout only).
