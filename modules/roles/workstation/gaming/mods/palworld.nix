@@ -79,5 +79,88 @@
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/AltTabWorkContinuation";
     };
+    # Pal stats, IVs, passives and drops on inspect, Potential on health bars, Palbox search; client-only per its author.
+    pal-insight = {
+      name = "Pal_Insight-26950.zip";
+      hash = "sha256-Pf75yATcPDz+zgE4aWIUbNUTrMpjYoILhJrOtBNWAlk=";
+      page = "https://www.nexusmods.com/palworld/mods/4638?tab=files&file_id=26950";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      # Its README and changelog sit beside Pal/.
+      root = "Pal";
+      to = "Pal";
+    };
+    pal-mini-map = {
+      name = "PalMiniMap.zip";
+      hash = "sha256-mL/k0qH58dqUA/WQbZKicdwRQxkutLIIjj0w0tIeec0=";
+      url = "https://github.com/jeankassio/PalMiniMap/releases/download/2.3.8/PalMiniMap.zip";
+      page = "https://github.com/jeankassio/PalMiniMap/releases/tag/2.3.8";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+    };
+    hd-map = {
+      name = "HD_Map_X2_V7-15785.zip";
+      hash = "sha256-gBUZ8rCzWFhkittNHhl81bwWXJ6vXCdvMKpom6ikPOU=";
+      page = "https://www.nexusmods.com/palworld/mods/463?tab=files&file_id=15785";
+      side = "client";
+      type = "visual";
+      to = "Pal/Content/Paks/~mods";
+    };
+    better-night-light = {
+      name = "Better_Night_Light_V2.6_Steam-15703.rar";
+      hash = "sha256-/ah2xP3VWt6igCffP37ik+Z7lD0aq6WHqL//ghk8u7w=";
+      page = "https://www.nexusmods.com/palworld/mods/550?tab=files&file_id=15703";
+      side = "client";
+      type = "visual";
+      to = "Pal/Content/Paks/~mods";
+    };
+    enhanced-palworld-visuals = {
+      name = "Enhanced_Palworld_Visuals__Epic_Plus_-1-1-33-1766144566.7z";
+      hash = "sha256-wvEsbjWfUizC6+pH3K99l7oiMtpsE8gmOhVYt+NWnn0=";
+      page = "https://www.nexusmods.com/palworld/mods/1?tab=files&file_id=13775";
+      side = "client";
+      type = "visual";
+      to = "Pal/Content/Paks/~mods";
+    };
+    # Hides the version text on the HUD; its author places it in Paks, not ~mods.
+    clean-hud = {
+      name = "CleanHUD-15730.zip";
+      hash = "sha256-hgPAHr5xrw6YIBikl1HY4cutP01Vv9/pd+9XC+f2qZ0=";
+      page = "https://www.nexusmods.com/palworld/mods/3608?tab=files&file_id=15730";
+      side = "client";
+      type = "visual";
+      root = "CleanHUD";
+      to = "Pal/Content/Paks";
+    };
+    # Every option starts off, toggled by hotkey; the host checks placement, so solo only.
+    no-building-restrictions = {
+      name = "No_Building_Restrictions_-_UE4SS-26657.zip";
+      hash = "sha256-NRFB5KDB3T4jymBPOOj0VnR+5NGSzw5zg8UW+0zQ+EQ=";
+      page = "https://www.nexusmods.com/palworld/mods/186?tab=files&file_id=26657";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+    };
+    # Drops inside a base merge into one stack.
+    base-camp-item-stacker = {
+      name = "Base_Camp_Item_Stacker_pak-26936.zip";
+      hash = "sha256-XpV1+38CFA+lsaA5bGHedxl9wmKFj7vZKfhtp/7CCwU=";
+      page = "https://www.nexusmods.com/palworld/mods/1999?tab=files&file_id=26936";
+      side = "server";
+      type = "qol";
+      to = "Pal/Content/Paks/~mods";
+    };
+    # A buildable fast-travel shrine; a world with one built needs the mod to load it.
+    build-fast-travel-shrines = {
+      name = "Build_Fast_Travel_Shrines_-_.pak_version-26937.zip";
+      hash = "sha256-N+ycaFp2ElTp5y1EgOaUz0KLvw91jGHKf9cIaHF1HIs=";
+      page = "https://www.nexusmods.com/palworld/mods/1938?tab=files&file_id=26937";
+      side = "shared";
+      type = "content";
+      to = "Pal/Content/Paks/~mods";
+    };
   };
 }
