@@ -19,7 +19,11 @@
     "Pal/Binaries/Win64/ue4ss/Mods/*/config*"
     "Mods/PalModSettings.ini"
   ];
-  config = [ "drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/**" ];
+  config = [
+    "drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/**"
+    # Where mods such as HUD Locator keep their options.
+    "drive_c/users/steamuser/AppData/Local/Pal/Saved/Mods/**"
+  ];
   # Each selection keeps its own worlds.
   owned = [
     {
@@ -96,6 +100,25 @@
       hash = "sha256-mL/k0qH58dqUA/WQbZKicdwRQxkutLIIjj0w0tIeec0=";
       url = "https://github.com/jeankassio/PalMiniMap/releases/download/2.3.8/PalMiniMap.zip";
       page = "https://github.com/jeankassio/PalMiniMap/releases/tag/2.3.8";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+    };
+    # In-world markers for chosen Pal species, effigies, journals, chests and eggs; menu on Alt+F6; client-only per its author.
+    hud-locator = {
+      name = "HUDLocator_v2.14.1-24652.zip";
+      hash = "sha256-/KJ1wSugQu6y3T87xUX57ba1z59PD4Vw9vrHjiccldo=";
+      page = "https://www.nexusmods.com/palworld/mods/3932?tab=files&file_id=24652";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/HUDLocator";
+    };
+    # Collectibles on the map and compass; a native DLL from before v1.1, which renamed the map widget.
+    map-collectables-overhauled = {
+      name = "MapCollectablesOverhauled-2.1.3-23722.zip";
+      hash = "sha256-HLEONdqku/HS8HxWA0AgJYDNMbM7atp+b5wX7W5vXEU=";
+      page = "https://www.nexusmods.com/palworld/mods/3724?tab=files&file_id=23722";
       side = "client";
       type = "qol";
       requires = [ "ue4ss" ];
