@@ -326,6 +326,16 @@
       requires = [ "auto-chest-merge" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge";
     };
+    # Ends the death screen's respawn wait by calling its own end-of-block function; client-side per its author.
+    no-respawn-delay = {
+      name = "ChickNomad_InstantRespawn-1.0.0-17132.zip";
+      hash = "sha256-bqwmxzQYUZEpVGj09dnQTEHd3TPH57lCuEeL3TFKMeQ=";
+      page = "https://www.nexusmods.com/palworld/mods/3919?tab=files&file_id=17132";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+    };
     hd-map = {
       name = "HD_Map_X2_V7-15785.zip";
       hash = "sha256-gBUZ8rCzWFhkittNHhl81bwWXJ6vXCdvMKpom6ikPOU=";
