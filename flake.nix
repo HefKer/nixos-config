@@ -123,16 +123,6 @@
             ./hosts/hub
           ];
         };
-
-        lat5430 = lib.nixosSystem {
-          specialArgs = {
-            inherit inputs consts secrets;
-          };
-          modules = [
-            ./modules
-            ./hosts/lat5430
-          ];
-        };
       };
 
       formatter.${system} = pkgs.nixfmt-tree;

@@ -41,8 +41,8 @@ unexecuted. Wattages are estimates until measured at the wall. Prices are dated 
 **Deliberately unused by this plan:**
 
 - Two Raspberry Pi 4s: spares. One could become an off-site backup target later (a hard way, §8).
-- Latitude 5430: parked by the map (#228). It has since become the flake host `lat5430`, used by
-  others and kept off the tailnet (#338); the plan gives it no homelab job.
+- Latitude 5430: parked by the map (#228). Briefly the flake host `lat5430` (#338), it now runs
+  Windows for a family member and is out of the flake; the plan gives it no homelab job.
 - Ryzen 5 5600X parts, four Latitude E7470s: no role. Selling is the owner's call, tracked outside the
   map (#363). The plan assumes $0 in proceeds.
 - The i7-4790K set and the 1200 W supply: given away.
