@@ -307,6 +307,25 @@
       type = "qol";
       requires = [ "ue4ss" ];
     };
+    # Moves each material into the base chest already holding the most of it; tested single-player only.
+    auto-chest-merge = {
+      name = "AutoChestMerge-1.0.1.tar";
+      hash = "sha256-/1wCU2xXspiwpaiSEB8lsW+Pcg1ekyiwNqJrl4N3+u0=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3850474784";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge/Scripts";
+    };
+    auto-chest-merge-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "server";
+      type = "qol";
+      requires = [ "auto-chest-merge" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge";
+    };
     hd-map = {
       name = "HD_Map_X2_V7-15785.zip";
       hash = "sha256-gBUZ8rCzWFhkittNHhl81bwWXJ6vXCdvMKpom6ikPOU=";
