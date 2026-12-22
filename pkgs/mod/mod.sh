@@ -21,6 +21,9 @@ mod info SOURCE                                a mod's version, dates, requireme
 mod outdated [LIST]                            per mod-list entry, the archived and newest version, and: newer, current,
                                                  check (a newer main file, maybe only a variant), withdrawn (the archived
                                                  file or its mod was pulled) or unknown (couldn't compare); only reports
+mod labels LIST [SELECTION]                    each mod a selection deploys (default every selection): selection, mod, its
+                                                 test on the list's build ("tested here", "loads, not played" or "untested")
+                                                 and what a world loses without it, for a permanent one
 SOURCE: a GitHub release asset or Thunderstore /package/download/ URL; a Nexus file as an nxm:// link,
   a nexusmods.com URL with file_id, or nexus:GAME/MOD/FILE; a Workshop item URL or workshop:ID; any
   https URL; or a local file or directory, e.g. a hand download (--from names the page it came from).
@@ -566,6 +569,32 @@ outdated() {
   done
 }
 
+labels() {
+  { [ $# = 1 ] || [ $# = 2 ]; } && [[ $1 != -* ]] || usage
+  local list=$MOD_LISTS/$1.nix out
+  [ -f "$list" ] || die "no mod list $list"
+  out=$(nix-instantiate --eval --strict --json \
+    --argstr path "$list" --argstr select "$MOD_LISTS/select.nix" --argstr lib "$NIXPKGS_LIB" --argstr game "$1" --expr \
+    '{ path, select, lib, game }:
+      let
+        l = import (/. + path);
+        pick = import (/. + select) { lib = import (/. + lib); };
+        paused = l.paused or { };
+      in {
+        inherit paused;
+        selections = builtins.mapAttrs (name: selection:
+          map (m: { inherit (m) key label permanent; })
+            (pick { inherit game name selection; inherit (l) build mods; paused = paused ? ${name}; }).mods) l.selections;
+      }') || die "can't read $list"
+  if [ $# = 2 ]; then
+    jq -e --arg s "$2" '.selections | has($s)' <<<"$out" >/dev/null || die "$1 has no selection $2"
+    out=$(jq --arg s "$2" '{ paused, selections: { ($s): .selections[$s] } }' <<<"$out")
+  fi
+  jq -r '.selections as $s | .paused | to_entries[] | select($s[.key]) | "mod: \(.key) is paused: \(.value)"' <<<"$out" >&2
+  jq -r '.selections | to_entries[] | .key as $s | .value | sort_by(.key)[]
+    | [$s, .key, .label, (if .permanent then "permanent: \(.permanent)" else "" end)] | @tsv' <<<"$out"
+}
+
 case ${1:-} in
   fetch) shift; fetch "$@" ;;
   search) shift; search "$@" ;;
@@ -575,6 +604,7 @@ case ${1:-} in
     "info_$source"
     ;;
   outdated) shift; outdated "$@" ;;
+  labels) shift; labels "$@" ;;
   restore)
     mkdir -p "$roots"
     for r in "$archive"/*/record.json; do

@@ -11,6 +11,7 @@
   gnutar,
   jq,
   nix,
+  path,
   steamcmd,
   writeShellApplication,
   writers,
@@ -42,6 +43,12 @@ writeShellApplication {
     NEXUS_API_KEY_FILE=''${NEXUS_API_KEY_FILE:-${keyFile}}
     MOD_LISTS=''${MOD_LISTS:-${lists}}
     STEAM_API=${steamApi}
+    NIXPKGS_LIB=${
+      builtins.path {
+        name = "nixpkgs-lib";
+        path = path + "/lib";
+      }
+    }
   ''
   + builtins.readFile ./mod.sh;
   passthru.file = callPackage ./file.nix { };

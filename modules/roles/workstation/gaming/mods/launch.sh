@@ -67,6 +67,12 @@ tree=$(get ".selections[\"$sel\"] // empty")
   vanilla "no selection $sel" "$@"
 }
 
+paused=$(jq -r --arg s "$sel" '.paused[$s] // empty' "$cfg")
+if [ -n "$paused" ] && [ "$ignore" != ignore-build ]; then
+  notify "$sel is paused: launching vanilla. $paused. Mods anyway: mods-pick $game $sel --ignore-build."
+  vanilla "$sel paused: $paused" "$@"
+fi
+
 # Update guard: a build the mod list wasn't verified on launches vanilla.
 installed=$(grep -oP '"buildid"\s+"\K[0-9]+' "$(get .library)/appmanifest_$(get .appId).acf" 2>/dev/null || echo unknown)
 if [ "$installed" != "$build" ] && [ "$ignore" != ignore-build ]; then

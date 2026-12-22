@@ -65,7 +65,7 @@ Branches:
    entry plus `side`, `type`, `requires` (sorted list keys), `root` when the archive nests the
    game's layout under a folder, `to` when its files land below the install root (a flat
    archive), `settings` globs for files it writes its options to, and `playthrough` (a list)
-   for a mod that belongs to one. A FOMOD installer isn't run: each option picked with the
+   for a mod that belongs to one, and `permanent` for a mod step 2 found so. A FOMOD installer isn't run: each option picked with the
    user is its own entry on the same file, with its own `root` and `to`, requiring the core one. Done when
    `git add` on the list, then `scripts/check`, passes, and the game's mod tree builds:
 
@@ -91,5 +91,5 @@ Branches:
    Then **the test**: ask the user to load a world and try a short list, one line per mod with
    what should happen. When they report back, first confirm from
    `/games/mods/overlay/<game>/launch.log` that the selection launched and not vanilla, read
-   the loader's log for errors, and update labels, notes and profile. A preference their
+   the loader's log for errors, and update each entry's `test`, the notes and the profile. A preference their
    verdict revealed becomes a proposed line for `preferences.md`, applied once approved.
