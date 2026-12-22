@@ -29,6 +29,11 @@ in
     # sudo asks for this password, and it makes a keyboard and monitor a working rescue; from secrets/<host>.yaml.
     sops.secrets.user-password-hash.neededForUsers = true;
 
+    # `--target-host` copies as the SSH user, whose store paths need a trusted signature; nix.settings.trusted-users would skip that but amounts to root without the sudo password.
+    nix.settings.extra-trusted-public-keys = lib.optional (
+      consts.deployPublicKey != null
+    ) consts.deployPublicKey;
+
     programs.vim.defaultEditor = true;
 
     assertions = [
