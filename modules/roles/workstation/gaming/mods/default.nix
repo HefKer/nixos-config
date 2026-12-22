@@ -165,12 +165,14 @@ let
 
   built = lib.mapAttrs build lists;
 
-  # mods-pick GAME SELECTION [--ignore-build] [--launch]: the game's next launch within 5 minutes uses SELECTION.
+  # mods-pick GAME SELECTION [--ignore-build] [--launch]: the game's next launch within 5 minutes uses SELECTION; --launch first closes Steam if the patcher waits on it.
   pickCmd = pkgs.writeShellApplication {
     name = "mods-pick";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.jq
+      pkgs.procps
+      pkgs.systemd
     ];
     text = ''
       games=${lib.escapeShellArg (builtins.toJSON (lib.mapAttrs (_: b: b.pick) built))}
@@ -191,7 +193,18 @@ let
       mkdir -p "$d"
       printf '%s\n%s\n' "$sel" "$ignore" >"$d/$game.pick"
       echo "next launch of $game within 5 minutes: $sel''${ignore:+, build not checked}"
-      [ -z "$launch" ] || exec steam "steam://rungameid/$app"
+      [ -n "$launch" ] || exit 0
+      # A rebuild that changed Steam's config leaves the patcher waiting for Steam to exit, so close Steam and let it write first, unless a game is running.
+      patcher="steam-config-patcher@$(id -un).service"
+      if [ "$(systemctl show -P ActiveState "$patcher")" = active ] && ! pgrep -u "$(id -u)" -f 'reaper.*SteamLaunch' >/dev/null; then
+        echo "closing Steam so the patcher can apply the rebuild's config"
+        steam -shutdown >/dev/null 2>&1 || true
+        for _ in $(seq 120); do
+          [ "$(systemctl show -P ActiveState "$patcher")" = active ] || break
+          sleep 1
+        done
+      fi
+      exec steam "steam://rungameid/$app"
     '';
   };
 in
