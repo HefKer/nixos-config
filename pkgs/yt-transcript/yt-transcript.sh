@@ -84,7 +84,11 @@ whisper() {
     tail -n 5 "$tmp/log" >&2
     return 1
   }
-  [[ -s $tmp/raw ]]
+  # A video without speech gives blank lines.
+  [[ $(<"$tmp/raw") == *[![:space:]]* ]] || {
+    echo "yt-transcript: Whisper heard nothing" >&2
+    return 1
+  }
 }
 
 captions() {

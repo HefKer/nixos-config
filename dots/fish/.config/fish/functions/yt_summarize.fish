@@ -5,7 +5,7 @@ function yt_summarize --description "Summarize a YouTube video transcript"
         set use_claude 1
         set -e argv[1]
     end
-    if test (count $argv) -eq 0
+    if test (count $argv) -eq 0; or contains -- -h $argv; or contains -- --help $argv
         echo "Usage: yt_summarize [--claude] <video_id_or_url> [yt-transcript options]" >&2
         return 1
     end

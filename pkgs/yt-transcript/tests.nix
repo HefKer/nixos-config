@@ -19,6 +19,7 @@ let
     for f; do :; done
     [ -e "$f" ] || exit 1
     echo "$@" >"$ARGS"
+    [ -z "$SILENT" ] || { printf '\n \n'; exit 0; }
     printf '\n whisper heard\n this\n'
   '';
   youtube-transcript-api = writeShellScriptBin "youtube_transcript_api" ''
@@ -81,6 +82,7 @@ runCommandLocal "yt-transcript-tests"
 
     FAIL_WHISPER=1 expect "captions of $id" "a failing Whisper" yt-transcript $id
     FAIL_DOWNLOAD=1 expect "captions of $id" "a failing download" yt-transcript $id
+    SILENT=1 expect "captions of $id" "Whisper hearing nothing" yt-transcript $id
     FAIL_WHISPER=1 refuse "--whisper with a failing Whisper" yt-transcript --whisper $id
     FAIL_CAPTIONS=1 refuse "a video without captions" yt-transcript --captions $id
 
