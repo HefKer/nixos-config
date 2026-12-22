@@ -320,6 +320,36 @@
       requires = [ "auto-chest-merge" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge";
     };
+    # The Ring of Mercy spares a wild Pal until its species reaches the capture bonus cap, then lets the hit kill; it acts where damage is computed, so solo only (1.1.7 names 1.1.0). Ctrl+K menu, settings per world.
+    smart-mercy = {
+      name = "SmartMercy-1.1.7.tar";
+      hash = "sha256-RocCmGiVBJrpF6Q33kE0sCh1tCeXA/n9BoOE35J4YqA=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3857285488";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/SmartMercy/Scripts";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/shared/SmartMercy*.ini" ];
+    };
+    smart-mercy-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "server";
+      type = "qol";
+      requires = [ "smart-mercy" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/SmartMercy";
+    };
+    # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
+    accessory-toggler = {
+      name = "AccessoryToggler-2.6.2-19634.zip";
+      hash = "sha256-spCFmdwEnCBPNr/8nu+bPw1fVgbhpCceytoZPCShhlk=";
+      page = "https://www.nexusmods.com/palworld/mods/3873?tab=files&file_id=19634";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/AccessoryToggler";
+    };
     # Ends the death screen's respawn wait by calling its own end-of-block function; client-side per its author.
     no-respawn-delay = {
       name = "ChickNomad_InstantRespawn-1.0.0-17132.zip";
