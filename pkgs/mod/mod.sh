@@ -201,8 +201,11 @@ fetch() {
         rm -rf -- "${item:?}"
         HOME=$sc/home steamcmd +force_install_dir "$sc" +login anonymous \
           +workshop_download_item "$game" "$mod" +quit >&2 || true
-        [ -d "$item" ] ||
-          die "anonymous steamcmd can't download app $game's items; subscribe in Steam and run: mod fetch ~/.local/share/Steam/steamapps/workshop/content/$game/$mod --from '$page'"
+        if [ ! -d "$item" ]; then
+          echo "mod: anonymous steamcmd can't download app $game's items; asking Steam, which subscribes you to it" >&2
+          item=$(steam-item "$STEAM_API" "$game" "$mod" "$version") ||
+            die "Steam didn't deliver the item either; subscribe at $page, then run: mod fetch STEAM_LIBRARY/steamapps/workshop/content/$game/$mod --from '$page'"
+        fi
         pack "$item"
         ;;
       *) curl -fsSL --retry 3 -o "$tmp/dl" "$src" ;;

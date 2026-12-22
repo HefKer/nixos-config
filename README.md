@@ -783,7 +783,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="mod-archive"></a>**A content-addressed game-mod archive.** `mod fetch`
   takes a GitHub release asset, Thunderstore package, Nexus file (API key, plus
-  an `nxm://` link without Premium), Steam Workshop item (anonymous steamcmd),
+  an `nxm://` link without Premium), Steam Workshop item (anonymous steamcmd,
+  else the running Steam client subscribes and downloads it, no login stored),
   plain URL or hand download, files it once by sha256 with a record of its
   source, ids and version, adds it to the Nix store under a GC root, and prints
   a Nix entry. The entry builds to the same store path whether Nix fetches the
