@@ -91,6 +91,17 @@ pack() {
   tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu -C "$1" -cf "$tmp/dl" .
 }
 
+# Names what a Palworld package in directory $1 says it depends on; authors leave some out, so the page has the last word.
+dependencies() {
+  local deps
+  [ -f "$1/Info.json" ] || return 0
+  deps=$(jq -r '.Dependencies // [] | join(", ")' "$1/Info.json" 2>/dev/null) || {
+    echo "mod: can't read the dependencies in Info.json; check the mod's page" >&2
+    return 0
+  }
+  echo "mod: Info.json lists dependencies: ${deps:-none}; check the mod's page for others" >&2
+}
+
 # Sets the record fields from SOURCE ($1); url is set only for a source whose URL always serves these bytes.
 resolve() {
   local s=$1 re
@@ -181,6 +192,7 @@ fetch() {
     [ "$source" != url ] || name=''
     if [ -d "$path" ]; then
       pack "$path"
+      dependencies "$path"
       [ -n "$name" ] || name=$(basename "$path").tar
     else
       cp "$path" "$tmp/dl"
@@ -207,6 +219,7 @@ fetch() {
             die "Steam didn't deliver the item either; subscribe at $page, then run: mod fetch STEAM_LIBRARY/steamapps/workshop/content/$game/$mod --from '$page'"
         fi
         pack "$item"
+        dependencies "$item"
         ;;
       *) curl -fsSL --retry 3 -o "$tmp/dl" "$src" ;;
     esac

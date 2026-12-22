@@ -45,7 +45,9 @@ never a `/releases/latest/` one.
 gives title, description and `time_updated`. Fetch with `mod fetch workshop:<id>`. For a game
 anonymous steamcmd can't reach (Palworld), it has the running Steam client subscribe the
 user's account to the item and download it, so Steam must be open and signed in; fetch only
-items the user has agreed to add.
+items the user has agreed to add. It never subscribes to an item's dependencies: it prints
+those a Palworld package's `Info.json` lists, which can miss some, so read the page's required
+items too, and map each to a list key (`UE4SSExperimentalPW` is `ue4ss`) or a new entry.
 
 ## Everything else
 
