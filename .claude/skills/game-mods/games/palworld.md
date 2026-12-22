@@ -1,7 +1,7 @@
 # Palworld
 
 Why, sources and verified/unverified tags: `/home/hefker/nixos/docs/research/mods-profile-palworld.md`.
-Checked against v1.1 "SIDE BY SIDE", build 27199634.
+Checked against v1.1.1 "Bug fixes", build 27405241.
 
 ## App id and roots
 
@@ -24,8 +24,10 @@ Checked against v1.1 "SIDE BY SIDE", build 27199634.
   `MemberVariableLayout.ini`). Avoid upstream UE4SS-RE: without that file, mods that read
   enums crash. Current release: `palworld-4.0.0`, asset `UE4SS-Palworld.zip`. Its zip holds
   `dwmapi.dll` and `ue4ss/`, which go under `Pal/Binaries/Win64`.
-- The build predates v1.1 and no one has confirmed it runs on it. After each patch, check
-  the fork's releases and the Workshop item 3625223587 date.
+- It predates v1.1 but loads clean here on v1.1.1 (solo, build 27405241, 2026-12-21). After each
+  patch, check the fork's releases and the Workshop item 3625223587 date.
+- PalSchema 0.6.73 or later: 0.6.72 misses four v1.1 signatures (Okaetsu/PalSchema#158). A world
+  holding items from a removed PalSchema mod can crash on load, so such mods are permanent.
 - Launch under Proton with steam-config-nix `dllOverrides.dwmapi = "n,b"`, as Cyberpunk does
   for winmm and version.
 - Keep the game's own mod loader off (`bGlobalEnableMod=False` in `Mods/PalModSettings.ini`).
@@ -43,12 +45,17 @@ Install dir, so each selection's writable upper:
   each Lua mod.
 - `Mods/PalModSettings.ini`: written by the game's Mod Management menu.
 - `Mods/ManagedMods/`: written by the game's Mod Management menu, along with `.bak` files.
-- Per-mod configs sit beside the mod's `Scripts/`.
+- Per-mod configs sit beside the mod's `Scripts/`, except those that save to the prefix (below).
+- The log is `Pal/Binaries/Win64/ue4ss/UE4SS.log`, in the selection's
+  `/games/mods/overlay/palworld/<selection>/upper`.
 
 Prefix:
 
 - `drive_c/users/steamuser/AppData/Local/Pal/Saved/SaveGames`: saves, owned per selection.
 - `drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/`: game config, shared; the list's `config`.
+- `…/Pal/Saved/Mods/` (HUD Locator, Accessory Toggler), `…/Pal/Saved/PalInsight*Settings.lua` and
+  `…/Pal/Saved/PalCraftingBills-*`: mod settings that every selection shares.
+- `…/Pal/Saved/Crashes/`: crash dumps.
 
 ## Sides
 
@@ -74,6 +81,13 @@ UE4SS-dependent mods after each patch until UE4SS is confirmed on it.
 
 ## Quirks
 
+- UE4SS fires a key bind only on an exact modifier match, so Shift+F5 leaves a mod's plain F5 alone.
+  Pal Toolkit reads raw keys and ignores modifiers. No Building Restrictions hardcodes F5–F11.
+- A Workshop package has no `enabled.txt`, since the game's own loader enables it: give it one as
+  an entry of its own, as `remote-fast-travel-enabled` does. Subscribe to the item alone, never the
+  Workshop UE4SS it asks for.
+- Pal Insight's Palbox count scan (`showPalsInBox`) is the leading suspect in an online crash
+  (2026-12-20); it stays off.
 - Sources:
   - Nexus domain `palworld`, game id `6063`: the main source.
   - GitHub: UE4SS and PalSchema.

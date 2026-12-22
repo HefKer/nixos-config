@@ -806,13 +806,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   the list wasn't verified on launches vanilla with a notification.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
-- <a id="game-mods-skill"></a>**An agent skill that adds a mod and leaves only
-  the rebuild.** "Add X to game Y" pins the installed build from the Steam
-  manifest and the game's patch notes, researches the mod and every requirement
-  against that patch (Nexus through its keyless GraphQL API, since its pages
-  refuse scripts), tags each fact verified or not, fetches with `mod fetch`, adds
-  the tagged entries and builds the game's mod tree. Also recommends vetted mods
-  per type, and re-checks a list after a game update.
+- <a id="game-mods-skill"></a>**An agent skill that mods a game and remembers
+  what it learned.** It pins the installed build from the Steam manifest and the
+  patch notes, researches each mod against that patch (Nexus through its keyless
+  GraphQL API, since its pages refuse scripts), checks it against the installed
+  ones for shared keys, hooked functions and what a world loses if it goes, then
+  fetches, tags and builds it. A broad search ends in a private picture page with
+  a starter set already on and Yes / Later / No per mod; an annoyance tries the
+  game's own settings and the installed mods before a new one. Preferences, every
+  mod judged and a cheat sheet of keys carry over between sessions.
   [`.claude/skills/game-mods/`](.claude/skills/game-mods/)
 
 - <a id="qutebrowser-caret"></a>**Caret mode on Trusted Types pages.**
