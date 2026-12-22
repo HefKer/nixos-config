@@ -77,8 +77,8 @@ Prefix:
 
 ADR 0017's overlay carries Palworld: mods and every file they write sit in the install dir.
 The mod list is `palworld.nix`; its selections are `solo` (default) and `online`. After
-each patch check UE4SS first: solo's permanent mods need it, so while it is broken pause solo
-rather than hold it.
+each patch check UE4SS first: every selection deploys it and solo's permanent mods need it, so while
+it is broken pause solo and hold it, which leaves online its asset paks.
 
 ## Quirks
 

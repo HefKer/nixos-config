@@ -7,6 +7,7 @@
   selection,
   # The list's verified build, which a test mark has to name to count.
   build,
+  paused,
 }:
 let
   sideNames = [
@@ -131,14 +132,19 @@ let
   lost = lib.filter (key: entries.${key}.permanent != null) (
     lib.subtractLists deployed (requiresClosure wanted)
   );
+  holdsIn = keys: lib.filter holdApplies (requiresClosure keys);
   holdsDropping =
     lostKey:
-    lib.filter holdApplies (
-      requiresClosure (lib.filter (key: lib.elem lostKey (requiresClosure [ key ])) wanted)
-    );
+    if blocked lostKey then
+      holdsIn [ lostKey ]
+    else
+      holdsIn (lib.filter (key: lib.elem lostKey (requiresClosure [ key ])) wanted);
   kept =
     if lost == [ ] then
       deployed
+    # Only --ignore-build launches a paused selection, and a world opened then still needs its permanent mods.
+    else if paused then
+      requiresClosure wanted
     else
       bad "selection ${name} would lose permanent mods to a hold: ${
         lib.concatMapStringsSep "; " (

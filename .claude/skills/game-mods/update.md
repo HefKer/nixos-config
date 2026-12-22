@@ -20,7 +20,7 @@
    A hold removes the mod from the world, so eval refuses one that would drop a **permanent**
    mod. While that mod is broken, pause each selection that deploys it with the list's
    `paused.<selection> = "<mod and report link>";`, which launches it vanilla on vanilla's own
-   saves. It stays paused until the user chooses between waiting and the author's removal
+   saves. A hold then still drops the mod from the other selections. It stays paused until the user chooses between waiting and the author's removal
    steps, after which the entry and the pause are deleted.
 4. **Load test.** Have the user start each selection with
    `mods-pick <game> <selection> --ignore-build --launch` as far as the main menu, then read

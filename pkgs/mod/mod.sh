@@ -579,11 +579,12 @@ labels() {
       let
         l = import (/. + path);
         pick = import (/. + select) { lib = import (/. + lib); };
-      in {
         paused = l.paused or { };
+      in {
+        inherit paused;
         selections = builtins.mapAttrs (name: selection:
           map (m: { inherit (m) key label permanent; })
-            (pick { inherit game name selection; inherit (l) build mods; }).mods) l.selections;
+            (pick { inherit game name selection; inherit (l) build mods; paused = paused ? ${name}; }).mods) l.selections;
       }') || die "can't read $list"
   if [ $# = 2 ]; then
     jq -e --arg s "$2" '.selections | has($s)' <<<"$out" >/dev/null || die "$1 has no selection $2"

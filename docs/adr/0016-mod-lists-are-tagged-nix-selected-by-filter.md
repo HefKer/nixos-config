@@ -24,7 +24,8 @@ of being listed by hand.
 
 `permanent = "<what a world loses>"` marks a mod whose removal damages a world
 (HefKer/nixos-issues#508). A hold that would drop one from a selection, directly or
-through `requires`, fails eval with the mod and the hold named. A permanent mod leaves
+through `requires`, fails eval with the mod and the hold named, unless that selection
+is paused: its tree then ignores holds, and the hold still applies to the others. A permanent mod leaves
 only by deleting its entry, after the author's removal steps; until then its selection
 is paused (ADR 0017).
 

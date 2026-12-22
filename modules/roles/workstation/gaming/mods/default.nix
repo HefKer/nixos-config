@@ -88,6 +88,7 @@ let
         select {
           inherit game name selection;
           inherit (l) build mods;
+          paused = l.paused ? ${name};
         }
       ) l.selections;
       json = pkgs.writeText "mods-${game}.json" (
