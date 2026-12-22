@@ -165,6 +165,7 @@ Claude Code from Neovim.
     first, previewing the conversation. Enter resumes the pick in a new herdr
     tab, in its directory, under its own account, with the prompt pane over it
     and the stashed draft back in place; `Ctrl+X` unstashes without resuming.
+    herdr's [`ctrl+alt+t`](../herdr/README.md#new-claude-tab) menu opens it too.
     [`config/prompt_stash.lua`](.config/nvim/lua/config/prompt_stash.lua)
   - <a id="reply-buffer"></a>A file opened in the pane takes the reply's
     window, and the reply is a buffer like it: the buffer line lists it as

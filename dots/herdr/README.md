@@ -16,14 +16,14 @@ It's where my Claude Code sessions, shells and editors live. Only
 - <a id="new-claude-tab"></a>**`ctrl+alt+t`: a new tab with a fresh Claude, the
   prompt pane already open over it.** An fzf menu in the new tab picks the model
   first (fable, opus, sonnet, haiku, or your default), so it works over SSH too;
-  Escape closes the tab. In the focused pane's directory, with the
+  Escape closes the tab. Its last entry, `resume a session`, opens the prompt
+  pane's [sessions picker](../nvim/README.md#stash) there instead. In the focused pane's directory, with the
   cursor in an empty draft. The tab lands in the space for that directory's
   repo (`dots`) or linked worktree (`nixos/<slug>`), in the session you're in,
   made if missing; outside any repo, in one `misc` space per session. If
   Claude doesn't start within 10s, the tab is left on its pane with a
-  notification. `prefix+alt+t` too. The prompt pane's
-  [sessions picker](../nvim/README.md#stash) opens one the same way, resuming
-  a session.
+  notification. `prefix+alt+t` too. A resumed session gets its tab the same way,
+  in its own directory's space.
   [`scripts/claude-prompt-tab`](../scripts/claude-prompt-tab)
 - <a id="account-switch"></a>**`prefix+u`: move the focused Claude session to
   your other account.** It exits an idle Claude and resumes the same session in

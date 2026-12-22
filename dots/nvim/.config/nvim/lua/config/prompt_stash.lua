@@ -254,7 +254,10 @@ end
 
 -- Opens a new tab in the session's cwd and that directory's space, with Claude resuming
 -- it under its own account and the prompt pane over it, the stashed draft in the prompt.
-local function resume(item)
+---@param item table
+---@param cb? fun() called once that tab is up or has failed to open
+---@return boolean? started
+local function resume(item, cb)
   if item.missing then
     return notify("Transcript is gone; nothing to resume", vim.log.levels.ERROR)
   end
@@ -277,11 +280,16 @@ local function resume(item)
         remove(item.session)
       end)
     end
+    if cb then
+      vim.schedule(cb)
+    end
   end)
+  return true
 end
 
 ---@param here? string the current project's directory, listed after the stash
-function M.pick(here)
+---@param done? fun() called when the picker is finished with: cancelled, or its pick's tab is up
+function M.pick(here, done)
   local sessions = discover()
   local items = {}
   for id, entry in pairs(read()) do
@@ -334,8 +342,13 @@ function M.pick(here)
     )
   end
   if #items == 0 then
-    return notify("No Claude sessions found", vim.log.levels.ERROR)
+    notify("No Claude sessions found", vim.log.levels.ERROR)
+    if done then
+      vim.defer_fn(done, 2000) -- long enough to read
+    end
+    return
   end
+  local kept = false -- closed by a pick or an unstash, not cancelled
 
   Snacks.picker.pick({
     title = "Claude Sessions",
@@ -381,10 +394,16 @@ function M.pick(here)
       Snacks.picker.preview.preview(ctx)
       ctx.preview:wo({ wrap = true, linebreak = true })
     end,
+    on_close = function()
+      if done and not kept then
+        vim.schedule(done)
+      end
+    end,
     confirm = function(picker, item)
+      kept = item ~= nil
       picker:close()
-      if item then
-        resume(item)
+      if item and not resume(item, done) and done then
+        M.pick(here, done)
       end
     end,
     actions = {
@@ -394,8 +413,9 @@ function M.pick(here)
         end
         remove(item.session)
         notify("Removed from the stash")
+        kept = true
         picker:close()
-        M.pick(here)
+        M.pick(here, done)
       end,
     },
     win = {
@@ -403,6 +423,17 @@ function M.pick(here)
       list = { keys = { ["dd"] = { "stash_delete", desc = "Unstash" } } },
     },
   })
+end
+
+-- The picker as all this nvim is for, in the tab scripts/claude-prompt-tab opened: it
+-- quits, closing the tab, once a pick's own tab is up. Not before, as that would hang up
+-- the script opening it.
+function M.pick_alone()
+  vim.schedule(function()
+    M.pick(vim.fn.getcwd(), function()
+      vim.cmd("qa!")
+    end)
+  end)
 end
 
 return M
