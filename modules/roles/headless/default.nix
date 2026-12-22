@@ -31,8 +31,8 @@ in
 
     # `--target-host` copies as the SSH user, whose store paths need a trusted signature; nix.settings.trusted-users would skip that but amounts to root without the sudo password.
     nix.settings.extra-trusted-public-keys = lib.optional (
-      consts.deployPublicKey != null
-    ) consts.deployPublicKey;
+      consts.nixSigningPublicKey != null
+    ) consts.nixSigningPublicKey;
 
     programs.vim.defaultEditor = true;
 

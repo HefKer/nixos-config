@@ -3,7 +3,7 @@
   config = lib.mkIf (config.custom.platform == "pi") {
     nixpkgs.hostPlatform = "aarch64-linux";
 
-    # boot.kernelPackages stays unset: the default mainline kernel is cached for aarch64, while nixos-hardware's vendor kernel, the fallback if a board won't boot this one, compiles under emulation.
+    # boot.kernelPackages stays unset: the default mainline kernel is cached for aarch64, and the vendor kernel through nixos-raspberrypi is the fallback if a board won't boot it (docs/homelab/plan.md §8).
     boot.loader = {
       grub.enable = false;
       generic-extlinux-compatible.enable = true;

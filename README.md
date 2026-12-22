@@ -866,7 +866,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   off. The user's password comes from a sops hash decrypted before users are
   created, so sudo asks for it and a keyboard and monitor still work as a
   rescue, and `users.mutableUsers = false` keeps that hash the only password.
+  `nixos-rebuild --target-host` needs no trusted Nix user: the desktop signs
+  what it builds and the host trusts that one key.
   [`modules/roles/headless/default.nix`](modules/roles/headless/default.nix),
+  [`hosts/desktop/deploy.nix`](hosts/desktop/deploy.nix),
   [`modules/core/networking.nix`](modules/core/networking.nix)
 - <a id="pi-sd-image"></a>**A Raspberry Pi that boots its own config.** The Pi
   is an ordinary host, and nixpkgs' `sd-card` image variant turns it into a
