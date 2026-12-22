@@ -28,6 +28,8 @@
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/Mods/**"
     # Pal Insight's and its Quick Stack's live settings; shared, since Pal Insight saves by renaming its file, which a per-selection bind mount refuses.
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsight*Settings.lua"
+    # SmartCraft's standing orders, one pair per world.
+    "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalCraftingBills-*"
   ];
   # Each selection keeps its own worlds.
   owned = [
@@ -439,6 +441,38 @@
       requires = [ "palschema" ];
       root = "Pal";
       to = "Pal";
+    };
+    # Standing craft orders ("bills") the base's workbenches fill on their own; K opens them. Checks IsStandalone, so solo only; released after v1.1 without claiming it.
+    smartcraft = {
+      name = "SmartCraft-1.0.6-27126.zip";
+      hash = "sha256-ufGnwiiPhm/ZD1MS9Sm8jnB7hoEH7mE03DiUeq4Sosg=";
+      page = "https://www.nexusmods.com/palworld/mods/6293?tab=files&file_id=27126";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Pal";
+      to = "Pal";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/SmartCraft/Scripts/smartcraft_settings.lua" ];
+    };
+    # Every 2 s, items lying in a base go to its chests through the game's own move request; authority only, predates v1.1.
+    base-item-sweep = {
+      name = "ValBaseItemSweep-1.0-26531.zip";
+      hash = "sha256-qyoxc9+705WLzsWGTY3Nf2IBVUBieh4OjyJxSM2kGWI=";
+      page = "https://www.nexusmods.com/palworld/mods/6197?tab=files&file_id=26531";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "ValBaseItemSweep";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/ValBaseItemSweep";
+    };
+    # Drops get picked up on their own; replaces the whole drop-item blueprint, a re-upload of ModsByTat's Auto Looter fixed for v1.1, which it doesn't need.
+    auto-looter = {
+      name = "AutoLooter-Hotfix-1-26650.7z";
+      hash = "sha256-wGo8KQ2jTy5bgeeL9Y9+ggT30N+GG9faHl+r28Mdlwk=";
+      page = "https://www.nexusmods.com/palworld/mods/6224?tab=files&file_id=26650";
+      side = "server";
+      type = "qol";
+      to = "Pal/Content/Paks/~mods";
     };
     # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
     accessory-toggler = {
