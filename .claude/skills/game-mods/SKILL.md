@@ -30,7 +30,10 @@ Branches:
    `~/.local/share/Steam`), then name the patch from the game's announcements:
    `curl -s "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=<appId>&count=10&feeds=steam_community_announcements" | jq -r '.appnews.newsitems[] | "\(.date|todate) \(.title)"'`,
    the newest patch post dated before `LastUpdated`. SteamDB refuses scripted fetches.
-   Done when you can write "patch P, build B, installed D".
+   Then, for a game with a mod list, run `mod outdated <list>` and offer an update only where
+   it fixes something the user has met or supports the installed patch; nothing updates
+   without their OK. Done when you can write "patch P, build B, installed D" and have the
+   entries with a newer file.
 2. **Research each mod** at its primary sources, per [`sources.md`](sources.md). Done when
    every mod, and every mod it requires down to the libraries, has:
    - its current name, page, and the file to fetch with its version;

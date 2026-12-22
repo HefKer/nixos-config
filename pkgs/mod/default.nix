@@ -1,6 +1,7 @@
 {
   dir,
   keyFile,
+  lists,
   callPackage,
   coreutils,
   curl,
@@ -39,6 +40,7 @@ writeShellApplication {
   text = ''
     MOD_DIR=''${MOD_DIR:-${dir}}
     NEXUS_API_KEY_FILE=''${NEXUS_API_KEY_FILE:-${keyFile}}
+    MOD_LISTS=''${MOD_LISTS:-${lists}}
     STEAM_API=${steamApi}
   ''
   + builtins.readFile ./mod.sh;

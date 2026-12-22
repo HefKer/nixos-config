@@ -790,7 +790,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   a Nix entry. The entry builds to the same store path whether Nix fetches the
   pinned URL or takes the archived copy, so a mod whose page dies still builds;
   a hand-downloaded Nexus file is identified by its md5 through Nexus's keyless
-  API. [`pkgs/mod/`](pkgs/mod/),
+  API. `mod search`, `mod info` and `mod outdated` find a mod on Nexus and the
+  Workshop, print one from any of the four sources, and say which entries of a
+  mod list have a newer file, all without a key. [`pkgs/mod/`](pkgs/mod/),
   [`modules/roles/workstation/gaming/mods/archive.nix`](modules/roles/workstation/gaming/mods/archive.nix)
 
 - <a id="mod-deploy"></a>**Game mods declared per game, picked per launch
