@@ -5,6 +5,7 @@ in
 {
   imports = [
     ./boot.nix
+    ./deploy.nix
     ./disks.nix
     ./flake-update-check.nix
     ./hardware.nix
