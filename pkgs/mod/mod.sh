@@ -22,7 +22,7 @@ mod outdated [LIST]                            per mod-list entry, the archived 
                                                  check (a newer main file, maybe only a variant), withdrawn (the archived
                                                  file or its mod was pulled) or unknown (couldn't compare); only reports
 mod labels LIST [SELECTION]                    each mod a selection deploys (default every selection): selection, mod, its
-                                                 test (tested here, loads, not played or untested on the list's build)
+                                                 test on the list's build ("tested here", "loads, not played" or "untested")
                                                  and what a world loses without it, for a permanent one
 SOURCE: a GitHub release asset or Thunderstore /package/download/ URL; a Nexus file as an nxm:// link,
   a nexusmods.com URL with file_id, or nexus:GAME/MOD/FILE; a Workshop item URL or workshop:ID; any

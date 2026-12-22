@@ -145,9 +145,9 @@ let
     assert lib.assertMsg (
       !l.selections ? vanilla
     ) "mods.${game}: vanilla is the launch without mods, not a selection name";
-    assert lib.assertMsg (lib.all (s: l.selections ? ${s}) (
+    assert lib.assertMsg (lib.all (s: l.selections ? ${s} && l.paused.${s} != "") (
       lib.attrNames l.paused
-    )) "mods.${game}: paused names something that isn't a selection";
+    )) "mods.${game}: paused gives a selection the reason it waits";
     assert lib.assertMsg (lib.all (
       o:
       lib.elem o."in" [

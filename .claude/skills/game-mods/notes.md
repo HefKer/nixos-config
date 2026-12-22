@@ -28,7 +28,7 @@ What its author says goes in the living notes, for a candidate and an entry alik
 
 **permanent** is the entry's `permanent = "<what a world loses>"`: removing the mod costs a
 world that. Eval fails on a hold that would drop it, its own or one on a mod it `requires`.
-A library is permanent with the mods that need it. The author's removal steps go in the
+A library that mostly serves permanent mods (SLib, PalSchema) is marked too. The author's removal steps go in the
 living notes.
 
 ## Living notes

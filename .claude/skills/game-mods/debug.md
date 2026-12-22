@@ -1,7 +1,7 @@
 # A crash, or mods that didn't load
 
 1. **What launched?** `/games/mods/overlay/<game>/launch.log` names the selection of each
-   launch, and `vanilla: <reason>` when the update guard or a missed pick took over. A vanilla
+   launch, and `vanilla: <reason>` when the update guard, a paused selection or a missed pick took over. A vanilla
    launch ends here: explain the reason, and send a build mismatch to [`update.md`](update.md).
 2. **Read the evidence**: the loader's log in the selection's writable dir, the game's crash
    dump, and the same log from the last good launch or the other selection for comparison.
