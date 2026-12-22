@@ -39,7 +39,8 @@ there.
 
 ## Cheat sheet
 
-The user opens it mid-game. First **Keys**, one table per selection: key, what it does, mod.
+The user opens it mid-game, from the launcher's `<title>: mod keys` entry, in an 80-column
+window: keep table cells short. First **Keys**, one table per selection: key, what it does, mod.
 Then a card per mod, a few lines: what it does for the player, how to use it, the settings
 changed and why, where they live, and any caution. Last, where the logs are.
 

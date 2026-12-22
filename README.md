@@ -804,8 +804,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   into one store directory, failing on a file outside the game's roots or an
   undeclared clash. Steam's launch wrapper runs the game in a bwrap overlay of
   that tree and a writable dir of the selection's own over the install dir, with
-  its own saves bind-mounted in; a launcher per selection picks it. A game build
-  the list wasn't verified on launches vanilla with a notification.
+  its own saves bind-mounted in; a launcher per selection picks it, and one more
+  opens the game's cheat sheet of mod keys, a Markdown file you write, which a
+  niri window rule on `mods-keys` floats over the game. A game build the list
+  wasn't verified on launches vanilla with a notification.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
 - <a id="game-mods-skill"></a>**An agent skill that mods a game and remembers

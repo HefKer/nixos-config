@@ -3,6 +3,7 @@
   config,
   lib,
   pkgs,
+  consts,
   ...
 }:
 let
@@ -36,6 +37,24 @@ let
     };
   launch = script "mods-launch" ./launch.sh;
   backup = script "mods-backup" ./backup.sh;
+  # Rendered at a fixed 80 columns, which the niri rule for app-id mods-keys fits: the pty still has its initial size here, so its width can't be asked for.
+  showKeys = pkgs.writeShellApplication {
+    name = "mods-keys";
+    runtimeInputs = with pkgs; [
+      glow
+      less
+    ];
+    text = ''
+      if [ ! -e "$1" ]; then
+        printf '\n  No mod cheat sheet for this game yet, this file is missing:\n  %s\n\n  Any key closes.' "$1"
+        read -rsn1
+        exit 0
+      fi
+      sheet=$(CLICOLOR_FORCE=1 glow -s dark -w 80 "$1")
+      LESS="" less -R -Ps'q closes, / searches' <<<"$sheet"
+    '';
+  };
+
   # The keys a mod list must set; with the optional ones in build's defaults, any other key fails eval instead of being ignored.
   required = [
     "appId"
@@ -147,16 +166,26 @@ let
           wrappers=(${lib.getExe launch} ${json} "''${wrappers[@]}")
         '';
       };
-      desktop = map (
-        e:
-        pkgs.makeDesktopItem {
-          name = "mods-${game}-${e.sel}";
-          desktopName = e.label;
-          exec = "mods-pick ${game} ${e.sel} --launch";
-          icon = "steam_icon_${l.appId}";
-          categories = [ "Game" ];
-        }
-      ) entries;
+      desktop =
+        map (
+          e:
+          pkgs.makeDesktopItem {
+            name = "mods-${game}-${e.sel}";
+            desktopName = e.label;
+            exec = "mods-pick ${game} ${e.sel} --launch";
+            icon = "steam_icon_${l.appId}";
+            categories = [ "Game" ];
+          }
+        ) entries
+        ++ [
+          (pkgs.makeDesktopItem {
+            name = "mods-keys-${game}";
+            desktopName = "${l.title}: mod keys";
+            exec = "wezterm start --always-new-process --class mods-keys -- ${lib.getExe showKeys} ${consts.home}/nixos/.scratch/notes/${game}-mods.md";
+            icon = "steam_icon_${l.appId}";
+            categories = [ "Game" ];
+          })
+        ];
       pick = {
         inherit (l) appId;
         selections = lib.attrNames l.selections;
