@@ -1,15 +1,8 @@
 # Researching a mod at its source
 
-All of it is keyless, and the first reach for any mod is `mod` (without arguments it prints its
-usage):
-
-- `mod search <game> <words>`: candidates on Nexus and the Workshop, most endorsed or
-  subscribed first; `--recent` for the recently updated.
-- `mod info <source>`: one mod's version, dates, requirements, files with the ids `mod fetch`
-  takes, picture URL and description.
-- `mod outdated [<mod list>]`: which archived files have a newer one.
-
-The description is usually where the supported patch and the real requirements are written.
+All of it is keyless. Reach for `mod search`, `mod info` and `mod outdated` first; `mod` without
+arguments prints their usage. The description `mod info` prints is usually where the supported
+patch and the real requirements are written.
 How `mod fetch` downloads, and why, is in `/home/hefker/nixos/docs/research/mod-sources.md`.
 
 ## Nexus Mods

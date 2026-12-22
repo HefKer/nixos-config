@@ -3,10 +3,9 @@
 1. **List what the game runs.** The list's entries name each archived file, and
    `/games/mods/archive/<sha256>/record.json` holds its source ids (`source`, `game`, `mod`,
    `file`, `page`).
-2. **Check each mod against the new patch.** `mod outdated <game>` compares every entry with
-   its source: `newer` names the file, `withdrawn` means the author pulled the archived one,
-   and a note about a variant or successor needs a look at `mod info`. Check its `unknown`
-   entries by hand on their page. Then find, per [`sources.md`](sources.md), whether the
+2. **Check each mod against the new patch.** Run `mod outdated <list>`, unless
+   SKILL.md's step 1 just did: look at `mod info` for each `check` (a variant, or a
+   successor), and at the page of each entry it couldn't compare. Then find, per [`sources.md`](sources.md), whether the
    author or the issues say the archived version works on the new patch. Frameworks first (on
    Cyberpunk: RED4ext, CET, redscript, ArchiveXL, TweakXL, Codeware), since a broken one
    breaks every mod that `requires` it.

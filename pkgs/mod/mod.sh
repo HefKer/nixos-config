@@ -18,13 +18,14 @@ mod list                                       one line per archived file
 mod search GAME WORDS... [--recent]            Nexus and Workshop mods named so, 20 each: id, name, version, updated,
                                                  endorsements or subscribers; most of those first, --recent newest first
 mod info SOURCE                                a mod's version, dates, requirements, files, picture and description
-mod outdated [GAME]                            per mod-list entry: newer, current, withdrawn (the archived file was pulled,
-                                                 nothing newer) or unknown, the archived and newest version; only reports
+mod outdated [LIST]                            per mod-list entry, the archived and newest version, and: newer, current,
+                                                 check (a newer main file, maybe only a variant), withdrawn (the archived
+                                                 file or its mod was pulled) or unknown (couldn't compare); only reports
 SOURCE: a GitHub release asset or Thunderstore /package/download/ URL; a Nexus file as an nxm:// link,
   a nexusmods.com URL with file_id, or nexus:GAME/MOD/FILE; a Workshop item URL or workshop:ID; any
   https URL; or a local file or directory, e.g. a hand download (--from names the page it came from).
   info takes any URL of the mod, nexus:GAME/MOD, workshop:ID, github:OWNER/REPO or thunderstore:TEAM/NAME.
-GAME: for search, its name in a nexusmods.com URL (hyphens dropped); for outdated, a mod list's file name, default all.
+GAME is a game's name in a nexusmods.com URL (hyphens dropped); LIST a mod list's file name without .nix, default all.
 EOF2
   exit 2
 }
@@ -292,6 +293,10 @@ github_api() {
   curl -fsS -H 'accept: application/vnd.github+json' "https://api.github.com/repos/$1"
 }
 
+thunderstore_api() {
+  curl -fsS "https://thunderstore.io/api/experimental/package/$1/"
+}
+
 # Sets source, game and mod from SOURCE ($1), which names a mod and may name one of its files.
 locate() {
   local re
@@ -414,22 +419,23 @@ info_nexus() {
 }
 
 info_workshop() {
-  local required
-  steam_details "$mod" | jq -er "$jqlib"'.[0] | select(. != null)
+  local item page
+  item=$(steam_details "$mod")
+  jq -er "$jqlib"'.[0] | select(. != null)
     | "name: \(.title)", "source: workshop:\(.publishedfileid)", "page: https://steamcommunity.com/sharedfiles/filedetails/?id=\(.publishedfileid)",
       "app: \(.consumer_app_id)", "version: \(.time_updated) (its update time)", "created: \(.time_created | day)", "updated: \(.time_updated | day)",
-      "subscribers: \(.subscriptions)", "picture: \(.preview_url // "-")", "files:", "  workshop:\(.publishedfileid)  content \(.hcontent_file)"' ||
+      "subscribers: \(.subscriptions)", "picture: \(.preview_url // "-")", "files:", "  workshop:\(.publishedfileid)  content \(.hcontent_file)"' <<<"$item" ||
     die "no Workshop item $mod"
   # Only the page lists required items.
   echo "requirements:"
-  if required=$(curl -fsSL -A Mozilla/5.0 "https://steamcommunity.com/sharedfiles/filedetails/?id=$mod"); then
+  if page=$(curl -fsSL -A Mozilla/5.0 "https://steamcommunity.com/sharedfiles/filedetails/?id=$mod") && [[ $page == *'<!-- created by -->'* ]]; then
     jq -Rrs "$jqlib"'(split("id=\"RequiredItems\">")[1] // "" | split("<!-- created by -->")[0])
-      | scan("filedetails/\\?id=([0-9]+)\"[^>]*>\\s*<div class=\"requiredItem\">\\s*([^<]*?)\\s*</div>") | "  workshop:\(.[0]) \(.[1] | plain)"' <<<"$required"
+      | scan("filedetails/\\?id=([0-9]+)\"[^>]*>\\s*<div class=\"requiredItem\">\\s*([^<]*?)\\s*</div>") | "  workshop:\(.[0]) \(.[1] | plain)"' <<<"$page"
   else
     echo "  unknown: the page didn't load"
   fi
   echo
-  steam_details "$mod" | jq -r "$jqlib"'.[0].description | plain'
+  jq -r "$jqlib"'.[0].description | plain' <<<"$item"
 }
 
 info_github() {
@@ -449,24 +455,24 @@ info_github() {
 
 info_thunderstore() {
   local pkg version
-  pkg=$(curl -fsS "https://thunderstore.io/api/experimental/package/$mod/") || die "no Thunderstore package $mod"
+  pkg=$(thunderstore_api "$mod") || die "no Thunderstore package $mod"
   jq -r '"name: \(.name)", "source: thunderstore:\(.namespace)/\(.name)", "page: \(.package_url)", "deprecated: \(.is_deprecated)",
     "version: \(.latest.version_number)", "created: \(.date_created[:10])", "updated: \(.latest.date_created[:10])", "picture: \(.latest.icon)",
     "requirements:", (.latest.dependencies[] | "  \(.)"), "files:", "  \(.latest.download_url)", "", .latest.description, ""' <<<"$pkg"
   version=$(jq -r .latest.version_number <<<"$pkg")
-  curl -fsS "https://thunderstore.io/api/experimental/package/$mod/$version/readme/" | jq -r '.markdown // ""'
+  thunderstore_api "$mod/$version/readme" | jq -r '.markdown // ""'
 }
 
 # Each check_* prints [state, archived version, newest version, note] for the archived file its record's fields name.
 check_nexus() {
   local gid
   gid=$(nexus_gid "$game") || return 1
-  nexus_gql 'query($m:ID!,$g:ID!){modFiles(modId:$m,gameId:$g){fileId name version category date groupId}}' \
+  nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){status} modFiles(modId:$m,gameId:$g){fileId name version category date groupId}}' \
     "$(jq -nc --arg m "$mod" --arg g "$gid" '{m:$m,g:$g}')" |
     jq -ce --argjson f "$fid" --arg id "nexus:$game/$mod" "$jqlib"'
       def v: "\(.version) (\(.date | day))";
       def ref: "\($id)/\(.fileId) \(.name)";
-      .data.modFiles | (map(select(.fileId == $f))[0]) as $pin
+      .data.mod.status as $status | .data.modFiles | (map(select(.fileId == $f))[0]) as $pin
       | if $pin == null then ["unknown", "-", "-", "Nexus no longer lists the archived file"] else
           (map(select((history | not) and .date > $pin.date)) | sort_by(.date) | reverse) as $later
           # groupId links the uploads of one file; the other main files are often variants.
@@ -474,8 +480,10 @@ check_nexus() {
           | ($later | map(select(.category == "MAIN"))[0]) as $main
           | if $next then ["newer", ($pin | v), ($next | v), ($next | ref)]
             elif ($pin | history) and $main then ["newer", ($pin | v), ($main | v), ($main | ref) + "; archived file now \($pin.category)"]
-            elif ($pin | history) then ["withdrawn", ($pin | v), "-", "archived file now \($pin.category), nothing newer"]
-            else ["current", ($pin | v), ($pin | v), (if $main then "a variant or successor is newer: \($main | ref) \($main | v)" else "" end)] end
+            elif ($pin | history) then ["withdrawn", ($pin | v), "-", "archived file now \($pin.category), no newer main file"]
+            elif $status != "published" then ["withdrawn", ($pin | v), "-", "the mod is \($status // "gone")"]
+            elif $main then ["check", ($pin | v), ($main | v), "variant or successor: \($main | ref)"]
+            else ["current", ($pin | v), ($pin | v), ""] end
         end'
 }
 
@@ -504,11 +512,15 @@ check_github() {
 
 check_thunderstore() {
   local pkg pin
-  pkg=$(curl -fsS "https://thunderstore.io/api/experimental/package/$mod/") || return 1
-  pin=$(curl -fsS "https://thunderstore.io/api/experimental/package/$mod/$version/") || return 1
+  pkg=$(thunderstore_api "$mod") || return 1
+  pin=$(thunderstore_api "$mod/$version") || return 1
   jq -ce --argjson pin "$pin" 'def v: "\(.version_number) (\(.date_created[:10]))";
     [(if .latest.date_created > $pin.date_created then "newer" else "current" end), ($pin | v), (.latest | v),
      (if .is_deprecated then "deprecated" else "" end)]' <<<"$pkg"
+}
+
+uncompared() {
+  jq -nc --arg why "$1" '["unknown", "-", "-", $why]'
 }
 
 outdated() {
@@ -537,15 +549,15 @@ outdated() {
       record=$archive/$hex/record.json
       result=''
       if [ ! -f "$record" ]; then
-        source='-' mod='' result='["unknown","-","-","not in the archive"]'
+        source='-' mod='' result=$(uncompared "not in the archive")
       else
         mapfile -t f < <(jq -r '.source, .game // "", .mod // "", .file // "", .version // "", (.url // "" | split("/") | last) // .original' "$record")
         source=${f[0]} game=${f[1]} mod=${f[2]} fid=${f[3]} version=${f[4]} name=${f[5]}
         case $source in
           nexus | workshop | github | thunderstore)
-            result=$("check_$source") || result='["unknown","-","-","the source could not be read"]'
+            result=$("check_$source") || result=$(uncompared "the source could not be read")
             ;;
-          *) result='["unknown","-","-","a plain URL or local file: nothing to ask for a newer one"]' ;;
+          *) result=$(uncompared "a plain URL or local file: nothing to ask for a newer one") ;;
         esac
       fi
       [ "$source" != nexus ] || mod=$game/$mod
