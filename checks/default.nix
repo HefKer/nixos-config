@@ -267,6 +267,8 @@ in
 
   mic-scenarios = pkgs.callPackage ../pkgs/mic-scenarios/tests.nix { };
 
+  yt-transcript = pkgs.callPackage ../pkgs/yt-transcript/tests.nix { };
+
   nvim-prompt-table =
     let
       nvim = lib.fileset.toSource {

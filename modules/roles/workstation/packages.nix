@@ -132,6 +132,10 @@ in
       exiftool # yazi's "Show EXIF" opener
       ripdrag # yazi's `c r`: drag files out of the terminal
       python313Packages.youtube-transcript-api
+      # yt_chat and yt_summarize (dots) run it; without the local-ai sub-role it only fetches captions, sparing the host the 1.6 GB model.
+      (callPackage ../../../pkgs/yt-transcript (
+        lib.optionalAttrs (!cfg.local-ai.enable) { model = null; }
+      ))
       rclone
       yq
       translate-shell # `def` fish func: dict/translate lookups
