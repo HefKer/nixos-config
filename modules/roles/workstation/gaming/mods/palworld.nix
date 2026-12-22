@@ -474,6 +474,46 @@
       type = "qol";
       to = "Pal/Content/Paks/~mods";
     };
+    # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server before v1.1. Scale and mode in its config.lua.
+    small-base-pals = {
+      name = "SmallBasePals-50-1.0.1-26271.zip";
+      hash = "sha256-zrMdamzPC4CBuVnGQb4BT3G2kIDyHXpl2YO984QXlQE=";
+      page = "https://www.nexusmods.com/palworld/mods/6113?tab=files&file_id=26271";
+      side = "client";
+      type = "visual";
+      requires = [ "ue4ss" ];
+      root = "Pal";
+      to = "Pal";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/SmallBasePals/Scripts/config.lua" ];
+    };
+    # Shared Lua library Smart Utilities loads from its folder.
+    slib = {
+      name = "SLib-1.12-27027.zip";
+      hash = "sha256-PsvG67Igfzg/3pdnW1u6KPc0EIty/hMLF+THOoTlE/I=";
+      page = "https://www.nexusmods.com/palworld/mods/6281?tab=files&file_id=27027";
+      side = "server";
+      type = "library";
+      requires = [ "ue4ss" ];
+      root = "Mods";
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+    };
+    # Dedicated mount and tool slots behind Left Alt, plus a sphere suggestion on aimed Pals; Combat.dll (MinHook) matches its GitHub source tree and audits build 27405241. It adds slots to saved containers, so removing it takes the author's steps or loses what sits there.
+    smart-utilities = {
+      name = "Smart_Utilities-2.1.0-27096.zip";
+      hash = "sha256-/JG/uQSnzJ6CfK5WqTgmWxQSgLjaGdmpDVNieoRctVw=";
+      page = "https://www.nexusmods.com/palworld/mods/6209?tab=files&file_id=27096";
+      side = "server";
+      type = "qol";
+      requires = [ "slib" ];
+      root = "Mods";
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+      settings = [
+        "Pal/Binaries/Win64/ue4ss/Mods/SmartUtilities/Scripts/config.lua"
+        "Pal/Binaries/Win64/ue4ss/Mods/SmartUtilities/state_store.json"
+        "Pal/Binaries/Win64/ue4ss/Mods/SmartUtilities/tools-*.json"
+        "Pal/Binaries/Win64/ue4ss/Mods/shared/SmartUtilities_user.lua"
+      ];
+    };
     # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
     accessory-toggler = {
       name = "AccessoryToggler-2.6.2-19634.zip";
