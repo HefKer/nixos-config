@@ -352,6 +352,29 @@
       root = "Palworld-TrueMercy-311695bf32c9f2bb0037173ef0bd158b6d90526a";
       to = "Pal/Binaries/Win64/ue4ss/Mods/TrueMercy";
     };
+    # A "Spare" slice on the Q partner wheel gives the partner Pal the game's NonKilling effect and keeps its burn and poison off the last HP; authority only, 1.4.3 predates v1.1.
+    mercy-command = {
+      name = "MercyCommand-1.4.3.tar";
+      hash = "sha256-F+W8IKe5A0rzy4DQP/uY1dq8h3FaWP3rRvxwbFXgiWU=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3836349985";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand/Scripts";
+      settings = [
+        "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand/user_config.lua"
+        "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand/state.txt"
+      ];
+    };
+    mercy-command-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "server";
+      type = "qol";
+      requires = [ "mercy-command" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand";
+    };
     # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
     accessory-toggler = {
       name = "AccessoryToggler-2.6.2-19634.zip";
