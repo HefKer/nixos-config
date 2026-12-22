@@ -73,6 +73,8 @@ let
       defaults = {
         settings = [ ];
         owned = [ ];
+        # Selections launched vanilla, each with the reason, while the others keep their mods.
+        paused = { };
         state = _: [ ];
         # Game config: globs under the prefix's pfx/ for the game's own settings, shared by every selection and only backed up.
         config = [ ];
@@ -85,7 +87,7 @@ let
         name: selection:
         select {
           inherit game name selection;
-          inherit (l) mods;
+          inherit (l) build mods;
         }
       ) l.selections;
       json = pkgs.writeText "mods-${game}.json" (
@@ -97,6 +99,7 @@ let
             title
             build
             default
+            paused
             ;
           inherit (cfg) library;
           install = "${cfg.library}/common/${l.install}";
@@ -142,6 +145,9 @@ let
     assert lib.assertMsg (
       !l.selections ? vanilla
     ) "mods.${game}: vanilla is the launch without mods, not a selection name";
+    assert lib.assertMsg (lib.all (s: l.selections ? ${s}) (
+      lib.attrNames l.paused
+    )) "mods.${game}: paused names something that isn't a selection";
     assert lib.assertMsg (lib.all (
       o:
       lib.elem o."in" [
