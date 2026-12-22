@@ -136,8 +136,8 @@
     };
     # Fast travel from the world map anywhere, to points already unlocked; the game does the teleport; client-only per its author.
     remote-fast-travel = {
-      name = "RemoteFastTravel-1.1.1.tar";
-      hash = "sha256-NdNzKMPA1QEtMa6FwgMsMMyKlvQTCqvvvsAt/vrH/dM=";
+      name = "workshop-1623730-3762839811-1797921215.tar";
+      hash = "sha256-qTKO5mL+qmOTReCK0U4bCSNvEizdvi06Pck2D5E+yac=";
       page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3762839811";
       side = "client";
       type = "qol";
