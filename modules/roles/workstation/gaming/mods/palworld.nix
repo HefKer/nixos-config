@@ -375,6 +375,71 @@
       requires = [ "mercy-command" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand";
     };
+    # Loads JSON mods from its mods folder, which each PalSchema mod below lands in; 0.6.73 fixed the v1.1 signatures (issue #158), unconfirmed on v1.1.1. Only solo mods use it.
+    palschema = {
+      name = "PalSchema_0.6.73.zip";
+      hash = "sha256-eCs//TbF1RQMHZFGCpiN8e7A8qGYShpdb5EnnMp/yiQ=";
+      url = "https://github.com/Okaetsu/PalSchema/releases/download/0.6.73/PalSchema_0.6.73.zip";
+      page = "https://github.com/Okaetsu/PalSchema/releases/tag/0.6.73";
+      side = "shared";
+      type = "library";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/config/config.json" ];
+    };
+    # Grapple guns reach twice as far and pull faster, with no cooldown past Mk1; JSON for 1.1.0, both ends need it.
+    better-grapple = {
+      name = "BetterGrapple-2x-1.0.0-26737.zip";
+      hash = "sha256-yG+VcmdUwsqBZJSfRWneADvGq2coOLu2TbyWSyEm7GA=";
+      page = "https://www.nexusmods.com/palworld/mods/6233?tab=files&file_id=26737";
+      side = "shared";
+      type = "qol";
+      requires = [ "palschema" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods";
+    };
+    # The aim reticle accepts targets out to the longer cable; ships enabled.txt.
+    grapple-reticle-range = {
+      name = "GrappleReticleRange-1.0.0-26740.zip";
+      hash = "sha256-YWfAbZYYKpllXvpXFOKE8MJ6T1YAa+nTkaj6jEnHskM=";
+      page = "https://www.nexusmods.com/palworld/mods/6233?tab=files&file_id=26740";
+      side = "shared";
+      type = "qol";
+      requires = [ "better-grapple" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+    };
+    # Fishing skips the reeling mini-game; replaces the fishing blueprint and widget, built on 1.1.0; client-only per its author.
+    auto-fishing = {
+      name = "Auto_Fishing_Instant_Catch-1.0.0-26817.zip";
+      hash = "sha256-aeeGcNZU8RyUANJ9JlZeXfr9WECAwz7F3pM8eSgtRII=";
+      page = "https://www.nexusmods.com/palworld/mods/6244?tab=files&file_id=26817";
+      side = "client";
+      type = "qol";
+      root = "AutoFishing";
+      to = "Pal/Content/Paks/~mods";
+    };
+    # A building that swaps two same-species Pals' passives for gold, sanity and a sickness; predates v1.1. Dismantle tables before removing it.
+    trait-transplantation = {
+      name = "TraitTransplantation-1.3.0-26569.zip";
+      hash = "sha256-R9iphmyZ+uuHfB6hvBas321Rv7g025VAWn9/kdrHz/E=";
+      page = "https://www.nexusmods.com/palworld/mods/6170?tab=files&file_id=26569";
+      side = "shared";
+      type = "content";
+      requires = [ "palschema" ];
+      root = "Mods/NativeMods/UE4SS/Mods";
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/TraitTransplantation/Scripts/config.lua" ];
+    };
+    # A pharmacy building whose 100 medicine slots every guild base shares; Alt+L near one sets its lantern. Removal deletes pharmacies and their medicine, so permanent for the world; released 2026-12-22.
+    guild-pharmacy = {
+      name = "Starkys_Lucky_Paw_Guild_Pharmacy-1-27129.zip";
+      hash = "sha256-lSKFhoVZMfe1OYcHFKurEB3YZ0L2dVELV3qPFST3DpY=";
+      page = "https://www.nexusmods.com/palworld/mods/6309?tab=files&file_id=27129";
+      side = "shared";
+      type = "content";
+      requires = [ "palschema" ];
+      root = "Pal";
+      to = "Pal";
+    };
     # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
     accessory-toggler = {
       name = "AccessoryToggler-2.6.2-19634.zip";
