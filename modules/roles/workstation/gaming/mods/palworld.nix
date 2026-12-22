@@ -3,8 +3,8 @@
   appId = "1623730";
   title = "Palworld";
   install = "Palworld";
-  # v1.1 "Side by Side"; another installed buildid launches vanilla.
-  build = "27199634";
+  # v1.1.1 "Bug fixes"; another installed buildid launches vanilla.
+  build = "27405241";
   # UE4SS (dwmapi.dll) and Pal Toolkit (winmm.dll) load as proxy DLLs, which Wine would take from its builtins.
   app.dllOverrides = {
     dwmapi = "n,b";
@@ -26,8 +26,8 @@
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/**"
     # Where mods such as HUD Locator keep their options.
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/Mods/**"
-    # Pal Insight: Quick Stack's live settings.
-    "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsightQuickStackSettings.lua"
+    # Pal Insight's and its Quick Stack's live settings; shared, since Pal Insight saves by renaming its file, which a per-selection bind mount refuses.
+    "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsight*Settings.lua"
   ];
   # Each selection keeps its own worlds.
   owned = [
@@ -35,12 +35,6 @@
       "in" = "prefix";
       path = "drive_c/users/steamuser/AppData/Local/Pal/Saved/SaveGames";
       save = true;
-    }
-    # Pal Insight's live settings, so each selection keeps its own (online turns off the Palbox count scan).
-    {
-      "in" = "prefix";
-      path = "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsightSettings.lua";
-      file = true;
     }
   ];
 
