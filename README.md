@@ -866,8 +866,19 @@ together](#how-it-fits-together) for what that means when you copy one.
   off. The user's password comes from a sops hash decrypted before users are
   created, so sudo asks for it and a keyboard and monitor still work as a
   rescue, and `users.mutableUsers = false` keeps that hash the only password.
+  `nixos-rebuild --target-host` needs no trusted Nix user: the desktop signs
+  what it builds and the host trusts that one key.
   [`modules/roles/headless/default.nix`](modules/roles/headless/default.nix),
+  [`hosts/desktop/deploy.nix`](hosts/desktop/deploy.nix),
   [`modules/core/networking.nix`](modules/core/networking.nix)
+- <a id="pi-sd-image"></a>**A Raspberry Pi that boots its own config.** The Pi
+  is an ordinary host, and nixpkgs' `sd-card` image variant turns it into a
+  card that is that host from first boot, with no extra flake input:
+  `nix build .#nixosConfigurations.pi.config.system.build.images.sd-card`. An
+  x86 machine builds it through one `boot.binfmt.emulatedSystems` line, and on
+  the mainline kernel almost everything comes from the binary cache.
+  [`modules/platforms/pi/boot.nix`](modules/platforms/pi/boot.nix),
+  [`hosts/desktop/deploy.nix`](hosts/desktop/deploy.nix)
 - <a id="vpn-torrent"></a>**Torrents that can only leave through the VPN.**
   qbittorrent-nox runs in a VPN-Confinement network namespace whose only route
   out is a Proton WireGuard tunnel from sops, started on demand without sudo
@@ -958,7 +969,7 @@ This repository is structured in a modularized format, with each directory servi
 **modules**: Reusable chunks of configuration that can be toggled on or off.
 
 - `core` contains the baseline configuration that applies to every machine.
-- `platforms` contains setup shared by a class of hardware (desktop, laptop, server); each host picks exactly one, and several hosts may share it.
+- `platforms` contains setup shared by a class of hardware (desktop, laptop, pi, server); each host picks exactly one, and several hosts may share it.
 - `roles` contains configurations that apply to specific types of machines: workstation, and headless for a host administered over SSH.
   - Workstation is further split into sub-roles: development, gaming, local-ai and virtualization.
 
