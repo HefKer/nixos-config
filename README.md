@@ -792,7 +792,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   a hand-downloaded Nexus file is identified by its md5 through Nexus's keyless
   API. `mod search`, `mod info` and `mod outdated` find a mod on Nexus and the
   Workshop, print one from any of the four sources, and say which entries of a
-  mod list have a newer file, all without a key. [`pkgs/mod/`](pkgs/mod/),
+  mod list have a newer file, all without a key; `mod labels` lists each
+  selection's mods with whether they were tested on this build. [`pkgs/mod/`](pkgs/mod/),
   [`modules/roles/workstation/gaming/mods/archive.nix`](modules/roles/workstation/gaming/mods/archive.nix)
 
 - <a id="mod-deploy"></a>**Game mods declared per game, picked per launch
@@ -800,7 +801,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   tagged with side and type and the mods it requires. Each named selection (solo,
   online) picks sides, types and at most one playthrough; requirements come
   along, a missing one fails eval, and a hold on a broken build drops it and its
-  dependents until an update moves its hash. Each selection's archives unpack
+  dependents until an update moves its hash. A mod a world can't lose is marked
+  permanent, so a hold that would drop it fails eval, and its selection can be
+  paused alone instead; a test mark records what was seen working, until the file
+  or the game build changes. Each selection's archives unpack
   into one store directory, failing on a file outside the game's roots or an
   undeclared clash. Steam's launch wrapper runs the game in a bwrap overlay of
   that tree and a writable dir of the selection's own over the install dir, with

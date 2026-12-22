@@ -22,6 +22,18 @@ matches: eval warns that it is stale and the mod comes back. This is the
 `tml-packs` `held.txt` behaviour, with dependents worked out from `requires` instead
 of being listed by hand.
 
+`permanent = "<what a world loses>"` marks a mod whose removal damages a world
+(HefKer/nixos-issues#508). A hold that would drop one from a selection, directly or
+through `requires`, fails eval with the mod and the hold named. A permanent mod leaves
+only by deleting its entry, after the author's removal steps; until then its selection
+is paused (ADR 0017).
+
+`test = { hash; build; played; }` records that a mod launched with a clean log on that
+file and game build, `played` meaning the user also saw it work in game. It counts only
+while both match the entry's `hash` and the list's `build`, so an update or a bumped
+`build` clears it without an edit. `mod labels <list> [selection]` lists what each
+selection deploys with both.
+
 Where an entry's files land (HefKer/nixos-issues#484): `root` names the archive folder
 to take, and `to` (default the install root) is where its contents land, so an entry
 can take part of an archive. A download whose name isn't `.zip`, `.7z`, `.rar` or
@@ -43,6 +55,8 @@ renamed exe (SKSE) are started by the game's launch wrapper, not by renaming fil
 - **Building every set and switching at runtime** (`mod use <game> <set>`).
   Rejected: the active set would live outside the config, and steam-config-nix's
   `place` puts the declared directory back on every activation.
+- **A stale test mark warns, like a stale hold.** Rejected: every bumped `build` would
+  warn once per mod.
 - **A hold as a plain flag, lifted by hand.** Rejected: nothing would say when a
   fixed build had landed.
 

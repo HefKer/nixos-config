@@ -655,6 +655,22 @@ A mod build kept out of the game because it is broken. It lapses once the mod
 moves to another build, and every mod that requires the held one follows it.
 _Avoid_: block, disable, pin
 
+**Permanent mod**:
+A mod whose removal costs a world something it holds, such as its buildings. A
+**hold** can't drop it; it goes only when its entry is removed on purpose.
+_Avoid_: locked, required, essential mod
+
+**Test mark**:
+The record on a **mod list** entry that one exact file launched clean on one
+game build, and whether the user also saw it work in game. A new file or a new
+**verified build** clears it.
+_Avoid_: status, confirmation
+
+**Paused selection**:
+A **mod selection** that launches vanilla for a stated reason while the game's
+others keep their mods, usually waiting on a broken **permanent mod**.
+_Avoid_: held selection, disabled selection
+
 **Override**:
 One mod's file replacing another mod's copy of the same file, allowed only where
 the **mod list** declares it for that pair; any other clash is an error.

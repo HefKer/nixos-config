@@ -14,5 +14,6 @@
    suspect, halve the mods: comment out half of the non-**permanent** ones for the test, never
    a permanent one, since the world would lose what it holds. Test on a new world when the
    crash allows it.
-5. **Close it**: fix, update, hold (ADR 0016) or accept, chosen with the user. Record the crash
+5. **Close it**: fix, update, hold (ADR 0016; for a permanent mod, pause its selection as in
+   [`update.md`](update.md)) or accept, chosen with the user. Record the crash
    and its cause, or the leading suspect, under Compatibility in the living notes.
