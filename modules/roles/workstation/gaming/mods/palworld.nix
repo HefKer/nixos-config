@@ -340,6 +340,18 @@
       requires = [ "smart-mercy" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartMercy";
     };
+    # Burn and poison can't take the last HP from a target last hit by a Mercy holder (you with the ring, a ridden Pal, a Pal with Mercy Hit); Smart Mercy's finishing blow is an Attack, so it still kills. Authority only; claims v1.1.x.
+    true-mercy = {
+      name = "TrueMercy-1.2.1-311695b.tar.gz";
+      hash = "sha256-5+Ud0lSvPhIhXa74CK975sJMaXl+ECXfXeaU0YrR6tk=";
+      url = "https://github.com/SSyl/Palworld-TrueMercy/archive/311695bf32c9f2bb0037173ef0bd158b6d90526a.tar.gz";
+      page = "https://github.com/SSyl/Palworld-TrueMercy";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Palworld-TrueMercy-311695bf32c9f2bb0037173ef0bd158b6d90526a";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/TrueMercy";
+    };
     # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
     accessory-toggler = {
       name = "AccessoryToggler-2.6.2-19634.zip";
