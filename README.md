@@ -666,6 +666,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),
   [`pkgs/voxtype-sample/`](pkgs/voxtype-sample/),
   [`pkgs/voxtype-models.nix`](pkgs/voxtype-models.nix)
+- <a id="yt-transcript"></a>**YouTube transcripts that spell the names
+  right.** YouTube's captions turn "Qwen" into "Quinn" and 1,048,576 into
+  "1,48,576", which then misleads the model you ask about the video.
+  `yt-transcript <id|url>` downloads the audio and runs Whisper large-v3-turbo
+  on Vulkan (28 minutes of video in 45 s on an RX 9070 XT). `--prompt` takes
+  the names to expect; passed as a bare list they barely help, so the script
+  words them as `Glossary: …` and carries that into every 30 s window. It uses
+  YouTube's captions when the GPU is busy, Whisper fails or the host has no
+  model, and says so on stderr.
+  [`pkgs/yt-transcript/`](pkgs/yt-transcript/)
 - <a id="mic-scenarios"></a>**Repeatable raw mic recordings for noise
   suppression and STT A/B tests.** `mic-scenarios` walks through a
   hand-edited list of scenarios (room noise, quiet voice, typing while
