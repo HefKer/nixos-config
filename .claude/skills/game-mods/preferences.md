@@ -7,6 +7,9 @@ its name at the end.
 - **Convenience that respects progress.** A shortcut is welcome when it reaches only what the
   player has earned: fast travel from anywhere, but only to unlocked points and own bases
   (Palworld). Free map teleports and map reveals were left out as cheats.
+- **Balance stays intact.** Cut the hassle, not the trade-offs: a mod that removes a limit the
+  game is built around (carry weight, scarcity, difficulty) is left out or set close to
+  vanilla. Weight & Carry Tweaker was turned down for this (ZERO Sievert).
 - **Smart over manual.** A mod that decides by itself beats one that adds a toggle: spare a
   Pal until five are caught, not a ring to re-equip. A toggle is the fallback.
 - **Useful information, no clutter.** Overlays show what is worth acting on. HUD Locator's
