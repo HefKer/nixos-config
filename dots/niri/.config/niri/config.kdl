@@ -309,10 +309,12 @@ window-rule {
 }
 
 // A game's mod cheat sheet (the launcher's "<game>: mod keys"): 1000 px holds its 80 columns,
-// and the height leaves some of the game showing on either host's screen.
+// and the height leaves some of the game showing on either host's screen. Focused explicitly:
+// by default niri keeps focus on a fullscreen game, which hides every floating window.
 window-rule {
     match app-id="^mods-keys$"
     open-floating true
+    open-focused true
     default-column-width { fixed 1000; }
     default-window-height { proportion 0.85; }
     max-height 920
