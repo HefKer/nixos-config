@@ -3,6 +3,7 @@
   imports = [
     ./desktop
     ./laptop
+    ./pi
     ./server
   ];
 
@@ -10,6 +11,7 @@
     type = lib.types.enum [
       "desktop"
       "laptop"
+      "pi"
       "server"
     ];
     description = "The hardware class this host runs on; every host must pick exactly one.";

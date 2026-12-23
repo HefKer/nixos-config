@@ -14,6 +14,10 @@ creation_rules:
   - path_regex: ^secrets/hub\.yaml$
     key_groups:
       - age: [*user]
+  # The Pi joins these recipients when its host key is generated, before its card is flashed; the password hash in the file is a locked placeholder ("!") until then.
+  - path_regex: ^secrets/pi\.yaml$
+    key_groups:
+      - age: [*user]
   - path_regex: ^secrets/shared\.yaml$
     key_groups:
       - age: [*user, *desktop, *lenovo]

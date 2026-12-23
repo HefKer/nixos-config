@@ -666,6 +666,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-compare/`](pkgs/voxtype-compare/),
   [`pkgs/voxtype-sample/`](pkgs/voxtype-sample/),
   [`pkgs/voxtype-models.nix`](pkgs/voxtype-models.nix)
+- <a id="yt-transcript"></a>**YouTube transcripts that spell the names
+  right.** YouTube's captions turn "Qwen" into "Quinn" and 1,048,576 into
+  "1,48,576", which then misleads the model you ask about the video.
+  `yt-transcript <id|url>` downloads the audio and runs Whisper large-v3-turbo
+  on Vulkan (28 minutes of video in 45 s on an RX 9070 XT). `--prompt` takes
+  the names to expect; passed as a bare list they barely help, so the script
+  words them as `Glossary: …` and carries that into every 30 s window. It uses
+  YouTube's captions when the GPU is busy, Whisper fails or the host has no
+  model, and says so on stderr.
+  [`pkgs/yt-transcript/`](pkgs/yt-transcript/)
 - <a id="mic-scenarios"></a>**Repeatable raw mic recordings for noise
   suppression and STT A/B tests.** `mic-scenarios` walks through a
   hand-edited list of scenarios (room noise, quiet voice, typing while
@@ -790,7 +800,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   a Nix entry. The entry builds to the same store path whether Nix fetches the
   pinned URL or takes the archived copy, so a mod whose page dies still builds;
   a hand-downloaded Nexus file is identified by its md5 through Nexus's keyless
-  API. [`pkgs/mod/`](pkgs/mod/),
+  API. `mod search`, `mod info` and `mod outdated` find a mod on Nexus and the
+  Workshop, print one from any of the four sources, and say which entries of a
+  mod list have a newer file, all without a key; `mod labels` lists each
+  selection's mods with whether they were tested on this build. [`pkgs/mod/`](pkgs/mod/),
   [`modules/roles/workstation/gaming/mods/archive.nix`](modules/roles/workstation/gaming/mods/archive.nix)
 
 - <a id="mod-deploy"></a>**Game mods declared per game, picked per launch
@@ -798,12 +811,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   tagged with side and type and the mods it requires. Each named selection (solo,
   online) picks sides, types and at most one playthrough; requirements come
   along, a missing one fails eval, and a hold on a broken build drops it and its
-  dependents until an update moves its hash. Each selection's archives unpack
+  dependents until an update moves its hash. A mod a world can't lose is marked
+  permanent, so a hold that would drop it fails eval, and its selection can be
+  paused alone instead; a test mark records what was seen working, until the file
+  or the game build changes. Each selection's archives unpack
   into one store directory, failing on a file outside the game's roots or an
   undeclared clash. Steam's launch wrapper runs the game in a bwrap overlay of
   that tree and a writable dir of the selection's own over the install dir, with
-  its own saves bind-mounted in; a launcher per selection picks it. A game build
-  the list wasn't verified on launches vanilla with a notification.
+  its own saves bind-mounted in; a launcher per selection picks it, and one more
+  opens the game's cheat sheet of mod keys, a Markdown file you write, which a
+  niri window rule on `mods-keys` floats over the game. A game build the list
+  wasn't verified on launches vanilla with a notification.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
 - <a id="game-mods-skill"></a>**An agent skill that mods a game and remembers
@@ -866,8 +884,19 @@ together](#how-it-fits-together) for what that means when you copy one.
   off. The user's password comes from a sops hash decrypted before users are
   created, so sudo asks for it and a keyboard and monitor still work as a
   rescue, and `users.mutableUsers = false` keeps that hash the only password.
+  `nixos-rebuild --target-host` needs no trusted Nix user: the desktop signs
+  what it builds and the host trusts that one key.
   [`modules/roles/headless/default.nix`](modules/roles/headless/default.nix),
+  [`hosts/desktop/deploy.nix`](hosts/desktop/deploy.nix),
   [`modules/core/networking.nix`](modules/core/networking.nix)
+- <a id="pi-sd-image"></a>**A Raspberry Pi that boots its own config.** The Pi
+  is an ordinary host, and nixpkgs' `sd-card` image variant turns it into a
+  card that is that host from first boot, with no extra flake input:
+  `nix build .#nixosConfigurations.pi.config.system.build.images.sd-card`. An
+  x86 machine builds it through one `boot.binfmt.emulatedSystems` line, and on
+  the mainline kernel almost everything comes from the binary cache.
+  [`modules/platforms/pi/boot.nix`](modules/platforms/pi/boot.nix),
+  [`hosts/desktop/deploy.nix`](hosts/desktop/deploy.nix)
 - <a id="vpn-torrent"></a>**Torrents that can only leave through the VPN.**
   qbittorrent-nox runs in a VPN-Confinement network namespace whose only route
   out is a Proton WireGuard tunnel from sops, started on demand without sudo
@@ -958,7 +987,7 @@ This repository is structured in a modularized format, with each directory servi
 **modules**: Reusable chunks of configuration that can be toggled on or off.
 
 - `core` contains the baseline configuration that applies to every machine.
-- `platforms` contains setup shared by a class of hardware (desktop, laptop, server); each host picks exactly one, and several hosts may share it.
+- `platforms` contains setup shared by a class of hardware (desktop, laptop, pi, server); each host picks exactly one, and several hosts may share it.
 - `roles` contains configurations that apply to specific types of machines: workstation, and headless for a host administered over SSH.
   - Workstation is further split into sub-roles: development, gaming, local-ai and virtualization.
 

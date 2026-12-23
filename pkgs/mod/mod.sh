@@ -2,6 +2,7 @@
 shopt -s nullglob
 archive=$MOD_DIR/archive
 roots=$MOD_DIR/roots
+workshop_re='^(https://steamcommunity\.com/(sharedfiles|workshop)/filedetails/\?(.*&)?id=|workshop:)([0-9]+)'
 appname=(-H "Application-Name: mod" -H "Application-Version: 1")
 
 die() {
@@ -14,9 +15,20 @@ usage() {
 mod fetch SOURCE [--from PAGE] [--name NAME]   archive a mod file and print its Nix entry
 mod restore                                    re-add every archived file to the Nix store
 mod list                                       one line per archived file
+mod search GAME WORDS... [--recent]            Nexus and Workshop mods named so, 20 each: id, name, version, updated,
+                                                 endorsements or subscribers; most of those first, --recent newest first
+mod info SOURCE                                a mod's version, dates, requirements, files, picture and description
+mod outdated [LIST]                            per mod-list entry, the archived and newest version, and: newer, current,
+                                                 check (a newer main file, maybe only a variant), withdrawn (the archived
+                                                 file or its mod was pulled) or unknown (couldn't compare); only reports
+mod labels LIST [SELECTION]                    each mod a selection deploys (default every selection): selection, mod, its
+                                                 test on the list's build ("tested here", "loads, not played" or "untested")
+                                                 and what a world loses without it, for a permanent one
 SOURCE: a GitHub release asset or Thunderstore /package/download/ URL; a Nexus file as an nxm:// link,
   a nexusmods.com URL with file_id, or nexus:GAME/MOD/FILE; a Workshop item URL or workshop:ID; any
   https URL; or a local file or directory, e.g. a hand download (--from names the page it came from).
+  info takes any URL of the mod, nexus:GAME/MOD, workshop:ID, github:OWNER/REPO or thunderstore:TEAM/NAME.
+GAME is a game's name in a nexusmods.com URL (hyphens dropped); LIST a mod list's file name without .nix, default all.
 EOF2
   exit 2
 }
@@ -45,8 +57,7 @@ nexus_key() {
 # Sets the record fields for Nexus file $3 of mod $2 in game $1, from the keyless v2 API.
 nexus_meta() {
   local game=$1 modid=$2 fileid=$3 gid info file
-  gid=$(nexus_gql 'query($d:String!){game(domainName:$d){id}}' "$(jq -nc --arg d "$game" '{d:$d}')" |
-    jq -er '.data.game.id') || die "no Nexus game $game"
+  gid=$(nexus_gid "$game") || die "no Nexus game $game"
   info=$(nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){name} modFiles(modId:$m,gameId:$g){fileId name version uri detectedFileExtension category}}' \
     "$(jq -nc --arg m "$modid" --arg g "$gid" '{m:$m,g:$g}')")
   file=$(jq -c --argjson f "$fileid" '.data.modFiles[] | select(.fileId == $f)' <<<"$info")
@@ -75,8 +86,7 @@ nexus_download() {
 # Sets the record fields for Workshop item $1, from the keyless Steam web API.
 workshop_meta() {
   local d
-  d=$(curl -fsS https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/ \
-    -d itemcount=1 -d "publishedfileids[0]=$1" | jq -ce '.response.publishedfiledetails[0] | select(.result == 1)') ||
+  d=$(steam_details "$1" | jq -ce '.[0] // empty') ||
     die "no Workshop item $1"
   source=workshop mod=$1 fid=$(jq -r .hcontent_file <<<"$d")
   game=$(jq -r .consumer_app_id <<<"$d")
@@ -139,8 +149,7 @@ resolve() {
     nexus_meta "$game" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
     return
   fi
-  re='^(https://steamcommunity\.com/(sharedfiles|workshop)/filedetails/\?(.*&)?id=|workshop:)([0-9]+)'
-  if [[ $s =~ $re ]]; then
+  if [[ $s =~ $workshop_re ]]; then
     workshop_meta "${BASH_REMATCH[4]}"
     return
   fi
@@ -267,8 +276,335 @@ add() {
   echo "$store"
 }
 
+# Nexus's numeric id for game domain $1.
+nexus_gid() {
+  nexus_gql 'query($d:String!){game(domainName:$d){id}}' "$(jq -nc --arg d "$1" '{d:$d}')" | jq -er '.data.game.id'
+}
+
+steam_details() {
+  local id i=0
+  local -a form=(-d "itemcount=$#")
+  for id; do
+    form+=(-d "publishedfileids[$i]=$id")
+    i=$((i + 1))
+  done
+  curl -fsS https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/ "${form[@]}" |
+    jq -c '[.response.publishedfiledetails[] | select(.result == 1)]'
+}
+
+github_api() {
+  curl -fsS -H 'accept: application/vnd.github+json' "https://api.github.com/repos/$1"
+}
+
+thunderstore_api() {
+  curl -fsS "https://thunderstore.io/api/experimental/package/$1/"
+}
+
+# Sets source, game and mod from SOURCE ($1), which names a mod and may name one of its files.
+locate() {
+  local re
+  source='' game='' mod=''
+  re='^(https://(www\.)?nexusmods\.com/(games/)?|nxm://|nexus:)([^/]+)/(mods/)?([0-9]+)'
+  if [[ $1 =~ $re ]]; then
+    source=nexus game=${BASH_REMATCH[4]} mod=${BASH_REMATCH[6]}
+    return
+  fi
+  if [[ $1 =~ $workshop_re ]]; then
+    source=workshop mod=${BASH_REMATCH[4]}
+    return
+  fi
+  re='^(https://github\.com/|github:)([^/]+/[^/?#]+)'
+  if [[ $1 =~ $re ]]; then
+    source=github mod=${BASH_REMATCH[2]%.git}
+    return
+  fi
+  re='^(https://thunderstore\.io/(package/(download/)?|c/[^/]+/p/)|thunderstore:)([^/]+)/([^/?#]+)'
+  if [[ $1 =~ $re ]]; then
+    source=thunderstore mod=${BASH_REMATCH[4]}/${BASH_REMATCH[5]}
+    return
+  fi
+  die "not a Nexus, Workshop, GitHub or Thunderstore mod: $1"
+}
+
+# jq: Unix time to a date, and BBCode or HTML to plain text; only known tags go, so a [bracketed] word stays.
+jqlib='
+def day: if . then (tonumber | todate[:10]) else "-" end;
+def plain:
+  gsub("\r"; "") | gsub("<br ?/?>\n?|\n<br ?/?>"; "\n")
+  | gsub("\\[img[^\\]]*\\][^\\[]*\\[/img\\]"; ""; "i")
+  | gsub("\\[url=\"?(?<u>[^\\]\"]+)\"?\\](?<t>.*?)\\[/url\\]"; "\(.t) (\(.u))"; "i")
+  | gsub("\\[youtube\\](?<v>[^\\[]*)\\[/youtube\\]"; "https://youtu.be/\(.v)"; "i")
+  | gsub("\\[\\*\\]"; "- ")
+  | gsub("\\[/?(b|i|u|s|strike|h[1-6]|hr|line|list|olist|\\*|url|img|center|left|right|size|color|font|quote|code|spoiler|heading|table|tr|td|th|noparse|previewyoutube)(=[^\\]]*)?\\]"; ""; "i")
+  | gsub("</?[a-zA-Z][^>]*>"; "")
+  | gsub("&#(?<n>[0-9]+);"; [.n | tonumber] | implode)
+  | gsub("&lt;"; "<") | gsub("&gt;"; ">") | gsub("&quot;"; "\"") | gsub("&nbsp;"; " ") | gsub("&amp;"; "&")
+  | gsub("[ \t]+\n"; "\n") | gsub("\n{3,}"; "\n\n");
+def history: .category | IN("OLD_VERSION", "ARCHIVED", "REMOVED");
+'
+
+search_nexus() {
+  local sort=endorsements
+  [ -z "$recent" ] || sort=updatedAt
+  nexus_gql "query(\$d:String!,\$w:String!){mods(filter:{gameDomainName:{value:\$d},name:{value:\$w,op:WILDCARD}},sort:{$sort:{direction:DESC}},count:20){nodes{modId name version updatedAt endorsements}}}" \
+    "$(jq -nc --arg d "$1" --arg w "$2" '{d:$d,w:$w}')" |
+    jq -r --arg d "$1" '.data.mods.nodes[] | ["nexus:\($d)/\(.modId)", .name, .version, .updatedAt[:10], "\(.endorsements) endorsements"] | @tsv'
+}
+
+# The search page is the only keyless search; it gives the ids, the web API the rest.
+search_workshop() {
+  local app ids sort=totaluniquesubscribers order=.subscriptions
+  [ -z "$recent" ] || sort=lastupdated order=.time_updated
+  app=$(curl -fsSG https://store.steampowered.com/api/storesearch/ --data-urlencode "term=$1" -d l=english -d cc=US |
+    jq -er --arg t "$1" 'def norm: ascii_downcase | gsub("[^a-z0-9]"; "");
+      [.items[] | select(.name | norm | endswith($t | norm))][0].id') || {
+    echo "mod: no Steam game named $1 (or the store did not answer), so no Workshop search" >&2
+    return 0
+  }
+  ids=$(curl -fsSLG -A Mozilla/5.0 https://steamcommunity.com/workshop/browse/ -d "appid=$app" -d "browsesort=$sort" \
+    --data-urlencode "searchtext=$2" | { grep -oP 'sharedfiles/filedetails/\?id=\K[0-9]+' || true; } | sort -u) || return 1
+  if [ -z "$ids" ]; then
+    echo "mod: no Workshop hits for app $app" >&2
+    return 0
+  fi
+  # shellcheck disable=SC2086
+  steam_details $ids | jq -r --argjson app "$app" "$jqlib"'[.[] | select(.consumer_app_id == $app)] | sort_by('"$order"') | reverse | .[:20][]
+    | ["workshop:\(.publishedfileid)", .title, "-", (.time_updated | day), "\(.subscriptions) subscribers"] | @tsv'
+}
+
+search() {
+  local game title recent='' failed=''
+  local -a words=()
+  while (($#)); do
+    case $1 in
+      --recent) recent=1 ;;
+      -*) usage ;;
+      *) words+=("$1") ;;
+    esac
+    shift
+  done
+  ((${#words[@]} > 1)) || usage
+  game=${words[0]}
+  title=$(nexus_gql 'query($d:String!){game(domainName:$d){name}}' "$(jq -nc --arg d "${game//-/}" '{d:$d}')" |
+    jq -r '.data.game.name // ""') || failed=1
+  if [ -n "$title" ]; then
+    search_nexus "${game//-/}" "${words[*]:1}" || failed=1
+  else
+    echo "mod: Nexus has no game ${game//-/} (its name in a nexusmods.com URL), or didn't answer" >&2
+  fi
+  search_workshop "${title:-${game//-/ }}" "${words[*]:1}" || {
+    echo "mod: the Workshop search failed" >&2
+    failed=1
+  }
+  [ -z "$failed" ]
+}
+
+info_nexus() {
+  local gid
+  gid=$(nexus_gid "$game") || die "no Nexus game $game"
+  nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){name version status createdAt updatedAt endorsements pictureUrl summary description
+      modRequirements{nexusRequirements{nodes{modId modName notes url externalRequirement}} dlcRequirements{notes gameExpansion{name}}}}
+    modFiles(modId:$m,gameId:$g){fileId name version category date}}' \
+    "$(jq -nc --arg m "$mod" --arg g "$gid" '{m:$m,g:$g}')" |
+    jq -er --arg id "nexus:$game/$mod" --arg game "$game" --arg page "https://www.nexusmods.com/$game/mods/$mod" "$jqlib"'
+      def note: if (. // "") == "" then "" else " (\(.))" end;
+      .data as $d | $d.mod | select(. != null)
+      | "name: \(.name)", "source: \($id)", "page: \($page)", "status: \(.status)", "version: \(.version)",
+        "created: \(.createdAt[:10])", "updated: \(.updatedAt[:10])", "endorsements: \(.endorsements)", "picture: \(.pictureUrl // "-")",
+        "requirements (only those the author ticked):",
+        (.modRequirements | (.nexusRequirements.nodes[]
+            | "  " + (if .externalRequirement then .url else "nexus:\($game)/\(.modId)" end) + " \(.modName)" + (.notes | note)),
+          (.dlcRequirements[] | "  DLC \(.gameExpansion.name)" + (.notes | note))),
+        "files:",
+        ($d.modFiles | sort_by([(history | not), .date]) | reverse[]
+          | "  " + (["\($id)/\(.fileId)", .category, .version, (.date | day), .name] | join("  "))),
+        "", (.summary // "" | plain), "", (.description // "" | plain)' || die "no Nexus mod $game/$mod"
+}
+
+info_workshop() {
+  local item page
+  item=$(steam_details "$mod")
+  jq -er "$jqlib"'.[0] | select(. != null)
+    | "name: \(.title)", "source: workshop:\(.publishedfileid)", "page: https://steamcommunity.com/sharedfiles/filedetails/?id=\(.publishedfileid)",
+      "app: \(.consumer_app_id)", "version: \(.time_updated) (its update time)", "created: \(.time_created | day)", "updated: \(.time_updated | day)",
+      "subscribers: \(.subscriptions)", "picture: \(.preview_url // "-")", "files:", "  workshop:\(.publishedfileid)  content \(.hcontent_file)"' <<<"$item" ||
+    die "no Workshop item $mod"
+  # Only the page lists required items.
+  echo "requirements:"
+  if page=$(curl -fsSL -A Mozilla/5.0 "https://steamcommunity.com/sharedfiles/filedetails/?id=$mod") && [[ $page == *'<!-- created by -->'* ]]; then
+    jq -Rrs "$jqlib"'(split("id=\"RequiredItems\">")[1] // "" | split("<!-- created by -->")[0])
+      | scan("filedetails/\\?id=([0-9]+)\"[^>]*>\\s*<div class=\"requiredItem\">\\s*([^<]*?)\\s*</div>") | "  workshop:\(.[0]) \(.[1] | plain)"' <<<"$page"
+  else
+    echo "  unknown: the page didn't load"
+  fi
+  echo
+  jq -r "$jqlib"'.[0].description | plain' <<<"$item"
+}
+
+info_github() {
+  local repo releases
+  repo=$(github_api "$mod") || die "no GitHub repo $mod, or GitHub refused (60 requests an hour)"
+  releases=$(github_api "$mod/releases?per_page=10") || die "GitHub refused $mod's releases"
+  releases=$(jq -c 'sort_by(.published_at // .created_at) | reverse' <<<"$releases")
+  jq -r --argjson releases "$releases" '"name: \(.name)", "source: github:\(.full_name)", "page: \(.html_url)", "archived: \(.archived)",
+    "version: \(first($releases[] | select(.prerelease | not)) // $releases[0] | .tag_name // "no releases")", "created: \(.created_at[:10])", "updated: \(.pushed_at[:10])",
+    "stars: \(.stargazers_count)", "picture: https://opengraph.githubassets.com/1/\(.full_name)", "requirements: see the README below",
+    "files (last 10 releases):",
+    ($releases[] | . as $r | .assets[] | "  \(.browser_download_url)  \($r.published_at // $r.created_at | .[:10])" + (if $r.prerelease then "  prerelease" else "" end)),
+    "", (.description // "")' <<<"$repo"
+  echo
+  curl -fsS -H 'accept: application/vnd.github.raw+json' "https://api.github.com/repos/$mod/readme" || echo "(no README)"
+}
+
+info_thunderstore() {
+  local pkg version
+  pkg=$(thunderstore_api "$mod") || die "no Thunderstore package $mod"
+  jq -r '"name: \(.name)", "source: thunderstore:\(.namespace)/\(.name)", "page: \(.package_url)", "deprecated: \(.is_deprecated)",
+    "version: \(.latest.version_number)", "created: \(.date_created[:10])", "updated: \(.latest.date_created[:10])", "picture: \(.latest.icon)",
+    "requirements:", (.latest.dependencies[] | "  \(.)"), "files:", "  \(.latest.download_url)", "", .latest.description, ""' <<<"$pkg"
+  version=$(jq -r .latest.version_number <<<"$pkg")
+  thunderstore_api "$mod/$version/readme" | jq -r '.markdown // ""'
+}
+
+# Each check_* prints [state, archived version, newest version, note] for the archived file its record's fields name.
+check_nexus() {
+  local gid
+  gid=$(nexus_gid "$game") || return 1
+  nexus_gql 'query($m:ID!,$g:ID!){mod(modId:$m,gameId:$g){status} modFiles(modId:$m,gameId:$g){fileId name version category date groupId}}' \
+    "$(jq -nc --arg m "$mod" --arg g "$gid" '{m:$m,g:$g}')" |
+    jq -ce --argjson f "$fid" --arg id "nexus:$game/$mod" "$jqlib"'
+      def v: "\(.version) (\(.date | day))";
+      def ref: "\($id)/\(.fileId) \(.name)";
+      .data.mod.status as $status | .data.modFiles | (map(select(.fileId == $f))[0]) as $pin
+      | if $pin == null then ["unknown", "-", "-", "Nexus no longer lists the archived file"] else
+          (map(select((history | not) and .date > $pin.date)) | sort_by(.date) | reverse) as $later
+          # groupId links the uploads of one file; the other main files are often variants.
+          | ($later | map(select($pin.groupId != null and .groupId == $pin.groupId))[0]) as $next
+          | ($later | map(select(.category == "MAIN"))[0]) as $main
+          | if $next then ["newer", ($pin | v), ($next | v), ($next | ref)]
+            elif ($pin | history) and $main then ["newer", ($pin | v), ($main | v), ($main | ref) + "; archived file now \($pin.category)"]
+            elif ($pin | history) then ["withdrawn", ($pin | v), "-", "archived file now \($pin.category), no newer main file"]
+            elif $status != "published" then ["withdrawn", ($pin | v), "-", "the mod is \($status // "gone")"]
+            elif $main then ["check", ($pin | v), ($main | v), "variant or successor: \($main | ref)"]
+            else ["current", ($pin | v), ($pin | v), ""] end
+        end'
+}
+
+check_workshop() {
+  steam_details "$mod" | jq -ce --arg f "$fid" --arg t "$version" "$jqlib"'.[0] | select(. != null)
+    | (if $f != "" and (.hcontent_file // "") != "" then .hcontent_file != $f else .time_updated > ($t | tonumber) end) as $newer
+    | [(if $newer then "newer" else "current" end), "\($t) (\($t | day))", "\(.time_updated) (\(.time_updated | day))", .title]'
+}
+
+check_github() {
+  local releases pin
+  releases=$(github_api "$mod/releases?per_page=100") || return 1
+  pin=$(jq -c --arg t "$version" 'map(select(.tag_name == $t))[0] // empty' <<<"$releases") || return 1
+  [ -n "$pin" ] || pin=$(github_api "$mod/releases/tags/$version") || return 1
+  jq -ce --argjson pin "$pin" --arg digest "sha256:$hex" --arg name "$name" '
+    def v: "\(.tag_name) (\(.published_at[:10]))";
+    (map(select((.draft | not) and .assets != [] and .published_at > $pin.published_at and ($pin.prerelease or (.prerelease | not))))
+      | max_by(.published_at)) as $next
+    | ($pin.assets | map(select(.name == $name))[0]) as $asset
+    | if $next then ["newer", ($pin | v), ($next | v), $next.html_url]
+      elif any($pin.assets[]; .digest == $digest) then ["current", ($pin | v), ($pin | v), ""]
+      elif $asset == null then ["unknown", ($pin | v), "-", "the release no longer has the archived file"]
+      elif $asset.digest == null then ["unknown", ($pin | v), "-", "no newer release, but GitHub gives no hash to compare the file with"]
+      else ["newer", ($pin | v), "\($pin.tag_name) (\($asset.updated_at[:10]))", "same release, file uploaded again: \($asset.browser_download_url)"] end' <<<"$releases"
+}
+
+check_thunderstore() {
+  local pkg pin
+  pkg=$(thunderstore_api "$mod") || return 1
+  pin=$(thunderstore_api "$mod/$version") || return 1
+  jq -ce --argjson pin "$pin" 'def v: "\(.version_number) (\(.date_created[:10]))";
+    [(if .latest.date_created > $pin.date_created then "newer" else "current" end), ($pin | v), (.latest | v),
+     (if .is_deprecated then "deprecated" else "" end)]' <<<"$pkg"
+}
+
+uncompared() {
+  jq -nc --arg why "$1" '["unknown", "-", "-", $why]'
+}
+
+outdated() {
+  [ $# -le 1 ] && [[ ${1:-} != -* ]] || usage
+  local files game_list list entries key hash hex record result
+  local source game mod fid version name
+  local -a f
+  if [ $# = 1 ]; then
+    files=("$MOD_LISTS/$1.nix")
+    [ -f "${files[0]}" ] || die "no mod list ${files[0]}"
+  else
+    files=("$MOD_LISTS"/*.nix)
+  fi
+  for list in "${files[@]}"; do
+    game_list=$(basename "$list" .nix)
+    # The folder also holds the module's own functions, which have no mods.
+    entries=$(nix-instantiate --eval --strict --json --expr --argstr path "$list" \
+      '{ path }: let l = import (/. + path); in if builtins.isAttrs l && l ? mods then builtins.mapAttrs (_: m: m.hash) l.mods else null') ||
+      die "can't read $list"
+    if [ "$entries" = null ]; then
+      [ $# = 0 ] || die "$list is not a mod list"
+      continue
+    fi
+    while IFS=$'\t' read -r key hash; do
+      hex=$(base64 -d <<<"${hash#sha256-}" | basenc --base16 -w0 | tr A-F a-f)
+      record=$archive/$hex/record.json
+      result=''
+      if [ ! -f "$record" ]; then
+        source='-' mod='' result=$(uncompared "not in the archive")
+      else
+        mapfile -t f < <(jq -r '.source, .game // "", .mod // "", .file // "", .version // "", (.url // "" | split("/") | last) // .original' "$record")
+        source=${f[0]} game=${f[1]} mod=${f[2]} fid=${f[3]} version=${f[4]} name=${f[5]}
+        case $source in
+          nexus | workshop | github | thunderstore)
+            result=$("check_$source") || result=$(uncompared "the source could not be read")
+            ;;
+          *) result=$(uncompared "a plain URL or local file: nothing to ask for a newer one") ;;
+        esac
+      fi
+      [ "$source" != nexus ] || mod=$game/$mod
+      jq -r --arg g "$game_list" --arg k "$key" --arg s "$source${mod:+:$mod}" '[.[0], $g, $k, $s] + .[1:] | @tsv' <<<"$result"
+    done < <(jq -r 'to_entries[] | [.key, .value] | @tsv' <<<"$entries")
+  done
+}
+
+labels() {
+  { [ $# = 1 ] || [ $# = 2 ]; } && [[ $1 != -* ]] || usage
+  local list=$MOD_LISTS/$1.nix out
+  [ -f "$list" ] || die "no mod list $list"
+  out=$(nix-instantiate --eval --strict --json \
+    --argstr path "$list" --argstr select "$MOD_LISTS/select.nix" --argstr lib "$NIXPKGS_LIB" --argstr game "$1" --expr \
+    '{ path, select, lib, game }:
+      let
+        l = import (/. + path);
+        pick = import (/. + select) { lib = import (/. + lib); };
+        paused = l.paused or { };
+      in {
+        inherit paused;
+        selections = builtins.mapAttrs (name: selection:
+          map (m: { inherit (m) key label permanent; })
+            (pick { inherit game name selection; inherit (l) build mods; paused = paused ? ${name}; }).mods) l.selections;
+      }') || die "can't read $list"
+  if [ $# = 2 ]; then
+    jq -e --arg s "$2" '.selections | has($s)' <<<"$out" >/dev/null || die "$1 has no selection $2"
+    out=$(jq --arg s "$2" '{ paused, selections: { ($s): .selections[$s] } }' <<<"$out")
+  fi
+  jq -r '.selections as $s | .paused | to_entries[] | select($s[.key]) | "mod: \(.key) is paused: \(.value)"' <<<"$out" >&2
+  jq -r '.selections | to_entries[] | .key as $s | .value | sort_by(.key)[]
+    | [$s, .key, .label, (if .permanent then "permanent: \(.permanent)" else "" end)] | @tsv' <<<"$out"
+}
+
 case ${1:-} in
   fetch) shift; fetch "$@" ;;
+  search) shift; search "$@" ;;
+  info)
+    [ $# = 2 ] || usage
+    locate "$2"
+    "info_$source"
+    ;;
+  outdated) shift; outdated "$@" ;;
+  labels) shift; labels "$@" ;;
   restore)
     mkdir -p "$roots"
     for r in "$archive"/*/record.json; do

@@ -69,7 +69,7 @@
     };
 
   mods = {
-    # The Palworld build of UE4SS (adds MemberVariableLayout.ini); predates v1.1, unconfirmed on it.
+    # The Palworld build of UE4SS (adds MemberVariableLayout.ini).
     ue4ss = {
       name = "UE4SS-Palworld.zip";
       hash = "sha256-RCskxpZBOkMJyKszIPPkt4MUSrMm4kHgIceQuU1M5T0=";
@@ -78,6 +78,11 @@
       side = "client";
       type = "library";
       to = "Pal/Binaries/Win64";
+      test = {
+        hash = "sha256-RCskxpZBOkMJyKszIPPkt4MUSrMm4kHgIceQuU1M5T0=";
+        build = "27405241";
+        played = true;
+      };
     };
     # Keeps a started manual work or build interaction going across Alt+Tab and chat; ships enabled.txt.
     alt-tab-work-continuation = {
@@ -89,6 +94,11 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/AltTabWorkContinuation";
+      test = {
+        hash = "sha256-mTvl2gaNx/q5TOmffFWjaQymD//DBOIVjGFyPvShaRI=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Pal stats, IVs, passives and drops on inspect, Potential on health bars, Palbox search; client-only per its author.
     pal-insight = {
@@ -101,6 +111,11 @@
       # Its README and changelog sit beside Pal/.
       root = "Pal";
       to = "Pal";
+      test = {
+        hash = "sha256-Pf75yATcPDz+zgE4aWIUbNUTrMpjYoILhJrOtBNWAlk=";
+        build = "27405241";
+        played = false;
+      };
     };
     pal-mini-map = {
       name = "PalMiniMap.zip";
@@ -112,6 +127,11 @@
       requires = [ "ue4ss" ];
       # Its keys go in config.ini, which the list's config* glob keeps.
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalMiniMap/minimap_settings.json" ];
+      test = {
+        hash = "sha256-mL/k0qH58dqUA/WQbZKicdwRQxkutLIIjj0w0tIeec0=";
+        build = "27405241";
+        played = false;
+      };
     };
     # In-world markers for chosen Pal species, effigies, journals, chests and eggs; menu on Alt+F6; client-only per its author.
     hud-locator = {
@@ -122,8 +142,13 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/HUDLocator";
+      test = {
+        hash = "sha256-/KJ1wSugQu6y3T87xUX57ba1z59PD4Vw9vrHjiccldo=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Collectibles on the map and compass; a native DLL from before v1.1, which renamed the map widget.
+    # Collectibles on the map and compass; a native DLL on the map widget.
     map-collectables-overhauled = {
       name = "MapCollectablesOverhauled-2.1.3-23722.zip";
       hash = "sha256-HLEONdqku/HS8HxWA0AgJYDNMbM7atp+b5wX7W5vXEU=";
@@ -135,6 +160,11 @@
         "Pal/Binaries/Win64/ue4ss/Mods/MapCollectablesNative/Settings.ini"
         "Pal/Binaries/Win64/ue4ss/Mods/MapCollectablesNative/Presets.ini"
       ];
+      test = {
+        hash = "sha256-HLEONdqku/HS8HxWA0AgJYDNMbM7atp+b5wX7W5vXEU=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Fast travel from the world map anywhere, to points already unlocked; the game does the teleport; client-only per its author.
     remote-fast-travel = {
@@ -146,6 +176,11 @@
       requires = [ "ue4ss" ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/RemoteFastTravel/Scripts";
+      test = {
+        hash = "sha256-qTKO5mL+qmOTReCK0U4bCSNvEizdvi06Pck2D5E+yac=";
+        build = "27405241";
+        played = false;
+      };
     };
     # The Workshop package leaves enabling to the game's loader, so UE4SS needs this marker to load it.
     remote-fast-travel-enabled = {
@@ -155,8 +190,13 @@
       type = "qol";
       requires = [ "remote-fast-travel" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/RemoteFastTravel";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Circles on the map where Pals caught fewer than N times live (N set in its panel); predates v1.1's map widget rename.
+    # Circles on the map where Pals caught fewer than N times live (N set in its panel).
     pal-spawn-finder = {
       name = "PalSpawnFinder-1.3.0.tar";
       hash = "sha256-z9DvwVKAf8cCUpSxOKlC1QYIz4Wbg2N26gQVlJIXuUU=";
@@ -167,6 +207,11 @@
       root = "UE4SS/Mods";
       to = "Pal/Binaries/Win64/ue4ss/Mods";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalSpawnFinder/settings.ini" ];
+      test = {
+        hash = "sha256-z9DvwVKAf8cCUpSxOKlC1QYIz4Wbg2N26gQVlJIXuUU=";
+        build = "27405241";
+        played = false;
+      };
     };
     pal-spawn-finder-logic = {
       name = "PalSpawnFinder-1.3.0.tar";
@@ -177,8 +222,13 @@
       requires = [ "pal-spawn-finder" ];
       root = "LogicMods";
       to = "Pal/Content/Paks/LogicMods";
+      test = {
+        hash = "sha256-z9DvwVKAf8cCUpSxOKlC1QYIz4Wbg2N26gQVlJIXuUU=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # IVs and gender for each Pal on the incubator results screen; updated for v1.1; side unstated, UI only.
+    # IVs and gender for each Pal on the incubator results screen; side unstated, UI only.
     incubator-ivs = {
       name = "Incubator_IVs_-_Steam-26685.zip";
       hash = "sha256-nyqwabdXOlEFyFZtd1bUEZPc4pwdvB+TXlOG8HFn1iI=";
@@ -188,6 +238,11 @@
       requires = [ "ue4ss" ];
       root = "Pal";
       to = "Pal";
+      test = {
+        hash = "sha256-nyqwabdXOlEFyFZtd1bUEZPc4pwdvB+TXlOG8HFn1iI=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Freezes the build preview to nudge position and rotation; the host still validates placement.
     perfect-placement = {
@@ -199,6 +254,11 @@
       requires = [ "ue4ss" ];
       root = "Pal";
       to = "Pal";
+      test = {
+        hash = "sha256-mH3aTEcvRfTP7ajDF19sbIhb+iSyMFhSTXs6C/lwQwk=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Base Doctor: why each worker idles or sticks, unstick and job pinning (host only); a native DLL without UE4SS.
     pal-toolkit = {
@@ -211,6 +271,11 @@
       root = "Pal";
       to = "Pal";
       settings = [ "Pal/Binaries/Win64/PalToolkit/PalToolkit.ini" ];
+      test = {
+        hash = "sha256-ftzKR6nrzWaIu64nTa6qjfburrGEYehwKW3jlV7vb/Y=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Shares food across the guild's feed boxes; host only.
     guild-feed-box-sync = {
@@ -222,6 +287,11 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods";
+      test = {
+        hash = "sha256-mseVZ9xdweDFrTUXCBlX7t8qHje+pTrNkD/hNYbp8mI=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Expedition crews earn XP; tuning goes in a config.lua made from its config.lua.example.
     expedition-xp = {
@@ -233,8 +303,13 @@
       requires = [ "ue4ss" ];
       root = "ExpeditionXP";
       to = "Pal/Binaries/Win64/ue4ss/Mods/ExpeditionXP";
+      test = {
+        hash = "sha256-LA9he5BVQVSSe5NzM1x6XeHDm0DzQThqzGBmM81CcRw=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Which parent pairs breed a chosen Pal, in game; updated for v1.1; its key lives in Mods/BreedingPlanner.ini.
+    # Which parent pairs breed a chosen Pal, in game; its key lives in Mods/BreedingPlanner.ini.
     breeding-planner = {
       name = "BreedingPlanner-0.3.0.tar";
       hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
@@ -245,6 +320,11 @@
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingPlanner/Scripts";
       settings = [ "Mods/BreedingPlanner.ini" ];
+      test = {
+        hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
+        build = "27405241";
+        played = false;
+      };
     };
     breeding-planner-logic = {
       name = "BreedingPlanner-0.3.0.tar";
@@ -255,6 +335,11 @@
       requires = [ "breeding-planner" ];
       root = "LogicMods";
       to = "Pal/Content/Paks/LogicMods";
+      test = {
+        hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
+        build = "27405241";
+        played = false;
+      };
     };
     breeding-planner-enabled = {
       name = "enabled.txt";
@@ -263,6 +348,11 @@
       type = "qol";
       requires = [ "breeding-planner" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingPlanner";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Stores the backpack across the base, empty fitting chests included, and routes food, eggs and medicine to stations; default key F5.
     pal-insight-quick-stack = {
@@ -274,6 +364,11 @@
       requires = [ "ue4ss" ];
       root = "Pal";
       to = "Pal";
+      test = {
+        hash = "sha256-xlroXakChYzMhVGfvZ4ohru+/Bh0WVCNvG7r9dKMgpA=";
+        build = "27405241";
+        played = true;
+      };
     };
     # Building and crafting draw on every base's chests; the host checks and consumes, so both ends need it.
     brick-shared-storage = {
@@ -285,6 +380,11 @@
       requires = [ "ue4ss" ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/BrickSharedStorage/Scripts";
+      test = {
+        hash = "sha256-OjtYATGY/ryEoBhBCETdWsFJ6PTR97Co9u2xnvtDmSc=";
+        build = "27405241";
+        played = false;
+      };
     };
     brick-shared-storage-enabled = {
       name = "enabled.txt";
@@ -293,6 +393,11 @@
       type = "qol";
       requires = [ "brick-shared-storage" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/BrickSharedStorage";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Returns stuck base workers on its own; Pal Toolkit's Base Doctor does the same by hand.
     base-worker-unstuck = {
@@ -302,6 +407,11 @@
       side = "server";
       type = "qol";
       requires = [ "ue4ss" ];
+      test = {
+        hash = "sha256-Ue6wesztyagMQJW2veZGZS6jr3v50za9IVVSXDppXuw=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Moves each material into the base chest already holding the most of it; tested single-player only.
     auto-chest-merge = {
@@ -313,6 +423,11 @@
       requires = [ "ue4ss" ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge/Scripts";
+      test = {
+        hash = "sha256-/1wCU2xXspiwpaiSEB8lsW+Pcg1ekyiwNqJrl4N3+u0=";
+        build = "27405241";
+        played = false;
+      };
     };
     auto-chest-merge-enabled = {
       name = "enabled.txt";
@@ -321,8 +436,13 @@
       type = "qol";
       requires = [ "auto-chest-merge" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # The Ring of Mercy spares a wild Pal until its species reaches the capture bonus cap, then lets the hit kill; it acts where damage is computed, so solo only (1.1.7 names 1.1.0). Ctrl+K menu, settings per world.
+    # The Ring of Mercy spares a wild Pal until its species reaches the capture bonus cap, then lets the hit kill; it acts where damage is computed, so solo only. Ctrl+K menu, settings per world.
     smart-mercy = {
       name = "SmartMercy-1.1.7.tar";
       hash = "sha256-RocCmGiVBJrpF6Q33kE0sCh1tCeXA/n9BoOE35J4YqA=";
@@ -333,6 +453,11 @@
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartMercy/Scripts";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/shared/SmartMercy*.ini" ];
+      test = {
+        hash = "sha256-RocCmGiVBJrpF6Q33kE0sCh1tCeXA/n9BoOE35J4YqA=";
+        build = "27405241";
+        played = false;
+      };
     };
     smart-mercy-enabled = {
       name = "enabled.txt";
@@ -341,8 +466,13 @@
       type = "qol";
       requires = [ "smart-mercy" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartMercy";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Burn and poison can't take the last HP from a target last hit by a Mercy holder (you with the ring, a ridden Pal, a Pal with Mercy Hit); Smart Mercy's finishing blow is an Attack, so it still kills. Authority only; claims v1.1.x.
+    # Burn and poison can't take the last HP from a target last hit by a Mercy holder (you with the ring, a ridden Pal, a Pal with Mercy Hit); Smart Mercy's finishing blow is an Attack, so it still kills. Authority only.
     true-mercy = {
       name = "TrueMercy-1.2.1-311695b.tar.gz";
       hash = "sha256-5+Ud0lSvPhIhXa74CK975sJMaXl+ECXfXeaU0YrR6tk=";
@@ -353,8 +483,13 @@
       requires = [ "ue4ss" ];
       root = "Palworld-TrueMercy-311695bf32c9f2bb0037173ef0bd158b6d90526a";
       to = "Pal/Binaries/Win64/ue4ss/Mods/TrueMercy";
+      test = {
+        hash = "sha256-5+Ud0lSvPhIhXa74CK975sJMaXl+ECXfXeaU0YrR6tk=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # A "Spare" slice on the Q partner wheel gives the partner Pal the game's NonKilling effect and keeps its burn and poison off the last HP; authority only, 1.4.3 predates v1.1.
+    # A "Spare" slice on the Q partner wheel gives the partner Pal the game's NonKilling effect and keeps its burn and poison off the last HP; authority only.
     mercy-command = {
       name = "MercyCommand-1.4.3.tar";
       hash = "sha256-F+W8IKe5A0rzy4DQP/uY1dq8h3FaWP3rRvxwbFXgiWU=";
@@ -368,6 +503,11 @@
         "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand/user_config.lua"
         "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand/state.txt"
       ];
+      test = {
+        hash = "sha256-F+W8IKe5A0rzy4DQP/uY1dq8h3FaWP3rRvxwbFXgiWU=";
+        build = "27405241";
+        played = false;
+      };
     };
     mercy-command-enabled = {
       name = "enabled.txt";
@@ -376,8 +516,13 @@
       type = "qol";
       requires = [ "mercy-command" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/MercyCommand";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Loads JSON mods from its mods folder, which each PalSchema mod below lands in; 0.6.73 fixed the v1.1 signatures (issue #158), unconfirmed on v1.1.1. Only solo mods use it.
+    # Loads JSON mods from its mods folder, which each PalSchema mod below lands in. Only solo mods use it.
     palschema = {
       name = "PalSchema_0.6.73.zip";
       hash = "sha256-eCs//TbF1RQMHZFGCpiN8e7A8qGYShpdb5EnnMp/yiQ=";
@@ -388,8 +533,14 @@
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/config/config.json" ];
+      permanent = "the content of every PalSchema mod in it, and possibly the save itself";
+      test = {
+        hash = "sha256-eCs//TbF1RQMHZFGCpiN8e7A8qGYShpdb5EnnMp/yiQ=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Grapple guns reach twice as far and pull faster, with no cooldown past Mk1; JSON for 1.1.0, both ends need it.
+    # Grapple guns reach twice as far and pull faster, with no cooldown past Mk1; both ends need it.
     better-grapple = {
       name = "BetterGrapple-2x-1.0.0-26737.zip";
       hash = "sha256-yG+VcmdUwsqBZJSfRWneADvGq2coOLu2TbyWSyEm7GA=";
@@ -398,6 +549,11 @@
       type = "qol";
       requires = [ "palschema" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods";
+      test = {
+        hash = "sha256-yG+VcmdUwsqBZJSfRWneADvGq2coOLu2TbyWSyEm7GA=";
+        build = "27405241";
+        played = false;
+      };
     };
     # The aim reticle accepts targets out to the longer cable; ships enabled.txt.
     grapple-reticle-range = {
@@ -408,8 +564,13 @@
       type = "qol";
       requires = [ "better-grapple" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods";
+      test = {
+        hash = "sha256-YWfAbZYYKpllXvpXFOKE8MJ6T1YAa+nTkaj6jEnHskM=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Fishing skips the reeling mini-game; replaces the fishing blueprint and widget, built on 1.1.0; client-only per its author.
+    # Fishing skips the reeling mini-game; replaces the fishing blueprint and widget; client-only per its author.
     auto-fishing = {
       name = "Auto_Fishing_Instant_Catch-1.0.0-26817.zip";
       hash = "sha256-aeeGcNZU8RyUANJ9JlZeXfr9WECAwz7F3pM8eSgtRII=";
@@ -418,8 +579,13 @@
       type = "qol";
       root = "AutoFishing";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-aeeGcNZU8RyUANJ9JlZeXfr9WECAwz7F3pM8eSgtRII=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # A building that swaps two same-species Pals' passives for gold, sanity and a sickness; predates v1.1. Dismantle tables before removing it.
+    # A building that swaps two same-species Pals' passives for gold, sanity and a sickness.
     trait-transplantation = {
       name = "TraitTransplantation-1.3.0-26569.zip";
       hash = "sha256-R9iphmyZ+uuHfB6hvBas321Rv7g025VAWn9/kdrHz/E=";
@@ -430,8 +596,14 @@
       root = "Mods/NativeMods/UE4SS/Mods";
       to = "Pal/Binaries/Win64/ue4ss/Mods";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/TraitTransplantation/Scripts/config.lua" ];
+      permanent = "every standing table, and possibly the save itself, unless all are dismantled first";
+      test = {
+        hash = "sha256-R9iphmyZ+uuHfB6hvBas321Rv7g025VAWn9/kdrHz/E=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # A pharmacy building whose 100 medicine slots every guild base shares; Alt+L near one sets its lantern. Removal deletes pharmacies and their medicine, so permanent for the world; released 2026-12-22.
+    # A pharmacy building whose 100 medicine slots every guild base shares; Alt+L near one sets its lantern.
     guild-pharmacy = {
       name = "Starkys_Lucky_Paw_Guild_Pharmacy-1-27129.zip";
       hash = "sha256-lSKFhoVZMfe1OYcHFKurEB3YZ0L2dVELV3qPFST3DpY=";
@@ -441,8 +613,14 @@
       requires = [ "palschema" ];
       root = "Pal";
       to = "Pal";
+      permanent = "every pharmacy and the medicine in it";
+      test = {
+        hash = "sha256-lSKFhoVZMfe1OYcHFKurEB3YZ0L2dVELV3qPFST3DpY=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Standing craft orders ("bills") the base's workbenches fill on their own; K opens them. Checks IsStandalone, so solo only; released after v1.1 without claiming it.
+    # Standing craft orders ("bills") the base's workbenches fill on their own; K opens them. Checks IsStandalone, so solo only.
     smartcraft = {
       name = "SmartCraft-1.0.6-27126.zip";
       hash = "sha256-ufGnwiiPhm/ZD1MS9Sm8jnB7hoEH7mE03DiUeq4Sosg=";
@@ -453,8 +631,13 @@
       root = "Pal";
       to = "Pal";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/SmartCraft/Scripts/smartcraft_settings.lua" ];
+      test = {
+        hash = "sha256-ufGnwiiPhm/ZD1MS9Sm8jnB7hoEH7mE03DiUeq4Sosg=";
+        build = "27405241";
+        played = true;
+      };
     };
-    # Every 2 s, items lying in a base go to its chests through the game's own move request; authority only, predates v1.1.
+    # Every 2 s, items lying in a base go to its chests through the game's own move request; authority only.
     base-item-sweep = {
       name = "ValBaseItemSweep-1.0-26531.zip";
       hash = "sha256-qyoxc9+705WLzsWGTY3Nf2IBVUBieh4OjyJxSM2kGWI=";
@@ -464,8 +647,13 @@
       requires = [ "ue4ss" ];
       root = "ValBaseItemSweep";
       to = "Pal/Binaries/Win64/ue4ss/Mods/ValBaseItemSweep";
+      test = {
+        hash = "sha256-qyoxc9+705WLzsWGTY3Nf2IBVUBieh4OjyJxSM2kGWI=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Drops get picked up on their own; replaces the whole drop-item blueprint, a re-upload of ModsByTat's Auto Looter fixed for v1.1, which it doesn't need.
+    # Drops get picked up on their own; replaces the whole drop-item blueprint, a re-upload of ModsByTat's Auto Looter, which it doesn't need.
     auto-looter = {
       name = "AutoLooter-Hotfix-1-26650.7z";
       hash = "sha256-wGo8KQ2jTy5bgeeL9Y9+ggT30N+GG9faHl+r28Mdlwk=";
@@ -473,8 +661,13 @@
       side = "server";
       type = "qol";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-wGo8KQ2jTy5bgeeL9Y9+ggT30N+GG9faHl+r28Mdlwk=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server before v1.1. Scale and mode in its config.lua.
+    # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server. Scale and mode in its config.lua.
     small-base-pals = {
       name = "SmallBasePals-50-1.0.1-26271.zip";
       hash = "sha256-zrMdamzPC4CBuVnGQb4BT3G2kIDyHXpl2YO984QXlQE=";
@@ -485,6 +678,11 @@
       root = "Pal";
       to = "Pal";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/SmallBasePals/Scripts/config.lua" ];
+      test = {
+        hash = "sha256-zrMdamzPC4CBuVnGQb4BT3G2kIDyHXpl2YO984QXlQE=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Shared Lua library Smart Utilities loads from its folder.
     slib = {
@@ -496,8 +694,14 @@
       requires = [ "ue4ss" ];
       root = "Mods";
       to = "Pal/Binaries/Win64/ue4ss/Mods";
+      permanent = "what Smart Utilities holds, which needs it";
+      test = {
+        hash = "sha256-PsvG67Igfzg/3pdnW1u6KPc0EIty/hMLF+THOoTlE/I=";
+        build = "27405241";
+        played = true;
+      };
     };
-    # Dedicated mount and tool slots behind Left Alt, plus a sphere suggestion on aimed Pals; Combat.dll (MinHook) matches its GitHub source tree and audits build 27405241. It adds slots to saved containers, so removing it takes the author's steps or loses what sits there.
+    # Dedicated mount and tool slots behind Left Alt, plus a sphere suggestion on aimed Pals; Combat.dll (MinHook) matches its GitHub source tree. It adds slots to saved containers.
     smart-utilities = {
       name = "Smart_Utilities-2.1.0-27096.zip";
       hash = "sha256-/JG/uQSnzJ6CfK5WqTgmWxQSgLjaGdmpDVNieoRctVw=";
@@ -513,8 +717,14 @@
         "Pal/Binaries/Win64/ue4ss/Mods/SmartUtilities/tools-*.json"
         "Pal/Binaries/Win64/ue4ss/Mods/shared/SmartUtilities_user.lua"
       ];
+      permanent = "the mounts and tools in its slots, unless the author's removal steps empty them first";
+      test = {
+        hash = "sha256-/JG/uQSnzJ6CfK5WqTgmWxQSgLjaGdmpDVNieoRctVw=";
+        build = "27405241";
+        played = true;
+      };
     };
-    # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author, unconfirmed on v1.1. Options in Pal/Saved/Mods.
+    # Keys 5-8 take off or put back accessory slots 1-4, e.g. the Ring of Mercy; client-only per its author. Options in Pal/Saved/Mods.
     accessory-toggler = {
       name = "AccessoryToggler-2.6.2-19634.zip";
       hash = "sha256-spCFmdwEnCBPNr/8nu+bPw1fVgbhpCceytoZPCShhlk=";
@@ -523,6 +733,11 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/AccessoryToggler";
+      test = {
+        hash = "sha256-spCFmdwEnCBPNr/8nu+bPw1fVgbhpCceytoZPCShhlk=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Ends the death screen's respawn wait by calling its own end-of-block function; client-side per its author.
     no-respawn-delay = {
@@ -533,6 +748,11 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods";
+      test = {
+        hash = "sha256-bqwmxzQYUZEpVGj09dnQTEHd3TPH57lCuEeL3TFKMeQ=";
+        build = "27405241";
+        played = false;
+      };
     };
     hd-map = {
       name = "HD_Map_X2_V7-15785.zip";
@@ -541,6 +761,11 @@
       side = "client";
       type = "visual";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-gBUZ8rCzWFhkittNHhl81bwWXJ6vXCdvMKpom6ikPOU=";
+        build = "27405241";
+        played = false;
+      };
     };
     better-night-light = {
       name = "Better_Night_Light_V2.6_Steam-15703.rar";
@@ -549,6 +774,11 @@
       side = "client";
       type = "visual";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-/ah2xP3VWt6igCffP37ik+Z7lD0aq6WHqL//ghk8u7w=";
+        build = "27405241";
+        played = false;
+      };
     };
     enhanced-palworld-visuals = {
       name = "Enhanced_Palworld_Visuals__Epic_Plus_-1-1-33-1766144566.7z";
@@ -557,6 +787,11 @@
       side = "client";
       type = "visual";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-wvEsbjWfUizC6+pH3K99l7oiMtpsE8gmOhVYt+NWnn0=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Hides the version text on the HUD; its author places it in Paks, not ~mods.
     clean-hud = {
@@ -567,6 +802,11 @@
       type = "visual";
       root = "CleanHUD";
       to = "Pal/Content/Paks";
+      test = {
+        hash = "sha256-hgPAHr5xrw6YIBikl1HY4cutP01Vv9/pd+9XC+f2qZ0=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Every option starts off, toggled by hotkey; the host checks placement, so solo only.
     no-building-restrictions = {
@@ -577,6 +817,11 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods";
+      test = {
+        hash = "sha256-NRFB5KDB3T4jymBPOOj0VnR+5NGSzw5zg8UW+0zQ+EQ=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Drops inside a base merge into one stack.
     base-camp-item-stacker = {
@@ -586,8 +831,13 @@
       side = "server";
       type = "qol";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-XpV1+38CFA+lsaA5bGHedxl9wmKFj7vZKfhtp/7CCwU=";
+        build = "27405241";
+        played = false;
+      };
     };
-    # A buildable fast-travel shrine; a world with one built needs the mod to load it.
+    # A buildable fast-travel shrine.
     build-fast-travel-shrines = {
       name = "Build_Fast_Travel_Shrines_-_.pak_version-26937.zip";
       hash = "sha256-N+ycaFp2ElTp5y1EgOaUz0KLvw91jGHKf9cIaHF1HIs=";
@@ -595,6 +845,12 @@
       side = "shared";
       type = "content";
       to = "Pal/Content/Paks/~mods";
+      permanent = "the whole save once a shrine is built, since it needs the mod to load";
+      test = {
+        hash = "sha256-N+ycaFp2ElTp5y1EgOaUz0KLvw91jGHKf9cIaHF1HIs=";
+        build = "27405241";
+        played = false;
+      };
     };
   };
 }

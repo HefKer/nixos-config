@@ -123,6 +123,16 @@
             ./hosts/hub
           ];
         };
+
+        pi = lib.nixosSystem {
+          specialArgs = {
+            inherit inputs consts secrets;
+          };
+          modules = [
+            ./modules
+            ./hosts/pi
+          ];
+        };
       };
 
       formatter.${system} = pkgs.nixfmt-tree;

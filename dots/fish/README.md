@@ -84,9 +84,11 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
   [`claude.fish`](.config/fish/functions/claude.fish),
   [`lowpri.fish`](.config/fish/functions/lowpri.fish)
 - <a id="yt"></a>**`yt_summarize` / `yt_chat`: talk about a YouTube video.**
-  These fetch a video's transcript. `yt_summarize` has the local `utility`
+  These get a video's transcript from
+  [`yt-transcript`](https://github.com/HefKer/nixos-config#yt-transcript),
+  whose options go after the video. `yt_summarize` has the local `utility`
   model summarize it, falling back to `gpt-oss-20b` (which unloads `coder`)
-  for a transcript too long for it, so injected text in the captions meets a model with no tools;
+  for a transcript too long for it, so injected text in the transcript meets a model with no tools;
   `--claude` sends it to Claude Haiku instead. `yt_chat` opens a Claude Code
   session about it.
   [`yt_summarize.fish`](.config/fish/functions/yt_summarize.fish),

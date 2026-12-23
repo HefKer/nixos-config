@@ -5,11 +5,10 @@ already on, Yes / Later / No and a note on each. The page is
 [`pick-page/index.html`](pick-page/index.html), the same for every game; you write its data.
 
 1. In a scratchpad folder, copy `index.html` and set its `<title>` to "<Game> mod picks".
-2. **Pictures**: Nexus's `pictureUrl` (GraphQL `mod`), or the Workshop's `preview_url`
-   (`GetPublishedFileDetails`). The page can't load remote images, so save each as
-   `img/<id>.jpg`, at most 640 px (`magick <in> -resize '640x640>' -flatten -quality 82`; name
-   the format, as `png:<file>`, when the download has no extension). Look at them once in a
-   montage.
+2. **Pictures**: the `picture` URL `mod info` prints. The page can't load remote images,
+   so save each as `img/<id>.jpg`, at most 640 px
+   (`magick <in> -resize '640x640>' -flatten -quality 82`; name the format,
+   as `png:<file>`, when the download has no extension). Look at them once in a montage.
 3. **`mods.json`**:
 
    ```json

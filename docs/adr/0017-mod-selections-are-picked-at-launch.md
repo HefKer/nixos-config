@@ -19,6 +19,12 @@ entry per selection, plus one for vanilla, writes a one-shot pick and starts the
 through Steam; a pick no launch takes within 5 minutes lapses. Vanilla is the
 install with no overlay, which the update guard (#468) uses.
 
+`paused = { <selection> = "<why>"; }` in a mod list launches that selection vanilla with
+the reason as a notification, whatever build is installed, while the list's other
+selections keep their mods (HefKer/nixos-issues#508). It is for a permanent mod
+(ADR 0016) that breaks: solo waits, online moves on to the new `build`. Like an update
+guard mismatch, `mods-pick --ignore-build` runs a paused selection anyway.
+
 A **loader-selected game** is the one exception (HefKer/nixos-issues#486): its own
 loader already picks mods per launch from outside the install and leaves the install
 untouched, as me3 does for Elden Ring. Its mod list renders one loader profile per
@@ -45,6 +51,9 @@ under it.
   a copy doubles disk use.
 - **Elden Ring through the overlay too.** Rejected: it would overlay
   `start_protected_game.exe` with a proxy loader to reach what me3 already does.
+- **A verified `build` per selection**, to pause one by leaving its build behind.
+  Rejected: a mod shared by two selections carries one test mark, which would then have
+  two builds to match, and an old build number doesn't say why the selection waits.
 - **A variable typed into Steam's launch options.** Rejected: steam-config-nix owns
   that field and overwrites it.
 
