@@ -852,5 +852,56 @@
         played = false;
       };
     };
+    # The salvage mini-game wins itself; magnets and loot stay vanilla. Replaces the mini-game's widget.
+    auto-salvage = {
+      name = "Auto_Salvage_-_Instant_Complete-27173.zip";
+      hash = "sha256-47IDxBOxrCiLvlSj7qRvx0Op5UPOAl1LwUxDzD4IN/4=";
+      page = "https://www.nexusmods.com/palworld/mods/6321?tab=files&file_id=27173";
+      side = "client";
+      type = "qol";
+      root = "AutoSalvage";
+      to = "Pal/Content/Paks/~mods";
+    };
+    # Ammo, bait, magnets, implants, slab fragments and wing cells become Key Items, weightless and out of the backpack; item data comes from the host.
+    inventory-decluttered = {
+      name = "InventoryDecluttered-1-24158.zip";
+      hash = "sha256-kgpAeRh/KvsIgh9OXI+Qd9oz5zA6vRzQ56XP+eKHt5Y=";
+      page = "https://www.nexusmods.com/palworld/mods/5584?tab=files&file_id=24158";
+      side = "shared";
+      type = "qol";
+      requires = [ "palschema" ];
+      # The archive nests the mod in a second copy of its own path.
+      root = "PalSchema/mods/InventoryDecluttered/mods";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods";
+    };
+    # Chest Settings gain subcategories (seeds, souls, ammo) that hauling Pals, Quick Stack and Stow follow; host only. Its Schematic Filing Cabinet, a PalSchema building worlds would depend on, is left out.
+    smart-storage = {
+      name = "workshop-1623730-3849918457-1797994509.tar";
+      hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3849918457";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/SmartStorage/Scripts";
+    };
+    # Its controller input widget, taken alone from the package, whose other pak is the cabinet's.
+    smart-storage-controller = {
+      name = "SmartStorageController_P-1.0.10.pak";
+      hash = "sha256-ZwgjOxFDW3aUcLLXsSdcfNrXehlNpdqJxKK8pe/VUwQ=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3849918457";
+      side = "server";
+      type = "qol";
+      requires = [ "smart-storage" ];
+      to = "Pal/Content/Paks/~mods";
+    };
+    smart-storage-enabled = {
+      name = "enabled.txt";
+      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+      side = "server";
+      type = "qol";
+      requires = [ "smart-storage" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/SmartStorage";
+    };
   };
 }
