@@ -378,7 +378,7 @@
       requires = [ "enemy-health-bars" ];
       to = "UserData";
     };
-    # Rebuild a bunker 3D printer at the base.
+    # Rebuild a bunker 3D printer at the base; solo only, since every player in a world needs it and one of the group can't install mods.
     bring-the-printer = {
       name = "bring-the-printer-1.4.12.zip";
       hash = "sha256-OEaGb1zZze+AYGQpC1iwd8LL4blu++eUHBOu5ENj0s8=";
@@ -387,10 +387,7 @@
       side = "shared";
       type = "content";
       requires = [ "redloader" ];
-      playthrough = [
-        "solo"
-        "friends"
-      ];
+      playthrough = [ "solo" ];
       permanent = "the rebuilt printers, laptops and printer parts";
     };
     # Who went down, why and where.
