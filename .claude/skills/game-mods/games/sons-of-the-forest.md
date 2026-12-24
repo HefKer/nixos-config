@@ -1,7 +1,7 @@
 # Sons of the Forest
 
-Researched against the 2025-10-03 "Unity security update", build 20228174. RedLoader and the
-`starter` selection ran here on that build in single player (2026-12-24); joining a friend is untested.
+Researched against the 2025-10-03 "Unity security update", build 20228174. RedLoader with
+eight client mods ran here on that build in single player (2026-12-24); joining a friend is untested.
 
 ## App id and roots
 
@@ -17,8 +17,8 @@ Researched against the 2025-10-03 "Unity security update", build 20228174. RedLo
   Never add BepInEx beside it.
 - A selection's first launch downloads Unity libraries from `unity.bepinex.dev` and generates
   `_Redloader/Game`: about 10 s here, and it needs the network. So does the first after a game update.
-- It works here on Proton Experimental 11.0. Reports elsewhere are mixed (RedLoader issue #39). The `loader-test` selection (the loader and Character Select) tells a loader
-  problem from a mod's.
+- It works here on Proton Experimental 11.0. Reports elsewhere are mixed (RedLoader issue #39). To tell a loader problem from a mod's,
+  build a selection with one small mod.
 
 ## Where settings live
 
@@ -27,10 +27,10 @@ Researched against the 2025-10-03 "Unity security update", build 20228174. RedLo
 - Log: `_Redloader/Latest.log` in the selection's upper.
 - Prefix `drive_c/users/steamuser/AppData/LocalLow/Endnight/SonsOfTheForest/`: `Saves/<steamid>/`
   (`MultiplayerClient` is a guest's character), `SonsGameSettings.cfg`, `Player.log`.
-- Saves are shared by every selection and vanilla (`config`, not `owned`), so a guest has one
-  character. A mod that adds items or buildings would end that: own the saves before adding one.
-  The game keeps solo, hosted and guest saves in separate folders (`SinglePlayer`, `Multiplayer`,
-  `MultiplayerClient`).
+- Each selection owns its `Saves` folder, since Bring the Printer writes its structures into worlds.
+  The game keeps solo, hosted and guest saves in separate folders in it (`SinglePlayer`, `Multiplayer`,
+  `MultiplayerClient`), a guest's by world: one world joined from two selections has two characters.
+- A mod made with `CreateCategory` instead of `CreateFileCategory` keeps its options in `_Redloader.cfg`.
 
 ## Sides
 
