@@ -12,6 +12,7 @@ let
   lists = {
     cyberpunk-2077 = import ./cyberpunk-2077.nix;
     palworld = import ./palworld.nix;
+    sons-of-the-forest = import ./sons-of-the-forest.nix;
   };
 
   select = import ./select.nix { inherit lib; };
