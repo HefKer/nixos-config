@@ -372,19 +372,14 @@
     };
     # Building and crafting draw on every base's chests; the host checks and consumes, so both ends need it.
     brick-shared-storage = {
-      name = "BrickSharedStorage-0.1.0-rev29.tar";
-      hash = "sha256-OjtYATGY/ryEoBhBCETdWsFJ6PTR97Co9u2xnvtDmSc=";
+      name = "workshop-1623730-3798143466-1798016360.tar";
+      hash = "sha256-51FR7FUk3T5uvGXQOObwCvCqRAID8j9bUXEOAg4zfhQ=";
       page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3798143466";
       side = "shared";
       type = "qol";
       requires = [ "ue4ss" ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/BrickSharedStorage/Scripts";
-      test = {
-        hash = "sha256-OjtYATGY/ryEoBhBCETdWsFJ6PTR97Co9u2xnvtDmSc=";
-        build = "27405241";
-        played = false;
-      };
     };
     brick-shared-storage-enabled = {
       name = "enabled.txt";
@@ -409,35 +404,6 @@
       requires = [ "ue4ss" ];
       test = {
         hash = "sha256-Ue6wesztyagMQJW2veZGZS6jr3v50za9IVVSXDppXuw=";
-        build = "27405241";
-        played = false;
-      };
-    };
-    # Moves each material into the base chest already holding the most of it; tested single-player only.
-    auto-chest-merge = {
-      name = "AutoChestMerge-1.0.1.tar";
-      hash = "sha256-/1wCU2xXspiwpaiSEB8lsW+Pcg1ekyiwNqJrl4N3+u0=";
-      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3850474784";
-      side = "server";
-      type = "qol";
-      requires = [ "ue4ss" ];
-      root = "Scripts";
-      to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge/Scripts";
-      test = {
-        hash = "sha256-/1wCU2xXspiwpaiSEB8lsW+Pcg1ekyiwNqJrl4N3+u0=";
-        build = "27405241";
-        played = false;
-      };
-    };
-    auto-chest-merge-enabled = {
-      name = "enabled.txt";
-      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
-      side = "server";
-      type = "qol";
-      requires = [ "auto-chest-merge" ];
-      to = "Pal/Binaries/Win64/ue4ss/Mods/AutoChestMerge";
-      test = {
-        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
         build = "27405241";
         played = false;
       };
@@ -874,7 +840,7 @@
       root = "PalSchema/mods/InventoryDecluttered/mods";
       to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods";
     };
-    # Chest Settings gain subcategories (seeds, souls, ammo) that hauling Pals, Quick Stack and Stow follow; host only. Its Schematic Filing Cabinet, a PalSchema building worlds would depend on, is left out.
+    # Chest Settings gain subcategories (seeds, souls, ammo) that hauling Pals, Quick Stack and Stow follow; host only.
     smart-storage = {
       name = "workshop-1623730-3849918457-1797994509.tar";
       hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
@@ -885,15 +851,31 @@
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartStorage/Scripts";
     };
-    # Its controller input widget, taken alone from the package, whose other pak is the cabinet's.
-    smart-storage-controller = {
-      name = "SmartStorageController_P-1.0.10.pak";
-      hash = "sha256-ZwgjOxFDW3aUcLLXsSdcfNrXehlNpdqJxKK8pe/VUwQ=";
+    # Its controller input widget and the filing cabinet's blueprint.
+    smart-storage-paks = {
+      name = "workshop-1623730-3849918457-1797994509.tar";
+      hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
       page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3849918457";
-      side = "server";
+      side = "shared";
       type = "qol";
-      requires = [ "smart-storage" ];
+      requires = [ "ue4ss" ];
+      root = "Paks";
       to = "Pal/Content/Paks/~mods";
+    };
+    # A building with 240 slots for schematics, which crafting in its base can use.
+    smart-storage-cabinet = {
+      name = "workshop-1623730-3849918457-1797994509.tar";
+      hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3849918457";
+      side = "shared";
+      type = "content";
+      requires = [
+        "palschema"
+        "smart-storage-paks"
+      ];
+      root = "PalSchema";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods/SmartStorage";
+      permanent = "every Schematic Filing Cabinet and the schematics in it, and possibly the save itself, unless all are emptied and dismantled first";
     };
     smart-storage-enabled = {
       name = "enabled.txt";
@@ -902,6 +884,30 @@
       type = "qol";
       requires = [ "smart-storage" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartStorage";
+    };
+    # Chests, plantations and Pal beds snap on top of each other; a re-upload for v1.1 whose DLL is byte-identical to the original's (Nexus 4515). The host checks placement.
+    vertical-stacking = {
+      name = "workshop-1623730-3860630626-1798001643.tar";
+      hash = "sha256-UV68FqnReyMMfFY1bw54T2bsqRAypJ2LWLYQD8cTJ6I=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3860630626";
+      side = "server";
+      type = "qol";
+      requires = [
+        "ue4ss"
+        "vertical-stacking-paks"
+      ];
+      root = "Scripts";
+      to = "Pal/Binaries/Win64/ue4ss/Mods";
+    };
+    # The surfaces it snaps to, in replaced chest, plantation and bed blueprints.
+    vertical-stacking-paks = {
+      name = "workshop-1623730-3860630626-1798001643.tar";
+      hash = "sha256-UV68FqnReyMMfFY1bw54T2bsqRAypJ2LWLYQD8cTJ6I=";
+      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3860630626";
+      side = "server";
+      type = "qol";
+      root = "Paks";
+      to = "Pal/Content/Paks/~mods";
     };
   };
 }
