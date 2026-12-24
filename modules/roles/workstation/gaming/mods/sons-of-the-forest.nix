@@ -11,6 +11,7 @@
     "version.dll"
     "doorstop_config.ini"
     "_Redloader"
+    "Libs"
     "Mods"
     "UserData"
   ];
@@ -446,6 +447,48 @@
       name = "Smart_Lights-126-1-1-2-1746467758.zip";
       hash = "sha256-tVsQ1JLiLDKCNPt3Mgem2pU2EB140/lbeziQHI1mKJ0=";
       page = "https://www.nexusmods.com/sonsoftheforest/mods/126?tab=files&file_id=576";
+      side = "server";
+      type = "qol";
+      requires = [ "redloader" ];
+    };
+    # Library HotkeyGUI needs; it patches nothing itself.
+    sonsaxlib = {
+      name = "sonsaxlib-1.2.1.zip";
+      hash = "sha256-I4X999h5e5GRTKg9pGMhiNYfvz15MMq6Qi35jalZnmk=";
+      url = "https://sotf-mods.com/mods/imaxel/sonsaxlib/download/1.2.1";
+      page = "https://sotf-mods.com/mods/imaxel/sonsaxlib";
+      side = "client";
+      type = "library";
+      requires = [ "redloader" ];
+    };
+    # Panel of up to 36 items to equip with a click.
+    hotkeygui = {
+      name = "hotkeygui-1.0.1.zip";
+      hash = "sha256-ccGUyL6M2uFpbG70tP4WHUC/O6RdiWDvlttGrkbUJhE=";
+      url = "https://sotf-mods.com/mods/imaxel/hotkeygui/download/1.0.1";
+      page = "https://sotf-mods.com/mods/imaxel/hotkeygui";
+      side = "client";
+      type = "qol";
+      requires = [
+        "redloader"
+        "sonsaxlib"
+      ];
+    };
+    # Opens on Tab, which the game uses only in its console: the default, Left Alt, is held for Snap Point Selector, and a letter would close it while searching.
+    hotkeygui-settings = {
+      name = "HotkeyGUI.cfg";
+      hash = "sha256-im4Dsn/LRQ5UVt62l6lc7+Bv67xP3ruk9q1r3QKQfkU=";
+      side = "client";
+      type = "qol";
+      requires = [ "hotkeygui" ];
+      to = "UserData";
+    };
+    # K puts Kelvin in front of the player; it moves him only on this machine, so it counts where the world runs.
+    unstuck-kelvin = {
+      name = "unstuck-kelvin-1.0.0.zip";
+      hash = "sha256-lYJCRigCRRAgJLPBNM5QCNm7qC30oXJfsSQPjgEdYkg=";
+      url = "https://sotf-mods.com/mods/razorwings18/unstuck-kelvin/download/1.0.0";
+      page = "https://sotf-mods.com/mods/razorwings18/unstuck-kelvin";
       side = "server";
       type = "qol";
       requires = [ "redloader" ];

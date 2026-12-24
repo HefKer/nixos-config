@@ -7,7 +7,7 @@ eight client mods ran here on that build in single player (2026-12-24); joining 
 
 - App id `1326470`; install `/games/steam/steamapps/common/Sons Of The Forest`; prefix
   `/games/steam/steamapps/compatdata/1326470`. Unity 2022.2.16, IL2CPP.
-- Roots: `version.dll`, `doorstop_config.ini`, `_Redloader`, `Mods`, `UserData`.
+- Roots: `version.dll`, `doorstop_config.ini`, `_Redloader`, `Libs` (library mods), `Mods`, `UserData`.
 - An archive usually holds `Mods/<Mod>.dll` and `Mods/<Mod>/manifest.json`. One without the `Mods`
   folder (Drag Blueprints) needs `to = "Mods"`.
 
