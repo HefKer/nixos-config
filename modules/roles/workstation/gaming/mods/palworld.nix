@@ -254,6 +254,8 @@
       requires = [ "ue4ss" ];
       root = "Pal";
       to = "Pal";
+      # Its keys, moved off the numpad.
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/shared/PerfectPlacement_user.lua" ];
       test = {
         hash = "sha256-mH3aTEcvRfTP7ajDF19sbIhb+iSyMFhSTXs6C/lwQwk=";
         build = "27405241";
@@ -380,6 +382,11 @@
       requires = [ "ue4ss" ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/BrickSharedStorage/Scripts";
+      test = {
+        hash = "sha256-51FR7FUk3T5uvGXQOObwCvCqRAID8j9bUXEOAg4zfhQ=";
+        build = "27405241";
+        played = true;
+      };
     };
     brick-shared-storage-enabled = {
       name = "enabled.txt";
@@ -391,7 +398,7 @@
       test = {
         hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
         build = "27405241";
-        played = false;
+        played = true;
       };
     };
     # Returns stuck base workers on its own; Pal Toolkit's Base Doctor does the same by hand.
@@ -827,6 +834,11 @@
       type = "qol";
       root = "AutoSalvage";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-47IDxBOxrCiLvlSj7qRvx0Op5UPOAl1LwUxDzD4IN/4=";
+        build = "27405241";
+        played = true;
+      };
     };
     # Ammo, bait, magnets, implants, slab fragments and wing cells become Key Items, weightless and out of the backpack; item data comes from the host.
     inventory-decluttered = {
@@ -839,6 +851,11 @@
       # The archive nests the mod in a second copy of its own path.
       root = "PalSchema/mods/InventoryDecluttered/mods";
       to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods";
+      test = {
+        hash = "sha256-kgpAeRh/KvsIgh9OXI+Qd9oz5zA6vRzQ56XP+eKHt5Y=";
+        build = "27405241";
+        played = true;
+      };
     };
     # Chest Settings gain subcategories (seeds, souls, ammo) that hauling Pals, Quick Stack and Stow follow; host only.
     smart-storage = {
@@ -850,6 +867,11 @@
       requires = [ "ue4ss" ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartStorage/Scripts";
+      test = {
+        hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
+        build = "27405241";
+        played = true;
+      };
     };
     # Its controller input widget and the filing cabinet's blueprint.
     smart-storage-paks = {
@@ -861,6 +883,11 @@
       requires = [ "ue4ss" ];
       root = "Paks";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
+        build = "27405241";
+        played = true;
+      };
     };
     # A building with 240 slots for schematics, which crafting in its base can use.
     smart-storage-cabinet = {
@@ -876,6 +903,11 @@
       root = "PalSchema";
       to = "Pal/Binaries/Win64/ue4ss/Mods/PalSchema/mods/SmartStorage";
       permanent = "every Schematic Filing Cabinet and the schematics in it, and possibly the save itself, unless all are emptied and dismantled first";
+      test = {
+        hash = "sha256-CaX1N/JxKidiQr8ejZ6UBl4mIaSwr1VtFlW3I19d2VY=";
+        build = "27405241";
+        played = false;
+      };
     };
     smart-storage-enabled = {
       name = "enabled.txt";
@@ -884,6 +916,11 @@
       type = "qol";
       requires = [ "smart-storage" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/SmartStorage";
+      test = {
+        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+        build = "27405241";
+        played = true;
+      };
     };
     # Chests, plantations and Pal beds snap on top of each other; a re-upload for v1.1 whose DLL is byte-identical to the original's (Nexus 4515). The host checks placement.
     vertical-stacking = {
@@ -898,6 +935,11 @@
       ];
       root = "Scripts";
       to = "Pal/Binaries/Win64/ue4ss/Mods";
+      test = {
+        hash = "sha256-UV68FqnReyMMfFY1bw54T2bsqRAypJ2LWLYQD8cTJ6I=";
+        build = "27405241";
+        played = true;
+      };
     };
     # The surfaces it snaps to, in replaced chest, plantation and bed blueprints.
     vertical-stacking-paks = {
@@ -908,6 +950,11 @@
       type = "qol";
       root = "Paks";
       to = "Pal/Content/Paks/~mods";
+      test = {
+        hash = "sha256-UV68FqnReyMMfFY1bw54T2bsqRAypJ2LWLYQD8cTJ6I=";
+        build = "27405241";
+        played = true;
+      };
     };
   };
 }

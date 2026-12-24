@@ -87,8 +87,9 @@ it is broken pause solo and hold it, which leaves online its asset paks.
 - A Workshop package has no `enabled.txt`, since the game's own loader enables it: give it one as
   an entry of its own, as `remote-fast-travel-enabled` does. Subscribe to the item alone, never the
   Workshop UE4SS it asks for.
-- Pal Insight's Palbox count scan (`showPalsInBox`) is the leading suspect in an online crash
-  (2026-12-20); it stays off.
+- A crash at `Palworld-Win64-Shipping.exe+0x12fe8ba` (build 27405241) is a UI image drawn after its
+  texture was unloaded, seen since 2026-12-20: suspect mods that draw icons, not the newest mod.
+  History and next steps are in the living notes.
 - Sources:
   - Nexus domain `palworld`, game id `6063`: the main source.
   - GitHub: UE4SS and PalSchema.
