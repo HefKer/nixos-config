@@ -61,5 +61,7 @@ eight client mods ran here on that build in single player (2026-12-24); joining 
 - A clean `Latest.log` still holds four interop lines: `Baselib_ErrorState` unsupported, `Failed to
   restore 2 fields`, `674 methods`, and `1094 failed` in the unstrip statistics. Expect one `Loaded
   mod` line per mod, some with a blank name.
+- Prefab Repair logs one `HarmonyException` on `ApplyGoldPlating` at startup; it stops that mod's gold-plating
+  hook only.
 - Anim and Cutscene Control applies its eating and bag-opening skips only once its settings panel
   has been closed in that session; crafting and first-look skips apply on spawn.

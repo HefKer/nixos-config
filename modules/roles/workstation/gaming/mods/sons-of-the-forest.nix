@@ -423,7 +423,6 @@
       side = "shared";
       type = "qol";
       requires = [ "redloader" ];
-      playthrough = [ "friends" ];
     };
     # The repair tool fixes blueprint-book structures too; counts only for the hits of the player whose machine runs the world.
     prefab-repair = {
