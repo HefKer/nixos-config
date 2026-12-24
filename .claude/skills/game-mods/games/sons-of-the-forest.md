@@ -29,6 +29,8 @@ Researched against the 2025-10-03 "Unity security update", build 20228174. RedLo
   (`MultiplayerClient` is a guest's character), `SonsGameSettings.cfg`, `Player.log`.
 - Saves are shared by every selection and vanilla (`config`, not `owned`), so a guest has one
   character. A mod that adds items or buildings would end that: own the saves before adding one.
+  The game keeps solo, hosted and guest saves in separate folders (`SinglePlayer`, `Multiplayer`,
+  `MultiplayerClient`).
 
 ## Sides
 
@@ -48,7 +50,11 @@ Researched against the 2025-10-03 "Unity security update", build 20228174. RedLo
   Fetch with `mod fetch https://sotf-mods.com/mods/<author>/<mod>/download/<version> --name <mod>-<version>.zip`,
   then cut `page` back to the mod's page. `mod info` and `mod outdated` don't read this site:
   compare versions through the API.
-- Nexus domain `sonsoftheforest`: Auto Pickup and others by tempbito. No Steam Workshop.
+  Bug reports: `https://api.sotf-mods.com/api/comments?mod_id=<id>`, `<id>` being the numeric one
+  from the mods list. `modSide` and `isMultiplayerCompatible` are often unset: read the DLL.
+- Nexus domain `sonsoftheforest`: tempbito's mods, and much that is on sotf-mods.com too, with save
+  files and cheat menus mixed in. No Steam Workshop.
+- Thunderstore's mods need BepInEx, so none of them fits this list.
 
 ## Quirks
 
