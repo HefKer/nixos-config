@@ -483,6 +483,26 @@
       requires = [ "hotkeygui" ];
       to = "UserData";
     };
+    # Blueprints with search and categories beside the book; it lists every one, found or not.
+    tablet = {
+      name = "Tablet-204-1-0-0-1737911942.zip";
+      hash = "sha256-1objQtTdsvluaOvq63lzZGfrPKe0E8ROvByviA8SVvI=";
+      page = "https://www.nexusmods.com/sonsoftheforest/mods/204?tab=files&file_id=529";
+      side = "client";
+      type = "qol";
+      requires = [ "redloader" ];
+      playthrough = [ "solo" ];
+    };
+    # On J; by default it takes over the book's key.
+    tablet-settings = {
+      name = "Tablet.cfg";
+      hash = "sha256-Tabx6QEdOtpNRjvGv7WYS5wJJjnhvmqoXrUXpVkASPE=";
+      side = "client";
+      type = "qol";
+      requires = [ "tablet" ];
+      playthrough = [ "solo" ];
+      to = "UserData";
+    };
     # K puts Kelvin in front of the player; it moves him only on this machine, so it counts where the world runs.
     unstuck-kelvin = {
       name = "unstuck-kelvin-1.0.0.zip";
