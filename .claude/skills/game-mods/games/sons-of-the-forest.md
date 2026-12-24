@@ -1,7 +1,7 @@
 # Sons of the Forest
 
-Researched against the 2025-10-03 "Unity security update", build 20228174. Nothing below has been
-run here yet: correct it after the first test.
+Researched against the 2025-10-03 "Unity security update", build 20228174. RedLoader and the
+`starter` selection ran here on that build in single player (2026-12-24); joining a friend is untested.
 
 ## App id and roots
 
@@ -16,9 +16,8 @@ run here yet: correct it after the first test.
 - RedLoader 0.8.6 (`ToniMacaroni/RedLoader`), under Proton with `dllOverrides.version = "n,b"`.
   Never add BepInEx beside it.
 - A selection's first launch downloads Unity libraries from `unity.bepinex.dev` and generates
-  `_Redloader/Game`: slow, and it needs the network. So does the first after a game update.
-- Proton reports are mixed (RedLoader issue #39): it works for several people, and one found no
-  Proton that did. The `loader-test` selection (the loader and Character Select) tells a loader
+  `_Redloader/Game`: about 10 s here, and it needs the network. So does the first after a game update.
+- It works here on Proton Experimental 11.0. Reports elsewhere are mixed (RedLoader issue #39). The `loader-test` selection (the loader and Character Select) tells a loader
   problem from a mod's.
 
 ## Where settings live
@@ -53,5 +52,8 @@ run here yet: correct it after the first test.
 
 ## Quirks
 
+- A clean `Latest.log` still holds four interop lines: `Baselib_ErrorState` unsupported, `Failed to
+  restore 2 fields`, `674 methods`, and `1094 failed` in the unstrip statistics. Expect one `Loaded
+  mod` line per mod, some with a blank name.
 - Anim and Cutscene Control applies its eating and bag-opening skips only once its settings panel
   has been closed in that session; crafting and first-look skips apply on spawn.

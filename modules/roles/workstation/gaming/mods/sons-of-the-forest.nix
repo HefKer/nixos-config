@@ -57,6 +57,11 @@
       page = "https://github.com/ToniMacaroni/RedLoader/releases/tag/0.8.6";
       side = "client";
       type = "library";
+      test = {
+        hash = "sha256-FCm+4v5qWxuCuwakR3YrCen68HcTiWb7/mXGhxI/1Os=";
+        build = "20228174";
+        played = true;
+      };
     };
     # 2D bag with search and crafting on the inventory key; client-only per its author.
     quick-inventory = {
@@ -67,6 +72,11 @@
       side = "client";
       type = "qol";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-15bIuROPZqQEPvRDPtPT54+g4p14xbVGd3ovhJcliYE=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Mouse wheel switches number-key items; client-only per its author.
     dynamic-hotbar = {
@@ -77,6 +87,11 @@
       side = "client";
       type = "qol";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-h5FWUSrr3+wEMzdy5l2+YM5ApUZOsPSx91MqtRduUUE=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Skips the player's own eating, bag, crafting and first-pickup animations.
     anim-and-cutscene-control = {
@@ -87,6 +102,11 @@
       side = "client";
       type = "qol";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-lum4eRfbtmgKFfucK/6rtr57DTYh+PXCaf05O87YrOI=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Its switches are all off by default; this turns on every one but building.
     anim-and-cutscene-control-settings = {
@@ -96,6 +116,11 @@
       type = "qol";
       requires = [ "anim-and-cutscene-control" ];
       to = "UserData";
+      test = {
+        hash = "sha256-bA7Gp/pzAzcY9RIv8+M0fmDwPjzGGT1LDn5tQOIAJAs=";
+        build = "20228174";
+        played = false;
+      };
     };
     # A pushed log sled loads the logs or stones it touches; asks the host to remove each one.
     log-sled-auto-pickup = {
@@ -106,6 +131,11 @@
       side = "client";
       type = "qol";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-ASSdHaX4lqeMDArsKHfd1arqna+Hy1JEEEsIe9lafPk=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Left Alt + wheel picks the snap point of a held log, stick or rock.
     snap-point-selector = {
@@ -116,6 +146,11 @@
       side = "client";
       type = "qol";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-Tl9ETG7W6G4TpUaabACSmJsvAM0EIpYxAwxM3YIsTPE=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Loaded and total ammo of the held weapon.
     ammo-ui = {
@@ -126,6 +161,11 @@
       side = "client";
       type = "qol";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-msfwtBf7txdoDzzpaJbG5rkXhNorhvONZ+oNlxQBkq8=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Lifts the frame cap and idle waits of the loading screen only.
     optifine = {
@@ -136,6 +176,11 @@
       side = "client";
       type = "performance";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-oy9rj300rz+ZGr8S7LmpaGaVwoofSNqarRwypTHtKsc=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Keeps one player appearance across joins, F9 to change; the loader-test selection's one mod.
     character-select = {
@@ -146,6 +191,11 @@
       side = "client";
       type = "visual";
       requires = [ "redloader" ];
+      test = {
+        hash = "sha256-tvR85e1FDFmRagREwj8l3sZT0L4ZM9IK1zPvMLhogt0=";
+        build = "20228174";
+        played = false;
+      };
     };
     # Leaves an item in the world when the bag is full of it; multiplayer unverified by its author.
     no-full-pickup = {
