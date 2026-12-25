@@ -663,6 +663,14 @@
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/RecipeHider";
     };
+    # Our own: the player walks through viewing cage walls to trade with captured merchants; Pals stay in. Solo, since servers can't build cages.
+    cage-walk-in = {
+      own = "CageWalkIn";
+      side = "server";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/CageWalkIn";
+    };
     # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server. Scale and mode in its config.lua.
     small-base-pals = {
       name = "SmallBasePals-50-1.0.1-26271.zip";

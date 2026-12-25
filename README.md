@@ -833,6 +833,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   the game stops answering leaves every recipe showing.
   [`pkgs/pal-mods/mods/RecipeHider/`](pkgs/pal-mods/mods/RecipeHider/)
 
+- <a id="pal-cage-walk-in"></a>**A Palworld mod that lets you walk into viewing cages.**
+  Trade with a merchant you caught without waiting for them to wander to the edge. The
+  walls stop blocking only the player's own collision channel, so Pals stay in, and
+  nothing is written to the save. Single-player.
+  [`pkgs/pal-mods/mods/CageWalkIn/`](pkgs/pal-mods/mods/CageWalkIn/)
+
 - <a id="pal-mod-template"></a>**A tested starting point for Palworld Lua mods.**
   `new-mod MyMod` copies a working UE4SS mod and prints its mod-list entry. Shared
   code, copied in at build time, covers what each mod would otherwise get wrong:
