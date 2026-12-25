@@ -55,6 +55,7 @@ Prefix:
 - `drive_c/users/steamuser/AppData/Local/Pal/Saved/Config/`: game config, shared; the list's `config`.
 - `…/Pal/Saved/Mods/` (HUD Locator, Accessory Toggler), `…/Pal/Saved/PalInsight*Settings.lua` and
   `…/Pal/Saved/PalCraftingBills-*`: mod settings that every selection shares.
+- `…/Pal/Saved/OwnMod-<Mod>-<world>.txt`: what our own mods remember.
 - `…/Pal/Saved/Crashes/`: crash dumps.
 
 ## Sides
@@ -72,6 +73,13 @@ Prefix:
 - A dedicated server is its own app (`PalServer`). Its mods load only on the Windows build,
   and only packages whose `InstallRule` has `"IsServer": true`. Modded clients join unless
   the server sets `bAllowClientMod=False`. Official servers refuse mods.
+
+## Writing our own mod
+
+When no mod does the job, or one does it without a licence to change it, write a UE4SS Lua mod
+from the template: [`pkgs/pal-mods/README.md`](../../../../pkgs/pal-mods/README.md) has the
+steps, the shared code and how to read the game's own names. Its entry has `own` in place of
+a fetched file's name and hash.
 
 ## Overlay fit and blockers
 

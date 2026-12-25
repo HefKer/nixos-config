@@ -833,6 +833,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   the game stops answering leaves every recipe showing.
   [`pkgs/pal-mods/mods/RecipeHider/`](pkgs/pal-mods/mods/RecipeHider/)
 
+- <a id="pal-mod-template"></a>**A tested starting point for Palworld Lua mods.**
+  `new-mod MyMod` copies a working UE4SS mod and prints its mod-list entry. Shared
+  code, copied in at build time, covers what each mod would otherwise get wrong:
+  key binds that queue nothing while idle, blueprint hooks that wait for their
+  class, settings and per-world state that survive a damaged file, and errors logged
+  once. The build runs every mod's real `main.lua` against a stand-in for UE4SS, so
+  its keys, restarts and failures are tested without the game.
+  [`pkgs/pal-mods/`](pkgs/pal-mods/)
+
 - <a id="game-mods-skill"></a>**An agent skill that mods a game and remembers
   what it learned.** It pins the installed build from the Steam manifest and the
   patch notes, researches each mod against that patch (Nexus through its keyless

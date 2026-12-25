@@ -1,4 +1,4 @@
-# Our own Palworld UE4SS mods, `mods` by folder name: each is its folder plus shared/, built only if its tests pass.
+# Our own Palworld UE4SS mods, `mods` by folder name: each is its folder plus shared/, built only if its tests pass (README.md).
 {
   lib,
   linkFarm,
@@ -25,7 +25,7 @@ let
   folders = lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./mods);
   mods = lib.mapAttrs (name: _: build name (./mods + "/${name}")) folders;
 in
-linkFarm "pal-mods" mods
+(linkFarm "pal-mods" (mods // { template = build "template" ./template; }))
 // {
   inherit mods;
 }

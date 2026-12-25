@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# new-mod NAME: starts a mod in mods/NAME from template/ and prints its mod-list entry.
+set -euo pipefail
+name=${1:-}
+if [ $# != 1 ] || [[ ! $name =~ ^[A-Z][A-Za-z0-9]+$ ]]; then
+  echo "usage: new-mod NAME, in CamelCase" >&2
+  exit 2
+fi
+cd "$(dirname "$(readlink -f "$0")")"
+[ ! -e "mods/$name" ] || { echo "new-mod: mods/$name exists" >&2; exit 1; }
+mkdir -p mods
+cp -r template "mods/$name"
+sed -i "s/NewMod/$name/" "mods/$name/Scripts/main.lua"
+key=$(sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' <<<"$name" | tr '[:upper:]' '[:lower:]')
+cat <<END
+created pkgs/pal-mods/mods/$name; its entry for modules/roles/workstation/gaming/mods/palworld.nix:
+
+    $key = {
+      own = "$name";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/$name";
+    };
+END
