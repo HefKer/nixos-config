@@ -655,7 +655,7 @@
       to = "Pal/Binaries/Win64/ue4ss/Mods/PalAutoloot/Scripts";
       overrides = [ "pal-autoloot" ];
     };
-    # Our own: crafting benches drop recipes for bags, Pal gear and other keep-forever items once crafted, plus any hidden by hand (Shift+F9; Shift+F10 shows them).
+    # Our own: crafting benches drop recipes for bags, Pal gear and other keep-forever items once crafted, lower rarities and outgrown tools, plus any hidden by hand (Shift+click; Shift+F10 shows them).
     recipe-hider = {
       own = "RecipeHider";
       side = "client";
@@ -670,6 +670,11 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/CageWalkIn";
+      test = {
+        hash = null;
+        build = "27405241";
+        played = true;
+      };
     };
     # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server. Scale and mode in its config.lua.
     small-base-pals = {

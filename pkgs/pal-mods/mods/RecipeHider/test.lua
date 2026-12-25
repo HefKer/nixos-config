@@ -1,32 +1,61 @@
 local fake = require("fake")
+local HIDE_KEY = "SHIFT+LEFT_MOUSE_BUTTON"
 local dir = ...
 local rules = require("rules")
 local state = os.getenv("LOCALAPPDATA") .. "/Pal/Saved/OwnMod-RecipeHider-"
 
--- Manual choice, one-time, times crafted -> hidden.
+-- Manual choice, smart rules -> hidden.
 for _, case in ipairs({
-  { nil, true, 1, true },
-  { nil, true, 0, false },
-  { nil, true, nil, false },
-  { nil, false, 99, false },
-  { nil, nil, 99, false },
-  { "hide", false, 0, true },
-  { "hide", true, 0, true },
-  { "show", true, 5, false },
-  { "show", false, 0, false },
-  { "junk", false, 1, false },
+  { nil, true, true }, { nil, nil, false }, { "hide", nil, true }, { "hide", true, true },
+  { "show", true, false }, { "show", nil, false }, { "junk", nil, false }, { "junk", true, true },
 }) do
-  assert(rules.hidden(case[1], case[2], case[3]) == case[4])
+  assert(rules.hidden(case[1], case[2]) == case[3])
 end
+
+-- Recipe id, rarity -> family, with ids and rarities from the 1.1.1 tables.
+for _, case in ipairs({
+  { "ClothArmorHeat", 0, "ClothArmorHeat" }, { "ClothArmorHeat_5", 4, "ClothArmorHeat" },
+  { "AssaultRifle_Default1", 0, "AssaultRifle_Default" }, { "AssaultRifle_Default5", 4, "AssaultRifle_Default" },
+  { "HandGun_Default", 0, "HandGun_Default" }, { "HandGun_Default_2", 1, "HandGun_Default" },
+  { "Head001_1", 0, "Head001" }, { "Head001_2", 1, "Head001" }, { "Octavia001_Armor_05", 4, "Octavia001_Armor" },
+  { "YakushimaBlade004", 0, "YakushimaBlade004" }, { "YakushimaBlade005", 4, nil }, { "Spear_2", 0, nil },
+  { "FishingRod_01_2", 0, nil }, { "DecalGun_3", 0, nil }, { "Shield_04", 2, nil }, { "Axe_Tier_02", 2, nil },
+}) do
+  assert(rules.family(case[1], case[2]) == case[3], case[1])
+end
+
+local function smart(recipes, counts, upgrades)
+  local ids = {}
+  for id in pairs(rules.smart(recipes, counts, upgrades or {})) do ids[#ids + 1] = id end
+  table.sort(ids)
+  return table.concat(ids, " ")
+end
+local bows = {
+  { id = "Bow", family = "Bow", rarity = 0 }, { id = "Bow_3", family = "Bow", rarity = 2 },
+  { id = "Bow_2", family = "Bow", rarity = 1 }, { id = "Gun", family = "Gun", rarity = 0 },
+}
+assert(smart(bows, {}) == "Bow Bow_2")
+assert(smart({ bows[1], bows[4] }, { bow = 9 }) == "")
+local line = { { "A1", "A2", "A3", "A4" } }
+assert(smart({}, {}, line) == "")
+assert(smart({}, { a1 = 1 }, line) == "A1")
+assert(smart({}, { a3 = 1 }, line) == "A1 A2 A3")
+assert(smart({}, { a1 = 1, a4 = 0 }, line) == "A1")
 
 -- Kinds as the 1.1.1 item table has them; only the names matter to the mod.
 local TYPES = {
   Essential = 54, Essential_UnlockPlayerFuture = 55, Glider = 57, Essential_PalGear = 65,
   Essential_AdditionalInventory = 66, Essential_Lamp = 69, MaterialIngot = 25, WeaponBow = 2, ArmorBody = 21,
+  WeaponMelee = 1, ArmorHead = 20,
 }
+local GROUPS = { Weapon = 1, Armor = 3, Material = 5, Essential = 9, Glider = 10 }
+local RARITY = { Bow_2 = 1, Bow_5 = 4, Head001_2 = 1, Octavia001_Armor_5 = 4, Ore_2 = 1, Pickaxe_Tier_01 = 1, Pickaxe_Tier_02 = 2 }
 local ITEMS = {
   AdditionalInventory_001 = "Essential_AdditionalInventory", AdditionalInventory_002 = "Essential_AdditionalInventory",
   SkillUnlock_Boar = "Essential_PalGear", Lantern = "Essential_Lamp", AutoMealPouch_Tier1 = "Essential_UnlockPlayerFuture",
+  Bow_2 = "WeaponBow", Bow_5 = "WeaponBow", Head001 = "ArmorHead", Head001_2 = "ArmorHead",
+  Octavia001_Armor = "ArmorBody", Octavia001_Armor_5 = "ArmorBody", Ore = "MaterialIngot", Ore_2 = "MaterialIngot",
+  Pickaxe_Tier_00 = "WeaponMelee", Pickaxe_Tier_01 = "WeaponMelee", Pickaxe_Tier_02 = "WeaponMelee",
   CopperIngot = "MaterialIngot", Bow = "WeaponBow", ClothArmor = "ArmorBody", Glider_Old = "Glider", FishingBait_1 = "Essential",
 }
 local ORDER = {
@@ -41,9 +70,10 @@ local SHOWN = "BndEvt__WBP_IngameMenu_WorkSpace_CommonTileView_146_K2Node_Compon
 local crafted, world, call, recordFails
 
 local function healthy()
-  crafted = { additionalinventory_001 = 1, SkillUnlock_Boar = 2, CopperIngot = 500, Bow = 1, ClothArmor = 1, Glider_Old = 1, FishingBait_1 = 9 }
+  crafted = { additionalinventory_001 = 1, SkillUnlock_Boar = 2, CopperIngot = 500, Bow = 1, ClothArmor = 1, FishingBait_1 = 9 }
   world, recordFails = "0123ABCD", false
   fake.objects["/Script/Pal.EPalItemTypeB"] = fake.enum("EPalItemTypeB", TYPES)
+  fake.objects["/Script/Pal.EPalItemTypeA"] = fake.enum("EPalItemTypeA", GROUPS)
   fake.objects["/Script/Engine.Default__GameplayStatics"] = fake.object({
     GetGameState = function() return { GetWorldSaveDirectoryName = function() return fake.name(world) end } end,
     GetGameInstance = function() return { GetSelectedWorldSaveDirectoryName = function() return "" end } end,
@@ -53,7 +83,12 @@ local function healthy()
       return fake.object({
         GetStaticItemData = function(_, name)
           local kind = ITEMS[name:ToString()]
-          return kind and fake.object({ TypeB = TYPES[kind] })
+          if not kind then return nil end
+          return fake.object({
+            TypeA = GROUPS[kind:match("^%u%l+")],
+            TypeB = TYPES[kind],
+            Rarity = RARITY[name:ToString()] or 0,
+          })
         end,
       })
     end,
@@ -140,14 +175,14 @@ end
 local function pointAndPress(menu, id)
   local tile = tileFor(menu, id)
   call("OnHoveredRecipeSlot", menu, tile)
-  fake.press("SHIFT+F9")
+  fake.press(HIDE_KEY)
   return tile
 end
 
 -- Smart mode hides crafted one-time items alone and keeps the game's order.
 healthy()
 start()
-fake.press("SHIFT+F9")
+fake.press(HIDE_KEY)
 fake.press("SHIFT+F10")
 assert(fake.queued == 0, "a key press queued work with no bench open")
 local SMART = { "AdditionalInventory_001", "SkillUnlock_Boar" }
@@ -165,21 +200,28 @@ menu:RefleshFIltering()
 
 -- Manual hide; a second press with the mouse still changes nothing.
 local lingering = pointAndPress(menu, "Bow")
-fake.press("SHIFT+F9")
+fake.press(HIDE_KEY)
 call("OnHoveredRecipeSlot", menu, lingering)
-fake.press("SHIFT+F9")
+fake.press(HIDE_KEY)
 expect(menu, without("Bow", table.unpack(SMART)))
 
 -- Nothing pointed at, or typing in the search box, is ignored.
 local tile = tileFor(menu, "ClothArmor")
 call("OnHoveredRecipeSlot", menu, tile)
 call("OnUnhoveredRecipeSlot", menu, tile)
-fake.press("SHIFT+F9")
+fake.press(HIDE_KEY)
 call("OnHoveredRecipeSlot", menu, tile)
+call("OnUnhoveredRecipeSlot", menu, tile)
 menu.typing = true
-fake.press("SHIFT+F9")
 fake.press("SHIFT+F10")
+expect(menu, without("Bow", table.unpack(SMART)))
+-- A click counts even with the cursor left in the search box.
+pointAndPress(menu, "ClothArmor")
+expect(menu, without("Bow", "ClothArmor", table.unpack(SMART)))
 menu.typing = false
+fake.press("SHIFT+F10")
+pointAndPress(menu, "ClothArmor")
+fake.press("SHIFT+F10")
 expect(menu, without("Bow", table.unpack(SMART)))
 
 -- Showing lists everything in order, tints the hidden, and unhides on the same key.
@@ -213,7 +255,7 @@ expect(menu, without("AdditionalInventory_001", "Lantern"))
 menu.destroy()
 fake.queued = 0
 fake.press("SHIFT+F10")
-fake.press("SHIFT+F9")
+fake.press(HIDE_KEY)
 assert(fake.queued == 1 and fake.logged("failed") == 0)
 
 -- Another world has its own choices; one with no id still works.
@@ -255,6 +297,41 @@ for name, breakIt in pairs(breaks) do
   pointAndPress(menu, "Bow")
   expect(menu, without("Bow"))
 end
+
+-- Only the highest listed rarity shows, unless a lower one is brought back; crafting a tool leaves the better ones.
+healthy()
+world = "tiers"
+start()
+menu = openBench()
+menu.category = {
+  "Ore", "Ore_2", "Octavia001_Armor", "Octavia001_Armor_05", "Bow", "Bow_2", "Bow_5", "Head001_1", "Head001_2", "Glider_Old", "Pickaxe_Tier_00", "Pickaxe_Tier_01", "Pickaxe_Tier_02",
+}
+menu:RefleshFIltering()
+expect(menu, "Ore Ore_2 Octavia001_Armor_05 Bow_5 Head001_2 Glider_Old Pickaxe_Tier_00 Pickaxe_Tier_01 Pickaxe_Tier_02")
+crafted.Pickaxe_Tier_01, crafted.Glider_Old = 1, 1
+menu:RefleshFIltering()
+expect(menu, "Ore Ore_2 Octavia001_Armor_05 Bow_5 Head001_2 Pickaxe_Tier_02")
+fake.press("SHIFT+F10")
+pointAndPress(menu, "Bow_2")
+pointAndPress(menu, "Pickaxe_Tier_00")
+fake.press("SHIFT+F10")
+expect(menu, "Ore Ore_2 Octavia001_Armor_05 Bow_2 Bow_5 Head001_2 Pickaxe_Tier_00 Pickaxe_Tier_02")
+
+-- With a keyboard bind, typing in the search box doesn't hide.
+healthy()
+world = "keyboard"
+local shipped = fake.read(dir .. "/config.lua")
+fake.write(dir .. "/config.lua", (shipped:gsub("SHIFT%+LEFT_MOUSE_BUTTON", "SHIFT+F9")))
+start()
+fake.write(dir .. "/config.lua", shipped)
+menu = openBench()
+call("OnHoveredRecipeSlot", menu, tileFor(menu, "Bow"))
+menu.typing = true
+fake.press("SHIFT+F9")
+expect(menu, without(table.unpack(SMART)))
+menu.typing = false
+fake.press("SHIFT+F9")
+expect(menu, without("Bow", table.unpack(SMART)))
 
 -- With smart off only manual choices hide.
 healthy()

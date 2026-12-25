@@ -6,7 +6,7 @@ kit.name("RecipeHider")
 
 local config = kit.config({
   smart = true,
-  hideKey = "SHIFT+F9",
+  hideKey = "SHIFT+LEFT_MOUSE_BUTTON",
   showKey = "SHIFT+F10",
   oneTime = {
     "Essential_AdditionalInventory",
@@ -14,6 +14,8 @@ local config = kit.config({
     "Essential_Lamp",
     "Essential_UnlockPlayerFuture",
   },
+  highestRarity = true,
+  upgrades = {},
 })
 
 local BENCH =
@@ -27,9 +29,9 @@ local TINTED = { R = 1, G = 0.35, B = 0.85, A = 0.55 }
 local bench
 -- Addresses of tinted tiles; it outlives the bench, since the game reuses tiles.
 local tinted = {}
--- Item data is fixed while the game runs.
-local oneTimeById = {}
-local oneTimeTypes
+-- Item data is fixed while the game runs: recipe id -> { id, oneTime, family, rarity }.
+local recipeById = {}
+local oneTimeTypes, rarityTypes
 
 local function readOneTimeTypes()
   local values, types = kit.enum("/Script/Pal.EPalItemTypeB"), {}
@@ -43,13 +45,26 @@ local function readOneTimeTypes()
   return types
 end
 
--- A recipe and its item share one id for every one-time item; any other recipe id finds no such item.
-local function isOneTime(id, items)
-  if oneTimeById[id] == nil then
-    local data = items:GetStaticItemData(FName(id))
-    oneTimeById[id] = kit.valid(data) and oneTimeTypes[data.TypeB] == true
+local function readRarityTypes()
+  if not config.highestRarity then return {} end
+  local values = kit.enum("/Script/Pal.EPalItemTypeA")
+  return { [values.Weapon] = true, [values.Armor] = true }
+end
+
+local function describe(id, items)
+  if recipeById[id] then return recipeById[id] end
+  local recipe = { id = id }
+  for _, itemId in ipairs(rules.itemIds(id)) do
+    local data = items:GetStaticItemData(FName(itemId))
+    if kit.valid(data) then
+      recipe.oneTime = oneTimeTypes[data.TypeB] == true
+      recipe.rarity = data.Rarity
+      recipe.family = rarityTypes[data.TypeA] and rules.family(id, data.Rarity) or nil
+      break
+    end
   end
-  return oneTimeById[id]
+  recipeById[id] = recipe
+  return recipe
 end
 
 local function craftCounts(menu)
@@ -62,27 +77,22 @@ local function craftCounts(menu)
   return counts
 end
 
--- id -> true for what the smart rule hides; any failure hides nothing.
+-- id -> true for what the smart rules hide; any failure hides nothing.
 local function smartHidden(menu, ids)
   if not config.smart then return {} end
   return kit.try("the automatic hiding", function()
     oneTimeTypes = oneTimeTypes or readOneTimeTypes()
+    rarityTypes = rarityTypes or readRarityTypes()
     local items = StaticFindObject("/Script/Pal.Default__PalUtility"):GetItemIDManager(menu)
     if not kit.valid(items) then error("no item data") end
-    local hidden, counts = {}, nil
-    for _, id in ipairs(ids) do
-      if isOneTime(id, items) then
-        counts = counts or craftCounts(menu)
-        hidden[id] = rules.hidden(nil, true, counts[id:lower()])
-      end
-    end
-    return hidden
+    local recipes = {}
+    for _, id in ipairs(ids) do recipes[#recipes + 1] = describe(id, items) end
+    return rules.smart(recipes, craftCounts(menu), config.upgrades)
   end) or {}
 end
 
 local function isHidden(id)
-  local choice = bench.choices[id]
-  return rules.hidden(choice) or (choice == nil and bench.smart[id] == true)
+  return rules.hidden(bench.choices[id], bench.smart[id])
 end
 
 local function open(menu)
@@ -142,17 +152,20 @@ kit.hookClass(BENCH, {
 
 local function usable()
   if not bench then return false end
-  if not kit.valid(bench.menu) then
-    bench = nil
-    return false
-  end
-  return not bench.menu.PalEditableTextBox_Search:HasKeyboardFocus()
+  if kit.valid(bench.menu) then return true end
+  bench = nil
+  return false
 end
+
+local function typing() return bench.menu.PalEditableTextBox_Search:HasKeyboardFocus() end
+
+-- Clicking a recipe is never typing, even with the cursor still in the search box.
+local hideByMouse = config.hideKey:upper():find("MOUSE", 1, true) ~= nil
 
 local function isOpen() return bench ~= nil end
 
-kit.bind(config.hideKey, "SHIFT+F9", isOpen, function()
-  if not usable() or not kit.valid(bench.tile) then return end
+kit.bind(config.hideKey, "SHIFT+LEFT_MOUSE_BUTTON", isOpen, function()
+  if not usable() or not kit.valid(bench.tile) or (not hideByMouse and typing()) then return end
   local tile = bench.tile
   local id = tile.RecipeID:ToString()
   local hidden = isHidden(id)
@@ -164,7 +177,7 @@ kit.bind(config.hideKey, "SHIFT+F9", isOpen, function()
 end)
 
 kit.bind(config.showKey, "SHIFT+F10", isOpen, function()
-  if not usable() then return end
+  if not usable() or typing() then return end
   bench.showing = not bench.showing
   bench.menu:RefleshFIltering()
 end)

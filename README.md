@@ -827,10 +827,11 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="pal-recipe-hider"></a>**A Palworld mod that hides recipes you're done
   with.** At a crafting bench, an item you keep forever (bags, Pal gear, lanterns,
   feed bags) leaves the list once you have crafted it, judged by the game's own item
-  kind and craft record rather than a list of names. Shift+F9 hides or brings back
-  the recipe under the mouse, which always beats the automatic rule; Shift+F10 shows
-  the hidden ones tinted. Choices are kept per world outside the save, and anything
-  the game stops answering leaves every recipe showing.
+  kind and craft record. Of a weapon or armor in several rarities only the highest
+  shows, and crafting a tool, glider or shield hides the ones it outgrew. Shift+click
+  hides or brings back a recipe, which always beats the automatic rules; Shift+F10
+  shows the hidden ones tinted. Choices are kept per world outside the save, and
+  anything the game stops answering leaves every recipe showing.
   [`pkgs/pal-mods/mods/RecipeHider/`](pkgs/pal-mods/mods/RecipeHider/)
 
 - <a id="pal-cage-walk-in"></a>**A Palworld mod that lets you walk into viewing cages.**
