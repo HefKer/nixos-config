@@ -629,6 +629,30 @@
         played = false;
       };
     };
+    # Picks up loose stone and Nightstar Sand around you while switched on (Shift+F8, off at every world load), and dropped loot with it; asks the host for each item, so it needs nothing on the server.
+    pal-autoloot = {
+      name = "PalAutoloot-2.6-23544.rar";
+      hash = "sha256-ZDMyGm2X2+W/Q/lDy3Anc2eikC5RxoAqoI4vgwk216k=";
+      page = "https://www.nexusmods.com/palworld/mods/4724?tab=files&file_id=23544";
+      side = "client";
+      type = "qol";
+      requires = [
+        "pal-autoloot-settings"
+        "ue4ss"
+      ];
+      root = "PalAutoloot";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/PalAutoloot";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/PalAutoloot/Scripts/PalAutoloot.ini" ];
+    };
+    # Stone only within 15 m, never in a base; its menu moves to Shift+F11, and the chest burst and debug scan to F24 and F23, since it can't unbind a key.
+    pal-autoloot-settings = {
+      name = "PalAutoloot.ini";
+      hash = "sha256-YnjSSzEQZAfyIAQPBz4QC9ibJKdTCtn6eIUS7XgjnR4=";
+      side = "client";
+      type = "qol";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/PalAutoloot/Scripts";
+      overrides = [ "pal-autoloot" ];
+    };
     # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server. Scale and mode in its config.lua.
     small-base-pals = {
       name = "SmallBasePals-50-1.0.1-26271.zip";
