@@ -166,7 +166,9 @@ local function listed_skills(cwd)
   end)
   for _, path in ipairs(vim.list_slice(paths, 1, 5)) do
     local names = {}
-    for _, line in ipairs(vim.fn.readfile(path)) do
+    -- Not readfile(): nvim 0.13 aborts in it when a BOM straddles its 1024-byte chunks
+    -- and another follows, which a transcript can hold.
+    for line in io.lines(path) do
       if line:find('"skill_listing"', 1, true) then
         local ok, entry = pcall(vim.json.decode, line)
         vim.list_extend(names, ok and vim.tbl_get(entry, "attachment", "names") or {})
