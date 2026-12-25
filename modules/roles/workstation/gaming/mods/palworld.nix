@@ -311,50 +311,39 @@
         played = false;
       };
     };
-    # Which parent pairs breed a chosen Pal, in game; its key lives in Mods/BreedingPlanner.ini.
-    breeding-planner = {
-      name = "BreedingPlanner-0.3.0.tar";
-      hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
-      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3767920270";
+    # Breeding routes from the Pals you own, with passives, genders and a tree; also sends parents to a farm.
+    smart-breeding-planner = {
+      name = "Smart_Breeding_Planner-27156.zip";
+      hash = "sha256-HuVdUiu+o3iErV+t2a4ceAuCG8fIERScCx0FUYoOAMM=";
+      page = "https://www.nexusmods.com/palworld/mods/4341?tab=files&file_id=27156";
       side = "client";
       type = "qol";
-      requires = [ "ue4ss" ];
-      root = "Scripts";
-      to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingPlanner/Scripts";
-      settings = [ "Mods/BreedingPlanner.ini" ];
-      test = {
-        hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
-        build = "27405241";
-        played = false;
-      };
+      requires = [
+        "ue4ss"
+        "smart-breeding-planner-ui"
+        "smart-breeding-planner-settings"
+      ];
+      root = "BreedingHelper";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingHelper";
+      # Its options, presets, saved plans, exclusions and teams, written beside the game's exe.
+      settings = [ "Pal/Binaries/Win64/BreedingHelper_*.txt" ];
     };
-    breeding-planner-logic = {
-      name = "BreedingPlanner-0.3.0.tar";
-      hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
-      page = "https://steamcommunity.com/sharedfiles/filedetails/?id=3767920270";
+    # Its panel, which has to match the scripts' version. The pak sits at the archive's top, so an unused copy of the scripts lands in ~mods too.
+    smart-breeding-planner-ui = {
+      name = "Smart_Breeding_Planner-27156.zip";
+      hash = "sha256-HuVdUiu+o3iErV+t2a4ceAuCG8fIERScCx0FUYoOAMM=";
+      page = "https://www.nexusmods.com/palworld/mods/4341?tab=files&file_id=27156";
       side = "client";
       type = "qol";
-      requires = [ "breeding-planner" ];
-      root = "LogicMods";
-      to = "Pal/Content/Paks/LogicMods";
-      test = {
-        hash = "sha256-wIoXM3fGHaw9BAVohmZs9sFJzgly7VdpH9Ste3GdLYo=";
-        build = "27405241";
-        played = false;
-      };
+      to = "Pal/Content/Paks/~mods";
     };
-    breeding-planner-enabled = {
-      name = "enabled.txt";
-      hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
+    # On F12, since No Building Restrictions hardcodes its default F8; plans open as a tree.
+    smart-breeding-planner-settings = {
+      name = "BreedingHelper_config.txt";
+      hash = "sha256-2VYGRM8hn8RVQe40owR2QBeNpR4u9Dhxsizvp4LpBhU=";
       side = "client";
       type = "qol";
-      requires = [ "breeding-planner" ];
-      to = "Pal/Binaries/Win64/ue4ss/Mods/BreedingPlanner";
-      test = {
-        hash = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=";
-        build = "27405241";
-        played = false;
-      };
+      to = "Pal/Binaries/Win64";
     };
     # Stores the backpack across the base, empty fitting chests included, and routes food, eggs and medicine to stations; default key F5.
     pal-insight-quick-stack = {
