@@ -245,6 +245,9 @@ in
 
   backlog = pkgs.callPackage ../pkgs/backlog/tests.nix { };
 
+  # Its mods' tests run in the build.
+  pal-mods = pkgs.callPackage ../pkgs/pal-mods { };
+
   repeat = pkgs.callPackage ../pkgs/repeat/tests.nix { };
 
   health = pkgs.callPackage ../pkgs/health/tests.nix { };

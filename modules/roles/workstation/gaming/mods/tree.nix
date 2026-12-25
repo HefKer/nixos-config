@@ -4,6 +4,8 @@
   runCommand,
   libarchive,
   file,
+  # Our own mods, name to built folder (pkgs/pal-mods).
+  own,
 }:
 {
   game,
@@ -40,7 +42,9 @@ runCommand "mods-${game}-${name}" { nativeBuildInputs = [ libarchive ]; } ''
       unpacked=$TMPDIR/unpacked
       rm -rf "$unpacked" && mkdir "$unpacked"
       ${
-        if isArchive m.name then
+        if m.own != null then
+          "src=${own.${m.own}}"
+        else if isArchive m.name then
           ''
             bsdtar -xf ${src} -C "$unpacked"
             src=$unpacked/${lib.escapeShellArg (if m.root == null then "" else m.root)}

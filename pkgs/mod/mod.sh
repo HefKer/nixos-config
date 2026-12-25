@@ -541,7 +541,7 @@ outdated() {
     game_list=$(basename "$list" .nix)
     # The folder also holds the module's own functions, which have no mods.
     entries=$(nix-instantiate --eval --strict --json --expr --argstr path "$list" \
-      '{ path }: let l = import (/. + path); in if builtins.isAttrs l && l ? mods then builtins.mapAttrs (_: m: m.hash) l.mods else null') ||
+      '{ path }: let l = import (/. + path); in if builtins.isAttrs l && l ? mods then builtins.mapAttrs (_: m: m.hash) (removeAttrs l.mods (builtins.filter (k: l.mods.${k} ? own) (builtins.attrNames l.mods))) else null') ||
       die "can't read $list"
     if [ "$entries" = null ]; then
       [ $# = 0 ] || die "$list is not a mod list"

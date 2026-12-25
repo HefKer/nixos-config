@@ -30,6 +30,8 @@
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalInsight*Settings.lua"
     # SmartCraft's standing orders, one pair per world.
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/PalCraftingBills-*"
+    # What our own mods (pkgs/pal-mods) remember, one file per mod and world.
+    "drive_c/users/steamuser/AppData/Local/Pal/Saved/OwnMod-*"
   ];
   # Each selection keeps its own worlds.
   owned = [
@@ -652,6 +654,14 @@
       type = "qol";
       to = "Pal/Binaries/Win64/ue4ss/Mods/PalAutoloot/Scripts";
       overrides = [ "pal-autoloot" ];
+    };
+    # Our own: crafting benches drop recipes for bags, Pal gear and other keep-forever items once crafted, plus any hidden by hand (Shift+F9; Shift+F10 shows them).
+    recipe-hider = {
+      own = "RecipeHider";
+      side = "client";
+      type = "qol";
+      requires = [ "ue4ss" ];
+      to = "Pal/Binaries/Win64/ue4ss/Mods/RecipeHider";
     };
     # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server. Scale and mode in its config.lua.
     small-base-pals = {

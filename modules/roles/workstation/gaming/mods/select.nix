@@ -32,6 +32,9 @@ let
     let
       e = {
         inherit key;
+        own = null;
+        # An own mod has none, so its test mark says `hash = null` and is dropped by hand when its source changes.
+        hash = null;
         requires = [ ];
         overrides = [ ];
         settings = [ ];
@@ -51,6 +54,8 @@ let
     in
     if !lib.elem e.side sideNames then
       bad "${key} has side ${e.side}"
+    else if (e.own == null) == (e.hash == null) then
+      bad "${key} names either a fetched file's hash or, for a mod of our own, own"
     else if !lib.elem e.type types then
       bad "${key} has type ${e.type}"
     else if !lib.isList e.playthrough then

@@ -824,6 +824,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   wasn't verified on launches vanilla with a notification.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
+- <a id="pal-recipe-hider"></a>**A Palworld mod that hides recipes you're done
+  with.** At a crafting bench, an item you keep forever (bags, Pal gear, lanterns,
+  feed bags) leaves the list once you have crafted it, judged by the game's own item
+  kind and craft record rather than a list of names. Shift+F9 hides or brings back
+  the recipe under the mouse, which always beats the automatic rule; Shift+F10 shows
+  the hidden ones tinted. Choices are kept per world outside the save, and anything
+  the game stops answering leaves every recipe showing.
+  [`pkgs/pal-mods/mods/RecipeHider/`](pkgs/pal-mods/mods/RecipeHider/)
+
 - <a id="game-mods-skill"></a>**An agent skill that mods a game and remembers
   what it learned.** It pins the installed build from the Steam manifest and the
   patch notes, researches each mod against that patch (Nexus through its keyless
