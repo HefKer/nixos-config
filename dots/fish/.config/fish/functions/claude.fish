@@ -45,10 +45,11 @@ function claude --description 'claude-code, behind the launch guard, with the hu
     # Lets herdr's prefix+a pull the unsent prompt out; plain Ctrl+G still opens $EDITOR.
     set -lx VISUAL $HOME/nixos/dots/scripts/claude-prompt-editor
 
-    # No feedback survey, telemetry or tracking, for this launch only (not the login session).
-    # DISABLE_TELEMETRY also turns off feature flags, so Remote Control is unavailable.
+    # No feedback survey, telemetry, error reports or tracking, for this launch only (not the login session).
+    # Remote Control stays available with telemetry off (v2.1.283+), unless Trusted Devices are required.
     set -lx CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY 1
     set -lx DISABLE_TELEMETRY 1
+    set -lx DISABLE_ERROR_REPORTING 1
     set -lx DO_NOT_TRACK 1
 
     # In agents.slice, at a fifth of the CPU weight of your apps (nixos agents.nix); lowpri needs the user bus.
