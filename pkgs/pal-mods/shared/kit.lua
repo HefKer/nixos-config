@@ -141,19 +141,17 @@ local function parseConfig(content)
   return nil, ok and "it doesn't return a table" or tostring(values)
 end
 
--- config.lua beside Scripts/ over `defaults`; a missing, broken or wrongly typed value keeps its default.
--- The second result reads the file again into the same table: call it when what the settings steer begins,
--- as a menu opening. True means the file changed and was taken; a broken file or wrong type keeps what was
--- set before. Settings named in `atLaunch` stay as they were at launch.
+-- config.lua beside Scripts/ over `defaults`, and a function that reads it again into the same table, true when it
+-- took a changed file. A broken file or a wrong type changes nothing; settings named in `atLaunch` are read once.
 function kit.config(defaults, atLaunch)
   local config, fixed = {}, {}
   for key, value in pairs(defaults) do config[key] = value end
-  local seen = false -- the last content, nil for an unreadable file
+  local lastContent = false -- nil stands for an unreadable file
 
   local function reread()
     local content, problem = readConfig()
-    if content == seen then return false end
-    seen = content
+    if content == lastContent then return false end
+    lastContent = content
     local values
     if content then values, problem = parseConfig(content) end
     if not values then

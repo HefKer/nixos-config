@@ -41,6 +41,7 @@ assert(smart({}, {}, line) == "")
 assert(smart({}, { a1 = 1 }, line) == "A1")
 assert(smart({}, { a3 = 1 }, line) == "A1 A2 A3")
 assert(smart({}, { a1 = 1, a4 = 0 }, line) == "A1")
+assert(smart({}, { a1 = 1 }, { "A1", 5, { 5, {}, true }, { "A1", "A2" } }) == "A1")
 
 -- Kinds as the 1.1.1 item table has them; only the names matter to the mod.
 local TYPES = {

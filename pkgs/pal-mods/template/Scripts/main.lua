@@ -19,13 +19,14 @@ kit.hookClass(COUNTING, BENCH, {
   Setup = function(context)
     local menu = context:get()
     if open and kit.same(open.menu, menu) then return end
+    open = { menu = menu }
     rereadConfig()
     if not config.count then return end
     local path = kit.statePath(kit.worldId(menu))
     local values, warning = {}, nil
     if path then values, warning = store.load(path) end
     if warning then kit.log("%s", warning) end
-    open = { menu = menu, path = path, values = values }
+    open.path, open.values = path, values
     values.opened = tostring((tonumber(values.opened) or 0) + 1)
     if path then kit.attempt("saving the count", store.save, path, values) end
     kit.logOnce("opened", "benches opened %s times in this world", values.opened)

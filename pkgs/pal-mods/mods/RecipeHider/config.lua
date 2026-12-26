@@ -1,4 +1,4 @@
--- A change here shows the next time a bench opens; the two keys need a game restart.
+-- A change here shows the next time a bench opens, unless its line says otherwise.
 return {
   -- Hide recipes on its own, by the three rules below.
   smart = true,
