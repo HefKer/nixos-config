@@ -821,7 +821,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   its own saves bind-mounted in; a launcher per selection picks it, and one more
   opens the game's cheat sheet of mod keys, a Markdown file you write, which a
   niri window rule on `mods-keys` floats over the game. A game build the list
-  wasn't verified on launches vanilla with a notification.
+  wasn't verified on launches vanilla with a notification, and a path unit on
+  Steam's manifest says so once per build when the update lands, before you sit
+  down to play.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
 - <a id="pal-recipe-hider"></a>**A Palworld mod that hides recipes you're done
