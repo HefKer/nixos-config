@@ -18,6 +18,10 @@ There is no line-comment-out for a whole block otherwise — `/-` applies to the
 
 `config.kdl` `include`s files under `dms/`. Put a change in the split file that owns it rather than inlining it into `config.kdl`.
 
+## Per-output layout
+
+Layout for one screen goes in `host/<host>.kdl`, as a `layout` block on each named workspace pinned to that output. DMS regenerates `dms/outputs.kdl`, and niri 26.04 takes only the first `output` block per output (DMS's), so a second one is ignored.
+
 ## Window rules
 
 A rule's `app-id` is confirmed by `niri msg windows` while the window is open. When you can't open it (a headless cage runs no niri), take the id from the app's desktop file (`StartupWMClass`) and list the check under the steps needing the user's eyes.

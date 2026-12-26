@@ -40,23 +40,26 @@ workspace "10" { open-on-output "DP-1"; }
 // Below the numbered ones, out of Mod+N's reach: where Mod+; hides a running quick run.
 workspace "hidden" { open-on-output "DP-1"; }
 
-// The left screen keeps chat and the browser.
+// The left screen keeps chat and the browser. Vertical, so each workspace opens its windows
+// full width.
 workspace "chat" {
     open-on-output "DP-2"
+    layout { default-column-width { proportion 1.0; }; }
 }
 workspace "web" {
     open-on-output "DP-2"
+    layout { default-column-width { proportion 1.0; }; }
 }
 // Kept even when empty, like DP-1's, so Mod+3-0 on this screen reach workspace 3-10 without
 // filling the ones before. Names are global, hence the prefix; Mod+N goes by position.
-workspace "left-3" { open-on-output "DP-2"; }
-workspace "left-4" { open-on-output "DP-2"; }
-workspace "left-5" { open-on-output "DP-2"; }
-workspace "left-6" { open-on-output "DP-2"; }
-workspace "left-7" { open-on-output "DP-2"; }
-workspace "left-8" { open-on-output "DP-2"; }
-workspace "left-9" { open-on-output "DP-2"; }
-workspace "left-10" { open-on-output "DP-2"; }
+workspace "left-3" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-4" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-5" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-6" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-7" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-8" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-9" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
+workspace "left-10" { open-on-output "DP-2"; layout { default-column-width { proportion 1.0; }; }; }
 
 spawn-at-startup "spotify"
 spawn-at-startup "vesktop"
@@ -64,8 +67,7 @@ spawn-at-startup "slack"
 spawn-at-startup "qutebrowser"
 spawn-at-startup "wezterm"
 
-// spotify | vesktop | slack | Claude Duet open on chat, wherever they're opened; full width from
-// DP-2's own layout block (dms/outputs.kdl), like every window on the vertical screen.
+// spotify | vesktop | slack | Claude Duet open on chat, wherever they're opened.
 window-rule {
     match app-id="^spotify$"
     match app-id="^vesktop$"
