@@ -13,6 +13,11 @@ to `~/.config/niri-host.kdl`.
   shows at a glance while the focus ring stays slim. Floating windows stay
   opaque, so a floating call window stays readable.
   [`config.kdl`](.config/niri/config.kdl)
+- <a id="cast-target-border"></a>**The window you're sharing turns red.** One
+  window rule gives the target of a window cast, the Dynamic Cast Target
+  included, a red border and focus ring, so a glance says what the meeting
+  sees. Whole-monitor casts aren't marked.
+  [`config.kdl`](.config/niri/config.kdl)
 - <a id="fixed-workspaces-second-screen"></a>**Numbered workspaces that stay
   put on both screens.** Named workspaces persist when empty, so Mod+3 reaches
   workspace 3 without filling 1 and 2 first. Names are global, so the second
