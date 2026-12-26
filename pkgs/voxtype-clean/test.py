@@ -250,12 +250,12 @@ class SlowModel(BaseHTTPRequestHandler):
 
 class RewriteBudget(unittest.TestCase):
     def setUp(self):
-        self.saved = (vc.ask, vc.rewrite, vc.URL, vc.REFINE_BUDGET,
+        self.saved = (vc.ask, vc.rewrite, vc.URL, vc.REFINE_BUDGET_MIN,
                       vc.REFINE_BUDGET_MAX)
         vc.ask = lambda text, context, vocab, agent=None: text + "."
 
     def tearDown(self):
-        (vc.ask, vc.rewrite, vc.URL, vc.REFINE_BUDGET,
+        (vc.ask, vc.rewrite, vc.URL, vc.REFINE_BUDGET_MIN,
          vc.REFINE_BUDGET_MAX) = self.saved
 
     def test_rewrite_timeout_follows_the_budget(self):
@@ -277,7 +277,7 @@ class RewriteBudget(unittest.TestCase):
         self.addCleanup(server.shutdown)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         vc.URL = f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
-        vc.REFINE_BUDGET = vc.REFINE_BUDGET_MAX = 0.2
+        vc.REFINE_BUDGET_MIN = vc.REFINE_BUDGET_MAX = 0.2
         text, reason, record = vc.refine_take(
             RAMBLY, None, "", "jev", forced=True)
         self.assertEqual((text, reason), (RAMBLY + ".", None))
