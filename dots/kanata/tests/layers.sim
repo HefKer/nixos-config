@@ -55,3 +55,12 @@ in: ls:game d:caps t:30 d:x t:30 u:x t:30 d:d t:30 u:d t:30 u:caps
 out: <right>
 in: ls:stardew d:caps t:30 d:x t:30 u:x t:30 d:d t:30 u:d t:30 u:caps
 out: <right>
+
+# Game layers: Caps+Space is the mod menus' leader, Pause, in Stardew too, where Space alone is the
+# animation cancel. It stays down as long as Space does, also once Caps is up.
+in: ls:passthrough d:caps t:30 d:spc t:60 u:spc t:30 u:caps
+out: <pause>
+in: ls:game d:caps t:30 d:spc t:60 u:caps t:30 u:spc t:30 d:a t:30 u:a
+out: <pause>a
+in: ls:stardew d:caps t:30 d:spc t:60 u:spc t:30 u:caps
+out: <pause>
