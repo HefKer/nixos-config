@@ -36,12 +36,14 @@ snapshot() {
   [ ${#old[@]} -le 10 ] || rm -f "${old[@]:0:${#old[@]}-10}"
 }
 
+refuse_test() {
+  log "test refused: $1"
+  exit 1
+}
+
 vanilla() {
   # A load test shows nothing on the user's screens and never opens the real saves, so it has no vanilla to fall back to.
-  if [ -n "$testing" ]; then
-    log "test refused: $1"
-    exit 1
-  fi
+  [ -z "$testing" ] || refuse_test "$1"
   log "vanilla: $1"
   shift
   local paths=()
@@ -56,9 +58,10 @@ vanilla() {
 sel=$(get .default) ignore='' testing=''
 pick=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mods/$game.pick
 if [ -f "$pick" ]; then
-  if [ $(($(date +%s) - $(stat -c %Y "$pick"))) -lt 300 ]; then
-    { read -r sel; read -r ignore; read -r testing || true; } <"$pick"
-  else
+  { read -r sel; read -r ignore; read -r testing || true; } <"$pick"
+  # A test's pick never goes stale: Steam may hold its launch behind a dialog for longer, and it must not open on the user's screen.
+  if [ -z "$testing" ] && [ $(($(date +%s) - $(stat -c %Y "$pick"))) -ge 300 ]; then
+    sel=$(get .default) ignore=''
     log "stale pick ignored"
   fi
   rm -f "$pick"
@@ -178,7 +181,7 @@ while IFS=$'\t' read -r in path isfile save; do
     fi
   fi
   if [ ! -e "$real" ]; then
-    [ -z "$testing" ] || vanilla "$real doesn't exist yet: launch the game once"
+    [ -z "$testing" ] || refuse_test "$real doesn't exist yet: launch the game once"
     mkdir -p "$(dirname "$real")"
     if [ "$isfile" = true ]; then touch "$real"; else mkdir -p "$real"; fi
   fi
@@ -213,6 +216,7 @@ runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 for sock in "$runtime"/wayland-*[0-9] "$runtime"/niri.*.sock "$runtime"/pipewire-*[0-9r] /tmp/.X11-unix/X*; do
   run+=(--ro-bind /dev/null "$sock")
 done
+for dev in /dev/hidraw*; do run+=(--dev-bind /dev/null "$dev"); done
 for d in "$runtime/pulse" /dev/snd /dev/input; do
   [ ! -d "$d" ] || run+=(--tmpfs "$d")
 done
@@ -222,6 +226,8 @@ for v in LD_PRELOAD LD_LIBRARY_PATH; do
   [ -z "${!v:-}" ] || game_env+=("$v=${!v}")
 done
 unset LD_PRELOAD LD_LIBRARY_PATH NIRI_SOCKET WAYLAND_DISPLAY DISPLAY
+# mods-test may have given up while the copies were being prepared.
+[ -e "$base/live" ] || refuse_test "the test ended before the game started"
 # A scope holds every process of the run, so mods-test stops them all and nothing else; systemd does it if mods-test died.
 # The inner sh stays as the parent: as cage's direct child, pressure-vessel doesn't find the X socket.
 # shellcheck disable=SC2016 # the inner sh expands these, inside cage

@@ -208,8 +208,7 @@ let
       };
       test = {
         inherit json;
-        inherit (l) appId loadTest;
-        selections = lib.attrNames l.selections;
+        inherit (l) loadTest;
       };
     };
 
@@ -274,7 +273,7 @@ let
     ];
     runtimeEnv = {
       MODS_GAMES = pkgs.writeText "mods-test-games.json" (
-        builtins.toJSON (lib.mapAttrs (_: b: b.test) built)
+        builtins.toJSON (lib.mapAttrs (_: b: b.pick // b.test) built)
       );
       MODS_LAUNCH = lib.getExe launch;
     };

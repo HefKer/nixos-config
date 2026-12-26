@@ -28,7 +28,7 @@ guard mismatch, `mods-pick --ignore-build` runs a paused selection anyway.
 A **load test** (HefKer/nixos-issues#507) goes through the same launch: `mods-test` writes a
 pick marked as a test, and the wrapper then runs the selection over throwaway copies of its
 dirs and of the whole Proton prefix, inside a headless `cage`, with the user's displays,
-sound and controllers masked. The user's saves and settings are out of its reach, and Steam Cloud
+sound and controllers masked. The real saves, prefix and selection dirs are out of its reach, and Steam Cloud
 sees only the real prefix, so it has nothing to upload. A test never falls back to vanilla: it stops
 instead. A list opts in with `loadTest`, which says how its loader's log shows the main menu.
 

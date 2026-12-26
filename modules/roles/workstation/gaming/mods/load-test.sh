@@ -56,28 +56,37 @@ other_games() {
   done
   niri msg -j windows | jq -r '.[] | select((.app_id // "") | test("^(steam_app_.*|osu!|Minecraft.*|gamescope|Stardew Valley|dotnet|io\\.mgba\\.mGBA|net\\.kuribo64\\.melonDS)$")) | "window \(.app_id) \(.title)"'
 }
-steam_windows() { niri msg -j windows | jq -r '.[] | select((.app_id // "") | test("^steam")) | "\(.id) \(.app_id) \(.title)"' | sort; }
+steam_windows() { niri msg -j windows | jq -c '[.[] | select((.app_id // "") | test("^steam"))]'; }
+# The real paths each selection keeps a copy of.
+owned_paths() { jq -r --arg home "$HOME" '.prefix as $p | .owned[] | (if .in == "home" then $home else $p + "/pfx" end) + "/" + .path' "$cfg"; }
 
 # Everything the test must leave alone: saves, shared game config, the install and each selection's dirs, by size and change times, which no write can keep.
 fingerprint() {
   local paths=("$install") p
-  while IFS= read -r p; do paths+=("$p"); done < <(jq -r --arg home "$HOME" '.prefix as $p | .owned[] | (if .in == "home" then $home else $p + "/pfx" end) + "/" + .path' "$cfg")
+  while IFS= read -r p; do paths+=("$p"); done < <(owned_paths)
   local IFS=
   while read -r p; do
     # shellcheck disable=SC2206 # the glob is meant to expand
     paths+=("$prefix/pfx/"$p)
   done < <(jq -r '.config[]' "$cfg")
   find "$base" -mindepth 1 \( -path "$t" -o -path '*/work' \) -prune -o -printf '%p %y %m %s %T@ %C@\n' | sort
-  find "${paths[@]}" -printf '%p %y %m %s %T@ %C@\n' 2>/dev/null | sort -u
+  find "${paths[@]}" -printf '%p %y %m %s %T@ %C@\n' 2>/dev/null | sort -u || true
 }
 
 mkdir -p "$runtime/mods"
 exec 9>"$runtime/mods/test.lock"
 flock -n 9 || die "another load test is running"
 
-running=$(other_games) || die "can't list windows, so can't tell what is on the screens"
-[ -z "$running" ] || die "a game is running, not testing:"$'\n'"$running"
-[ ! -f "$pick" ] || die "$game has a pick waiting for its next launch"
+our_pick() { [ "$(sed -n 3p "$pick" 2>/dev/null)" = "load test" ]; }
+check_idle() {
+  local running
+  running=$(other_games) || die "can't list windows, so can't tell what is on the screens"
+  [ -z "$running" ] || die "a game is running, not testing:"$'\n'"$running"
+  [ ! -f "$pick" ] || die "$game has a pick waiting for its next launch"
+}
+# Left by an earlier test whose launch never came.
+if our_pick; then rm -f "$pick"; fi
+check_idle
 if [ -z "$dry" ]; then
   pgrep -u "$(id -u)" -x steam >/dev/null || die "Steam isn't running, and starting it would open its window: start it first"
   [ "$(systemctl show -P ActiveState "steam-config-patcher@$(id -un).service")" != active ] ||
@@ -94,9 +103,12 @@ wipe() {
 finish() {
   local code=$?
   trap - EXIT INT TERM HUP
+  # Every step runs whatever the ones before it did, so the copies always go.
+  set +e
+  rm -f "$t/live"
   if active; then systemctl --user stop "$unit" || true; fi
   # A launch Steam still holds (behind a dialog) finds this pick and refuses, instead of opening on the user's screen.
-  if [ -f "$pick" ] && [ -z "${requested:-}" ]; then rm -f "$pick"; fi
+  if our_pick && [ -z "${requested:-}" ]; then rm -f "$pick"; fi
   if [ -f "$t/before" ]; then
     mkdir -p "$out"
     for f in launch.log game.log; do [ ! -f "$t/$f" ] || cp "$t/$f" "$out/"; done
@@ -113,6 +125,8 @@ finish() {
     fi
     echo "logs: $out"
   fi
+  # A launch that passed its last check just as the test ended.
+  if active; then systemctl --user stop "$unit"; fi
   wipe
   exit "$code"
 }
@@ -132,9 +146,12 @@ previous=$t/previous.log
 if [ -f "$t/$sel/upper/$loader_log" ]; then mv "$t/$sel/upper/$loader_log" "$previous"; else : >"$previous"; fi
 limit=300
 echo "$limit" >"$t/limit"
+touch "$t/live"
 fingerprint >"$t/before"
 
-write_pick() { printf '%s\n\nload test\n' "$sel" >"$pick"; }
+# Copying took a while, so the user may have started something; a pick of theirs is never overwritten.
+check_idle
+write_pick() { (set -o noclobber && printf '%s\n\nload test\n' "$sel" >"$pick") 2>/dev/null || die "$game was just picked for a launch"; }
 
 if [ -n "$dry" ]; then
   # The stand-in for the game writes to each place the game could, and prints what it was given.
@@ -147,7 +164,7 @@ if [ -n "$dry" ]; then
       if [ -d "$p" ]; then echo probe >"$p/mods-test-probe" && echo "  wrote $p/mods-test-probe"; fi
     done
     echo probe-done'
-  mapfile -t owned < <(jq -r --arg home "$HOME" '.prefix as $p | .owned[] | (if .in == "home" then $home else $p + "/pfx" end) + "/" + .path' "$cfg")
+  mapfile -t owned < <(owned_paths)
   STEAM_COMPAT_DATA_PATH=$prefix "$MODS_LAUNCH" "$cfg" sh -c "$probe" probe \
     "$install" "$prefix" "${owned[@]}" "$base" "$runtime"/wayland-*[0-9] "$runtime"/pipewire-0 "$runtime/pulse" 9>&- || true
   cat "$t/launch.log" "$t/game.log" 2>/dev/null | grep -vE '\[(INFO|ERROR)\] \[' || true
@@ -155,11 +172,12 @@ if [ -n "$dry" ]; then
   exit 0
 fi
 
+# requested: Steam was asked and hasn't started the wrapper yet; taken: the wrapper has read the pick.
 windows=$(steam_windows)
 # Ends the run when the user starts a game or anything of this launch shows on their screens.
 watch_user() {
   local new games
-  new=$(comm -13 <(echo "$windows") <(steam_windows))
+  new=$(steam_windows | jq -r --argjson old "$windows" '($old | map(.id)) as $ids | .[] | select(.id | IN($ids[]) | not) | "\(.app_id) \(.title)"')
   [ -z "$new" ] || die "FAIL: a window opened on the user's screens, so the test stopped: $new"
   games=$(other_games)
   [ -z "$games" ] || die "stopped: the user started a game: $games"
@@ -194,7 +212,8 @@ for ((i = 0; ; i++)); do
   if ! active; then
     show_errors
     tail -n 5 "$log" "$t/game.log" 2>/dev/null || true
-    die "FAIL: the game stopped ${seen:+after reaching the main menu}${seen:-before the main menu}"
+    [ -z "$seen" ] || die "FAIL: the game stopped after reaching the main menu"
+    die "FAIL: the game stopped before the main menu"
   fi
   if [ -z "$seen" ] && grep -qE "$ready" "$log" 2>/dev/null; then seen=$i; fi
   # Twenty seconds in the menu, for a crash on its first frames.
