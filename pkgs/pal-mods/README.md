@@ -1,7 +1,10 @@
 # Our own Palworld mods
 
 UE4SS Lua mods, one folder each under `mods/`. The build adds `shared/` and `enabled.txt`
-to each, so no mod depends on another at runtime, and fails if a mod's tests do.
+to each, so no mod depends on another at runtime, and fails if a mod's tests do. MIT licensed.
+
+What a mod may bind, offer as an option, log and test is in the
+[`own-mods`](../own-mods/skill/SKILL.md) skill.
 
 ## Start one
 
@@ -15,8 +18,9 @@ to each, so no mod depends on another at runtime, and fails if a mod's tests do.
 
 ## What `shared/` settles
 
-- `kit.bind` queues game-thread work only while its `ready` says so, since idle queued work can
-  crash UE4SS (#1180). It fires on the exact chord, and the game still gets the key.
+- `kit.bind`, for a mod that has earned a bind ([`BINDS.md`](../own-mods/skill/BINDS.md)), queues
+  game-thread work only while its `ready` says so, since idle queued work can crash UE4SS (#1180).
+  It fires on the exact combo, and the game still gets the key.
 - `kit.hookClass` waits for a blueprint class to load; its hooks run after the original.
 - `kit.try` and `kit.guard` log a failure once and carry on: a mod that can't read the game leaves
   the game as it was.

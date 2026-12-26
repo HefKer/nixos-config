@@ -3,6 +3,7 @@ local dir = ...
 
 local BENCH =
   "/Game/Pal/Blueprint/UI/UserInterface/IngameMenu/WBP_IngameMenu_WorkSpace.WBP_IngameMenu_WorkSpace_C"
+local state = os.getenv("LOCALAPPDATA") .. "/Pal/Saved/OwnMod-NewMod-ABCD.txt"
 fake.objects["/Script/Engine.Default__GameplayStatics"] = fake.object({
   GetGameState = function() return { GetWorldSaveDirectoryName = function() return "ABCD" end } end,
 })
@@ -14,23 +15,34 @@ local function start()
 end
 
 start()
-fake.press("SHIFT+F12")
-assert(fake.queued == 0, "a key press queued work with no bench open")
-
+assert(next(fake.binds) == nil, "the template binds a key")
 local menu = fake.object()
 call("Setup", menu)
-fake.press("SHIFT+F12")
-fake.press("SHIFT+F12")
-assert(fake.logged("marked 2 times") == 1)
+call("Setup", menu)
+call("Destruct", menu)
+call("Setup", menu)
+assert(fake.logged("opened 1 times") == 1 and fake.logged("benches opened") == 1)
 
--- The count outlives a restart, and a closed or destroyed bench is left alone.
+-- The count outlives a restart, and a destroyed bench doesn't block the next one.
 start()
 call("Setup", menu)
-fake.press("SHIFT+F12")
-assert(fake.logged("marked 3 times") == 1)
-call("Destruct", menu)
-fake.press("SHIFT+F12")
-call("Setup", menu)
+assert(fake.logged("opened 3 times") == 1)
 menu.destroy()
-fake.press("SHIFT+F12")
-assert(fake.logged("marked") == 1 and fake.logged("failed") == 0)
+call("Setup", fake.object())
+start()
+call("Setup", fake.object())
+assert(fake.logged("opened 5 times") == 1 and fake.logged("failed") == 0)
+
+-- A game that answers nothing counts under `unknown` and breaks nothing.
+fake.objects["/Script/Engine.Default__GameplayStatics"] = nil
+start()
+call("Setup", fake.object())
+assert(fake.logged("opened 1 times") == 1 and fake.logged("failed") == 0)
+
+-- Switched off, it hooks nothing.
+local before, settings = fake.read(state), fake.read(dir .. "/config.lua")
+fake.write(dir .. "/config.lua", "return { count = false }")
+start()
+call("Setup", fake.object())
+assert(fake.logged("counting off") == 1 and next(fake.hooks) == nil and fake.read(state) == before)
+fake.write(dir .. "/config.lua", settings)

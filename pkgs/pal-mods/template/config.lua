@@ -1,4 +1,4 @@
 return {
-  -- Marks the bench you have open, in this world.
-  key = "SHIFT+F12",
+  -- Counts how often you open a bench, per world.
+  count = true,
 }
