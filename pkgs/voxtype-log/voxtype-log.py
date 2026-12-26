@@ -50,7 +50,7 @@ AGENT_LOG = os.path.join(
     "agent-context.json")
 # Seconds from a take's transcription to voxtype-clean's end: its
 # post_process timeout_ms, plus slack.
-AGENT_WINDOW = 15
+AGENT_WINDOW = 27
 # On first start, backfill what the journal still holds from the kept window.
 BACKFILL = "-30d"
 

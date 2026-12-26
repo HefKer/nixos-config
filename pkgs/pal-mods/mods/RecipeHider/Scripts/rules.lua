@@ -30,10 +30,10 @@ end
 
 -- id -> true for what goes without being told: crafted one-time items, every rarity of an item but
 -- the highest listed, and upgrades up to the best one crafted. Each recipe is { id, oneTime, family,
--- rarity }; counts are by lowercase id.
+-- rarity }; counts are by lowercase id. `upgrades` is hand-edited, so anything in it that isn't an id matches nothing.
 function rules.smart(recipes, counts, upgrades)
   local hidden, best = {}, {}
-  local function crafted(id) return (counts[id:lower()] or 0) > 0 end
+  local function crafted(id) return (counts[tostring(id):lower()] or 0) > 0 end
   for _, recipe in ipairs(recipes) do
     if recipe.oneTime and crafted(recipe.id) then hidden[recipe.id] = true end
     if recipe.family then best[recipe.family] = math.max(best[recipe.family] or 0, recipe.rarity) end
@@ -43,7 +43,7 @@ function rules.smart(recipes, counts, upgrades)
   end
   for _, line in ipairs(upgrades) do
     local reached = 0
-    for step, id in ipairs(line) do
+    for step, id in ipairs(type(line) == "table" and line or {}) do
       if crafted(id) then reached = step end
     end
     for step = 1, reached do hidden[line[step]] = true end

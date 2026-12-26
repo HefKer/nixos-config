@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SCRIPT = sys.argv.pop(1)
 os.environ["XDG_STATE_HOME"] = tempfile.mkdtemp()
@@ -217,6 +218,72 @@ class RefineTake(unittest.TestCase):
         vc.rewrite = lambda take, vocab, model, timeout, agent=None: REFINED
         text, _, record = vc.refine_take(RAMBLY, None, "", "jev", forced=True)
         self.assertEqual((text, record["verdict"]["checker"]), (vc.typed(REFINED), "bind"))
+
+
+def made_up(words):
+    return " ".join(["lorem"] * words)
+
+
+class Budget(unittest.TestCase):
+    def test_short_take_keeps_the_floor(self):
+        self.assertEqual(vc.refine_budget(RAMBLY), 9.0)
+        self.assertEqual(vc.refine_budget(made_up(165)), 9.0)
+
+    def test_long_take_gets_room_over_the_measured_time(self):
+        budget = vc.refine_budget(made_up(440))
+        self.assertGreater(budget, 13.4 * 1.2)
+        self.assertLess(budget, 20.0)
+
+    def test_very_long_take_is_capped(self):
+        self.assertEqual(vc.refine_budget(made_up(2000)), 20.0)
+
+
+class SlowModel(BaseHTTPRequestHandler):
+    """A stub model that answers nothing within a second."""
+
+    def do_POST(self):
+        time.sleep(1)
+
+    def log_message(self, *args):
+        pass
+
+
+class RewriteBudget(unittest.TestCase):
+    def setUp(self):
+        self.saved = (vc.ask, vc.rewrite, vc.URL, vc.REFINE_BUDGET_MIN,
+                      vc.REFINE_BUDGET_MAX)
+        vc.ask = lambda text, context, vocab, agent=None: text + "."
+
+    def tearDown(self):
+        (vc.ask, vc.rewrite, vc.URL, vc.REFINE_BUDGET_MIN,
+         vc.REFINE_BUDGET_MAX) = self.saved
+
+    def test_rewrite_timeout_follows_the_budget(self):
+        given = []
+
+        def rewrite(take, vocab, model, timeout, agent=None):
+            given.append(timeout)
+            return REFINED
+
+        vc.rewrite = rewrite
+        for take in (RAMBLY, made_up(440), made_up(2000)):
+            vc.refine_take(take, None, "", "jev", forced=True)
+        for timeout, budget in zip(given, (9.0, 17.6, 20.0), strict=True):
+            self.assertAlmostEqual(timeout, budget, delta=0.5)
+
+    def test_running_out_types_the_plain_cleanup(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SlowModel)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        vc.URL = f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
+        vc.REFINE_BUDGET_MIN = vc.REFINE_BUDGET_MAX = 0.2
+        text, reason, record = vc.refine_take(
+            RAMBLY, None, "", "jev", forced=True)
+        self.assertEqual((text, reason), (RAMBLY + ".", None))
+        self.assertIsNone(record["refined"])
+        self.assertIn("timed out", record["guard"])
+        self.assertLess(record["latency"]["refine"], 0.9)
 
 
 class Refining(unittest.TestCase):

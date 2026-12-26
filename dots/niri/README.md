@@ -23,6 +23,11 @@ to `~/.config/niri-host.kdl`.
   workspace 3 without filling 1 and 2 first. Names are global, so the second
   screen's are prefixed, and Mod+N goes by position.
   [`desktop.kdl`](host/desktop.kdl)
+- <a id="vertical-full-width"></a>**Full-width windows on the vertical screen
+  only.** A `layout` block on each named workspace pinned to that screen sets
+  its default column width, in a file DankMaterialShell's generated outputs
+  config can't overwrite.
+  [`desktop.kdl`](host/desktop.kdl)
 - <a id="quick-run"></a>**Run a command from anywhere, and background it.**
   Mod+; opens a small floating fish prompt in vi normal mode, the clipboard a
   `p` away, unrun until Enter. The output stays until a key, and a failure or a

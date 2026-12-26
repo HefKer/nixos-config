@@ -36,7 +36,8 @@ Defaults are the user's own preferred values, so a fresh install needs no setup.
 
 One named value per line, with a comment above saying what the player sees change: managers that
 read settings files turn that into a control and its description. Pick up edits without a restart
-where that is safe. A missing or wrong value falls back to its own default and logs a line.
+where that is safe. A missing or wrong value falls back to its own default and logs a line;
+while running, a broken file or wrong value keeps the one in use.
 
 **Mod settings** are what the user chose; **mod state** is what the mod remembers by itself. Keep
 them in separate files. The mod writes only its state, per world where it is about a world, and

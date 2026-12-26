@@ -8,12 +8,21 @@
   writeText,
 }:
 let
-  # Timers are neither listed nor started.
+  # Units are files in $UNITS, one folder per pretend host; none ever runs.
   fakeSystemd = symlinkJoin {
     name = "fake-systemd";
     paths = [
-      (writeShellScriptBin "systemctl" "true")
-      (writeShellScriptBin "systemd-run" "true")
+      (writeShellScriptBin "systemctl" ''
+        case $2 in
+          list-units) ls "$UNITS" ;;
+          stop) rm -f "$UNITS/$3" ;;
+        esac
+      '')
+      (writeShellScriptBin "systemd-run" ''
+        for arg; do
+          case $arg in --unit=*) touch "$UNITS/''${arg#--unit=}.timer" ;; esac
+        done
+      '')
     ];
   };
   # Store and URL paths are baked into the scripts, so they name the Linux sandbox's build dir.
@@ -121,8 +130,8 @@ runCommandLocal "gcal-alarms-tests"
     ];
   }
   ''
-    export HOME=$PWD/home TZ=UTC
-    mkdir -p "$HOME" /build/store
+    export HOME=$PWD/home TZ=UTC UNITS=/build/unitsA
+    mkdir -p "$HOME" /build/store /build/unitsA /build/unitsB
     fail=0
     expect() {
       if [ "$1" != "$2" ]; then
@@ -167,6 +176,28 @@ runCommandLocal "gcal-alarms-tests"
       echo "FAIL alarm add --id refuses to replace an alarm another source set"
       fail=1
     fi
+
+    seminar=$(alarm ls --json | jq -r '.[] | select(.label == "Seminar") | .id')
+    UNITS=/build/unitsB on '2026-11-25 08:30:00' alarm sync
+    expect "$(ls /build/unitsA /build/unitsB | grep -c "$seminar")" 2 "both hosts have a timer for the seminar"
+    on '2026-11-25 08:30:00' alarm rm "$seminar"
+    marker=$(snapshot | grep "^$seminar")
+    for host in A B; do
+      UNITS=/build/units$host on '2026-11-25 09:00:00' gcal-alarms || { echo "FAIL host $host's run succeeds"; fail=1; }
+      UNITS=/build/units$host on '2026-11-25 09:00:00' alarm sync
+      expect "$(gcal | grep -c Seminar)" 0 "a cancelled alarm stays cancelled after host $host's run"
+      expect "$(ls /build/units$host | grep -c "$seminar")" 0 "and has no timer on host $host"
+    done
+    sed -i 's/^SUMMARY:Seminar/SUMMARY:Seminar II/' /build/calendar.ics
+    on '2026-11-25 09:00:00' gcal-alarms || { echo "FAIL a run over a renamed cancelled event succeeds"; fail=1; }
+    expect "$(snapshot | grep "^$seminar")" "$marker" "renaming its event leaves it cancelled"
+
+    sed -i 's/^DTSTART:20261125T163000Z/DTSTART:20261125T170000Z/' /build/calendar.ics
+    on '2026-11-25 09:00:00' gcal-alarms
+    expect "$(gcal | grep Seminar)" "16:50 Seminar II" "moving its event sets an alarm at the new time"
+    expect "$(snapshot | grep "^$seminar")" "$marker" "and keeps the old time's marker"
+    on '2026-11-25 16:20:00' alarm sync
+    expect "$(ls /build/store | grep -c "$seminar")" 0 "until that time has passed"
 
     before=$(snapshot)
     echo http://127.0.0.1:9/calendar.ics >/build/url

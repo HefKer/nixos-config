@@ -39,10 +39,12 @@ start()
 call("Setup", fake.object())
 assert(fake.logged("opened 1 times") == 1 and fake.logged("is off") == 0)
 
--- Switched off, it hooks nothing.
+-- Switched off, it counts nothing; switched back on while playing, it counts from the next bench.
 local before, settings = fake.read(state), fake.read(dir .. "/config.lua")
 fake.write(dir .. "/config.lua", "return { count = false }")
 start()
 call("Setup", fake.object())
-assert(fake.logged("counting off") == 1 and next(fake.hooks) == nil and fake.read(state) == before)
+assert(fake.logged("counting off") == 1 and fake.logged("benches opened") == 0 and fake.read(state) == before)
 fake.write(dir .. "/config.lua", settings)
+call("Setup", fake.object())
+assert(fake.logged("opened 2 times") == 1)

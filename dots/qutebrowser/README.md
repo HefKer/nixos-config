@@ -63,6 +63,11 @@ file as it is now and to the commit that added it, which explains why.
   the title and parentheses in the URL.
   [`yank-link`](.local/share/qutebrowser/userscripts/yank-link) ·
   [`privacy.py`](.config/qutebrowser/privacy.py)
+- <a id="slidev-mirror"></a>**Screen Mirror without the extra prompt.** Pages on
+  `localhost:3030`, Slidev's dev server, can ask for screen capture without
+  qutebrowser's own prompt; the desktop portal's picker still asks what to share.
+  Every other address still prompts.
+  [`privacy.py`](.config/qutebrowser/privacy.py)
 - <a id="escape-dialogs"></a>**Escape stubborn dialogs.** `;o` hints overlays,
   modals and backdrops, so you can click out of a popup that ignores Escape.
   [`binds.py`](.config/qutebrowser/binds.py)
