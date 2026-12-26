@@ -71,6 +71,12 @@ in
       ignorePerms = true;
       exclude = [ "(?d).obsidian/workspace*" ];
     };
+    csa-polaris = {
+      id = "2yp7g-btpu3";
+      path = "csa-polaris";
+      peers = workstations;
+      versioning = staggered 90;
+    };
     nixos = {
       id = "qx9dv-ea6wq";
       path = "nixos";
