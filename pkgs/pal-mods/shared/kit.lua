@@ -124,25 +124,61 @@ local function modDir()
   return debug.getinfo(1, "S").source:gsub("^@", ""):gsub("[^/\\]*$", "") .. "../"
 end
 
--- config.lua beside Scripts/ over `defaults`; a missing, broken or wrongly typed value keeps its default.
-function kit.config(defaults)
-  local config = {}
+local function readConfig()
+  local file, problem = io.open(modDir() .. "config.lua", "rb")
+  if not file then return nil, problem end
+  local content, readProblem = file:read("a")
+  file:close()
+  return content, readProblem
+end
+
+-- A missing or cut-off file, or one that isn't a table, gives nil and the reason.
+local function parseConfig(content)
+  local chunk, problem = load(content:gsub("^\xEF\xBB\xBF", ""), "config.lua", "t", {})
+  if not chunk then return nil, problem end
+  local ok, values = pcall(chunk)
+  if ok and type(values) == "table" then return values end
+  return nil, ok and "it doesn't return a table" or tostring(values)
+end
+
+-- config.lua beside Scripts/ over `defaults`, and a function that reads it again into the same table, true when it
+-- took a changed file. A broken file or a wrong type changes nothing; settings named in `atLaunch` are read once.
+function kit.config(defaults, atLaunch)
+  local config, fixed = {}, {}
   for key, value in pairs(defaults) do config[key] = value end
-  local chunk, problem = loadfile(modDir() .. "config.lua", "t", {})
-  local ok, read = false, problem
-  if chunk then ok, read = pcall(chunk) end
-  if not ok or type(read) ~= "table" then
-    kit.log("config.lua can't be read, using the defaults: %s", tostring(read))
-    return config
-  end
-  for key, value in pairs(read) do
-    if defaults[key] ~= nil and type(value) == type(defaults[key]) then
-      config[key] = value
-    else
-      kit.log("config.lua: %s is unknown or has the wrong type, ignored", tostring(key))
+  local lastContent = false -- nil stands for an unreadable file
+
+  local function reread()
+    local content, problem = readConfig()
+    if content == lastContent then return false end
+    lastContent = content
+    local values
+    if content then values, problem = parseConfig(content) end
+    if not values then
+      problem = tostring(problem)
+      kit.logOnce("config " .. problem, "config.lua can't be read, keeping the settings as they are: %s", problem)
+      return false
     end
+    for key in pairs(values) do
+      if defaults[key] == nil then
+        kit.logOnce("config " .. tostring(key), "config.lua: %s is unknown, ignored", tostring(key))
+      end
+    end
+    for key, default in pairs(defaults) do
+      local value = values[key]
+      if value == nil then value = default end
+      if type(value) ~= type(default) then
+        kit.logOnce("config " .. key, "config.lua: %s has the wrong type, ignored", key)
+      elseif not fixed[key] then
+        config[key] = value
+      end
+    end
+    return true
   end
-  return config
+
+  reread()
+  for _, key in ipairs(atLaunch or {}) do fixed[key] = true end
+  return config, reread
 end
 
 local function parseCombo(combo)

@@ -31,8 +31,37 @@ assert(not pcall(store.save, path, { c = "line\nbreak" }))
 same(store.load(path), { c = "3" })
 same(store.decode(whole:gsub("\n", "\r\n")), { a = "2" })
 
-local config = kit.config({ made = "up" })
-assert(config.made == "up")
+local kitDir = package.searchpath("kit", package.path):gsub("[^/]*$", "")
+local settings = kitDir .. "../config.lua"
+local original = fake.read(settings)
+
+-- No config.lua: the defaults, said once, however often it is read.
+os.remove(settings)
+local config, reread = kit.config({ made = "up" })
+assert(config.made == "up" and not reread() and not reread() and config.made == "up")
+assert(fake.logged("config.lua can't be read") == 1)
+
+-- Read again into the same table: only a changed, whole file counts.
+fake.logs = {}
+fake.write(settings, "\xEF\xBB\xBFreturn { on = false, key = 'F1', list = { 'a' } }")
+config, reread = kit.config({ on = true, key = "F2", size = 1, list = {} }, { "key" })
+assert(config.on == false and config.key == "F1" and config.size == 1 and config.list[1] == "a")
+config.size = 5
+assert(not reread() and config.size == 5, "an unchanged file was applied again")
+fake.write(settings, "return { on = true, key = 'F3', size = 2 }")
+assert(reread() and config.on == true and config.size == 2 and #config.list == 0)
+assert(config.key == "F1", "a setting read at launch changed")
+for _, broken in ipairs({ "", "return { on = false, si", "return 7", "error('boom')" }) do
+  fake.write(settings, broken)
+  assert(not reread() and not reread() and config.on == true and config.size == 2, broken)
+end
+assert(fake.logged("config.lua can't be read") == 3, "each reason is said once")
+os.remove(settings)
+assert(not reread() and config.size == 2)
+fake.write(settings, "return { on = false, size = 'big', extra = 1 }")
+assert(reread() and config.on == false and config.size == 2, "a wrong type replaced a good value")
+assert(fake.logged("size has the wrong type") == 1 and fake.logged("extra is unknown") == 1)
+if original then fake.write(settings, original) else os.remove(settings) end
 
 kit.bind("pressing", "NOPE+F9", "SHIFT+F1", function() return true end, function() error("boom") end)
 fake.press("SHIFT+F1")

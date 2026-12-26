@@ -1,11 +1,12 @@
+-- A change here shows the next time a bench opens, unless its line says otherwise.
 return {
   -- Hide recipes on its own, by the three rules below.
   smart = true,
 
-  -- Hide or unhide the recipe under the mouse, for good in this world.
+  -- Hide or unhide the recipe under the mouse, for good in this world. Needs a restart.
   hideKey = "SHIFT+LEFT_MOUSE_BUTTON",
 
-  -- Show every hidden recipe, tinted, until pressed again or the bench is closed.
+  -- Show every hidden recipe, tinted, until pressed again or the bench is closed. Needs a restart.
   showKey = "SHIFT+F10",
 
   -- Rule 1: once crafted, one is enough. The game's own item kinds (EPalItemTypeB) that you keep forever.
