@@ -1,6 +1,7 @@
 # Palworld's mod menu, Caps+Space in the game: rare mod actions by name. game-send presses the
 # mod's own keys in the game once this popup is gone; the keys are the ones in the cheat sheet
 # (the launcher's "Palworld: mod keys"). Solo-only mods do nothing online.
+# Letters come from the action's own name, ungrouped: eight fit on one page.
 # No Alt combos: Smart Utilities acts on Left Alt. No entry on a letter a mod binds by itself (K, M,
 # C, R, H): the pick still held as the popup closes shows up in the key poll mods read.
 

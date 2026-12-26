@@ -50,11 +50,13 @@ let
       (lib.escapeRegex id)
       "game"
     ]) nonSteamGames;
-  # Every layer-while-held layer in the keymap (fn1 on Caps, nav on Space, fn2), never taken for the layer to restore.
+  # Every layer-while-held layer in the keymap (fn1 and the games' fn1g on Caps, nav on Space, fn2, symbol), never taken for the layer to restore.
   heldLayers = [
     "fn1"
+    "fn1g"
     "fn2"
     "nav"
+    "symbol"
   ];
 
   ports = lib.mapAttrsToList (_: keyboard: keyboard.port) osConfig.services.kanata.keyboards;
