@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ lib, pkgs, ... }:
 let
   # The OLED on DP-1, by model as DMS's OLED Bar matches it.
   model = "AW2725D";
@@ -15,7 +15,7 @@ in
       IDLE_BLANK_SECONDS = toString idleSeconds;
     };
     serviceConfig = {
-      ExecStart = "${lib.getExe' config.programs.dux-shell.quickshell.package "qs"} -p ${./idle-blank.qml}";
+      ExecStart = "${lib.getExe' pkgs.quickshell "qs"} -p ${./idle-blank.qml}";
       Restart = "on-failure";
       RestartSec = 5;
     };

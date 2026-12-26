@@ -63,11 +63,51 @@ in
     nixpkgs.config.permittedInsecurePackages = [ "qutebrowser-3.7.0" ];
 
     nixpkgs.overlays = [
-      # cargo-setup-hook sets AWS_LC_SYS_USE_SYSTEM=1 but tectonic lacks aws-lc in buildInputs, so its build panics; drop once nixpkgs fixes it
+      # pykeepass, a qutebrowser dependency, has tests pyotp 2.12 rejects for short secrets; drop once nixos-unstable has nixpkgs' own patch
       (final: prev: {
-        tectonic-unwrapped = prev.tectonic-unwrapped.overrideAttrs (old: {
-          buildInputs = (old.buildInputs or [ ]) ++ [ final.aws-lc ];
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (_: pyPrev: {
+            pykeepass = pyPrev.pykeepass.overridePythonAttrs (old: {
+              patches = (old.patches or [ ]) ++ [
+                (final.fetchurl {
+                  url = "https://raw.githubusercontent.com/NixOS/nixpkgs/bc9a10b04a7fb20eeab497b01ed3201dff07b422/pkgs/development/python-modules/pykeepass/fix-tests-with-pyotp-2.12.patch";
+                  hash = "sha256-wvbvXkmqLKQPyTy0VcsoS3MZCWpKpysTYTMClWRg7Yg=";
+                })
+              ];
+            });
+          })
+        ];
+      })
+      # The metadata check wants the name ranger's setup.py declares; drop once nixos-unstable has nixpkgs' rename
+      (final: prev: {
+        ranger = prev.ranger.overridePythonAttrs { pname = "ranger-fm"; };
+      })
+      # build.rs writes the man page and completions one directory deeper under the new cargo's layout; drop once nixos-unstable has NixOS/nixpkgs#607648
+      (final: prev: {
+        kmon = prev.kmon.overrideAttrs (old: {
+          postInstall = lib.replaceStrings [ "$releaseDir/../" ] [ "$releaseDir/" ] old.postInstall;
         });
+      })
+      # The Vulkan build downloads shaderc's sources, which the sandbox blocks; on llama-cpp since whisper-cpp overrides that, not llama-cpp-vulkan; drop once nixos-unstable has NixOS/nixpkgs#605331
+      (final: prev: {
+        llama-cpp = prev.llama-cpp.overrideAttrs (
+          old:
+          let
+            vulkan = lib.elem (lib.cmakeBool "GGML_VULKAN" true) old.cmakeFlags;
+            shadercSources = final.runCommand "llama-cpp-shaderc-sources" { } ''
+              cp -r --no-preserve=mode ${final.shaderc.src} $out
+              ln -s ${final.glslang.src} $out/third_party/glslang
+              ln -s ${final.spirv-tools.src} $out/third_party/spirv-tools
+              ln -s ${final.spirv-headers.src} $out/third_party/spirv-headers
+            '';
+          in
+          {
+            nativeBuildInputs = old.nativeBuildInputs ++ lib.optional vulkan final.python3;
+            cmakeFlags =
+              old.cmakeFlags
+              ++ lib.optional vulkan (lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSources}");
+          }
+        );
       })
       # DRM, plus caret.js's <style> via textContent: Trusted Types pages (YouTube, GitHub) reject its innerHTML, aborting caret mode
       (final: prev: {
