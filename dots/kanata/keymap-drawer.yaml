@@ -23,6 +23,7 @@ parse_config:
     f14: {t: Win Mute}
     f15: {t: Win Vol+}
     micmute: {t: Mic Mute}
+    pause: {t: Mod Menu}
     "@acn": {t: Anim Cancel, s: "⇧ Del R"}
     grv: {t: "`"}
     S-grv: {t: "~"}

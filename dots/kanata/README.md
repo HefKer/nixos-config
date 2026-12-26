@@ -66,6 +66,7 @@ times a guess until the real windows are measured.
   timing is exact. A watcher switches to it automatically, and both shifts +
   Esc toggle it by hand. Caps still holds Fn1 there, minus its bottom row, so a
   pinky slipping onto Caps can't screenshot, press Enter or mute the mic.
+  Caps+Space there sends Pause, meant as the one key for a mod menu in any game.
   [d608f70](https://github.com/HefKer/dots/commit/d608f70),
   [e3891cf](https://github.com/HefKer/dots/commit/e3891cf)
 - <a id="game-layer"></a>**A game layer with arrows on the right modifiers.**

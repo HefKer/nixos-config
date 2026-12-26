@@ -35,12 +35,13 @@ decent hotbar or wheel doesn't. One mod may provide both, on separate pages.
 
 ## The leader
 
-**Caps+Space** in every game; Vesktop has its own, in QuickActions. The menu behind it is the best
-one the game has: WayTooManyBinds for Minecraft (1.21.11 and up), PalWheel on trial for Palworld,
-else a `wlr-which-key` popup that sends the mod's combo. In a game with active anti-cheat, nothing
+**Caps+Space** in every game, which kanata sends as **Pause**; Vesktop has its own, in
+QuickActions. The menu behind it is the best one the game has: WayTooManyBinds for Minecraft
+(1.21.11 and up), undecided for Palworld (HefKer/nixos-issues#512), else a `wlr-which-key` popup
+that sends the mod's combo. In a game with active anti-cheat, no menu
 sends keys.
 
 An action behind the menu can sit on any awkward combo that clashes with nothing.
 
-The leader isn't live until HefKer/nixos-issues#512 closes; the per-game bind list that will feed
+No menu is behind the leader until HefKer/nixos-issues#512 closes; the per-game bind list that will feed
 the menu is #513. Until then a rung 3 action gets a free combo and a row in the game's cheat sheet.

@@ -91,11 +91,14 @@
 
 ;; Fn1 for the game layers' Caps: its bottom row does nothing, since a pinky slipping onto Caps
 ;; mid-game turned x into Print (a region screenshot that froze the game), z into Enter, c into mic mute.
+;; Space is the mod menus' leader. It sends Pause: Unreal has no name for F13 and up, and Wine
+;; follows each Scroll Lock with a second, phantom press.
 (deflayermap (fn1g)
   esc grv  1 f1  2 f2  3 f3  4 f4  5 f5  6 f6  7 f7  8 f8  9 f9  0 f10  - f11  = f12  bspc del
   tab @fn2  q pgdn  w up  e pgup  r caps  \ ins  p bspc
   a left  s down  d rght  h home  j down  k up  l end  ' ins
   z XX  x XX  c XX  v XX
+  spc pause
   / /  ralt ralt  rmet menu  menu menu  rctl rctl)
 
 ;; Nav's edit macros: vim's lowercase, or with Nav's f (Shift) held, its capital with Shift released.
