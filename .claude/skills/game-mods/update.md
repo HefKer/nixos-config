@@ -22,11 +22,13 @@
    `paused.<selection> = "<mod and report link>";`, which launches it vanilla on vanilla's own
    saves. A hold then still drops the mod from the other selections. It stays paused until the user chooses between waiting and the author's removal
    steps, after which the entry and the pause are deleted.
-4. **Load test.** Have the user start each selection with
+4. **Load test** each selection as in SKILL.md's step 6, `--from` the checkout with the updates
+   and holds applied; it runs on the installed build whatever the list's `build` says, and tests
+   a paused selection too. For a list without a `loadTest`, have the user start each with
    `mods-pick <game> <selection> --ignore-build --launch` as far as the main menu, then read
    the logs as in [`debug.md`](debug.md). An unknown mod stays on when it loads clean and
    nobody reports breakage. With a permanent mod in the
-   selection, copy its `owned` dir aside before a world is opened.
+   selection, copy its `owned` dir aside before the user opens a world.
 5. **Bump `build`** to the installed `buildid` once every entry is works, update, held or
    loads clean (updates and holds applied), leaving out what only paused selections deploy.
    The bump clears every `test`: write a new one, with the new `build` and `played = false`,
