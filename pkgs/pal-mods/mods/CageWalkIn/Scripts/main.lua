@@ -24,17 +24,26 @@ local function openWall(cage, name)
   wall:SetCollisionResponseToChannel(CLIMB_RAY, IGNORE)
 end
 
+-- Cages with a wall that didn't open: it may still be loading, so only a second failure counts.
+local failedOnce = {}
+
 local function openCages()
   local opened = 0
   for _, cage in ipairs(FindAllOf(CAGE) or {}) do
     if kit.valid(cage) then
       -- Each side is an invisible box and a see-through mesh, and both block.
+      local failed = 0
       for side = 1, 4 do
         for _, name in ipairs({ "CageWallCollision" .. side, "CageWall" .. side }) do
-          local ok, problem = pcall(openWall, cage, name)
-          if not ok then kit.off(SOME_WALLS, "%s", tostring(problem)) end
+          if not kit.attempt("opening " .. name, openWall, cage, name) then failed = failed + 1 end
         end
       end
+      local address = cage:GetAddress()
+      -- With only some lost the others still open, so SOME_WALLS just names the loss.
+      if failed > 0 and failedOnce[address] then
+        kit.off(failed == 8 and WALK_IN or SOME_WALLS, "%d of 8 pieces of a cage's walls can't be opened", failed)
+      end
+      failedOnce[address] = failed > 0 or nil
       opened = opened + 1
     end
   end

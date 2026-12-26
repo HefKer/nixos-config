@@ -20,6 +20,13 @@ function kit.logOnce(key, format, ...)
   kit.log(format, ...)
 end
 
+-- Whether fn ran; a failure is logged once and nothing turns off, for what isn't the game's doing.
+function kit.attempt(what, fn, ...)
+  local ok, problem = pcall(fn, ...)
+  if not ok then kit.logOnce(what, "%s failed: %s", what, tostring(problem)) end
+  return ok
+end
+
 function kit.valid(object)
   if object == nil then return false end
   local ok, valid = pcall(function() return object:IsValid() end)
@@ -30,63 +37,75 @@ function kit.same(a, b)
   return kit.valid(a) and kit.valid(b) and a:GetAddress() == b:GetAddress()
 end
 
+local NOTICE = "the on-screen notice"
 local HUD_LOG = "/Script/Pal.PalLogWidget"
 local IMPORTANT = 2 -- EPalLogPriority: a banner for 10 seconds, one after the other
 local LOOK_EVERY, LOOKS = 5000, 24
 local off = {}
-local notices, looking, listening = {}, false, false
+local notices, looksLeft, waiting, listening = {}, 0, false, false
 
--- The HUD's message widget once the player stands in a world. A blueprint's own template of it has no pawn.
-local function hud()
+-- The game's message log, once the player stands in a world. A blueprint's own template of the widget has no pawn.
+local function messageLog()
   for _, widget in ipairs(FindAllOf("PalLogWidget") or {}) do
-    if kit.valid(widget) and kit.valid(widget:GetOwningPlayerPawn()) then return widget end
+    if kit.valid(widget) and kit.valid(widget:GetOwningPlayerPawn()) then
+      local manager = StaticFindObject("/Script/Pal.Default__PalUtility"):GetLogManager(widget)
+      if kit.valid(manager) then return manager end
+    end
   end
 end
 
-local function draw(widget)
+local function draw(manager)
   if not kit.valid(StaticFindObject("/Script/Pal.PalLogManager:AddLog")) then error("no AddLog") end
-  local manager = StaticFindObject("/Script/Pal.Default__PalUtility"):GetLogManager(widget)
-  if not kit.valid(manager) then error("no log manager") end
-  while notices[1] do manager:AddLog(IMPORTANT, FText(table.remove(notices, 1)), {}) end
-end
-
-local function quietly(fn, ...)
-  local ok, problem = pcall(fn, ...)
-  if not ok then kit.logOnce(quietly, "the on-screen notice can't be shown: %s", tostring(problem)) end
+  while notices[1] do
+    manager:AddLog(IMPORTANT, FText(notices[1]), {})
+    table.remove(notices, 1)
+  end
 end
 
 -- Always from a delay, since the game ignores calls made inside its own hooks.
-local function look(left)
-  if looking then return end
+local function lookLater()
+  if waiting then return end
   ExecuteInGameThreadWithDelay(LOOK_EVERY, function()
-    looking = false
-    quietly(function()
+    waiting = false
+    kit.attempt(NOTICE, function()
       if not notices[1] then return end
-      local widget = hud()
-      if widget then draw(widget) elseif left > 1 then look(left - 1) end
+      looksLeft = looksLeft - 1
+      local manager = messageLog()
+      if manager then
+        draw(manager)
+      elseif looksLeft > 0 then
+        lookLater()
+      end
     end)
   end)
-  looking = true
+  waiting = true
+end
+
+local function startLooking()
+  looksLeft = LOOKS
+  lookLater()
 end
 
 -- With no HUD yet nothing is queued (UE4SS #1180); the HUD's own arrival starts the looking.
 local function notify(text)
   notices[#notices + 1] = text
-  if FindAllOf("PalLogWidget") then look(LOOKS) end
+  if FindAllOf("PalLogWidget") then startLooking() end
   if listening then return end
   if not kit.valid(StaticFindObject(HUD_LOG)) then error("no " .. HUD_LOG) end
   NotifyOnNewObject(HUD_LOG, function()
-    if notices[1] then quietly(look, LOOKS) end
+    if notices[1] then kit.attempt(NOTICE, startLooking) end
   end)
   listening = true
 end
+
+function kit.isOff(part) return off[part] == true end
 
 -- Turns a part off until the next launch: the reason in the log, and "<title>: <part> is off, the game changed" on screen.
 function kit.off(part, format, ...)
   if off[part] then return end
   off[part] = true
   kit.log("%s is off: %s", part, select("#", ...) > 0 and string.format(format, ...) or format)
-  quietly(notify, string.format("%s: %s is off, the game changed", title, part))
+  kit.attempt(NOTICE, notify, string.format("%s: %s is off, the game changed", title, part))
 end
 
 -- fn's result; its first failure turns the part off, and a part that is off no longer runs.

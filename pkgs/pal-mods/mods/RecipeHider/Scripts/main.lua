@@ -8,9 +8,11 @@ kit.name("RecipeHider", "Recipe Hider")
 local HIDING = "hiding"
 local AUTOMATIC = "automatic hiding"
 local ONE_TIME = "hiding some one-time items"
+local RARITIES = "hiding lower rarities"
 local BY_HAND = "hiding by hand"
 local SHOWING = "showing hidden recipes"
 local TINT = "tinting hidden recipes"
+local KEYS = "using the hide and show keys"
 
 local config = kit.config({
   smart = true,
@@ -56,8 +58,11 @@ end
 
 local function readRarityTypes()
   if not config.highestRarity then return {} end
-  local values = kit.enum("/Script/Pal.EPalItemTypeA")
-  return { [values.Weapon] = true, [values.Armor] = true }
+  return kit.try(RARITIES, function()
+    local values = kit.enum("/Script/Pal.EPalItemTypeA")
+    if not (values.Weapon and values.Armor) then error("no item kind Weapon or Armor") end
+    return { [values.Weapon] = true, [values.Armor] = true }
+  end) or {}
 end
 
 local function describe(id, items)
@@ -146,10 +151,14 @@ kit.hookClass(HIDING, BENCH, {
   RefleshFIltering = function(context) refresh(context:get()) end,
 })
 
-kit.hookClass(BY_HAND, BENCH, {
+-- A part of its own: without it the keys would queue work with no bench open (UE4SS #1180).
+kit.hookClass(KEYS, BENCH, {
   Destruct = function(context)
     if bench and kit.same(bench.menu, context:get()) then bench = nil end
   end,
+})
+
+kit.hookClass(BY_HAND, BENCH, {
   OnHoveredRecipeSlot = function(_, slot)
     if bench then bench.tile = slot:get() end
   end,
@@ -177,7 +186,7 @@ local function typing() return bench.menu.PalEditableTextBox_Search:HasKeyboardF
 -- Clicking a recipe is never typing, even with the cursor still in the search box.
 local hideByMouse = config.hideKey:upper():find("MOUSE", 1, true) ~= nil
 
-local function isOpen() return bench ~= nil end
+local function isOpen() return bench ~= nil and not kit.isOff(KEYS) end
 
 kit.bind(BY_HAND, config.hideKey, "SHIFT+LEFT_MOUSE_BUTTON", isOpen, function()
   if not usable() or not kit.valid(bench.tile) or (not hideByMouse and typing()) then return end
@@ -187,10 +196,7 @@ kit.bind(BY_HAND, config.hideKey, "SHIFT+LEFT_MOUSE_BUTTON", isOpen, function()
   -- A tile whose recipe just left the list can linger under a still mouse.
   if id == "None" or (hidden and not bench.showing) then return end
   bench.choices[id] = rules.toggled(hidden)
-  if bench.path then
-    local ok, problem = pcall(store.save, bench.path, bench.choices)
-    if not ok then kit.logOnce("save", "the hidden recipes can't be saved: %s", tostring(problem)) end
-  end
+  if bench.path then kit.attempt("saving the hidden recipes", store.save, bench.path, bench.choices) end
   if bench.showing then kit.try(TINT, paint, tile, id) else kit.try(HIDING, refresh, bench.menu) end
 end)
 

@@ -26,7 +26,7 @@ if config.count then
       if warning then kit.log("%s", warning) end
       open = { menu = menu, path = path, values = values }
       values.opened = tostring((tonumber(values.opened) or 0) + 1)
-      if path then store.save(path, values) end
+      if path then kit.attempt("saving the count", store.save, path, values) end
       kit.logOnce("opened", "benches opened %s times in this world", values.opened)
     end,
     Destruct = function(context)

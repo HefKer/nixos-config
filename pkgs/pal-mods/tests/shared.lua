@@ -106,6 +106,34 @@ for _, lost in ipairs({
   kit.try("running", boom)
   fake.settle()
   assert(#fake.banners == 0 or lost == "/Script/Pal.PalLogWidget", lost)
-  assert(fake.logged("notice can't be shown") == 1 and fake.logged("is off") == 2, lost)
+  assert(fake.logged("notice failed") == 1 and fake.logged("is off") == 2, lost)
 end
+
+-- A HUD arriving late in an older wait gets the full wait again.
+kit = launch()
+kit.try("jumping", boom)
+fake.enterWorld().pawn = nil
+for _ = 1, 23 do fake.settle() end
+local late = fake.enterWorld()
+late.pawn = nil
+for _ = 1, 10 do fake.settle() end
+late.pawn = fake.object()
+fake.settle()
+assert(#fake.banners == 1)
+
+-- A message log that isn't up yet is waited for, and a notice that failed to draw is kept.
+kit = launch()
+local utility = fake.objects["/Script/Pal.Default__PalUtility"]
+local ready = utility.GetLogManager
+utility.GetLogManager = function() return nil end
+fake.enterWorld()
+kit.try("jumping", boom)
+fake.settle()
+utility.GetLogManager = function() return fake.object({ AddLog = boom }) end
+fake.settle()
+assert(#fake.banners == 0 and fake.logged("notice failed") == 1)
+utility.GetLogManager = ready
+fake.enterWorld()
+fake.settle()
+assert(#fake.banners == 1)
 package.loaded.kit = nil

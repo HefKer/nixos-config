@@ -27,7 +27,7 @@ What a mod may bind, offer as an option, log and test is in the
   game changed" as one of the game's own banners, once the player is in a world. `kit.off` does the
   same for a check of your own. A mod that writes to a save or sends something to a server uses one
   part name throughout, so any failure turns it off whole.
-- A failure that isn't the game's doing, such as a full disk, goes through `pcall` and `kit.logOnce`.
+- A failure that isn't the game's doing, such as a full disk, goes through `kit.attempt`, which only logs it.
 - `kit.hookClass` waits for a blueprint class to load; its hooks run after the original. A patch that
   renames the class itself goes unnoticed, since that looks like a menu not opened yet.
 - `kit.config` reads `config.lua`, keeping the default for anything missing or broken. The list's

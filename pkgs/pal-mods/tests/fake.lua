@@ -97,9 +97,9 @@ function fake.title()
   end
 end
 
--- A world loads its HUD; the player's body comes with it unless `pawn` says otherwise.
-function fake.enterWorld(pawn)
-  local widget = fake.object({ pawn = pawn or fake.object(), GetOwningPlayerPawn = function(self) return self.pawn end })
+-- A world loads its HUD; the player's body, `pawn`, comes with it.
+function fake.enterWorld()
+  local widget = fake.object({ pawn = fake.object(), GetOwningPlayerPawn = function(self) return self.pawn end })
   fake.instances.PalLogWidget = { widget }
   fake.announce(HUD_LOG)
   return widget

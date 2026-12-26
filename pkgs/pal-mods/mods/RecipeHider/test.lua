@@ -355,7 +355,7 @@ expect(menu, without())
 assert(fake.logged("] hiding is off") == 1)
 
 -- A build lacking one hooked function loses only the part that needs it, told on screen.
-for name, part in pairs({ [SHOWN] = "tinting hidden recipes", Destruct = "hiding by hand" }) do
+for name, part in pairs({ [SHOWN] = "tinting hidden recipes", Destruct = "using the hide and show keys" }) do
   healthy()
   fake.title()
   fake.objects[BENCH .. ":" .. name] = nil
@@ -375,7 +375,7 @@ for name, part in pairs({ [SHOWN] = "tinting hidden recipes", Destruct = "hiding
   fake.queued = 0
   menu = openBench()
   fake.press(HIDE_KEY)
-  assert(fake.queued == (part == "hiding by hand" and 0 or 1), "a key of a part that is off queued work")
+  assert(fake.queued == (name == "Destruct" and 0 or 1), "a key of a part that is off queued work")
 end
 
 -- An item kind the game dropped takes only itself along.
@@ -388,3 +388,21 @@ start()
 menu = openBench()
 expect(menu, without(table.unpack(SMART)))
 assert(fake.logged("hiding some one-time items is off: no item kind Essential_Lamp") == 1)
+
+-- Without the weapon and armor groups only the rarity rule goes.
+fake.objects["/Script/Pal.EPalItemTypeA"] = fake.enum("EPalItemTypeA", { Material = 5 })
+start()
+expect(openBench(), without(table.unpack(SMART)))
+assert(fake.logged("hiding lower rarities is off") == 1 and fake.logged("automatic hiding is off") == 0)
+
+-- A part that broke doesn't keep the keys queueing once the bench closes.
+healthy()
+start()
+menu = openBench()
+call("OnHoveredRecipeSlot", menu, fake.object())
+fake.press(HIDE_KEY)
+assert(fake.logged("hiding by hand is off") == 1)
+call("Destruct", menu)
+fake.queued = 0
+fake.press("SHIFT+F10")
+assert(fake.queued == 0)

@@ -90,7 +90,9 @@ odd.CageWall1 = nil
 start(odd, cage())
 fake.enterWorld()
 announce()
+fake.delayed[2] = nil
 settle()
+assert(fake.logged("is off") == 0, "judged a cage that may still be loading")
 announce()
 settle()
 settle()
@@ -118,3 +120,11 @@ start()
 fake.objects[PART] = nil
 fake.load(dir)
 assert(fake.logged("walking through cage walls is off") == 1 and fake.logged("loaded") == 1)
+
+-- With no wall opening, all of it is off.
+local shut = cage()
+for side = 1, 4 do shut["CageWallCollision" .. side], shut["CageWall" .. side] = nil, nil end
+start(shut)
+announce()
+settle()
+assert(fake.logged("walking through cage walls is off") == 1)
