@@ -71,3 +71,6 @@ out: <f17><right><up>
 # The popup takes the focus from the game, so the watcher switches layers with the keys still down.
 in: ls:palworld d:caps t:30 d:spc t:60 ls:hrm t:30 u:spc t:30 u:caps t:300 d:b t:30 u:b
 out: <f17>b
+# Sprinting (Shift held): Shift goes up before F17 goes down.
+in: ls:palworld d:lsft t:300 d:caps t:30 d:spc t:60 u:spc t:30 u:caps t:30 u:lsft t:30 d:b t:30 u:b
+out: <S><f17>b

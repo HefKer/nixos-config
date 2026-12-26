@@ -32,10 +32,11 @@ for key in "${keys[@]}"; do
 done
 
 # A popup with the keyboard leaves niri no focused window, so this also waits for it to close.
+focused() { [[ $(niri msg -j focused-window | jq -r '.app_id // empty') == "$app" ]]; }
 for _ in {1..40}; do
-	if [[ $(niri msg -j focused-window | jq -r '.app_id // empty') == "$app" ]]; then
-		# Time for the game to take the focus. keydelay outlives this in the shared daemon, so its default 2 goes back.
-		sleep 0.1
+	# Twice, with time for the game to take the focus.
+	if focused && sleep 0.1 && focused; then
+		# keydelay outlives this in the shared daemon, so its default 2 goes back.
 		# Opened for reading too, or a pipe with no reader would block.
 		printf 'keydelay 30\n%s%skeydelay 2\n' "$down" "$up" 1<>"$pipe" >"$pipe"
 		exit
