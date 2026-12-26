@@ -45,3 +45,12 @@ to `~/.config/niri-host.kdl`.
   Columns move whole and in order, so stacked windows stay stacked, and it
   works across monitors although niri's workspace indices are per-monitor.
   [`workspace-merge`](../scripts/workspace-merge)
+- <a id="game-mod-menu"></a>**A popup of mod actions over a fullscreen game.**
+  Caps+Space in Palworld opens a wlr-which-key menu that names the rare actions
+  of its mods, and a letter presses that mod's own combo in the game, so only
+  one key has to be remembered. kanata sends the menu's key only in that game's
+  layer. The combo goes out once the game has the focus again, through dotool's
+  daemon with each key held 30 ms, since mods that poll the keyboard miss an
+  instant press.
+  [`palworld.yaml`](../wlr-which-key/.config/wlr-which-key/palworld.yaml) ·
+  [`game-send`](../scripts/game-send)

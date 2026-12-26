@@ -17,13 +17,15 @@ let
     "steam_app_413150"
     "Stardew Valley"
   ];
+  # Its own layer, where the mod menu key opens a niri popup (dots/wlr-which-key).
+  palworld = "steam_app_1623730";
   # Games with no steam_app_ id: outside Steam, or native .NET under it, like Terraria, whose app-id is "dotnet" (so any .NET window gets the game layer).
   nonSteamGames = [
     "dotnet"
     "io.mgba.mGBA"
     "net.kuribo64.melonDS"
   ];
-  # App-id regexes (whole app-id) to kanata layers; the first match wins, so osu's steam_app_0 and Stardew come before Steam's.
+  # App-id regexes (whole app-id) to kanata layers; the first match wins, so the named steam_app_ ids come before Steam's.
   layers =
     map (id: [
       (lib.escapeRegex id)
@@ -35,6 +37,10 @@ let
       "stardew"
     ]) stardew
     ++ [
+      [
+        (lib.escapeRegex palworld)
+        "palworld"
+      ]
       [
         "steam_app_.*"
         "game"

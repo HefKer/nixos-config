@@ -64,3 +64,10 @@ in: ls:game d:caps t:30 d:spc t:60 u:caps t:30 u:spc t:30 d:a t:30 u:a
 out: <pause>a
 in: ls:stardew d:caps t:30 d:spc t:60 u:spc t:30 u:caps
 out: <pause>
+
+# Palworld: the same key is F17, which niri binds to its mod menu popup. The rest is the game layer.
+in: ls:palworld d:caps t:30 d:spc t:60 u:spc t:30 d:d t:30 u:d t:30 u:caps t:30 d:/ t:30 u:/
+out: <f17><right><up>
+# The popup takes the focus from the game, so the watcher switches layers with the keys still down.
+in: ls:palworld d:caps t:30 d:spc t:60 ls:hrm t:30 u:spc t:30 u:caps t:300 d:b t:30 u:b
+out: <f17>b

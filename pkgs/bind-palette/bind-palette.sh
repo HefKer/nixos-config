@@ -30,11 +30,11 @@ niri_rows() {
     | '"$tsv"
 }
 
-# Every leaf of the leader's menu, its keys joined after the trigger niri binds to wlr-which-key.
+# Every leaf of the leader's menu, its keys joined after the trigger niri binds to plain wlr-which-key (with an argument it is a game's menu).
 leader_rows() {
   [[ -r $leader_config ]] || return 0
   local trigger
-  trigger=$(dms keybinds show niri | jq -r '[.binds[][] | select(.action | test("^spawn wlr-which-key"))][0].key // "Mod+Ctrl+Space"')
+  trigger=$(dms keybinds show niri | jq -r '[.binds[][] | select(.action | test("^spawn wlr-which-key$"))][0].key // "Mod+Ctrl+Space"')
   yq -o=json '.menu' "$leader_config" | jq -r --arg t "$trigger" '
     def walk_menu($keys; $path):
       .[] | (.key | if type == "array" then .[0] else . end) as $k | .desc as $d

@@ -1,0 +1,43 @@
+# Palworld's mod menu, Caps+Space in the game: rare mod actions by name. game-send presses the
+# mod's own keys in the game once this popup is gone; the keys are the ones in the cheat sheet
+# (the launcher's "Palworld: mod keys"). Solo-only mods do nothing online.
+# No Alt combos: Smart Utilities acts on Left Alt. No entry on a letter a mod binds by itself (K, M,
+# C, R, H): the pick still held as the popup closes shows up in the key poll mods read.
+
+font: monospace 13
+background: "#2d353bf0"
+color: "#d3c6aa"
+border: "#a7c080"
+separator: "  "
+border_width: 2
+corner_r: 10
+column_padding: 30
+anchor: center
+inhibit_compositor_keyboard_shortcuts: true
+auto_kbd_layout: true
+
+menu:
+  - key: l
+    desc: Pick up sand and stone around you, on or off
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 shift+f8
+  - key: v
+    desc: Potential on health bars, on or off
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 shift+f7
+  - key: b
+    desc: Breeding planner
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 f12
+  - key: s
+    desc: Spare which Pals (solo)
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 ctrl+k
+  - key: w
+    desc: Why workers idle, in a base (solo)
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 pagedown
+  - key: i
+    desc: Pal Insight settings
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 shift+f6
+  - key: n
+    desc: Minimap settings
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 home
+  - key: p
+    desc: Pickup settings (sand and stone)
+    cmd: ~/nixos/dots/scripts/game-send steam_app_1623730 shift+f11
