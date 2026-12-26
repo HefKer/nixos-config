@@ -663,6 +663,29 @@
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/RecipeHider";
     };
+    # A Mod Configs page in the game's options that edits each mod's own settings file, and writes the values set there back at every launch (values.tsv), over any edit made outside it. Its presets and Restore to Default also rewrite the files Smart Utilities tracks its slots in.
+    universal-config-manager = {
+      name = "Universal_Config_Manager-1.5.0-26572.zip";
+      hash = "sha256-vfa8s+T+c+aF6mvsOf/nQJrkhq5XoHdYxzRDGI7R/Bo=";
+      page = "https://www.nexusmods.com/palworld/mods/5545?tab=files&file_id=26572";
+      side = "client";
+      type = "qol";
+      requires = [
+        "ue4ss"
+        "universal-config-manager-offline"
+      ];
+      root = "Pal";
+      to = "Pal";
+      settings = [ "Pal/Binaries/Win64/ue4ss/Mods/UniversalConfigManager/*.tsv" ];
+    };
+    # checkForUpdates = false in a file of ours: its DLL reads that name in any .lua in Scripts, and its license bars changing its own config.lua.
+    universal-config-manager-offline = {
+      name = "update-check-off.lua";
+      hash = "sha256-ka8uKpJm69H6Qt2yEOMe9rdeoQ7qCKJ+rAguKTUOBYA=";
+      side = "client";
+      type = "qol";
+      to = "Pal/Binaries/Win64/ue4ss/Mods/UniversalConfigManager/Scripts";
+    };
     # Our own: the player walks through viewing cage walls to trade with captured merchants; Pals stay in. Solo, since servers can't build cages.
     cage-walk-in = {
       own = "CageWalkIn";
