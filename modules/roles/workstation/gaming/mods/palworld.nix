@@ -683,6 +683,11 @@
       root = "Pal";
       to = "Pal";
       settings = [ "Pal/Binaries/Win64/ue4ss/Mods/UniversalConfigManager/*.tsv" ];
+      test = {
+        hash = "sha256-vfa8s+T+c+aF6mvsOf/nQJrkhq5XoHdYxzRDGI7R/Bo=";
+        build = "27405241";
+        played = true;
+      };
     };
     # checkForUpdates = false in a file of ours: its DLL reads that name in any .lua in Scripts, and its license bars changing its own config.lua.
     universal-config-manager-offline = {
@@ -691,6 +696,11 @@
       side = "client";
       type = "qol";
       to = "Pal/Binaries/Win64/ue4ss/Mods/UniversalConfigManager/Scripts";
+      test = {
+        hash = "sha256-ka8uKpJm69H6Qt2yEOMe9rdeoQ7qCKJ+rAguKTUOBYA=";
+        build = "27405241";
+        played = false;
+      };
     };
     # Our own: the player walks through viewing cage walls to trade with captured merchants; Pals stay in. Solo, since servers can't build cages.
     cage-walk-in = {
