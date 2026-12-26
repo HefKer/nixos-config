@@ -39,6 +39,7 @@ let
     };
   launch = script "mods-launch" ./launch.sh;
   backup = script "mods-backup" ./backup.sh;
+  buildAlert = script "mods-build-alert" ./build-alert.sh;
   # Rendered at a fixed 80 columns, which the niri rule for app-id mods-keys fits: the pty still has its initial size here, so its width can't be asked for.
   showKeys = pkgs.writeShellApplication {
     name = "mods-keys";
@@ -254,15 +255,47 @@ in
     warnings = lib.concatMap (b: b.warnings) (lib.attrValues built);
     environment.systemPackages = [ pickCmd ] ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
 
-    systemd.user.services.mods-backup = {
-      description = "Back up modded games' mod settings, saves and game config";
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${lib.getExe backup} ${cfg.dir}/backup ${
-          lib.concatMapStringsSep " " (b: "${b.json}") (lib.attrValues built)
-        }";
+    systemd.user.services = {
+      mods-backup = {
+        description = "Back up modded games' mod settings, saves and game config";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${lib.getExe backup} ${cfg.dir}/backup ${
+            lib.concatMapStringsSep " " (b: "${b.json}") (lib.attrValues built)
+          }";
+        };
       };
-    };
+    }
+    // lib.mapAttrs' (
+      game: b:
+      lib.nameValuePair "mods-build-alert-${game}" {
+        description = "Notify when ${game}'s installed build isn't its mod list's verified one";
+        # Also at login, for an update written while nothing watched.
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        # Steam writes the manifest in bursts, and a start limit hit would stop the path unit for good.
+        startLimitIntervalSec = 0;
+        serviceConfig = {
+          Type = "oneshot";
+          # A path unit misses writes made while its service runs, so let the burst end before reading.
+          ExecStartPre = "${pkgs.coreutils}/bin/sleep 2";
+          ExecStart = "${lib.getExe buildAlert} ${b.json}";
+          # At login the notification daemon may not be up yet.
+          Restart = "on-failure";
+          RestartSec = 30;
+        };
+      }
+    ) built;
+    systemd.user.paths = lib.mapAttrs' (
+      game: b:
+      lib.nameValuePair "mods-build-alert-${game}" {
+        description = "Watch ${game}'s Steam manifest for a new build";
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        pathConfig.PathChanged = "${cfg.library}/appmanifest_${b.pick.appId}.acf";
+      }
+    ) built;
     systemd.user.timers.mods-backup = {
       wantedBy = [ "timers.target" ];
       timerConfig = {
