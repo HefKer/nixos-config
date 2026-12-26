@@ -5,6 +5,7 @@
 # source= names the job that set it (alarm add --source), which may replace or remove only its own.
 # cancelled=1 marks a one-shot with a source= that the user removed: no longer an alarm, but kept until its at=
 # has passed so the job that set it, on any host, doesn't add it back.
+# set_for= is the time a job's one-shot was set for, kept when it is snoozed before then, so a cancel holds until it.
 
 self=$(readlink -f "$0")
 # How long an alarm rings, and how late it may start ringing before it counts as missed.
@@ -17,7 +18,7 @@ alarm DAYS TIME [LABEL]    set a repeating one: daily, weekdays or mon,wed,fri, 
 alarm add [--id ID --source NAME] WHEN [LABEL]
                            for jobs: a fixed ID, replacing that alarm only if NAME set it too
 alarm ls [--json]          list pending alarms, soonest first
-alarm rm ID... | --all     cancel (a repeating alarm's whole series); a job won't add a cancelled one again
+alarm rm ID... | --all     cancel (a repeating alarm's whole series); a job can't add a one-time alarm back
 alarm rm --source NAME ID...
                            for jobs: remove alarms NAME set, leaving it free to add them again
 alarm snooze ID [DUR]      push back by DUR (default 5m); a repeating alarm only while it rings
@@ -39,10 +40,10 @@ ids() {
 day_names=(Mon Tue Wed Thu Fri Sat Sun)
 repeat_re='^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(,(Mon|Tue|Wed|Thu|Fri|Sat|Sun))* ([01][0-9]|2[0-3]):[0-5][0-9]$'
 
-# Reads alarm file $1, cancelled or not, into at, label, repeat, handled, source and cancelled.
+# Reads alarm file $1, cancelled or not, into at, label, repeat, handled, source, set_for and cancelled.
 read_file() {
   local k v
-  at="" label="" repeat="" handled=0 source="" cancelled=""
+  at="" label="" repeat="" handled=0 source="" set_for="" cancelled=""
   [ -f "$store/$1" ] || return 1
   while IFS='=' read -r k v; do
     case $k in
@@ -51,10 +52,12 @@ read_file() {
       repeat) repeat=$v ;;
       handled) handled=$v ;;
       source) source=$v ;;
+      set_for) set_for=$v ;;
       cancelled) cancelled=$v ;;
     esac
   done <"$store/$1"
   [[ $handled =~ ^[0-9]+$ ]] || handled=0
+  [[ $set_for =~ ^[0-9]+$ ]] || set_for=""
   if [ -n "$repeat" ]; then
     [[ $repeat =~ $repeat_re ]] && [[ -z $at || $at =~ ^[0-9]+$ ]]
   else
@@ -67,8 +70,13 @@ load() {
   read_file "$1" && [ -z "$cancelled" ]
 }
 
+# Reads alarm $1, cancelled or not, failing unless job $2 set it.
+read_own() {
+  read_file "$1" && [ "$source" = "$2" ]
+}
+
 # Writes alarm $1 from the variables read_file sets, beside and renamed over, so Syncthing and the
-# path unit never see half a file. A one-shot stays two lines, readable by a host still on the old alarm.
+# path unit never see half a file. A hand-set one-shot stays two lines, readable by a host still on the old alarm.
 save() {
   mkdir -p "$store"
   {
@@ -76,6 +84,7 @@ save() {
     printf 'label=%s\n' "$(tr -d '\t\n' <<<"$label")"
     [ -z "$repeat" ] || printf 'repeat=%s\nhandled=%s\n' "$repeat" "$handled"
     [ -z "$source" ] || printf 'source=%s\n' "$source"
+    [ -z "$set_for" ] || printf 'set_for=%s\n' "$set_for"
     [ -z "$cancelled" ] || printf 'cancelled=%s\n' "$cancelled"
   } >"$store/.$1.tmp"
   mv -f -- "$store/.$1.tmp" "$store/$1"
@@ -253,7 +262,7 @@ rows() {
 }
 
 cmd_add() {
-  local id="" src="" line
+  local id="" src="" line set_for=""
   while [ $# -gt 0 ]; do
     case $1 in
       --id) id=${2:-} ;;
@@ -266,7 +275,7 @@ cmd_add() {
   if [ -n "$id$src" ]; then
     [[ $id =~ ^[0-9a-f]{8}$ && $src =~ ^[a-z0-9-]+$ ]] || die "--id takes 8 hex digits and --source a lowercase name, both together"
     if [ -e "$store/$id" ]; then
-      read_file "$id" && [ "$source" = "$src" ] || die "alarm $id exists and wasn't set by $src"
+      read_own "$id" "$src" || die "alarm $id exists and wasn't set by $src"
       if [ -n "$cancelled" ] && [ "$at" -gt "$(date +%s)" ]; then
         echo "alarm: $id was cancelled, not adding it" >&2
         return
@@ -277,6 +286,8 @@ cmd_add() {
   [ -n "$id" ] || id=$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
   label=${rest:-$kind} handled=$(date +%s) source=$src cancelled=""
   if [ -n "$repeat" ]; then at=""; else at=$when; fi
+  # A relabelled alarm keeps set_for= while it is still snoozed to before then.
+  [[ -n $at && -n $set_for && $set_for -gt $at ]] || set_for=""
   save "$id"
   # Before sync, which loads every alarm over these globals.
   line=$(printf '%s\t%s\t%s' "$id" "$(describe_ring "$when" "$repeat")" "$label")
@@ -314,18 +325,18 @@ cmd_rm() {
   fi
   for id in "$@"; do
     [ -f "$store/$id" ] || die "no alarm $id"
-    # An unreadable file still gets removed, by a user.
-    read_file "$id" || [ -z "$src" ] || die "alarm $id wasn't set by $src"
     if [ -n "$src" ]; then
-      [ "$source" = "$src" ] || die "alarm $id wasn't set by $src"
+      read_own "$id" "$src" || die "alarm $id wasn't set by $src"
       # Cancelled since the job listed it.
       [ -z "$cancelled" ] || continue
-    elif [ -n "$cancelled" ]; then
-      die "no alarm $id"
-    elif [[ -n $source && -z $repeat && $at =~ ^[0-9]+$ ]]; then
-      cancelled=1
-      save "$id"
-      continue
+    elif read_file "$id"; then
+      [ -z "$cancelled" ] || die "no alarm $id"
+      if [[ -n $source && -z $repeat ]]; then
+        [[ -z $set_for || $set_for -le $at ]] || at=$set_for
+        set_for="" cancelled=1
+        save "$id"
+        continue
+      fi
     fi
     rm -f -- "${store:?}/$id"
   done
@@ -344,6 +355,8 @@ cmd_snooze() {
     [[ $prev -gt $handled && $((now - prev)) -le $ring_secs ]] ||
       die "$label isn't ringing; snoozing a repeating alarm delays only the ring going off now"
     handled=$prev
+  elif [[ -n $source && -z $repeat && $at -gt $now ]]; then
+    set_for=${set_for:-$at}
   fi
   at=$((now + s))
   save "$1"

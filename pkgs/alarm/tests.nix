@@ -140,6 +140,15 @@ runCommandLocal "alarm-tests"
     expect "$(ls /build/store/0000beef 2>/dev/null)" "" "a job's own removal deletes the file"
 
     on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" class >/dev/null
+    on '2026-11-25 12:00:00' alarm snooze 0000beef
+    on '2026-11-25 12:01:00' alarm snooze 0000beef
+    on '2026-11-25 12:01:00' alarm add --id 0000beef --source job "@$(field 0000beef at)" renamed >/dev/null
+    on '2026-11-25 12:02:00' alarm rm 0000beef
+    expect "$(cat /build/store/0000beef)" "$(printf 'at=%s\nlabel=renamed\nsource=job\ncancelled=1' "$at")" \
+      "cancelling a job's alarm snoozed early holds until the time it was set for"
+    rm /build/store/0000beef
+
+    on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" class >/dev/null
     on '2026-11-25 12:00:00' alarm add --id 0000cafe --source job weekdays 9:00 series >/dev/null
     on '2026-11-25 12:00:00' alarm rm "$once"
     expect "$(ls "/build/store/$once" 2>/dev/null)" "" "rm deletes a hand-set alarm"
