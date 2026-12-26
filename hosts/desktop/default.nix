@@ -5,6 +5,7 @@ in
 {
   imports = [
     ./boot.nix
+    ./csa-notion-backup.nix
     ./deploy.nix
     ./disks.nix
     ./flake-update-check.nix
