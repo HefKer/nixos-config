@@ -10,7 +10,8 @@ return {
     local pattern = shorthand.pattern
     shorthand.pattern = function(buf_id)
       -- nil skips the buffer
-      if not prose[vim.bo[buf_id].filetype] then
+      -- first part of a compound filetype, like markdown.gh
+      if not prose[vim.bo[buf_id].filetype:match("^[^.]*")] then
         return pattern
       end
     end
