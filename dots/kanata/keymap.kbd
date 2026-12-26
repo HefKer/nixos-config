@@ -92,13 +92,18 @@
 ;; Fn1 for the game layers' Caps: its bottom row does nothing, since a pinky slipping onto Caps
 ;; mid-game turned x into Print (a region screenshot that froze the game), z into Enter, c into mic mute.
 ;; Space is the mod menus' leader. It sends Pause: Unreal has no name for F13 and up, and Wine
-;; follows each Scroll Lock with a second, phantom press.
+;; follows each Scroll Lock with a second, phantom press. Palworld has no menu of its own to open: there
+;; it sends F17, which niri binds to the game's wlr-which-key popup. A held sprint or crouch key is let go
+;; first, since niri would read Shift+F17, and a mod the picked combo with Shift added.
+(defalias mdm (switch
+  ((base-layer palworld)) (multi (release-key lsft) (release-key lctl) (release-key lalt) f17) break
+  () pause break))
 (deflayermap (fn1g)
   esc grv  1 f1  2 f2  3 f3  4 f4  5 f5  6 f6  7 f7  8 f8  9 f9  0 f10  - f11  = f12  bspc del
   tab @fn2  q pgdn  w up  e pgup  r caps  \ ins  p bspc
   a left  s down  d rght  h home  j down  k up  l end  ' ins
   z XX  x XX  c XX  v XX
-  spc pause
+  spc @mdm
   / /  ralt ralt  rmet menu  menu menu  rctl rctl)
 
 ;; Nav's edit macros: vim's lowercase, or with Nav's f (Shift) held, its capital with Shift released.
@@ -160,3 +165,8 @@
   esc @esc  caps (layer-while-held fn1g)  f23 @mid  f24 @rsp
   / up  ralt left  rmet down  menu down  rctl rght
   spc @acn)
+
+;; Palworld: the game layer, under a name of its own for Fn1g's mod menu key to tell.
+(deflayermap (palworld)
+  esc @esc  caps (layer-while-held fn1g)  f23 @mid  f24 @rsp
+  / up  ralt left  rmet down  menu down  rctl rght)

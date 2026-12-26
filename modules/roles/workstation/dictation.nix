@@ -52,6 +52,7 @@ in
     hardware.uinput.enable = true;
     users.users.${consts.username}.extraGroups = [ "uinput" ];
 
+    # Palworld's mod menu presses its keys through it too (dots/scripts/game-send).
     systemd.user.services.dotoold = {
       description = "dotool daemon that voxtype types through";
       wantedBy = [ "graphical-session.target" ];

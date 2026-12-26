@@ -95,6 +95,8 @@ it is broken pause solo and hold it, which leaves online its asset paks.
   Pal Toolkit reads raw keys and ignores modifiers. No Building Restrictions hardcodes F5–F11.
 - UE4SS polls the held keys every 5 ms, so a mod that sends a key holds it 20 ms: against a stand-in
   for that poll under Proton 11, an instant press reached the window but not the poll.
+- The mod menu popup sends combos through `dots/scripts/game-send`. A key held as the popup closes
+  reaches that poll too, with no key-down to the window, so its entries avoid the letters mods bind plain.
 - A Workshop package has no `enabled.txt`, since the game's own loader enables it: give it one as
   an entry of its own, as `remote-fast-travel-enabled` does. Subscribe to the item alone, never the
   Workshop UE4SS it asks for.
