@@ -826,6 +826,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   down to play.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
+- <a id="nix-fish-completions"></a>**Fish completions generated from Nix
+  data.** A package writes `share/fish/vendor_completions.d/<cmd>.fish` from the
+  same attrset its script is built from, so a new entry completes with no second
+  edit and no dotfile: `mods-pick` offers the games, then that game's selections.
+  [`modules/roles/workstation/gaming/mods/default.nix`](modules/roles/workstation/gaming/mods/default.nix),
+  [`pkgs/mod/default.nix`](pkgs/mod/default.nix)
+
 - <a id="pal-recipe-hider"></a>**A Palworld mod that hides recipes you're done
   with.** At a crafting bench, an item you keep forever (bags, Pal gear, lanterns,
   feed bags) leaves the list once you have crafted it, judged by the game's own item

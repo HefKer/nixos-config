@@ -13,7 +13,7 @@ let
     memes = "needs library, sink and klipyKey from its module";
     mic-scenarios = "needs node, the host's interface input";
     mic-watch = "needs dms and the module's mic-voice";
-    mod = "needs dir, the host's mod archive, and lists";
+    mod = "needs dir, the host's mod archive, lists and picks";
     mpv-anilist-updater = "needs tokenPath, a sops secret";
     sync-resolve = "needs folders, the synced folder list";
     tool-call-check = "needs port and models from its module";
