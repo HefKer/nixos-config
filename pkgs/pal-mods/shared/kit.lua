@@ -1,11 +1,12 @@
 -- Plumbing every mod here shares; the build copies it beside the mod's main.lua.
 local kit = {}
 
-local modName = "OwnMod"
+local modName, title = "OwnMod", "OwnMod"
 local logged = {}
 
-function kit.name(name)
-  modName = name
+-- `shown` is the name in on-screen messages.
+function kit.name(name, shown)
+  modName, title = name, shown or name
 end
 
 function kit.log(format, ...)
@@ -29,15 +30,75 @@ function kit.same(a, b)
   return kit.valid(a) and kit.valid(b) and a:GetAddress() == b:GetAddress()
 end
 
--- fn's result, or nil with the first failure of `what` logged.
-function kit.try(what, fn, ...)
-  local result = table.pack(pcall(fn, ...))
-  if result[1] then return table.unpack(result, 2, result.n) end
-  kit.logOnce(what, "%s failed, so it is skipped: %s", what, tostring(result[2]))
+local HUD_LOG = "/Script/Pal.PalLogWidget"
+local IMPORTANT = 2 -- EPalLogPriority: a banner for 10 seconds, one after the other
+local LOOK_EVERY, LOOKS = 5000, 24
+local off = {}
+local notices, looking, listening = {}, false, false
+
+-- The HUD's message widget once the player stands in a world. A blueprint's own template of it has no pawn.
+local function hud()
+  for _, widget in ipairs(FindAllOf("PalLogWidget") or {}) do
+    if kit.valid(widget) and kit.valid(widget:GetOwningPlayerPawn()) then return widget end
+  end
 end
 
-function kit.guard(what, fn)
-  return function(...) return kit.try(what, fn, ...) end
+local function draw(widget)
+  if not kit.valid(StaticFindObject("/Script/Pal.PalLogManager:AddLog")) then error("no AddLog") end
+  local manager = StaticFindObject("/Script/Pal.Default__PalUtility"):GetLogManager(widget)
+  if not kit.valid(manager) then error("no log manager") end
+  while notices[1] do manager:AddLog(IMPORTANT, FText(table.remove(notices, 1)), {}) end
+end
+
+local function quietly(fn, ...)
+  local ok, problem = pcall(fn, ...)
+  if not ok then kit.logOnce(quietly, "the on-screen notice can't be shown: %s", tostring(problem)) end
+end
+
+-- Always from a delay, since the game ignores calls made inside its own hooks.
+local function look(left)
+  if looking then return end
+  ExecuteInGameThreadWithDelay(LOOK_EVERY, function()
+    looking = false
+    quietly(function()
+      if not notices[1] then return end
+      local widget = hud()
+      if widget then draw(widget) elseif left > 1 then look(left - 1) end
+    end)
+  end)
+  looking = true
+end
+
+-- With no HUD yet nothing is queued (UE4SS #1180); the HUD's own arrival starts the looking.
+local function notify(text)
+  notices[#notices + 1] = text
+  if FindAllOf("PalLogWidget") then look(LOOKS) end
+  if listening then return end
+  if not kit.valid(StaticFindObject(HUD_LOG)) then error("no " .. HUD_LOG) end
+  NotifyOnNewObject(HUD_LOG, function()
+    if notices[1] then quietly(look, LOOKS) end
+  end)
+  listening = true
+end
+
+-- Turns a part off until the next launch: the reason in the log, and "<title>: <part> is off, the game changed" on screen.
+function kit.off(part, format, ...)
+  if off[part] then return end
+  off[part] = true
+  kit.log("%s is off: %s", part, select("#", ...) > 0 and string.format(format, ...) or format)
+  quietly(notify, string.format("%s: %s is off, the game changed", title, part))
+end
+
+-- fn's result; its first failure turns the part off, and a part that is off no longer runs.
+function kit.try(part, fn, ...)
+  if off[part] then return end
+  local result = table.pack(pcall(fn, ...))
+  if result[1] then return table.unpack(result, 2, result.n) end
+  kit.off(part, "%s", tostring(result[2]))
+end
+
+function kit.guard(part, fn)
+  return function(...) return kit.try(part, fn, ...) end
 end
 
 local function modDir()
@@ -78,14 +139,14 @@ local function parseCombo(combo)
 end
 
 -- `ready` runs off the game thread, so it may only read Lua state; while it is false nothing is queued (UE4SS #1180).
-function kit.bind(combo, default, ready, fn)
+function kit.bind(part, combo, default, ready, fn)
   local key, modifiers = parseCombo(combo)
   if not key then
     kit.log("unknown key %s, using %s", combo, default)
     key, modifiers = parseCombo(default)
   end
   local function pressed()
-    if ready() then ExecuteInGameThread(kit.guard("key " .. combo, fn)) end
+    if not off[part] and ready() then ExecuteInGameThread(kit.guard(part, fn)) end
   end
   if #modifiers > 0 then
     RegisterKeyBind(key, modifiers, pressed)
@@ -94,28 +155,32 @@ function kit.bind(combo, default, ready, fn)
   end
 end
 
--- Hooks blueprint functions, which run after the original, as soon as their class is loaded.
-function kit.hookClass(class, hooks)
+-- Hooks the blueprint functions a part needs, which run after the original, as soon as their class is loaded.
+function kit.hookClass(part, class, hooks)
   local installed = {}
   local function install()
-    local all = true
+    local missing
     for name, fn in pairs(hooks) do
       if not installed[name] then
         local path = class .. ":" .. name
-        if kit.valid(StaticFindObject(path)) and pcall(RegisterHook, path, kit.guard(name, fn)) then
+        if kit.valid(StaticFindObject(path)) and pcall(RegisterHook, path, kit.guard(part, fn)) then
           installed[name] = true
         else
-          all = false
+          missing = name
         end
       end
     end
-    return all
+    return missing
   end
-  if install() then return end
+  if not install() then return end
   NotifyOnNewObject(class, function()
-    local all = install()
-    if not all then kit.logOnce(class, "this game build lacks a function the mod hooks in %s", class) end
-    return all
+    if not install() then return true end
+    -- The first object can come while the class is still loading, so only a second look counts.
+    ExecuteInGameThreadWithDelay(1000, function()
+      local missing = install()
+      if missing then kit.off(part, "no %s to hook in %s", missing, class) end
+    end)
+    return true
   end)
 end
 

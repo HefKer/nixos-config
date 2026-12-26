@@ -2,7 +2,10 @@
 local kit = require("kit")
 local store = require("store")
 
-kit.name("NewMod")
+kit.name("NewMod", "New Mod")
+
+-- What can turn off on its own, as the player reads it: "New Mod: counting benches is off, the game changed".
+local COUNTING = "counting benches"
 
 local config = kit.config({ count = true })
 
@@ -13,7 +16,7 @@ local BENCH =
 local open
 
 if config.count then
-  kit.hookClass(BENCH, {
+  kit.hookClass(COUNTING, BENCH, {
     Setup = function(context)
       local menu = context:get()
       if open and kit.same(open.menu, menu) then return end

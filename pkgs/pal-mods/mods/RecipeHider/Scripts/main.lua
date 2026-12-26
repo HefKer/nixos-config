@@ -2,7 +2,15 @@ local kit = require("kit")
 local store = require("store")
 local rules = require("rules")
 
-kit.name("RecipeHider")
+kit.name("RecipeHider", "Recipe Hider")
+
+-- What can turn off on its own, as the player reads it.
+local HIDING = "hiding"
+local AUTOMATIC = "automatic hiding"
+local ONE_TIME = "hiding some one-time items"
+local BY_HAND = "hiding by hand"
+local SHOWING = "showing hidden recipes"
+local TINT = "tinting hidden recipes"
 
 local config = kit.config({
   smart = true,
@@ -34,14 +42,15 @@ local recipeById = {}
 local oneTimeTypes, rarityTypes
 
 local function readOneTimeTypes()
-  local values, types = kit.enum("/Script/Pal.EPalItemTypeB"), {}
+  local values, types, missing = kit.enum("/Script/Pal.EPalItemTypeB"), {}, {}
   for _, name in ipairs(config.oneTime) do
     if values[name] then
       types[values[name]] = true
     else
-      kit.log("this game build has no item kind %s", tostring(name))
+      missing[#missing + 1] = tostring(name)
     end
   end
+  if missing[1] then kit.off(ONE_TIME, "no item kind %s", table.concat(missing, ", ")) end
   return types
 end
 
@@ -80,7 +89,7 @@ end
 -- id -> true for what the smart rules hide; any failure hides nothing.
 local function smartHidden(menu, ids)
   if not config.smart then return {} end
-  return kit.try("the automatic hiding", function()
+  return kit.try(AUTOMATIC, function()
     oneTimeTypes = oneTimeTypes or readOneTimeTypes()
     rarityTypes = rarityTypes or readRarityTypes()
     local items = StaticFindObject("/Script/Pal.Default__PalUtility"):GetItemIDManager(menu)
@@ -132,9 +141,12 @@ local function paint(tile, id)
   tinted[address] = wanted
 end
 
-kit.hookClass(BENCH, {
+kit.hookClass(HIDING, BENCH, {
   Setup = function(context) refresh(context:get()) end,
   RefleshFIltering = function(context) refresh(context:get()) end,
+})
+
+kit.hookClass(BY_HAND, BENCH, {
   Destruct = function(context)
     if bench and kit.same(bench.menu, context:get()) then bench = nil end
   end,
@@ -144,6 +156,9 @@ kit.hookClass(BENCH, {
   OnUnhoveredRecipeSlot = function(_, slot)
     if bench and kit.same(bench.tile, slot:get()) then bench.tile = nil end
   end,
+})
+
+kit.hookClass(TINT, BENCH, {
   [TILE_SHOWN] = function(_, item, widget)
     if not bench or not (bench.showing or next(tinted)) then return end
     paint(widget:get(), item:get().RecipeID:ToString())
@@ -164,7 +179,7 @@ local hideByMouse = config.hideKey:upper():find("MOUSE", 1, true) ~= nil
 
 local function isOpen() return bench ~= nil end
 
-kit.bind(config.hideKey, "SHIFT+LEFT_MOUSE_BUTTON", isOpen, function()
+kit.bind(BY_HAND, config.hideKey, "SHIFT+LEFT_MOUSE_BUTTON", isOpen, function()
   if not usable() or not kit.valid(bench.tile) or (not hideByMouse and typing()) then return end
   local tile = bench.tile
   local id = tile.RecipeID:ToString()
@@ -172,11 +187,14 @@ kit.bind(config.hideKey, "SHIFT+LEFT_MOUSE_BUTTON", isOpen, function()
   -- A tile whose recipe just left the list can linger under a still mouse.
   if id == "None" or (hidden and not bench.showing) then return end
   bench.choices[id] = rules.toggled(hidden)
-  if bench.path then kit.try("saving the hidden recipes", store.save, bench.path, bench.choices) end
-  if bench.showing then paint(tile, id) else refresh(bench.menu) end
+  if bench.path then
+    local ok, problem = pcall(store.save, bench.path, bench.choices)
+    if not ok then kit.logOnce("save", "the hidden recipes can't be saved: %s", tostring(problem)) end
+  end
+  if bench.showing then kit.try(TINT, paint, tile, id) else kit.try(HIDING, refresh, bench.menu) end
 end)
 
-kit.bind(config.showKey, "SHIFT+F10", isOpen, function()
+kit.bind(SHOWING, config.showKey, "SHIFT+F10", isOpen, function()
   if not usable() or typing() then return end
   bench.showing = not bench.showing
   bench.menu:RefleshFIltering()
