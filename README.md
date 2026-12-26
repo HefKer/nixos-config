@@ -846,8 +846,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   `new-mod MyMod` copies a working UE4SS mod and prints its mod-list entry. Shared
   code, copied in at build time, covers what each mod would otherwise get wrong:
   key binds that queue nothing while idle, blueprint hooks that wait for their
-  class, settings and per-world state that survive a damaged file, and errors logged
-  once. The build runs every mod's real `main.lua` against a stand-in for UE4SS, so
+  class, settings and per-world state that survive a damaged file, and a part a game
+  update broke turning itself off and saying so in the game's own banner. The build runs every mod's real `main.lua` against a stand-in for UE4SS, so
   its keys, restarts and failures are tested without the game.
   [`pkgs/pal-mods/`](pkgs/pal-mods/)
 

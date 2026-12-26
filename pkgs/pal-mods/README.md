@@ -21,9 +21,15 @@ What a mod may bind, offer as an option, log and test is in the
 - `kit.bind`, for a mod that has earned a bind ([`BINDS.md`](../own-mods/skill/BINDS.md)), queues
   game-thread work only while its `ready` says so, since idle queued work can crash UE4SS (#1180).
   It fires on the exact combo, and the game still gets the key.
-- `kit.hookClass` waits for a blueprint class to load; its hooks run after the original.
-- `kit.try` and `kit.guard` log a failure once and carry on: a mod that can't read the game leaves
-  the game as it was.
+- A **part** is what a mod can lose on its own, named as the player would say it: "hiding", "tinting
+  hidden recipes". `kit.try`, `kit.guard`, `kit.hookClass` and `kit.bind` take it first. Its first
+  failure turns it off until the next launch, logs why, and shows "Recipe Hider: hiding is off, the
+  game changed" as one of the game's own banners, once the player is in a world. `kit.off` does the
+  same for a check of your own. A mod that writes to a save or sends something to a server uses one
+  part name throughout, so any failure turns it off whole.
+- A failure that isn't the game's doing, such as a full disk, goes through `kit.attempt`, which only logs it.
+- `kit.hookClass` waits for a blueprint class to load; its hooks run after the original. A patch that
+  renames the class itself goes unnoticed, since that looks like a menu not opened yet.
 - `kit.config` reads `config.lua`, keeping the default for anything missing or broken. The list's
   `settings` keep a user's edits.
 - `store` with `kit.statePath(kit.worldId(object))` remembers things per world in the prefix, backed
@@ -33,4 +39,5 @@ What a mod may bind, offer as an option, log and test is in the
 
 The modding kit's headers predate v1.1. For names that are true of the installed build, unpack the
 asset with `repak get` from `Pal-Windows.pak` and read it with the build's `.usmap` (Nexus 2854);
-the blueprint's own bytecode shows which function fills what.
+the blueprint's own bytecode shows which function fills what. A native function's name is plain text
+in `Palworld-Win64-Shipping.exe`.

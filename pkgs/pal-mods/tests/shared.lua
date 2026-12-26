@@ -34,8 +34,106 @@ same(store.decode(whole:gsub("\n", "\r\n")), { a = "2" })
 local config = kit.config({ made = "up" })
 assert(config.made == "up")
 
-kit.bind("NOPE+F9", "SHIFT+F1", function() return true end, function() error("boom") end)
+kit.bind("pressing", "NOPE+F9", "SHIFT+F1", function() return true end, function() error("boom") end)
 fake.press("SHIFT+F1")
 fake.press("SHIFT+F1")
 assert(fake.logged("unknown key NOPE+F9") == 1 and fake.logged("boom") == 1)
 assert(kit.worldId(nil) == "unknown")
+
+-- On-screen notices, each case with a kit of its own, as each launch has.
+local function launch()
+  fake.logs, fake.waiting, fake.delayed = {}, {}, {}
+  fake.title()
+  package.loaded.kit = nil
+  local fresh = require("kit")
+  fresh.name("MyMod", "My Mod")
+  return fresh
+end
+local function boom() error("boom") end
+local SAID = "My Mod: jumping is off, the game changed"
+
+-- Shown once, never from inside the failing call, and the part no longer runs; other parts do.
+kit = launch()
+fake.enterWorld()
+kit.try("jumping", boom)
+assert(#fake.banners == 0)
+fake.settle()
+assert(#fake.banners == 1 and fake.banners[1] == SAID)
+local runs = 0
+kit.try("jumping", function() runs = runs + 1 end)
+kit.guard("jumping", boom)()
+kit.off("jumping", "again")
+assert(kit.try("running", function() return 7 end) == 7)
+fake.enterWorld()
+assert(fake.settle() == 0 and runs == 0 and #fake.banners == 1 and fake.logged("boom") == 1)
+kit.off("running", "no %s", "legs")
+fake.settle()
+assert(#fake.banners == 2 and fake.logged("running is off: no legs") == 1)
+
+-- Shown late: nothing is queued at the title, then the player's body is waited for.
+kit = launch()
+kit.try("jumping", boom)
+assert(#fake.delayed == 0)
+local template = fake.enterWorld()
+template.pawn = nil
+assert(fake.settle() == 1 and #fake.banners == 0)
+template.pawn = fake.object()
+assert(fake.settle() == 1 and #fake.banners == 1 and fake.settle() == 0)
+
+-- A world left before that: the looking stops, and the next world shows it.
+kit = launch()
+kit.try("jumping", boom)
+fake.enterWorld().pawn = nil
+fake.instances.PalLogWidget = nil
+local looks = 0
+while fake.settle() > 0 do
+  looks = looks + 1
+  assert(looks < 100, "the looking never stops")
+end
+assert(#fake.banners == 0)
+fake.enterWorld()
+fake.settle()
+assert(#fake.banners == 1)
+
+-- The game lost what draws: one line in the log, and the mod goes on.
+for _, lost in ipairs({
+  "/Script/Pal.PalLogManager:AddLog", "/Script/Pal.Default__PalUtility", "/Script/Pal.PalLogWidget",
+}) do
+  kit = launch()
+  fake.objects[lost] = nil
+  fake.enterWorld()
+  kit.try("jumping", boom)
+  kit.try("running", boom)
+  fake.settle()
+  assert(#fake.banners == 0 or lost == "/Script/Pal.PalLogWidget", lost)
+  assert(fake.logged("notice failed") == 1 and fake.logged("is off") == 2, lost)
+end
+
+-- A HUD arriving late in an older wait gets the full wait again.
+kit = launch()
+kit.try("jumping", boom)
+fake.enterWorld().pawn = nil
+for _ = 1, 23 do fake.settle() end
+local late = fake.enterWorld()
+late.pawn = nil
+for _ = 1, 10 do fake.settle() end
+late.pawn = fake.object()
+fake.settle()
+assert(#fake.banners == 1)
+
+-- A message log that isn't up yet is waited for, and a notice that failed to draw is kept.
+kit = launch()
+local utility = fake.objects["/Script/Pal.Default__PalUtility"]
+local ready = utility.GetLogManager
+utility.GetLogManager = function() return nil end
+fake.enterWorld()
+kit.try("jumping", boom)
+fake.settle()
+utility.GetLogManager = function() return fake.object({ AddLog = boom }) end
+fake.settle()
+assert(#fake.banners == 0 and fake.logged("notice failed") == 1)
+utility.GetLogManager = ready
+fake.enterWorld()
+fake.settle()
+assert(#fake.banners == 1)
+package.loaded.kit = nil

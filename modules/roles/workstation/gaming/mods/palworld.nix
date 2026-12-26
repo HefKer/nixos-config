@@ -670,11 +670,6 @@
       type = "qol";
       requires = [ "ue4ss" ];
       to = "Pal/Binaries/Win64/ue4ss/Mods/CageWalkIn";
-      test = {
-        hash = null;
-        build = "27405241";
-        played = true;
-      };
     };
     # Base Pals show at half size, the model only (collision unchanged); client-only, tested by its author on a dedicated server. Scale and mode in its config.lua.
     small-base-pals = {
