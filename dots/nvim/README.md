@@ -12,6 +12,10 @@ Claude Code from Neovim.
 | [`lua/plugins/`](.config/nvim/lua/plugins/) | Plugin specs on top of LazyVim, one file per topic |
 | [`lua/config/`](.config/nvim/lua/config/) | Options, keymaps, autocmds, and the prompt pane |
 
+[`LICENSE`](.config/nvim/LICENSE) (Apache-2.0) covers the code taken from the
+[LazyVim starter](https://github.com/LazyVim/starter), mainly
+[`lua/config/lazy.lua`](.config/nvim/lua/config/lazy.lua).
+
 ## Worth stealing
 
 - <a id="csv"></a>**CSV and TSV as a table.** csvview.nvim switched on for
