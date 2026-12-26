@@ -5,11 +5,16 @@
    launch ends here: explain the reason, and send a build mismatch to [`update.md`](update.md).
 2. **Read the evidence**: the loader's log in the selection's writable dir, the game's crash
    dump, and the same log from the last good launch or the other selection for comparison.
-   Paths are in the game's profile. Ask what the user was doing right before.
+   Paths are in the game's profile; a load test's are in the folder it names. Ask what the user
+   was doing right before.
 3. **Name a suspect**, with how sure you are. A dump that shows only the game's or the
    loader's code names no mod. Rank by what changed since the last good launch, then what
    hooks the code that failed, then native DLLs and replaced assets.
-4. **Test one change at a time.** Prefer turning off the suspect's option over dropping the
+4. **Test one change at a time.** A crash at startup or in the main menu is yours to narrow down
+   with the load test (SKILL.md's step 6): in a worktree, comment out half the mods and every
+   mod that `requires` one of them, `git add`, run it `--from` the worktree, and go on with the
+   half that fails until one mod is left. **Permanent** mods may be left out too, since the test
+   has a copy of the world. Any later crash needs the user. Prefer turning off the suspect's option over dropping the
    mod. The user launches; give them the one thing to do and what each outcome means. With no
    suspect, halve the mods: comment out half of the non-**permanent** ones for the test, never
    a permanent one, since the world would lose what it holds. Test on a new world when the

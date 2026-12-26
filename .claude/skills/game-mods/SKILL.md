@@ -94,6 +94,21 @@ Branches:
    against each). Install in small batches, riskiest mods (native DLLs, replaced assets,
    permanent ones) apart from the rest, so a crash names few suspects.
 
+   Before that, where the list has a `loadTest` (Palworld), run the **load test** yourself on
+   each selection that deploys a new mod:
+
+   ```
+   mods-test <game> <selection> --from <checkout>
+   ```
+
+   It starts the game through Steam on a screen nobody sees, muted and on copies of the saves and
+   settings, waits for the main menu, stops it, and prints a verdict. `--from` tests that
+   checkout's list without a rebuild; without it, the installed one. Get the user's OK once per
+   session, since Steam shows them as playing and it takes the GPU, and run it only while they
+   play nothing. Run it in the background: it can take 6 minutes. On PASS, look at the
+   `screen.png` it names and read the errors it lists as new; with both clean, give each mod
+   it loaded **loads, not played**. On FAIL, go to [`debug.md`](debug.md).
+
    Then **the test**: ask the user to load a world and try a short list, one line per mod with
    what should happen. When they report back, first confirm from
    `/games/mods/overlay/<game>/launch.log` that the selection launched and not vanilla, read
