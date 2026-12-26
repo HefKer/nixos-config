@@ -827,6 +827,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   down to play.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
 
+- <a id="mod-load-test"></a>**A command that tells whether a modded game still
+  loads, without showing it.** `mods-test palworld solo` starts the game through
+  Steam in a headless `cage`, muted, over throwaway copies of its saves, settings
+  and Proton prefix, waits for the main menu in the mod loader's log, takes a
+  screenshot, stops it, and lists the errors the last real launch didn't have. It
+  refuses while a game runs, gives way when you start one, and proves the real
+  files unchanged; `--from` tries a mod list from any checkout before a rebuild.
+  [`modules/roles/workstation/gaming/mods/load-test.sh`](modules/roles/workstation/gaming/mods/load-test.sh),
+  [`modules/roles/workstation/gaming/mods/launch.sh`](modules/roles/workstation/gaming/mods/launch.sh)
+
 - <a id="nix-fish-completions"></a>**Fish completions generated from Nix
   data.** A package writes `share/fish/vendor_completions.d/<cmd>.fish` from the
   same attrset its script is built from, so a new entry completes with no second

@@ -33,6 +33,12 @@
     # What our own mods (pkgs/pal-mods) remember, one file per mod and world.
     "drive_c/users/steamuser/AppData/Local/Pal/Saved/OwnMod-*"
   ];
+  # BPModLoaderMod, which UE4SS ships, logs an actor in each map it enters; PL_Title is the main menu's.
+  loadTest = {
+    log = "Pal/Binaries/Win64/ue4ss/UE4SS.log";
+    ready = "BPModLoaderMod.*/PL_Title\\.PL_Title";
+    crashes = "drive_c/users/steamuser/AppData/Local/Pal/Saved/Crashes";
+  };
   # Each selection keeps its own worlds.
   owned = [
     {

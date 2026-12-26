@@ -37,6 +37,11 @@ snapshot() {
 }
 
 vanilla() {
+  # A load test shows nothing on the user's screens and never opens the real saves, so it has no vanilla to fall back to.
+  if [ -n "$testing" ]; then
+    log "test refused: $1"
+    exit 1
+  fi
   log "vanilla: $1"
   shift
   local paths=()
@@ -48,17 +53,31 @@ vanilla() {
   exec "$@"
 }
 
-sel=$(get .default) ignore=
+sel=$(get .default) ignore='' testing=''
 pick=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mods/$game.pick
 if [ -f "$pick" ]; then
   if [ $(($(date +%s) - $(stat -c %Y "$pick"))) -lt 300 ]; then
-    { read -r sel; read -r ignore; } <"$pick"
+    { read -r sel; read -r ignore; read -r testing || true; } <"$pick"
   else
     log "stale pick ignored"
   fi
   rm -f "$pick"
 fi
-log "launch, selection $sel${ignore:+ ($ignore)}"
+installed=$(grep -oP '"buildid"\s+"\K[0-9]+' "$(get .library)/appmanifest_$(get .appId).acf" 2>/dev/null || echo unknown)
+
+# load-test pick: mods-test holds the lock while it waits, and has put throwaway copies of all this game writes in $base/.test.
+if [ -n "$testing" ]; then
+  if flock -n "$(dirname "$pick")/test.lock" true; then
+    notify "A load test's launch arrived after the test ended, so nothing was started. Launch again to play."
+    exit 1
+  fi
+  notify() { log "$1"; }
+  real_base=$base base=$base/.test
+  cfg=$base/config.json
+  # The copies are cleared for the installed build, as the real dirs will be once the list is bumped to it.
+  build=$installed
+fi
+log "launch, selection $sel${ignore:+ ($ignore)}${testing:+ ($testing)}"
 
 [ "$sel" != vanilla ] || vanilla "picked" "$@"
 tree=$(get ".selections[\"$sel\"] // empty")
@@ -68,13 +87,12 @@ tree=$(get ".selections[\"$sel\"] // empty")
 }
 
 paused=$(jq -r --arg s "$sel" '.paused[$s] // empty' "$cfg")
-if [ -n "$paused" ] && [ "$ignore" != ignore-build ]; then
+if [ -n "$paused" ] && [ "$ignore" != ignore-build ] && [ -z "$testing" ]; then
   notify "$sel is paused: launching vanilla. $paused. Mods anyway: mods-pick $game $sel --ignore-build."
   vanilla "$sel paused: $paused" "$@"
 fi
 
 # Update guard: a build the mod list wasn't verified on launches vanilla.
-installed=$(grep -oP '"buildid"\s+"\K[0-9]+' "$(get .library)/appmanifest_$(get .appId).acf" 2>/dev/null || echo unknown)
 if [ "$installed" != "$build" ] && [ "$ignore" != ignore-build ]; then
   notify "Build $installed isn't the verified $build: launching vanilla. Mods anyway: mods-pick $game $sel --ignore-build. Re-check the list with the game-mods skill."
   vanilla "build $installed, verified $build" "$@"
@@ -144,6 +162,7 @@ fi
 
 # Each owned path (saves, loader state) gets the selection's own copy, seeded once from vanilla's.
 binds=()
+[ -z "$testing" ] || binds+=(--ro-bind "$real_base" "$real_base" --bind "$base/prefix" "$STEAM_COMPAT_DATA_PATH")
 save_paths=()
 while IFS=$'\t' read -r in path isfile save; do
   real=$(real_path "$in" "$path") mine=$owned/$in/$path
@@ -159,6 +178,7 @@ while IFS=$'\t' read -r in path isfile save; do
     fi
   fi
   if [ ! -e "$real" ]; then
+    [ -z "$testing" ] || vanilla "$real doesn't exist yet: launch the game once"
     mkdir -p "$(dirname "$real")"
     if [ "$isfile" = true ]; then touch "$real"; else mkdir -p "$real"; fi
   fi
@@ -183,6 +203,29 @@ fi
 chmod -R u+rwx "$work" 2>/dev/null || true
 rm -rf "$work" && mkdir -p "$work"
 log "overlay $layer, upper $upper"
-exec bwrap --dev-bind / / \
-  --overlay-src "$install" --overlay-src "$layer" --overlay "$upper" "$work" "$install" \
-  "${binds[@]}" -- "$@"
+run=(bwrap --dev-bind / /
+  --overlay-src "$install" --overlay-src "$layer" --overlay "$upper" "$work" "$install"
+  "${binds[@]}")
+[ -n "$testing" ] || exec "${run[@]}" -- "$@"
+
+# The user's screens, sound and controllers are out of the test's reach; its display is a headless cage's.
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+for sock in "$runtime"/wayland-*[0-9] "$runtime"/niri.*.sock "$runtime"/pipewire-*[0-9r] /tmp/.X11-unix/X*; do
+  run+=(--ro-bind /dev/null "$sock")
+done
+for d in "$runtime/pulse" /dev/snd /dev/input; do
+  [ ! -d "$d" ] || run+=(--tmpfs "$d")
+done
+# Steam's preloads are for the game, not for the tools that start it.
+game_env=()
+for v in LD_PRELOAD LD_LIBRARY_PATH; do
+  [ -z "${!v:-}" ] || game_env+=("$v=${!v}")
+done
+unset LD_PRELOAD LD_LIBRARY_PATH NIRI_SOCKET WAYLAND_DISPLAY DISPLAY
+# A scope holds every process of the run, so mods-test stops them all and nothing else; systemd does it if mods-test died.
+# The inner sh stays as the parent: as cage's direct child, pressure-vessel doesn't find the X socket.
+# shellcheck disable=SC2016 # the inner sh expands these, inside cage
+exec systemd-run --user --scope --quiet --collect --unit=mods-test -p RuntimeMaxSec="$(cat "$base/limit")" -p TimeoutStopSec=10 -- \
+  env WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 cage -- \
+  sh -c 'echo "$WAYLAND_DISPLAY" >"$0"; "$@"; exit $?' "$base/display" \
+  "${run[@]}" -- env "${game_env[@]}" "$@" >>"$base/game.log" 2>&1

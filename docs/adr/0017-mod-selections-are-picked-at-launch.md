@@ -25,6 +25,13 @@ selections keep their mods (HefKer/nixos-issues#508). It is for a permanent mod
 (ADR 0016) that breaks: solo waits, online moves on to the new `build`. Like an update
 guard mismatch, `mods-pick --ignore-build` runs a paused selection anyway.
 
+A **load test** (HefKer/nixos-issues#507) goes through the same launch: `mods-test` writes a
+pick marked as a test, and the wrapper then runs the selection over throwaway copies of its
+dirs and of the whole Proton prefix, inside a headless `cage`, with the user's displays,
+sound and controllers masked. The user's saves and settings are out of its reach, and Steam Cloud
+sees only the real prefix, so it has nothing to upload. A test never falls back to vanilla: it stops
+instead. A list opts in with `loadTest`, which says how its loader's log shows the main menu.
+
 A **loader-selected game** is the one exception (HefKer/nixos-issues#486): its own
 loader already picks mods per launch from outside the install and leaves the install
 untouched, as me3 does for Elden Ring. Its mod list renders one loader profile per
