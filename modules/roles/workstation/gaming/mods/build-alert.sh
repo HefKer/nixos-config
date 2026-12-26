@@ -15,7 +15,8 @@ if [ "$installed" = "$build" ]; then
 fi
 [ "$(cat "$state" 2>/dev/null || true)" != "$installed" ] || exit 0
 
-# Recorded only once sent, so a failed send fails the unit and is retried.
-notify-send -a mods "$(get .title)" "Updated to build $installed (verified $build): mods launch vanilla until the list is re-checked with the game-mods skill."
+# Written before the send, so an unwritable state dir can't repeat the alert on every retry; moved into place after it, so a failed send is retried.
 mkdir -p "$(dirname "$state")"
-echo "$installed" >"$state"
+echo "$installed" >"$state.new"
+notify-send -a mods "$(get .title)" "Updated to build $installed (verified $build): mods launch vanilla until the list is re-checked with the game-mods skill."
+mv -f "$state.new" "$state"
