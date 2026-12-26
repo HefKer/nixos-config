@@ -51,6 +51,7 @@ in
 
       # AI (llm-agents.nix updates daily; nixpkgs lags by days to weeks)
       llm-agents.claude-code
+      llm-agents.claude-desktop # voice conversations, which the terminal lacks
       sox # claude-code's /voice records through it
       llm-agents.opencode
       llm-agents.herdr
