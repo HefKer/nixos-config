@@ -54,8 +54,9 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="convention-checks"></a>**Conventions as flake checks.** Grep-based
   checks fail `nix flake check` when a `custom.*` switch is set outside a host
   file, a host file declares options, a role file other than `default.nix`
-  declares a switch, a literal duplicates `lib/consts.nix`, or
-  a comment runs past one line. [`checks/default.nix`](checks/default.nix) ·
+  declares a switch, a literal duplicates `lib/consts.nix`,
+  a comment runs past one line, or a curl header argument expands a variable,
+  which would put a key in the process list. [`checks/default.nix`](checks/default.nix) ·
   [81de6a9](https://github.com/HefKer/nixos-config/commit/81de6a9),
   [75cefaa](https://github.com/HefKer/nixos-config/commit/75cefaa)
 - <a id="pre-commit"></a>**Pre-commit on the staged files only.** The hook

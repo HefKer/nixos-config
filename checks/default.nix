@@ -199,6 +199,12 @@ in
       "code comments are one line (CODING_STANDARDS.md); a comment line directly under another counts as its continuation, so merge them or move one:"
       "find . -name '*.nix' -exec awk 'FNR==1{p=0} /^[[:space:]]*#/{if(p)print FILENAME\":\"FNR\": \"$0; p=1; next} {p=0}' {} +";
 
+  # An expanded header lands in curl's argv, which any local user can read; `@<(printf …)` and `@file` pass.
+  no-secret-in-curl-argv =
+    noMatches "no-secret-in-curl-argv"
+      "a curl header argument holds a shell expansion, visible in the process list; pass it as --header @<(printf …), as pkgs/torrent-scan does:"
+      "grep -rnP --include='*.nix' --include='*.sh' \"(?<![\\w-])(-[A-Za-z]*H|--header)(\\s+|=)?+(?![\\\"']?@)('[^']*'|\\\"[^\\\"\\$]*\\\"|[^\\s'\\\"\\$;|&])*(\\\"[^\\\"\\$]*)?\\\\$\" .";
+
   # filestatus trusts the sops metadata, so values are inspected too; only key paths are printed, never values; dots/ is skipped, since spotting a plaintext credential in a dotfile needs a secret scanner, not sops.
   secrets-encrypted =
     pkgs.runCommandLocal "check-secrets-encrypted"
