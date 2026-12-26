@@ -296,7 +296,7 @@
           fi
         done
         [ -n "$key" ] || exit 0
-        api() { curl -fsS --max-time 5 -H "X-API-Key: $key" "http://${guiAddress}/rest/$1" 2>/dev/null; }
+        api() { curl -fsS --max-time 5 --header @<(printf 'X-API-Key: %s\n' "$key") "http://${guiAddress}/rest/$1" 2>/dev/null; }
         conns=$(api system/connections) || exit 0
         stats=$(api stats/device) || exit 0
 
