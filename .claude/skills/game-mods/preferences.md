@@ -16,6 +16,9 @@ its name at the end.
   common chests went; Grade 3 and up stayed.
 - **Predictable automation.** It touches only what the player would have moved: Quick Stack
   stores item types a chest already holds, and nothing else.
+- **Few keys to remember.** A bind is for something done many times a session, mid-action; the rest
+  goes behind one menu. HotkeyGUI earned its key (Sons of the Forest): it replaces a slow 3D
+  backpack.
 - **Client-only mods go in every selection**, unless the solo one already has something better
   for that job (the ring toggle is for online; Smart Mercy covers solo). Which mod goes where
   is the agent's call, stated in the hand-back.

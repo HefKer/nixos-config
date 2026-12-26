@@ -50,14 +50,19 @@ Branches:
 
    Then **check it against the list**, for every selection it would join:
    - **job**: another mod, or the game itself since a patch, already does it;
-   - **keys**: its default binds against the cheat sheet's and the game's own;
+   - **keys**: its default binds against the cheat sheet's and the game's own, and where each
+     belongs by the ladder in [`BINDS.md`](../../../pkgs/own-mods/skill/BINDS.md);
    - **code**: the game functions it hooks and the assets it replaces, against the other
      mods' (search the unpacked files; for a native DLL, its source or page);
    - **stated conflicts**: on its page, and on the pages of the mods it touches;
    - **removal**: what a world loses when the mod goes. A mod that costs something is **permanent**.
+   - **fragility**: what it builds on, from sturdy to fragile: the loader's or game's API, named game
+     functions and data, replaced assets, memory addresses. Fragile is fine while breaking costs only
+     a convenience.
 
    Rebind a key clash yourself. Any other conflict, and every permanent mod, goes to the user
-   before the fetch, with what would be lost. Done when each of the five has an answer per mod.
+   before the fetch, with what would be lost; a fragile permanent one also with its exit steps. Done
+   when each of the six has an answer per mod.
 3. **Fetch** each new file with `mod fetch` (`mod` without arguments prints its usage),
    preferring GitHub or Thunderstore when the author publishes there too: those entries carry
    a URL Nix can fetch on its own. Done when `mod fetch` printed an entry for every new mod.
@@ -79,7 +84,8 @@ Branches:
    clash goes back to the user, naming both mods and the file, to settle with `overrides`.
 5. **Settle its settings.** Read every option the mod has in its shipped config, set the ones
    `preferences.md` or the cheat sheet decides, and write its card in the cheat sheet
-   ([`notes.md`](notes.md)). Done when each mod has a card and the user is asked at most three
+   ([`notes.md`](notes.md)), naming the in-game screen that changes them where there is one.
+   Done when each mod has a card and the user is asked at most three
    choices per mod, each with your pick.
 6. **Hand back**: the commit, made with `git commit -m … -- <paths>` and naming the patch and
    build checked; the rebuild for the user to run, and whether Steam or the game has to be

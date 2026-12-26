@@ -78,7 +78,8 @@ Prefix:
 
 When no mod does the job, or one does it without a licence to change it, write a UE4SS Lua mod
 from the template: [`pkgs/pal-mods/README.md`](../../../../pkgs/pal-mods/README.md) has the
-steps, the shared code and how to read the game's own names. Its entry has `own` in place of
+steps, the shared code and how to read the game's own names, and the
+[`own-mods`](../../../../pkgs/own-mods/skill/SKILL.md) skill has the rules every own mod follows. Its entry has `own` in place of
 a fetched file's name and hash.
 
 ## Overlay fit and blockers
