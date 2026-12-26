@@ -381,6 +381,21 @@ layer-rule {
     block-out-from "screencast"
 }
 
+// Marks the window being cast (not a whole-monitor cast). Ring red too, or green shows beside it.
+// The red is dms/colors.kdl's urgent-color, copied: niri has no variables.
+window-rule {
+    match is-window-cast-target=true
+    border {
+        on
+        active-color "#e57e80"
+        inactive-color "#e57e80"
+    }
+    focus-ring {
+        active-color "#e57e80"
+        inactive-color "#e57e80"
+    }
+}
+
 // Example: enable rounded corners for all windows.
 // (This example rule is commented out with a "/-" in front.)
 /-window-rule {
