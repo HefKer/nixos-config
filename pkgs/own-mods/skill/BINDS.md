@@ -35,10 +35,10 @@ decent hotbar or wheel doesn't. One mod may provide both, on separate pages.
 
 ## The leader
 
-**Caps+Space** in every game; Vesktop has its own, in QuickActions. The menu behind it is the best
-one the game has: WayTooManyBinds for Minecraft (1.21.11 and up), PalWheel on trial for Palworld,
-else a `wlr-which-key` popup that sends the mod's combo. In a game with active anti-cheat, nothing
-sends keys.
+**Caps+Space** in every game, which the game receives as **Pause**; Vesktop has its own, in
+QuickActions. The menu behind it is the best one the game has: WayTooManyBinds for Minecraft
+(1.21.11 and up), undecided for Palworld (HefKer/nixos-issues#512), else a `wlr-which-key` popup
+that sends the mod's combo. In a game with active anti-cheat, nothing sends keys.
 
 An action behind the menu can sit on any awkward combo that clashes with nothing.
 

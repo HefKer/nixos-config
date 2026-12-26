@@ -92,6 +92,8 @@ it is broken pause solo and hold it, which leaves online its asset paks.
 ## Quirks
 
 - UE4SS fires a key bind only on an exact modifier match, so Shift+F5 leaves a mod's plain F5 alone.
+  It polls the held keys every 5 ms, so a key sent by software has to stay down 20 ms: under Proton
+  11 an instant press reaches the game but no UE4SS bind.
   Pal Toolkit reads raw keys and ignores modifiers. No Building Restrictions hardcodes F5–F11.
 - A Workshop package has no `enabled.txt`, since the game's own loader enables it: give it one as
   an entry of its own, as `remote-fast-travel-enabled` does. Subscribe to the item alone, never the
