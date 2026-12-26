@@ -27,12 +27,15 @@ let
       inherit name;
       runtimeInputs = with pkgs; [
         bubblewrap
+        cage
         coreutils
         findutils
         gnugrep
         gnutar
         jq
         libnotify
+        systemd
+        util-linux
         zstd
       ];
       text = builtins.readFile file;
@@ -81,6 +84,8 @@ let
         state = _: [ ];
         # Game config: globs under the prefix's pfx/ for the game's own settings, shared by every selection and only backed up.
         config = [ ];
+        # For mods-test: { log; ready; crashes; }, the loader's log in the install dir, the regex in it that means the main menu is up, and the crash dump dir under pfx/.
+        loadTest = null;
         # steam-config-nix settings the mods need, e.g. a loader's DLL override.
         app = { };
       };
@@ -100,6 +105,7 @@ let
           inherit (l)
             appId
             config
+            loadTest
             title
             build
             default
@@ -200,6 +206,10 @@ let
         inherit (l) appId;
         selections = lib.attrNames l.selections;
       };
+      test = {
+        inherit json;
+        inherit (l) loadTest;
+      };
     };
 
   built = lib.mapAttrs build lists;
@@ -247,6 +257,28 @@ let
       exec steam "steam://rungameid/$app"
     '';
   };
+  testCmd = pkgs.writeShellApplication {
+    name = "mods-test";
+    runtimeInputs = with pkgs; [
+      coreutils
+      diffutils
+      findutils
+      gnugrep
+      gnused
+      grim
+      jq
+      procps
+      systemd
+      util-linux
+    ];
+    runtimeEnv = {
+      MODS_GAMES = pkgs.writeText "mods-test-games.json" (
+        builtins.toJSON (lib.mapAttrs (_: b: b.pick // b.test) built)
+      );
+      MODS_LAUNCH = lib.getExe launch;
+    };
+    text = builtins.readFile ./load-test.sh;
+  };
   pickCompletions = pkgs.writeTextDir "share/fish/vendor_completions.d/mods-pick.fish" (
     ''
       complete -c mods-pick -f
@@ -285,7 +317,11 @@ in
   config = lib.mkIf config.custom.roles.workstation.gaming.enable {
     programs.steam.config.apps = lib.mkMerge (lib.mapAttrsToList (_: b: b.app) built);
     warnings = lib.concatMap (b: b.warnings) (lib.attrValues built);
-    environment.systemPackages = [ pickCmd ] ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
+    environment.systemPackages = [
+      pickCmd
+      testCmd
+    ]
+    ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
 
     systemd.user.services = {
       mods-backup = {

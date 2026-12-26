@@ -699,6 +699,12 @@ game build, and whether the user also saw it work in game. A new file or a new
 **verified build** clears it.
 _Avoid_: status, confirmation
 
+**Load test**:
+A run of one **mod selection** as far as the main menu, on a screen nobody sees
+and on throwaway copies of its saves and settings, to tell whether its mods
+load. Passing earns a **test mark** that says it wasn't played.
+_Avoid_: smoke test, dry run
+
 **Paused selection**:
 A **mod selection** that launches vanilla for a stated reason while the game's
 others keep their mods, usually waiting on a broken **permanent mod**.
