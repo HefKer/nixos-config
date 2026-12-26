@@ -54,8 +54,9 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="convention-checks"></a>**Conventions as flake checks.** Grep-based
   checks fail `nix flake check` when a `custom.*` switch is set outside a host
   file, a host file declares options, a role file other than `default.nix`
-  declares a switch, a literal duplicates `lib/consts.nix`, or
-  a comment runs past one line. [`checks/default.nix`](checks/default.nix) ·
+  declares a switch, a literal duplicates `lib/consts.nix`,
+  a comment runs past one line, or a curl header argument expands a variable,
+  which would put a key in the process list. [`checks/default.nix`](checks/default.nix) ·
   [81de6a9](https://github.com/HefKer/nixos-config/commit/81de6a9),
   [75cefaa](https://github.com/HefKer/nixos-config/commit/75cefaa)
 - <a id="pre-commit"></a>**Pre-commit on the staged files only.** The hook
@@ -821,8 +822,17 @@ together](#how-it-fits-together) for what that means when you copy one.
   its own saves bind-mounted in; a launcher per selection picks it, and one more
   opens the game's cheat sheet of mod keys, a Markdown file you write, which a
   niri window rule on `mods-keys` floats over the game. A game build the list
-  wasn't verified on launches vanilla with a notification.
+  wasn't verified on launches vanilla with a notification, and a path unit on
+  Steam's manifest says so once per build when the update lands, before you sit
+  down to play.
   [`modules/roles/workstation/gaming/mods/`](modules/roles/workstation/gaming/mods/)
+
+- <a id="nix-fish-completions"></a>**Fish completions generated from Nix
+  data.** A package writes `share/fish/vendor_completions.d/<cmd>.fish` from the
+  same attrset its script is built from, so a new entry completes with no second
+  edit and no dotfile: `mods-pick` offers the games, then that game's selections.
+  [`modules/roles/workstation/gaming/mods/default.nix`](modules/roles/workstation/gaming/mods/default.nix),
+  [`pkgs/mod/default.nix`](pkgs/mod/default.nix)
 
 - <a id="pal-recipe-hider"></a>**A Palworld mod that hides recipes you're done
   with.** At a crafting bench, an item you keep forever (bags, Pal gear, lanterns,
@@ -844,8 +854,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   `new-mod MyMod` copies a working UE4SS mod and prints its mod-list entry. Shared
   code, copied in at build time, covers what each mod would otherwise get wrong:
   key binds that queue nothing while idle, blueprint hooks that wait for their
-  class, settings and per-world state that survive a damaged file, and errors logged
-  once. The build runs every mod's real `main.lua` against a stand-in for UE4SS, so
+  class, settings and per-world state that survive a damaged file, and a part a game
+  update broke turning itself off and saying so in the game's own banner. The build runs every mod's real `main.lua` against a stand-in for UE4SS, so
   its keys, restarts and failures are tested without the game.
   [`pkgs/pal-mods/`](pkgs/pal-mods/)
 

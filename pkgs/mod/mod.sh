@@ -77,7 +77,7 @@ nexus_download() {
   key=$(nexus_key)
   [ -n "$key" ] || die "a Nexus download needs an API key (NEXUS_API_KEY or $NEXUS_API_KEY_FILE); without Premium, also the nxm:// link from the site's Mod Manager Download button. Or download it by hand and run: mod fetch FILE --from '$page'"
   q=$(sed -E 's/(^|&)user_id=[^&]*//g; s/^&//' <<<"$4")
-  link=$(curl -fsS "${appname[@]}" -H "apikey: $key" \
+  link=$(curl -fsS "${appname[@]}" --header @<(printf 'apikey: %s\n' "$key") \
     "https://api.nexusmods.com/v1/games/$1/mods/$2/files/$3/download_link.json${q:+?$q}" | jq -er '.[0].URI') ||
     die "Nexus refused the download link (free accounts need a fresh nxm:// link)"
   curl -fsSL --retry 3 -o "$tmp/dl" "${link// /%20}"

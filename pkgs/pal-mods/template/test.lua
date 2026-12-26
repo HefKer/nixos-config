@@ -31,13 +31,13 @@ menu.destroy()
 call("Setup", fake.object())
 start()
 call("Setup", fake.object())
-assert(fake.logged("opened 5 times") == 1 and fake.logged("failed") == 0)
+assert(fake.logged("opened 5 times") == 1 and fake.logged("is off") == 0)
 
 -- A game that answers nothing counts under `unknown` and breaks nothing.
 fake.objects["/Script/Engine.Default__GameplayStatics"] = nil
 start()
 call("Setup", fake.object())
-assert(fake.logged("opened 1 times") == 1 and fake.logged("failed") == 0)
+assert(fake.logged("opened 1 times") == 1 and fake.logged("is off") == 0)
 
 -- Switched off, it hooks nothing.
 local before, settings = fake.read(state), fake.read(dir .. "/config.lua")

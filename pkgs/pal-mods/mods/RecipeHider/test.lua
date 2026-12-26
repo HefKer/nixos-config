@@ -256,7 +256,7 @@ menu.destroy()
 fake.queued = 0
 fake.press("SHIFT+F10")
 fake.press(HIDE_KEY)
-assert(fake.queued == 1 and fake.logged("failed") == 0)
+assert(fake.queued == 1 and fake.logged("is off") == 0)
 
 -- Another world has its own choices; one with no id still works.
 world = "FFFF"
@@ -293,7 +293,7 @@ for name, breakIt in pairs(breaks) do
   menu = openBench()
   expect(menu, without())
   menu:RefleshFIltering()
-  assert(fake.logged("automatic hiding failed") == 1, name)
+  assert(fake.logged("automatic hiding is off") == 1, name)
   pointAndPress(menu, "Bow")
   expect(menu, without("Bow"))
 end
@@ -352,3 +352,57 @@ menu = openBench()
 menu.CommonTileView_146.GetItemAt = nil
 menu:RefleshFIltering()
 expect(menu, without())
+assert(fake.logged("] hiding is off") == 1)
+
+-- A build lacking one hooked function loses only the part that needs it, told on screen.
+for name, part in pairs({ [SHOWN] = "tinting hidden recipes", Destruct = "using the hide and show keys" }) do
+  healthy()
+  fake.title()
+  fake.objects[BENCH .. ":" .. name] = nil
+  fake.load(dir)
+  world = "lacking" .. part
+  local functions = {
+    Setup = function() end, RefleshFIltering = function() end, Destruct = function() end,
+    OnHoveredRecipeSlot = function() end, OnUnhoveredRecipeSlot = function() end, [SHOWN] = function() end,
+  }
+  functions[name] = nil
+  call = fake.class(BENCH, functions)
+  assert(fake.logged("is off") == 0, "judged a class that may still be loading")
+  fake.settle()
+  fake.enterWorld()
+  fake.settle()
+  assert(#fake.banners == 1 and fake.banners[1] == "Recipe Hider: " .. part .. " is off, the game changed", part)
+  fake.queued = 0
+  menu = openBench()
+  fake.press(HIDE_KEY)
+  assert(fake.queued == (name == "Destruct" and 0 or 1), "a key of a part that is off queued work")
+end
+
+-- An item kind the game dropped takes only itself along.
+healthy()
+world = "kinds"
+local kinds = {}
+for kind, value in pairs(TYPES) do kinds[kind] = kind ~= "Essential_Lamp" and value or nil end
+fake.objects["/Script/Pal.EPalItemTypeB"] = fake.enum("EPalItemTypeB", kinds)
+start()
+menu = openBench()
+expect(menu, without(table.unpack(SMART)))
+assert(fake.logged("hiding some one-time items is off: no item kind Essential_Lamp") == 1)
+
+-- Without the weapon and armor groups only the rarity rule goes.
+fake.objects["/Script/Pal.EPalItemTypeA"] = fake.enum("EPalItemTypeA", { Material = 5 })
+start()
+expect(openBench(), without(table.unpack(SMART)))
+assert(fake.logged("hiding lower rarities is off") == 1 and fake.logged("automatic hiding is off") == 0)
+
+-- A part that broke doesn't keep the keys queueing once the bench closes.
+healthy()
+start()
+menu = openBench()
+call("OnHoveredRecipeSlot", menu, fake.object())
+fake.press(HIDE_KEY)
+assert(fake.logged("hiding by hand is off") == 1)
+call("Destruct", menu)
+fake.queued = 0
+fake.press("SHIFT+F10")
+assert(fake.queued == 0)

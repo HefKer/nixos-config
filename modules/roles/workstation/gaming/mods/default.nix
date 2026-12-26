@@ -39,6 +39,7 @@ let
     };
   launch = script "mods-launch" ./launch.sh;
   backup = script "mods-backup" ./backup.sh;
+  buildAlert = script "mods-build-alert" ./build-alert.sh;
   # Rendered at a fixed 80 columns, which the niri rule for app-id mods-keys fits: the pty still has its initial size here, so its width can't be asked for.
   showKeys = pkgs.writeShellApplication {
     name = "mods-keys";
@@ -202,9 +203,10 @@ let
     };
 
   built = lib.mapAttrs build lists;
+  picks = lib.mapAttrs (_: b: b.pick) built;
 
   # mods-pick GAME SELECTION [--ignore-build] [--launch]: the game's next launch within 5 minutes uses SELECTION; --launch first closes Steam if the patcher waits on it.
-  pickCmd = pkgs.writeShellApplication {
+  pickScript = pkgs.writeShellApplication {
     name = "mods-pick";
     runtimeInputs = [
       pkgs.coreutils
@@ -213,7 +215,7 @@ let
       pkgs.systemd
     ];
     text = ''
-      games=${lib.escapeShellArg (builtins.toJSON (lib.mapAttrs (_: b: b.pick) built))}
+      games=${lib.escapeShellArg (builtins.toJSON picks)}
       usage() { echo "usage: mods-pick GAME SELECTION|vanilla [--ignore-build] [--launch]; games and selections: $(jq -r 'to_entries[] | "\(.key): \(.value.selections | join(" "))"' <<<"$games" | paste -sd ';')" >&2; exit 2; }
       [ $# -ge 2 ] || usage
       game=$1 sel=$2 ignore="" launch=""
@@ -245,24 +247,87 @@ let
       exec steam "steam://rungameid/$app"
     '';
   };
+  pickCompletions = pkgs.writeTextDir "share/fish/vendor_completions.d/mods-pick.fish" (
+    ''
+      complete -c mods-pick -f
+      complete -c mods-pick -n 'test (count (commandline -opc)) = 1' -a '${toString (lib.attrNames picks)}'
+      complete -c mods-pick -n 'test (count (commandline -opc)) -ge 3' -l ignore-build -d 'Skip the build check'
+      complete -c mods-pick -n 'test (count (commandline -opc)) -ge 3' -l launch -d 'Start the game now'
+    ''
+    + lib.concatStrings (
+      lib.mapAttrsToList (game: pick: ''
+        complete -c mods-pick -n 'test (count (commandline -opc)) = 2; and test (commandline -opc)[2] = ${game}' -a '${
+          toString (pick.selections ++ [ "vanilla" ])
+        }'
+      '') picks
+    )
+  );
+  pickCmd = pkgs.symlinkJoin {
+    name = "mods-pick";
+    paths = [
+      pickScript
+      pickCompletions
+    ];
+    meta.mainProgram = "mods-pick";
+  };
 in
 {
   imports = [ ./archive.nix ];
+
+  options.custom.roles.workstation.gaming.mods.picks = lib.mkOption {
+    type = lib.types.attrs;
+    internal = true;
+    readOnly = true;
+    default = picks;
+    description = "Each mod list's appId and selection names, for the commands that complete them.";
+  };
 
   config = lib.mkIf config.custom.roles.workstation.gaming.enable {
     programs.steam.config.apps = lib.mkMerge (lib.mapAttrsToList (_: b: b.app) built);
     warnings = lib.concatMap (b: b.warnings) (lib.attrValues built);
     environment.systemPackages = [ pickCmd ] ++ lib.concatMap (b: b.desktop) (lib.attrValues built);
 
-    systemd.user.services.mods-backup = {
-      description = "Back up modded games' mod settings, saves and game config";
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${lib.getExe backup} ${cfg.dir}/backup ${
-          lib.concatMapStringsSep " " (b: "${b.json}") (lib.attrValues built)
-        }";
+    systemd.user.services = {
+      mods-backup = {
+        description = "Back up modded games' mod settings, saves and game config";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${lib.getExe backup} ${cfg.dir}/backup ${
+            lib.concatMapStringsSep " " (b: "${b.json}") (lib.attrValues built)
+          }";
+        };
       };
-    };
+    }
+    // lib.mapAttrs' (
+      game: b:
+      lib.nameValuePair "mods-build-alert-${game}" {
+        description = "Notify when ${game}'s installed build isn't its mod list's verified one";
+        # Also at login, for an update written while nothing watched.
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        # Steam writes the manifest in bursts, and a start limit hit would stop the path unit for good.
+        startLimitIntervalSec = 0;
+        serviceConfig = {
+          Type = "oneshot";
+          # A path unit misses writes made while its service runs, so let the burst end before reading.
+          ExecStartPre = "${pkgs.coreutils}/bin/sleep 2";
+          ExecStart = "${lib.getExe buildAlert} ${b.json}";
+          # At login the notification daemon may not be up yet.
+          Restart = "on-failure";
+          RestartSec = 30;
+        };
+      }
+    ) built;
+    systemd.user.paths = lib.mapAttrs' (
+      game: b:
+      lib.nameValuePair "mods-build-alert-${game}" {
+        description = "Watch ${game}'s Steam manifest for a new build";
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        pathConfig.PathChanged = "${cfg.library}/appmanifest_${b.pick.appId}.acf";
+      }
+    ) built;
     systemd.user.timers.mods-backup = {
       wantedBy = [ "timers.target" ];
       timerConfig = {

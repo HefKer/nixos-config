@@ -6,9 +6,8 @@ local MOVED = "/Script/Pal.PalMapObjectDisplayCharacterModel:OnUpdateCharacterCo
 local BUILT = "/Script/Pal.PalBuildObject:OnFinishBuildWork_ServerInternal"
 local PAWN, PLAYER, CLIMB, BLOCK = 2, 16, 27, 2
 
-local cages, delayed
-FindAllOf = function(class) return class == "BP_BuildObject_DisplayCharacter_C" and cages or nil end
-ExecuteInGameThreadWithDelay = function(_, fn) delayed[#delayed + 1] = fn end
+local CAGE = "BP_BuildObject_DisplayCharacter_C"
+local settle = fake.settle
 
 local function part()
   local responses = { [PAWN] = BLOCK, [PLAYER] = BLOCK, [CLIMB] = BLOCK }
@@ -28,16 +27,9 @@ local function cage()
 end
 
 local function start(...)
-  cages, delayed = { ... }, {}
-  fake.objects[MOVED], fake.objects[BUILT] = fake.object(), fake.object()
+  fake.instances[CAGE] = { ... }
+  fake.objects[PART], fake.objects[MOVED], fake.objects[BUILT] = fake.object(), fake.object(), fake.object()
   fake.load(dir)
-end
-
-local function settle()
-  local due = delayed
-  delayed = {}
-  for _, fn in ipairs(due) do fn() end
-  return #due
 end
 
 local function announce() for _, fn in ipairs(fake.waiting[PART]) do assert(not fn()) end end
@@ -60,7 +52,7 @@ end
 -- Nothing is queued without a cage; every cage opens once announced, and only after a delay.
 local first, second = cage(), cage()
 start(first, second)
-assert(#delayed == 0)
+assert(#fake.delayed == 0)
 announce()
 assertWalls(first, BLOCK)
 assert(settle() == 2)
@@ -77,7 +69,7 @@ for _, event in ipairs({ { MOVED }, { BUILT, building("DisplayCharacter") } }) d
 end
 start(cage())
 hook(BUILT, building("Wooden_Wall"))
-assert(#delayed == 0, "another building queued work")
+assert(#fake.delayed == 0, "another building queued work")
 
 -- Cages gone by the time the work runs, or none at all.
 local gone = cage()
@@ -86,24 +78,53 @@ start(gone)
 announce()
 settle()
 assertWalls(gone, BLOCK)
-cages = nil
+fake.instances[CAGE] = nil
 announce()
 settle()
-assert(fake.logged("skipped") == 0)
+assert(fake.logged("is off") == 0)
 
--- A build lacking one wall still opens the others, and says so once.
+-- A build lacking one wall still opens the others, and says so once, on screen too.
+fake.title()
 local odd = cage()
 odd.CageWall1 = nil
-start(odd)
+start(odd, cage())
+fake.enterWorld()
+announce()
+fake.delayed[2] = nil
+settle()
+assert(fake.logged("is off") == 0, "judged a cage that may still be loading")
 announce()
 settle()
+settle()
+assert(#fake.banners == 1 and fake.banners[1] == "Cage Walk-In: walking through some cage walls is off, the game changed")
 assert(odd.CageWallCollision4.responses[PLAYER] == 0 and fake.logged("no CageWall1") == 1)
 
 -- A build lacking the hooked functions still opens cages as they load.
-cages, delayed = { first }, {}
+fake.title()
+fake.instances[CAGE] = { first }
 fake.objects[MOVED], fake.objects[BUILT] = nil, nil
 fake.load(dir)
 first.CageWall1.responses[PLAYER] = BLOCK
 announce()
 settle()
 assertWalls(first, 0)
+
+-- Those failed while the title was showing, so the player reads it once in the world.
+assert(#fake.banners == 0)
+fake.enterWorld()
+settle()
+assert(#fake.banners == 2 and fake.banners[2] == "Cage Walk-In: opening a cage you just built is off, the game changed")
+
+-- Without what announces a cage, the mod says so instead of failing to load.
+start()
+fake.objects[PART] = nil
+fake.load(dir)
+assert(fake.logged("walking through cage walls is off") == 1 and fake.logged("loaded") == 1)
+
+-- With no wall opening, all of it is off.
+local shut = cage()
+for side = 1, 4 do shut["CageWallCollision" .. side], shut["CageWall" .. side] = nil, nil end
+start(shut)
+announce()
+settle()
+assert(fake.logged("walking through cage walls is off") == 1)
