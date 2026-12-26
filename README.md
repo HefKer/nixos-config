@@ -849,6 +849,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   its keys, restarts and failures are tested without the game.
   [`pkgs/pal-mods/`](pkgs/pal-mods/)
 
+- <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
+  bundled `own-mods` skill covers any program that loads others' code, with a short
+  file each for Palworld, Vesktop and Minecraft. A bind is the last resort after acting
+  alone, acting in context, or a menu behind one leader key; an option has to be a
+  trigger, a taste, a list of game content or an off switch; an update that breaks a
+  part turns off that part and says so. Publishing is a separate step with its own
+  checklist.
+  [`pkgs/own-mods/`](pkgs/own-mods/)
+
 - <a id="game-mods-skill"></a>**An agent skill that mods a game and remembers
   what it learned.** It pins the installed build from the Steam manifest and the
   patch notes, researches each mod against that patch (Nexus through its keyless

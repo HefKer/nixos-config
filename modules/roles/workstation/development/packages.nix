@@ -57,6 +57,7 @@ in
       llm-agents.collie
       (callPackage ../../../../pkgs/skillshare.nix { })
       (callPackage ../../../../pkgs/new-software { })
+      (callPackage ../../../../pkgs/own-mods { })
 
       # Microsoft Power Platform
       (callPackage ../../../../pkgs/pac { })

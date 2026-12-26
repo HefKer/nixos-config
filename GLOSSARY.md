@@ -607,6 +607,33 @@ be captured into it unfiltered. Only capture-heavy public projects have one;
 every other project keeps its issues on its own repo.
 _Avoid_: issues repo, inbox
 
+### Mods
+
+**Own mod**:
+A mod the user wrote, for any program that loads others' code into itself: a
+game, or Discord through Vencord. Starts out personal; publishing is a later step.
+_Avoid_: custom mod, homemade mod
+
+**Installed mod**:
+A mod someone else wrote. Its code isn't changed here, only its settings and
+binds.
+_Avoid_: third-party mod, external mod
+
+**Mod menu**:
+The one menu in a game that lists mod actions by name, opened with the
+**leader**. For what is used rarely.
+_Avoid_: action menu, hotkey menu
+
+**Quick panel**:
+A menu of a game's own actions or items that the user filled and picks from by
+position, opened with its own bind. For what is used constantly.
+_Avoid_: radial, wheel, hotbar
+
+**Settings manager**:
+A mod whose job is changing other mods' settings from inside the program, either
+by reading their settings files or by having them opt in.
+_Avoid_: config menu, mod menu (that lists actions)
+
 ### Game mods
 
 **Mod list**:
@@ -634,9 +661,15 @@ hand.
 _Avoid_: mod profile, preset
 
 **Mod settings**:
-Files a mod writes while the game runs to remember its options. Each **mod
-selection** keeps its own, and they outlive an uninstall of the game.
+What the user chose for a mod, whether edited in a file or on its settings
+screen. In a game, each **mod selection** keeps its own unless the mod stores
+them where all share them, and they outlive an uninstall of the game.
 _Avoid_: config, preferences
+
+**Mod state**:
+What a mod remembers by itself as it is used, such as the recipes hidden so far.
+Losing it makes the mod forget, never misbehave.
+_Avoid_: mod data, save data
 
 **Game config**:
 Files the game itself writes in its Proton prefix to remember its own options
