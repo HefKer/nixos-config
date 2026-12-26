@@ -726,7 +726,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   one `alarm` before each: added, relabelled or removed as the calendar
   changes, while hand-set alarms are never touched. Each alarm's ID hashes the
   event and its start, so both machines can run it and write the same bytes
-  into the synced folder, and an unreachable feed changes nothing.
+  into the synced folder, and an unreachable feed changes nothing. Cancelling
+  one keeps its file, marked, until its time has passed, so the next run on
+  either machine doesn't add it back.
   [`pkgs/gcal-alarms/`](pkgs/gcal-alarms/) ·
   [`alarm.nix`](homes/modules/alarm.nix)
 - <a id="backlog"></a>**Ideas straight into a project's GitHub backlog.**

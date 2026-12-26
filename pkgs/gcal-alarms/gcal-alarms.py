@@ -93,13 +93,14 @@ def main():
         if at <= now:
             continue
         if cur is None:
+            # New, or cancelled by the user, which ls leaves out and add leaves cancelled.
             run("add", "--id", aid, "--source", SOURCE, f"@{at}", title)
         elif cur["source"] == SOURCE and cur["label"] != title and cur["at"] > now:
             # A renamed event; the alarm keeps its at=, which a snooze may have moved.
             run("add", "--id", aid, "--source", SOURCE, f"@{cur['at']}", title)
     for aid, cur in sorted(have.items()):
         if cur["source"] == SOURCE and aid not in want and cur["at"] > now:
-            run("rm", aid)
+            run("rm", "--source", SOURCE, aid)
     return 1 if failed else 0
 
 

@@ -325,6 +325,12 @@ after ringing. Removing it ends the series; snoozing it delays only the ring
 going off now; skipping it silences only its next ring.
 _Avoid_: recurring alarm, schedule
 
+**Cancelled alarm**:
+A one-time alarm set by a job, such as one before a calendar event, that the
+user removed before it rang. It never rings, and until its time has passed the
+job can't set it again.
+_Avoid_: tombstone, skipped alarm
+
 ### Attention
 
 **Notification**:

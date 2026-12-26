@@ -115,6 +115,43 @@ runCommandLocal "alarm-tests"
     on '2026-11-25 14:59:00' alarm snooze 0000beef >/dev/null
     expect "$(field 0000beef source)" job "a snooze keeps source="
 
+    on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" class >/dev/null
+    on '2026-11-25 12:00:00' alarm rm 0000beef
+    expect "$(cat /build/store/0000beef)" "$(printf 'at=%s\nlabel=class\nsource=job\ncancelled=1' "$at")" "rm marks a job's one-shot cancelled"
+    expect "$(on '2026-11-25 12:00:00' alarm ls --json | jq 'map(select(.id == "0000beef")) | length')" 0 "ls leaves it out"
+    : >"$LOG"
+    on '2026-11-25 12:00:00' alarm sync
+    on '2026-11-25 15:00:00' alarm ring 0000beef "$at"
+    expect "$(grep -c -e 0000beef -e notify "$LOG")" 0 "it gets no timer and doesn't ring"
+    if on '2026-11-25 12:00:00' alarm snooze 0000beef 2>/dev/null || on '2026-11-25 12:00:00' alarm rm 0000beef 2>/dev/null; then
+      echo "FAIL a cancelled alarm can't be snoozed or cancelled again"; fail=1
+    fi
+    marker=$(cat /build/store/0000beef)
+    on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" renamed 2>/dev/null ||
+      { echo "FAIL adding a cancelled ID succeeds"; fail=1; }
+    on '2026-11-25 12:00:00' alarm rm --source job 0000beef || { echo "FAIL a job's rm of a cancelled ID succeeds"; fail=1; }
+    expect "$(cat /build/store/0000beef)" "$marker" "a job's add and rm leave the marker alone"
+    on '2026-11-25 15:00:00' alarm add --id 0000beef --source job "@$((at + 60))" again >/dev/null
+    expect "$(field 0000beef label)$(field 0000beef cancelled)" again "once its time has passed, the ID can be set again"
+    if on '2026-11-25 12:00:00' alarm rm --source other 0000beef 2>/dev/null; then
+      echo "FAIL a job can't remove another source's alarm"; fail=1
+    fi
+    on '2026-11-25 12:00:00' alarm rm --source job 0000beef
+    expect "$(ls /build/store/0000beef 2>/dev/null)" "" "a job's own removal deletes the file"
+
+    on '2026-11-25 12:00:00' alarm add --id 0000beef --source job "@$at" class >/dev/null
+    on '2026-11-25 12:00:00' alarm add --id 0000cafe --source job weekdays 9:00 series >/dev/null
+    on '2026-11-25 12:00:00' alarm rm "$once"
+    expect "$(ls "/build/store/$once" 2>/dev/null)" "" "rm deletes a hand-set alarm"
+    on '2026-11-25 12:00:00' alarm rm --all
+    expect "$(ls /build/store)" 0000beef "rm --all deletes the rest, a job's repeating alarm included, and marks the job's one-shot"
+    on '2026-11-25 12:00:00' alarm rm --all
+    expect "$(ls /build/store)" 0000beef "a second rm --all leaves the marker"
+    on '2026-11-25 14:59:59' alarm sync
+    expect "$(ls /build/store)" 0000beef "the marker stays until the alarm's time"
+    on '2026-11-25 15:00:00' alarm sync
+    expect "$(ls /build/store)" "" "a sync after it removes the marker"
+
     if [ "$fail" != 0 ]; then exit 1; fi
     touch $out
   ''
