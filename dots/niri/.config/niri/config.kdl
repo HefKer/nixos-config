@@ -444,6 +444,9 @@ binds {
     // The desktop leader: herdr's prefix plus Mod, a which-key popup of rare desktop actions and app IPC
     // actions; its menu is ~/.config/wlr-which-key/config.yaml (wlr-which-key from the nixos flake's binds module).
     Mod+Ctrl+Space hotkey-overlay-title="Desktop Leader" { spawn "wlr-which-key"; }
+    // Palworld's mod actions, by name (~/.config/wlr-which-key/palworld.yaml). Kanata's Caps+Space sends this key (F17) only in that
+    // game's layer. Not repeatable: a replay would press a mod's keys outside the moment they were meant for.
+    XF86Launch8 repeat=false hotkey-overlay-title="Palworld Mod Menu (Caps+Space in the Game)" { spawn "wlr-which-key" "palworld"; }
     // Lists every open window in fuzzel and focuses the pick (from the nixos flake's window-pick).
     Mod+P hotkey-overlay-title="Pick a Window" { spawn "window-pick"; }
     // Plays a sound clip into the call; Mod+G as it's used more than meme-pick (from the nixos flake's memes package).

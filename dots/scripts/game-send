@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Presses a key combo in a game once it has the focus again, for a menu entry that stands in for a
+# mod's bind: game-send APP-ID COMBO
+#   game-send steam_app_1623730 ctrl+shift+f8
+# COMBO is dotool's names (`dotool --list-keys`) joined by +, the modifiers first.
+#
+# The keys go through the dotoold that dictation runs, a uinput keyboard, so they arrive as real
+# ones: wtype brings a keymap of its own, and Wine read its first key as Escape or 1. Each is held
+# 30 ms, as a mod that polls the keyboard (UE4SS, every 5 ms) misses an instant press, and the
+# modifiers go up last, so no poll sees the plain key.
+set -euo pipefail
+
+[[ $# -eq 2 ]] || { sed -n '2,5p' "$0" >&2; exit 2; }
+app=$1 combo=$2
+pipe=${DOTOOL_PIPE:-$XDG_RUNTIME_DIR/dotool-pipe}
+
+fail() {
+	notify-send -a "Mod menu" "Didn't press $combo" "$1"
+	exit 1
+}
+
+[[ -p $pipe ]] || fail "dotoold isn't running"
+
+IFS=+ read -ra keys <<<"$combo"
+down="" up=""
+for key in "${keys[@]}"; do
+	case $key in
+	ctrl | shift | alt) key=left$key ;;
+	esac
+	down+="keydown $key"$'\n'
+	up="keyup $key"$'\n'$up
+done
+
+# A popup with the keyboard leaves niri no focused window, so this also waits for it to close.
+focused() { [[ $(niri msg -j focused-window | jq -r '.app_id // empty') == "$app" ]]; }
+for _ in {1..40}; do
+	# Twice, with time for the game to take the focus.
+	if focused && sleep 0.1 && focused; then
+		# keydelay outlives this in the shared daemon, so its default 2 goes back.
+		# Opened for reading too, or a pipe with no reader would block.
+		printf 'keydelay 30\n%s%skeydelay 2\n' "$down" "$up" 1<>"$pipe" >"$pipe"
+		exit
+	fi
+	sleep 0.05
+done
+fail "The game doesn't have the focus"

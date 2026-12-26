@@ -37,11 +37,15 @@ decent hotbar or wheel doesn't. One mod may provide both, on separate pages.
 
 **Caps+Space** in every game, which kanata sends as **Pause**; Vesktop has its own, in
 QuickActions. The menu behind it is the best one the game has: WayTooManyBinds for Minecraft
-(1.21.11 and up), undecided for Palworld (HefKer/nixos-issues#512), else a `wlr-which-key` popup
-that sends the mod's combo. In a game with active anti-cheat, no menu
-sends keys.
+(1.21.11 and up), else a `wlr-which-key` popup that sends the mod's combo. In a game with active
+anti-cheat, no menu sends keys.
+
+The popup is on trial in Palworld (HefKer/nixos-issues#512): `dots/wlr-which-key/.config/wlr-which-key/palworld.yaml`
+holds its entries, picked by letter, since `wlr-which-key` has no search. There kanata sends F17
+instead of Pause, from a layer of the game's own, so niri can bind the popup without taking Pause
+from every other game.
 
 An action behind the menu can sit on any awkward combo that clashes with nothing.
 
-No menu is behind the leader until HefKer/nixos-issues#512 closes; the per-game bind list that will feed
-the menu is #513. Until then a rung 3 action gets a free combo and a row in the game's cheat sheet.
+The per-game bind list that will feed the menus is HefKer/nixos-issues#513. Until then a rung 3 action
+gets a free combo, a row in the game's cheat sheet and, in Palworld, an entry in the popup.
