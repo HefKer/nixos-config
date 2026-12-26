@@ -14,7 +14,7 @@ local SHOWING = "showing hidden recipes"
 local TINT = "tinting hidden recipes"
 local KEYS = "using the hide and show keys"
 
-local config = kit.config({
+local config, rereadConfig = kit.config({
   smart = true,
   hideKey = "SHIFT+LEFT_MOUSE_BUTTON",
   showKey = "SHIFT+F10",
@@ -26,7 +26,7 @@ local config = kit.config({
   },
   highestRarity = true,
   upgrades = {},
-})
+}, { "hideKey", "showKey" })
 
 local BENCH =
   "/Game/Pal/Blueprint/UI/UserInterface/IngameMenu/WBP_IngameMenu_WorkSpace.WBP_IngameMenu_WorkSpace_C"
@@ -39,7 +39,7 @@ local TINTED = { R = 1, G = 0.35, B = 0.85, A = 0.55 }
 local bench
 -- Addresses of tinted tiles; it outlives the bench, since the game reuses tiles.
 local tinted = {}
--- Item data is fixed while the game runs: recipe id -> { id, oneTime, family, rarity }.
+-- Fixed while neither the game nor config.lua changes: recipe id -> { id, oneTime, family, rarity }.
 local recipeById = {}
 local oneTimeTypes, rarityTypes
 
@@ -111,6 +111,7 @@ end
 
 local function open(menu)
   if bench and kit.same(bench.menu, menu) then return end
+  if rereadConfig() then recipeById, oneTimeTypes, rarityTypes = {}, nil, nil end
   bench = { menu = menu, choices = {}, smart = {} }
   bench.path = kit.statePath(kit.worldId(menu))
   if not bench.path then return end

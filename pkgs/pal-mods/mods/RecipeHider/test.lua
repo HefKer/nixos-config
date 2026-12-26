@@ -338,12 +338,12 @@ healthy()
 local config = fake.read(dir .. "/config.lua")
 fake.write(dir .. "/config.lua", (config:gsub("smart = true", "smart = false")))
 start()
-fake.write(dir .. "/config.lua", config)
 world = "manual"
 menu = openBench()
 expect(menu, without())
 pointAndPress(menu, "Bow")
 expect(menu, without("Bow"))
+fake.write(dir .. "/config.lua", config)
 
 -- A list that can't be read is left whole.
 healthy()
@@ -406,3 +406,38 @@ call("Destruct", menu)
 fake.queued = 0
 fake.press("SHIFT+F10")
 assert(fake.queued == 0)
+
+-- An edit counts from the next bench, a broken file changes nothing, and the keys wait for a restart.
+healthy()
+world = "live"
+start()
+local function edit(from, to)
+  local text, count = shipped:gsub(from, to)
+  assert(count == 1, from)
+  fake.write(dir .. "/config.lua", text)
+end
+local function reopen()
+  call("Destruct", menu)
+  menu = openBench()
+  return menu
+end
+menu = openBench()
+edit("smart = true", "smart = false")
+menu:RefleshFIltering()
+expect(menu, without(table.unpack(SMART)))
+expect(reopen(), without())
+fake.write(dir .. "/config.lua", shipped:sub(1, 200))
+expect(reopen(), without())
+assert(fake.logged("config.lua can't be read") == 1 and fake.logged("is off") == 0)
+edit('    "Essential_PalGear",[^\n]*\n', "")
+expect(reopen(), without("AdditionalInventory_001"))
+edit("highestRarity = true", "highestRarity = false")
+reopen().category = { "Bow", "Bow_2" }
+menu:RefleshFIltering()
+expect(menu, "Bow Bow_2")
+edit("SHIFT%+LEFT_MOUSE_BUTTON", "SHIFT+F9")
+reopen()
+assert(not fake.binds["SHIFT+F9"])
+pointAndPress(menu, "Bow")
+expect(menu, without("Bow", table.unpack(SMART)))
+fake.write(dir .. "/config.lua", shipped)

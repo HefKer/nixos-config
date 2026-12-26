@@ -31,7 +31,19 @@ What a mod may bind, offer as an option, log and test is in the
 - `kit.hookClass` waits for a blueprint class to load; its hooks run after the original. A patch that
   renames the class itself goes unnoticed, since that looks like a menu not opened yet.
 - `kit.config` reads `config.lua`, keeping the default for anything missing or broken. The list's
-  `settings` keep a user's edits.
+  `settings` keep a user's edits. Its second result reads the file again: call it when what the
+  settings steer begins, such as a menu opening, so no timer runs. It returns true for a changed file,
+  the moment to drop anything worked out from the settings; a missing, half-written or broken file
+  changes nothing.
+- **Live or restart**: a setting is live when the mod looks it up at each use. One used once, at launch,
+  such as a bind's combo, goes in `kit.config`'s second argument, and its comment in `config.lua` says it
+  needs a restart. Universal Config Manager saves when you leave Options, whatever its page says about when
+  a change applies.
+
+  | Mod | Live | Needs a restart |
+  |---|---|---|
+  | Recipe Hider | `smart`, `oneTime`, `highestRarity`, `upgrades`, from the next bench opened | `hideKey`, `showKey` |
+  | Cage Walk-In | no settings | |
 - `store` with `kit.statePath(kit.worldId(object))` remembers things per world in the prefix, backed
   up by the list's `OwnMod-*` glob. A joined server may give no world id; those share `unknown`.
 
