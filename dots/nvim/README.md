@@ -297,6 +297,12 @@ Claude Code from Neovim.
   `gf` on a `#n` there, or `owner/repo#n` across trackers, opens it.
   [`config/issue.lua`](.config/nvim/lua/config/issue.lua)
 
+- <a id="issue-swatches"></a>**No color swatches on issue numbers.** LazyVim's
+  mini-hipatterns extra reads `#323` as the CSS color `#332233`. Its three-digit
+  highlighter is skipped in markdown, text and commit messages, and kept
+  everywhere else.
+  [`plugins/hipatterns.lua`](.config/nvim/lua/plugins/hipatterns.lua)
+
 ## Using it yourself
 
 - Mason is off for marksman, because Mason's build won't run on NixOS. The
