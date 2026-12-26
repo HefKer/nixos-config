@@ -40,8 +40,8 @@ workspace "10" { open-on-output "DP-1"; }
 // Below the numbered ones, out of Mod+N's reach: where Mod+; hides a running quick run.
 workspace "hidden" { open-on-output "DP-1"; }
 
-// The left screen keeps chat and the browser. Vertical, so each workspace opens its windows
-// full width.
+// The left screen keeps chat and the browser.
+// Full width per workspace: a second output "DP-2" block would lose to DMS's.
 workspace "chat" {
     open-on-output "DP-2"
     layout { default-column-width { proportion 1.0; }; }
