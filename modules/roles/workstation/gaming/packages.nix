@@ -84,28 +84,7 @@ in
     boot.kernelModules = [ "ntsync" ];
 
     # nix-gaming tracks osu releases within a day; nixpkgs lags by weeks.
-    nixpkgs.overlays = [
-      inputs.nix-gaming.overlays.default
-      # 11-19 fixed FSR 4 frame generation and replaced the broken 11-18; nixpkgs still ships 11-16.
-      (_: prev: {
-        proton-ge-bin =
-          let
-            version = "GE-Proton11-19";
-          in
-          if lib.versionOlder (lib.removePrefix "GE-Proton" prev.proton-ge-bin.version) "11-19" then
-            # mkProtonBinDerivation consumes `variants`, so the x86_64 src and toolName are overridden directly.
-            prev.proton-ge-bin.overrideAttrs {
-              inherit version;
-              toolName = "${version}-x86_64";
-              src = prev.fetchzip {
-                url = "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${version}/${version}-x86_64.tar.gz";
-                hash = "sha256-Q4C1QvTd1Smnn4cisDpKZkmldcCVGdcdCBLLwsbTXr0=";
-              };
-            }
-          else
-            throw "nixpkgs' proton-ge-bin is now ${prev.proton-ge-bin.version}: drop the GE-Proton11-19 override in gaming/packages.nix";
-      })
-    ];
+    nixpkgs.overlays = [ inputs.nix-gaming.overlays.default ];
 
     environment.systemPackages = with pkgs; [
       # Gaming utils/deps

@@ -1,6 +1,5 @@
 {
   fetchurl,
-  keymap-drawer,
   lib,
   makeWrapper,
   python3,
@@ -19,6 +18,18 @@ let
     url = "https://raw.githubusercontent.com/qmk/qmk_firmware/4791cfae1af0bc15a0bd8417c5195bf482b87605/layouts/default/60_ansi/info.json";
     hash = "sha256-/nkxw7F2i69HlZqWA0M3v6ICWCVKenBr/QW4mQL2FWw=";
   };
+  # datamodel-code-generator, a build dependency, is marked broken for capping isort below 9; drop once nixos-unstable has its 0.116.0
+  keymapDrawerPython = python3.override {
+    packageOverrides = _: prev: {
+      datamodel-code-generator = prev.datamodel-code-generator.overridePythonAttrs (old: {
+        pythonRelaxDeps = [ "isort" ];
+        doCheck = false;
+        meta = old.meta // {
+          broken = false;
+        };
+      });
+    };
+  };
   python = python3.withPackages (ps: [ ps.pyyaml ]);
   qs = lib.getExe' quickshell "qs";
   # For the overlay, which starts the render service when the cache is missing.
@@ -34,7 +45,7 @@ stdenvNoCC.mkDerivation {
     install -Dm644 -t $out/share/kanata-keymap/overlay overlay/*.qml
     makeWrapper ${lib.getExe python} $out/bin/kanata-keymap-render \
       --add-flags $out/share/kanata-keymap/keymap_data.py \
-      --set KEYMAP_DRAWER ${lib.getExe' keymap-drawer "keymap"} \
+      --set KEYMAP_DRAWER ${lib.getExe' keymapDrawerPython.pkgs.keymap-drawer "keymap"} \
       --set KEYMAP_LAYOUT ${layout}${lib.optionalString splitSpacebar " --set KEYMAP_SPLIT 1"}
     makeWrapper ${lib.getExe python} $out/bin/kanata-keymap-follow \
       --add-flags "$out/share/kanata-keymap/follow.py ${lib.concatMapStringsSep " " toString ports}"

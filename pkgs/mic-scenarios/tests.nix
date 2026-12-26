@@ -20,7 +20,8 @@ let
         echo "$*" >>"$PW_LOG"
         for f; do :; done
         if [ -n "''${FAKE_EMPTY-}" ]; then
-          ${sox}/bin/sox -n -r 48000 -e floating-point -b 32 -c 1 "$f" trim 0 0
+          # By hand, since sox 14.8.1 writes a bogus length for an empty file: 48 kHz f32 mono, 0 bytes of data.
+          printf 'RIFF\x24\0\0\0WAVEfmt \x10\0\0\0\x03\0\x01\0\x80\xbb\0\0\0\xee\x02\0\x04\0\x20\0data\0\0\0\0' >"$f"
         else
           ${sox}/bin/sox -n -r 48000 -e floating-point -b 32 -c 1 "$f" synth 0.1 sine 440
         fi
