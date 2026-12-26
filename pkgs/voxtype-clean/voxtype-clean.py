@@ -468,8 +468,13 @@ def gather_agent_context(deadline=AGENT_DEADLINE):
 # and prompt.
 REFINE_FLOOR = 40  # words; shorter takes only get the plain cleanup
 JEV_TIMEOUT = 3.0  # seconds; the local check uses it too
-# Under the config's timeout_ms, for the check and the rewrite together.
+# Seconds for the check and the rewrite together: REFINE_BUDGET, growing
+# with a long take's words up to REFINE_BUDGET_MAX, which stays under the
+# config's timeout_ms. The per-word rate leaves about 30% over the slowest
+# measured take, 440 words in 13.4 s (HefKer/nixos-issues#460).
 REFINE_BUDGET = 9.0
+REFINE_BUDGET_MAX = 20.0
+REFINE_SECONDS_PER_WORD = 0.04
 # The 35B-A3B; not resident, so the refine bind loads it as a take starts.
 REFINE_MODEL = "coder"
 YES = 0.7
@@ -658,6 +663,13 @@ def rewrite(take, vocab, model, timeout, agent=None):
     }, timeout)
 
 
+def refine_budget(take):
+    """The seconds take's check and rewrite may run."""
+    return min(REFINE_BUDGET_MAX,
+               max(REFINE_BUDGET,
+                   REFINE_SECONDS_PER_WORD * len(take.split())))
+
+
 def since(start):
     return round(time.monotonic() - start, 2)
 
@@ -689,7 +701,7 @@ def refine_take(take, context, vocab, checker, forced=False, agent=None,
         began = time.monotonic()
         try:
             refined = rewrite(take, vocab, REFINE_MODEL,
-                              REFINE_BUDGET - (began - start), agent)
+                              refine_budget(take) - (began - start), agent)
         except Exception as e:
             reason = f"model failed: {type(e).__name__}: {e}"
         else:
