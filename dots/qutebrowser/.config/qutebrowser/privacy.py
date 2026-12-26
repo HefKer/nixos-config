@@ -10,10 +10,8 @@
 c.content.proxy = "http://127.0.0.1:8118"
 # WebRTC over TCP via the proxy only, so UDP can't leak the real IP around it.
 config.set("content.webrtc_ip_handling_policy", "disable-non-proxied-udp")
-# Slidev's Screen Mirror (presenter view) captures the screen; skip qutebrowser's
-# prompt for its dev server, `slidev`'s default port only. The desktop portal's
-# picker still asks what to share, and is now the only thing guarding it, for
-# whatever else gets served on that port too.
+# Slidev's Screen Mirror, default port: no qutebrowser prompt, so whatever is served
+# there is guarded only by the desktop portal's picker.
 config.set("content.desktop_capture", True, "http://localhost:3030/*")
 config.set("content.cookies.accept", "no-3rdparty")
 # Sites that need third-party cookies go here, one line each: a sign-in or embed
