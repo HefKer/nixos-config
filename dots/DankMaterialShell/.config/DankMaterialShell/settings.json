@@ -205,8 +205,32 @@
           "id": "clipboard",
           "enabled": false
         },
-        "cpuUsage",
-        "memUsage",
+        {
+          "enabled": true,
+          "id": "sysmon",
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "cpu",
+              "vals": [
+                "usage"
+              ]
+            }
+          ]
+        },
+        {
+          "enabled": true,
+          "id": "sysmon",
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "memory",
+              "vals": [
+                "used"
+              ]
+            }
+          ]
+        },
         "claudeLimits",
         "notificationButton",
         "attention",
@@ -307,8 +331,32 @@
           "id": "clipboard",
           "enabled": false
         },
-        "cpuUsage",
-        "memUsage",
+        {
+          "enabled": true,
+          "id": "sysmon",
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "cpu",
+              "vals": [
+                "usage"
+              ]
+            }
+          ]
+        },
+        {
+          "enabled": true,
+          "id": "sysmon",
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "memory",
+              "vals": [
+                "used"
+              ]
+            }
+          ]
+        },
         "claudeLimits",
         "notificationButton",
         "attention",
@@ -416,7 +464,7 @@
       "trigger": "pw"
     }
   },
-  "configVersion": 42,
+  "configVersion": 52,
   "radiusStrength": 0,
   "dockConfigs": [
     {
@@ -443,10 +491,12 @@
       "smartAutoHide": false,
       "useOverlayLayer": false,
       "editOnRightClick": false,
+      "showEditWidgetsInContextMenu": true,
       "showOnFullscreen": false,
       "openOnOverview": true,
       "groupByApp": false,
       "separatePinnedAndRunningApps": false,
+      "showRunningApps": true,
       "restoreSpecialWorkspaceOnClick": false,
       "isolateDisplays": false,
       "indicatorStyle": "circle",
@@ -533,5 +583,7 @@
   "batteryNotifyCritical": true,
   "notificationPopupBodyInvokesAction": true,
   "notificationFocusedMonitor": true,
-  "powerMenuFirmwareSetup": true
+  "powerMenuFirmwareSetup": true,
+  "motionDuration": 0,
+  "controlCenterColumns": 8
 }
