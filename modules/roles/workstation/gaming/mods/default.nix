@@ -19,7 +19,9 @@ let
   select = import ./select.nix { inherit lib; };
   tree = pkgs.callPackage ./tree.nix {
     file = pkgs.callPackage ../../../../../pkgs/mod/file.nix { };
-    own = (pkgs.callPackage ../../../../../pkgs/pal-mods { }).mods;
+    own =
+      (pkgs.callPackage ../../../../../pkgs/pal-mods { }).mods
+      // (pkgs.callPackage ../../../../../pkgs/sun-haven-mods { }).mods;
   };
 
   script =

@@ -4,7 +4,7 @@
   runCommand,
   libarchive,
   file,
-  # Our own mods, name to built folder (pkgs/pal-mods).
+  # Our own mods, name to built folder (pkgs/pal-mods, pkgs/sun-haven-mods).
   own,
 }:
 {

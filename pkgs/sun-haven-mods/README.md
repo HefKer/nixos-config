@@ -1,0 +1,17 @@
+# Our own Sun Haven mods
+
+BepInEx 5 plugins in C#, one folder each under `mods/`: `<Name>.cs` is the plugin, `Test.cs` its
+tests. The build fails if a test does. MIT licensed.
+
+What a mod may bind, offer as an option, log and test is in the
+[`own-mods`](../own-mods/skill/SKILL.md) skill.
+
+The game's DLLs aren't ours to publish, so a mod compiles against `standin/`: the few game and Unity
+classes it uses, with the same names. At run time the game's own answer to those names.
+
+1. Decompile the game with `ilspycmd -p -o out "<Managed>/SunHaven.Core.dll"` and find what to patch.
+2. Add what the mod touches to `standin/`, copied in name, visibility and behaviour.
+3. `git add pkgs/sun-haven-mods && nix build .#sun-haven-mods --no-link -L` compiles and tests every mod.
+4. `pkgs/sun-haven-mods/check-names` compares the built mods with the installed game: a name the stand-in
+   got wrong passes the tests and fails in game. Names looked up as text it can't see; those are logged at load.
+5. Add an entry with `own = "<Name>"` to `sun-haven.nix`, then follow the game-mods skill from its step 4.

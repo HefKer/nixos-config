@@ -39,7 +39,7 @@ Where an entry's files land (HefKer/nixos-issues#484): `root` names the archive 
 to take, and `to` (default the install root) is where its contents land, so an entry
 can take part of an archive. A download whose name isn't `.zip`, `.7z`, `.rar` or
 `.tar.*` is a single file placed as-is under `to`. An entry for a mod of our own has
-`own = "<folder>"`, naming its source in `pkgs/pal-mods/mods/`, in place of the fetched file's
+`own = "<folder>"`, naming its source in `pkgs/pal-mods/mods/` or `pkgs/sun-haven-mods/mods/`, in place of the fetched file's
 name and hash. A game's `roots` name the
 top-level folders *and files* a mod may write. Two mods shipping different copies of
 one file fail the build unless one lists the other in `overrides`, and then its copy wins.

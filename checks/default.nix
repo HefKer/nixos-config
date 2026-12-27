@@ -254,6 +254,8 @@ in
   # Its mods' tests run in the build, the template's among them.
   pal-mods = pkgs.callPackage ../pkgs/pal-mods { };
 
+  sun-haven-mods = pkgs.callPackage ../pkgs/sun-haven-mods { };
+
   repeat = pkgs.callPackage ../pkgs/repeat/tests.nix { };
 
   health = pkgs.callPackage ../pkgs/health/tests.nix { };

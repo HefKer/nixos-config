@@ -12,6 +12,7 @@ An **own mod** is one the user wrote, for any program that loads others' code in
 Read the platform's file first; it has the template, the build and where these rules land in code:
 
 - Palworld: [`platforms/palworld.md`](platforms/palworld.md)
+- Sun Haven, and other Unity games on BepInEx: [`platforms/bepinex.md`](platforms/bepinex.md)
 - Vesktop: [`platforms/vencord.md`](platforms/vencord.md)
 - Minecraft: [`platforms/fabric.md`](platforms/fabric.md)
 

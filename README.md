@@ -871,9 +871,18 @@ together](#how-it-fits-together) for what that means when you copy one.
   its keys, restarts and failures are tested without the game.
   [`pkgs/pal-mods/`](pkgs/pal-mods/)
 
+- <a id="sun-haven-shorter-animations"></a>**A Sun Haven mod that shortens tool swings and skips
+  the mine cart.** Pickaxe, axe, hoe, watering can and scythe swing twice as fast, on top of
+  your own bonuses, with the speed set from F1; weapons and the fishing rod keep theirs.
+  Picking a mine floor goes straight there: the mod enters the portal the cart was rolling
+  towards, so the game's own checks still run, and any failure leaves the normal ride. The
+  build compiles it without the game's files and runs it under the real BepInEx against
+  stand-in game classes.
+  [`pkgs/sun-haven-mods/`](pkgs/sun-haven-mods/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
-  file each for Palworld, Vesktop and Minecraft. A bind is the last resort after acting
+  file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting
   alone, acting in context, or a menu behind one leader key; an option has to be a
   trigger, a taste, a list of game content or an off switch; an update that breaks a
   part turns off that part and says so. Publishing is a separate step with its own

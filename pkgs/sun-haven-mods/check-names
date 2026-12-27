@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# check-names [MANAGED]: checks every built mod against the installed game's DLLs.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+managed=${1:-"/games/steam/steamapps/common/Sun Haven/Sun Haven_Data/Managed"}
+[ -e "$managed/SunHaven.Core.dll" ] || { echo "check-names: no SunHaven.Core.dll in $managed" >&2; exit 1; }
+mods=$(nix build ../..#sun-haven-mods --no-link --print-out-paths)
+core=$(nix build ../..#sun-haven-mods.bepinex --no-link --print-out-paths)/BepInEx/core
+mono=$(nix build --inputs-from ../.. nixpkgs#mono --no-link --print-out-paths)/bin
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp "$core/Mono.Cecil.dll" "$tmp"
+"$mono/mcs" -out:"$tmp/check.exe" -r:"$tmp/Mono.Cecil.dll" CheckNames.cs
+"$mono/mono" "$tmp/check.exe" "$managed" "$core" "$mods"/*/*.dll

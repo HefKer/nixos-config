@@ -213,5 +213,17 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
+    # Tools swing twice as fast, and picking a mine floor skips the cart ride.
+    shorter-animations = {
+      own = "ShorterAnimations";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
   };
 }

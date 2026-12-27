@@ -1,6 +1,6 @@
 # Sun Haven
 
-Checked against patch 3.1.3b, build 24721658. No modded launch yet: the loader and log lines below are unconfirmed.
+Checked against patch 3.1.3b, build 24721658. The loader and log lines are confirmed by a launch on 2026-12-27.
 
 ## App id and roots
 
@@ -35,3 +35,7 @@ Game code is `Sun Haven_Data/Managed/SunHaven.Core.dll` (namespace `Wish`), menu
 ## Sides
 
 A mod that adds shared state (HiccupsQOLFixes) is `shared`: every player needs it. The rest are `client`.
+
+## Our own mods
+
+`pkgs/sun-haven-mods` (C#). After a game update run its `check-names` against the new build.
