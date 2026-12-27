@@ -1,0 +1,217 @@
+# Mod list for Sun Haven (ADR 0016); entries are what `mod fetch` prints, plus side, type, requires and where they land.
+{
+  appId = "1432860";
+  title = "Sun Haven";
+  install = "Sun Haven";
+  # Patch 3.1.3b; another installed buildid launches vanilla.
+  build = "24721658";
+  # BepInEx starts as a proxy winhttp.dll, which Wine would take from its builtins.
+  app.dllOverrides.winhttp = "n,b";
+  roots = [
+    "winhttp.dll"
+    "doorstop_config.ini"
+    "BepInEx"
+  ];
+
+  # Mod settings and EasyNav's waypoints, kept when a stale writable dir is cleared and backed up.
+  settings = [ "BepInEx/config/*" ];
+  # Every selection plays the vanilla saves: no mod here costs a world anything when it goes.
+  config = [
+    "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Saves/*.save"
+    "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Settings/*"
+  ];
+  loadTest = {
+    log = "BepInEx/LogOutput.log";
+    ready = "\\[SceneSettingsManager\\] Finished preloading";
+  };
+
+  default = "solo";
+  selections =
+    let
+      types = [
+        "visual"
+        "performance"
+        "qol"
+        "fix"
+      ];
+    in
+    {
+      solo = {
+        inherit types;
+        sides = [
+          "client"
+          "shared"
+        ];
+      };
+      # Joining a world whose players don't have the shared mods.
+      online = {
+        inherit types;
+        sides = [ "client" ];
+      };
+    };
+
+  mods = {
+    bepinex = {
+      name = "01._BepInEx_-_Windows-Wine-Proton-30-5-4-23-5-1775034668.7z";
+      hash = "sha256-2kt16rOzPtCKolY0Z+enT3CBlFMaCmQK03dEw4SDz7g=";
+      page = "https://www.nexusmods.com/sunhaven/mods/30?tab=files&file_id=1558";
+      side = "client";
+      type = "library";
+    };
+    # The loader pack bundles an older copy.
+    keep-alive = {
+      name = "KeepAlive-0.1.4.zip";
+      hash = "sha256-wKEujHHvuIri7yZM8z82pk1Jpg8Mq27ooM0Gy23fyA8=";
+      page = "https://www.nexusmods.com/sunhaven/mods/31?tab=files&file_id=1735";
+      side = "client";
+      type = "library";
+      requires = [ "bepinex" ];
+      root = "KeepAlive";
+      to = "BepInEx/plugins";
+      overrides = [ "bepinex" ];
+    };
+    # Crafting search, one-click museum donations and museum tooltips; every player in a world needs it.
+    hiccups-qol-fixes = {
+      name = "hiccup-HiccupsQOLFixes-1.2.1.zip";
+      hash = "sha256-F9KMjX5N1OR3Fd+7QREZEH7pc02ARXzHor2/SHELEvk=";
+      url = "https://thunderstore.io/package/download/hiccup/HiccupsQOLFixes/1.2.1/";
+      page = "https://thunderstore.io/package/hiccup/HiccupsQOLFixes/";
+      side = "shared";
+      type = "qol";
+      requires = [ "bepinex" ];
+      root = "BepInEx";
+      to = "BepInEx";
+    };
+    # Trees hold their normal fruit: stored fruit would be lost without the mod.
+    hiccups-qol-fixes-settings = {
+      name = "com.hiccups.sunhaven.qolfixes.cfg";
+      hash = "sha256-VC9+uE6qFGkEDrkL2bh9bp7Ss3rBYp692/twoA40moQ=";
+      side = "shared";
+      type = "qol";
+      requires = [ "hiccups-qol-fixes" ];
+      to = "BepInEx/config";
+    };
+    # Continue button, quit to desktop, taller quest tracker.
+    easy-living = {
+      name = "EasyLiving-0.2.3.zip";
+      hash = "sha256-wHW9JrZ18cq+RPPNdDul1QMCWfDNeqaluotdXtBOBHM=";
+      page = "https://www.nexusmods.com/sunhaven/mods/37?tab=files&file_id=1683";
+      side = "client";
+      type = "qol";
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Its speed boost and regeneration are on by default; its crafting filter would override what HiccupsQOLFixes remembers per station.
+    easy-living-settings = {
+      name = "p1xel8ted.sunhaven.easyliving.cfg";
+      hash = "sha256-9ueBMUG4pd3gMx8o7Tqjm1n+0+bhI/Q95BweI3hZylY=";
+      side = "client";
+      type = "qol";
+      requires = [ "easy-living" ];
+      to = "BepInEx/config";
+    };
+    # Right click with the rod lists the fish here and their odds.
+    catchable-fish-info = {
+      name = "Catchable_Fish-115-1-2-1766961774.zip";
+      hash = "sha256-fsretuSGXJE5lulJfBfq3UXjo5VLyWqTRX2yh+sZ+KE=";
+      page = "https://www.nexusmods.com/sunhaven/mods/115?tab=files&file_id=1405";
+      side = "client";
+      type = "qol";
+      requires = [ "bepinex" ];
+      to = "BepInEx/plugins";
+    };
+    # Ctrl+click an item lists what it is used for.
+    craftable-items-info = {
+      name = "Craftable_Items_Info-206-1-2-1766961839.zip";
+      hash = "sha256-l5QjvHTXH4FYq4RFssukFXLml4FtZYNbdCiY2UYgBns=";
+      page = "https://www.nexusmods.com/sunhaven/mods/206?tab=files&file_id=1406";
+      side = "client";
+      type = "qol";
+      requires = [ "bepinex" ];
+      to = "BepInEx/plugins";
+    };
+    # Left Shift mounts and dismounts.
+    quick-mount = {
+      name = "Quick_Mount-86-1-1-2-1718474862.zip";
+      hash = "sha256-P43KWrUBg2w3sx/MnuVfeNg2lFgB6ZSBY3I4LJVIve4=";
+      page = "https://www.nexusmods.com/sunhaven/mods/86?tab=files&file_id=775";
+      side = "client";
+      type = "qol";
+      requires = [ "bepinex" ];
+      to = "BepInEx/plugins";
+    };
+    birthday-reminder = {
+      name = "AzraelGodKing-SquirrelsBirthdayReminder-2.1.4.zip";
+      hash = "sha256-BiCY4LCAMZbHQLOKvrsp64WezjM/uqAaXvg28jt4i4A=";
+      url = "https://thunderstore.io/package/download/AzraelGodKing/SquirrelsBirthdayReminder/2.1.4/";
+      page = "https://thunderstore.io/package/AzraelGodKing/SquirrelsBirthdayReminder/";
+      side = "client";
+      type = "qol";
+      requires = [ "bepinex" ];
+      to = "BepInEx/plugins/SquirrelsBirthdayReminder";
+    };
+    # No update check at start: this list pins the version.
+    birthday-reminder-settings = {
+      name = "BirthdayReminder.cfg";
+      hash = "sha256-k9O51Kcprd9H8Rl8G+1V2CBQ2WrqWa97m4Z8FjKsUNo=";
+      side = "client";
+      type = "qol";
+      requires = [ "birthday-reminder" ];
+      to = "BepInEx/config";
+    };
+    # The end-of-day screen no longer hangs after Esc at night.
+    stuck-night-fix = {
+      name = "Stuck_Night_Fix_1.0.0-1857.zip";
+      hash = "sha256-2fBWihpED1u7Ww+JPhc55Kxb/Nr/ECVuAVlxWT5RjaU=";
+      page = "https://www.nexusmods.com/sunhaven/mods/584?tab=files&file_id=1857";
+      side = "client";
+      type = "fix";
+      requires = [ "bepinex" ];
+    };
+    # Swaps to the tool for what the cursor is on; off on farm tiles and near enemies.
+    auto-tools = {
+      name = "AutoTools-0.2.1.zip";
+      hash = "sha256-midkj9lezxC+8VFspyzGE5iM1NGfrC++LL0lrPuOi+g=";
+      page = "https://www.nexusmods.com/sunhaven/mods/199?tab=files&file_id=1682";
+      side = "client";
+      type = "qol";
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Right click on the map sets a waypoint with an arrow to it.
+    easy-nav = {
+      name = "EasyNav.dll-492-1-2-0-1770063921.rar";
+      hash = "sha256-fSRGT1tHwCyhn1k0H5jZCLUeeITk/iBIpOeBZapH3B0=";
+      page = "https://www.nexusmods.com/sunhaven/mods/492?tab=files&file_id=1473";
+      side = "client";
+      type = "qol";
+      requires = [ "bepinex" ];
+      to = "BepInEx/plugins";
+    };
+    # Quests take what the bag lacks from any chest; board quests finish from the log.
+    quest-chest-delivery = {
+      name = "QuestChestDelivery-1786.zip";
+      hash = "sha256-Gn/jA8WC8bDBb9t/Fefy/aJKWvXzZ2Vwu7QtUbfB6OU=";
+      page = "https://www.nexusmods.com/sunhaven/mods/548?tab=files&file_id=1786";
+      side = "client";
+      type = "qol";
+      requires = [ "bepinex" ];
+      to = "BepInEx/plugins";
+    };
+    # Its pop-up for items taken is Chinese in every language.
+    quest-chest-delivery-settings = {
+      name = "sunhaven.questchestdelivery.cfg";
+      hash = "sha256-0V/GNqVQ3X6DalgAPLchTVzQya5Epfh2Yi15LK9PVto=";
+      side = "client";
+      type = "qol";
+      requires = [ "quest-chest-delivery" ];
+      to = "BepInEx/config";
+    };
+  };
+}
