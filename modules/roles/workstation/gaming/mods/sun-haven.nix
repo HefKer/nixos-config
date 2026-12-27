@@ -230,7 +230,7 @@
       own = "QuestGuide";
       side = "client";
       type = "qol";
-      # Its arrow is drawn from an object the game destroys without Keep Alive.
+      # Its arrow is kept up to date from an object the game destroys without Keep Alive.
       requires = [
         "bepinex"
         "keep-alive"

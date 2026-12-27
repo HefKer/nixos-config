@@ -243,8 +243,18 @@ namespace Wish
         public TextMeshProUGUI questNameTMP = new TextMeshProUGUI { font = new TMP_FontAsset() };
     }
 
+    public class QuestTrackingDescription : MonoBehaviour
+    {
+        public TextMeshProUGUI questName = new TextMeshProUGUI();
+        public TextMeshProUGUI questDescription = new TextMeshProUGUI();
+        public QuestTrackingDescription() { questName.transform.SetParent(new RectTransform(), false); }
+    }
+
+    public class QuestTracker : SingletonBehaviour<QuestTracker> { }
+
     public class QuestBundle
     {
+        public QuestTrackingDescription questTrackingDescription = new QuestTrackingDescription();
         public Quest quest;
         public QuestPanel questPanel;
         public bool complete;

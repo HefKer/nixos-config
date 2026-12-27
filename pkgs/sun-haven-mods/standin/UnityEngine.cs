@@ -27,7 +27,15 @@ namespace UnityEngine
     {
         public static List<Object> scene = new List<Object>();
         public string name { get; set; }
-        public static implicit operator bool(Object o) { return !ReferenceEquals(o, null); }
+        public bool destroyed;
+        public static implicit operator bool(Object o) { return !ReferenceEquals(o, null) && !o.destroyed; }
+        public static void Destroy(Object o) { o.destroyed = true; }
+        public static T Instantiate<T>(T original, Transform parent) where T : Object
+        {
+            var copy = (T)System.Activator.CreateInstance(original.GetType());
+            ((Component)(Object)copy).transform.SetParent(parent, false);
+            return copy;
+        }
         public static T[] FindObjectsOfType<T>() where T : Object { return scene.FindAll(o => o is T).ConvertAll(o => (T)o).ToArray(); }
     }
 
@@ -53,6 +61,7 @@ namespace UnityEngine
             return c;
         }
 
+        public T AddComponent<T>() where T : Component { return (T)Add(typeof(T)); }
         public void SetActive(bool on) { activeSelf = on; }
         public T GetComponent<T>() { object c; return components.TryGetValue(typeof(T), out c) ? (T)c : default(T); }
     }
@@ -62,7 +71,13 @@ namespace UnityEngine
         GameObject owner;
         public GameObject gameObject
         {
-            get { return owner ?? (owner = new GameObject(GetType().Name)); }
+            get
+            {
+                if (owner != null) return owner;
+                owner = new GameObject(GetType().Name);
+                for (var t = GetType(); t != typeof(Component); t = t.BaseType) owner.components[t] = this;
+                return owner;
+            }
             internal set { owner = value; }
         }
         public Transform transform { get { return gameObject.transform; } }
@@ -74,7 +89,8 @@ namespace UnityEngine
     {
         readonly List<Transform> children = new List<Transform>();
         public Vector3 position { get; set; }
-        public void SetParent(Transform parent, bool worldPositionStays) { parent.children.Add(this); }
+        public Transform parent { get; private set; }
+        public void SetParent(Transform parent, bool worldPositionStays) { this.parent = parent; parent.children.Add(this); }
         public Transform Find(string name) { return children.Find(c => c.gameObject.name == name); }
     }
 
@@ -85,6 +101,8 @@ namespace UnityEngine
         public Vector2 pivot { get; set; }
         public Vector2 anchoredPosition { get; set; }
         public Vector2 sizeDelta { get; set; }
+        public Vector2 offsetMin { get; set; }
+        public Vector2 offsetMax { get; set; }
     }
 
     public class Behaviour : Component { }
@@ -92,13 +110,21 @@ namespace UnityEngine
     public class Collider2D : Behaviour { }
 
     public static class Time { public static float unscaledTime { get; set; } }
-    public static class Screen { public static int width { get { return 1920; } } public static int height { get { return 1080; } } }
-    public class Texture : Object { }
+    public enum FilterMode { Point, Bilinear }
+    public enum TextureWrapMode { Repeat, Clamp }
+
+    public class Texture : Object
+    {
+        public FilterMode filterMode { get; set; }
+        public TextureWrapMode wrapMode { get; set; }
+    }
 
     public class Texture2D : Texture
     {
-        public Texture2D(int width, int height) { }
-        public void SetPixel(int x, int y, Color color) { }
+        public readonly Color[,] pixels;
+        public static Texture2D last;
+        public Texture2D(int width, int height) { pixels = new Color[width, height]; last = this; }
+        public void SetPixel(int x, int y, Color color) { pixels[x, y] = color; }
         public void Apply() { }
     }
 
@@ -111,36 +137,15 @@ namespace UnityEngine
         public Rect(float x, float y, float width, float height) : this() { this.x = x; this.y = y; this.width = width; this.height = height; }
     }
 
-    public struct Matrix4x4 { }
-    public enum TextAnchor { UpperLeft, UpperCenter }
-
-    public class GUIStyle
+    public class Sprite : Object
     {
-        public GUIStyle() { }
-        public GUIStyle(GUIStyle other) { }
-        public TextAnchor alignment { get; set; }
-        public bool richText { get; set; }
-        public int fontSize { get; set; }
+        public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit) { return new Sprite(); }
     }
 
-    public class GUISkin : Object { public GUIStyle label { get; set; } = new GUIStyle(); }
-
-    // Remembers what one OnGUI drew.
-    public static class GUI
+    public class CanvasGroup : Behaviour
     {
-        public static List<string> labels = new List<string>();
-        public static float? arrowAngle;
-        public static GUISkin skin { get; set; } = new GUISkin();
-        public static Color color { get; set; }
-        public static Matrix4x4 matrix { get; set; }
-        public static void Label(Rect position, string text, GUIStyle style) { labels.Add(text); }
-        public static void DrawTexture(Rect position, Texture image) { arrowAngle = GUIUtility.angle; }
-    }
-
-    public static class GUIUtility
-    {
-        public static float angle;
-        public static void RotateAroundPivot(float by, Vector2 pivot) { angle = by; }
+        public bool interactable { get; set; }
+        public bool blocksRaycasts { get; set; }
     }
 
     public enum LogType { Error, Assert, Warning, Log, Exception }

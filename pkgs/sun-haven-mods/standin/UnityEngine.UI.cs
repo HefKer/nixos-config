@@ -9,7 +9,7 @@ namespace UnityEngine.UI
     }
 
     public class MaskableGraphic : Graphic { }
-    public class Image : MaskableGraphic { }
+    public class Image : MaskableGraphic { public Sprite sprite { get; set; } }
     public class Selectable : MonoBehaviour { }
 
     public class Button : Selectable

@@ -44,8 +44,7 @@ namespace QuestGuide
         static float nextLook;
         static Dictionary<string, string> sceneNames;
 
-        Texture2D arrow;
-        GUIStyle style;
+        static Card card;
 
         // What the screen shows, for the tests.
         public static string Shown { get { return guided == null ? null : todo + " | " + way; } }
@@ -56,6 +55,7 @@ namespace QuestGuide
             parts = new Parts(Name, Logger);
             guided = null;
             sceneNames = null;
+            card = null;
             parts.Start(Guiding, () =>
             {
                 using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("places.txt")))
@@ -71,10 +71,21 @@ namespace QuestGuide
         void Update()
         {
             parts.Tell();
-            if (guided == null || parts.Off(Guiding) || Time.unscaledTime < nextLook) return;
-            nextLook = Time.unscaledTime + 0.25f;
-            try { Look(); }
-            catch (Exception e) { parts.TurnOff(Guiding, e); }
+            if (parts.Off(Guiding) || guided == null && card == null) return;
+            try
+            {
+                if (guided != null && Time.unscaledTime >= nextLook)
+                {
+                    nextLook = Time.unscaledTime + 0.25f;
+                    Look();
+                }
+                Draw();
+            }
+            catch (Exception e)
+            {
+                parts.TurnOff(Guiding, e);
+                if (card != null) card.Remove();
+            }
         }
 
         // The game refreshes its quest log here twice a second or so.
@@ -349,60 +360,36 @@ namespace QuestGuide
             return sceneNames.TryGetValue(scene, out name) ? name : "the next area";
         }
 
-        void OnGUI()
-        {
-            if (guided == null || parts.Off(Guiding)) return;
-            try { Draw(); }
-            catch (Exception e) { parts.TurnOff(Guiding, e); }
-        }
-
         [MethodImpl(MethodImplOptions.NoInlining)]
-        void Draw()
+        static void Draw()
         {
-            if (!Player.Instance || UIHandler.InventoryOpen || UIHandler.Instance.IsUIHidden || Cutscene.Active || GameManager.SceneTransitioning) return;
-            if (!arrow) arrow = DrawArrow(64);
-            var scale = Math.Max(1f, Screen.height / 1080f);
-            if (style == null) style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, richText = true };
-            style.fontSize = (int)(18f * scale);
+            var tracker = SingletonBehaviour<QuestTracker>.Instance;
+            var log = Player.Instance ? Player.Instance.QuestList : null;
+            if (card != null && (card.Gone || card.Quest != guided))
+            {
+                card.Remove();
+                card = null;
+            }
+            if (guided == null || !tracker || !log || !log.HasQuest(guided)) return;
+            if (card == null)
+            {
+                var tracked = log.questLog[guided].questTrackingDescription;
+                if (!tracked) return;
+                card = new Card(guided, tracked, tracker.transform.parent);
+            }
+            var show = !UIHandler.InventoryOpen && !UIHandler.Instance.IsUIHidden && !Cutscene.Active && !GameManager.SceneTransitioning;
+            card.Show(show);
+            if (!show) return;
 
-            var middle = Screen.width / 2f;
-            // EasyNav draws its own arrow above this.
-            var top = 150f * scale;
-            var line = way;
+            var body = todo + (way == "" ? "" : "\n" + way);
+            float? angle = null;
             if (target.HasValue)
             {
                 var d = FromPlayer(target.Value);
-                var center = new Vector2(middle, top + 24f * scale);
-                var upright = GUI.matrix;
-                // The screen's angles run clockwise.
-                GUIUtility.RotateAroundPivot(-(float)(Math.Atan2(d.y, d.x) * 180.0 / Math.PI), center);
-                GUI.DrawTexture(new Rect(center.x - 24f * scale, center.y - 24f * scale, 48f * scale, 48f * scale), arrow);
-                GUI.matrix = upright;
-                line += (line == "" ? "" : ", ") + Math.Round(Steps(target.Value)) + " steps";
+                angle = (float)(Math.Atan2(d.y, d.x) * 180.0 / Math.PI);
+                body += "\n<color=#FFD666>" + Math.Round(Steps(target.Value)) + " steps</color>";
             }
-            var text = "<b>" + title + "</b>\n" + todo + "\n" + line;
-            var area = new Rect(middle - 350f * scale, top + 52f * scale, 700f * scale, 90f * scale);
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
-            GUI.Label(new Rect(area.x + 2f, area.y + 2f, area.width, area.height), text, style);
-            GUI.color = Color.white;
-            GUI.Label(area, text, style);
-        }
-
-        // Points right: gold with a dark rim, so it shows on snow and at night.
-        static Texture2D DrawArrow(int size)
-        {
-            var picture = new Texture2D(size, size);
-            for (var y = 0; y < size; y++)
-                for (var x = 0; x < size; x++)
-                {
-                    var u = x / (size - 1f);
-                    var v = Math.Abs(y / (size - 1f) - 0.5f) * 2f;
-                    // How far inside the arrow head, whose back edge is notched.
-                    var inside = Math.Min(1f - u - v, u - 0.35f * (1f - v));
-                    picture.SetPixel(x, y, inside < 0f ? new Color(0f, 0f, 0f, 0f) : inside < 0.09f ? new Color(0.15f, 0.1f, 0f) : new Color(1f, 0.82f, 0.25f));
-                }
-            picture.Apply();
-            return picture;
+            card.Set(title, body, angle);
         }
     }
 }

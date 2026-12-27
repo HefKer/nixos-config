@@ -34,6 +34,8 @@ static class Test
         UIHandler.Instance = new UIHandler();
         UIHandler.InventoryOpen = true;
         DayCycle.Day = 5;
+        QuestTracker.Instance = new QuestTracker();
+        QuestTracker.Instance.transform.SetParent(new Transform(), false);
         Enter(scene);
     }
 
@@ -195,33 +197,61 @@ static class Test
         Tick();
         Player.Instance = null;
         Tick();
-        Call(plugin, "OnGUI");
     }
+
+    static QuestTrackingDescription Card()
+    {
+        var t = QuestTracker.Instance.transform.parent.Find("QuestGuide");
+        var c = t ? t.GetComponent<QuestTrackingDescription>() : null;
+        return c && !c.gameObject.destroyed && c.gameObject.activeSelf ? c : null;
+    }
+
+    static Sprite ArrowOn(QuestTrackingDescription card) { return card.transform.Find("Arrow").GetComponent<Image>().sprite; }
 
     static void Screen()
     {
         World("Town10");
-        Click(Add("board", new QuestAsset()));
+        var b = Add("board", new QuestAsset());
+        Click(b);
         Tick();
-        GUI.labels.Clear();
-        GUI.arrowAngle = null;
-        Call(plugin, "OnGUI");
-        Is(GUI.labels[0], "<b>board</b>\nTalk to Kitty\n100 steps", "what it says");
-        Near(GUI.arrowAngle.Value, 0f, "straight right");
+        var card = Card();
+        Is(card.questName.text, "board", "the card's title");
+        Is(card.questDescription.text, "Talk to Kitty\n<color=#FFD666>100 steps</color>", "and what it says");
+        Is(card.GetComponent<CanvasGroup>().blocksRaycasts, false, "clicks go through it");
+        Is(ReferenceEquals(ArrowOn(card), QuestGuide.Arrow.Pointing(0f)), true, "straight right");
         NPCManager.Instance.npcs["Kitty"].transform.position = new Vector3(0f, 141.42135f, 0f);
         Tick();
-        GUI.labels.Clear();
-        Call(plugin, "OnGUI");
-        Near(GUI.arrowAngle.Value, -90f, "up");
-        Is(GUI.labels[0].EndsWith("\n100 steps"), true, "a step north counts like one east");
-        GUI.labels.Clear();
+        Is(ReferenceEquals(ArrowOn(card), QuestGuide.Arrow.Pointing(90f)), true, "up");
+        Is(card.questDescription.text.Contains("100 steps"), true, "a step north counts like one east");
+        Enter("Nowhere");
+        Tick();
+        Is(card.transform.Find("Arrow").gameObject.activeSelf, false, "no arrow without a way there");
+        Enter("Town10");
         Cutscene.Active = true;
-        Call(plugin, "OnGUI");
+        Tick();
+        Is(Card(), null, "nothing over cutscenes");
         Cutscene.Active = false;
         UIHandler.InventoryOpen = true;
-        Call(plugin, "OnGUI");
+        Tick();
+        Is(Card(), null, "nor menus");
         UIHandler.InventoryOpen = false;
-        Is(GUI.labels.Count, 0, "nothing over cutscenes and menus");
+        Tick();
+        Is(ReferenceEquals(Card(), card), true, "the same card comes back");
+        Click(b);
+        Tick();
+        Is(card.gameObject.destroyed, true, "gone when stopped");
+    }
+
+    static void ArrowPicture()
+    {
+        QuestGuide.Arrow.Pointing(7 * 11.25f - 360f);
+        Is(ReferenceEquals(QuestGuide.Arrow.Pointing(359f), QuestGuide.Arrow.Pointing(0f)), true, "a full turn is the start");
+        Is(ReferenceEquals(QuestGuide.Arrow.Pointing(-90f), QuestGuide.Arrow.Pointing(270f)), true, "down either way");
+        QuestGuide.Arrow.Pointing(22.5f);
+        var p = Texture2D.last.pixels;
+        var middle = QuestGuide.Arrow.Size / 2;
+        Is(p[middle, middle].a, 1f, "filled in the middle");
+        Is(p[0, 0].a, 0f, "clear in the corner");
     }
 
     static void Rules()
@@ -247,9 +277,7 @@ static class Test
         Tick();
         NPCManager.Instance = new NPCManager();
         Is(string.Join("|", stack.shown.ToArray()), "Quest Guide: guiding to quests is off, the game changed", "told once");
-        GUI.labels.Clear();
-        Call(plugin, "OnGUI");
-        Is(GUI.labels.Count, 0, "and nothing on screen");
+        Is(Card(), null, "and nothing on screen");
         Is(Button(Add("next", new QuestAsset())), null, "no new buttons");
     }
 
@@ -259,6 +287,7 @@ static class Test
         FetchQuest();
         OtherQuests();
         Screen();
+        ArrowPicture();
         Breaking();
         return Done();
     }
