@@ -14,7 +14,11 @@ config.source("tabreuse.py")
 # Last, so every bind above is in the dump.
 config.source("bindsdump.py")
 
-c.auto_save.session = False
+# Reopen the last tabs on start. A clean quit, a system shutdown included, deletes
+# the crash-recovery _autosave session, so without this the tabs are gone.
+c.auto_save.session = True
+# Always "default": unset, a quit overwrites whichever named session was loaded last.
+c.session.default_name = "default"
 
 # Lets greasemonkey/osugacha-gc.js call gc(). QtWebEngine 6.140's Blink never
 # collects osugacha's garbage on its own (dots-issues#19). Needs a restart.
