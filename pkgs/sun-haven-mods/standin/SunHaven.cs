@@ -36,6 +36,7 @@ namespace Wish
         public List<string> pauses = new List<string>();
         public int cameraResets;
         public QuestList QuestList { get; set; }
+        public Inventory Inventory { get; set; } = new Inventory();
         public void SetPosition(Vector3 position, bool resetPlayerCamera = true)
         {
             transform.position = position;
@@ -71,8 +72,10 @@ namespace Wish
 
     public class ScenePortalSpot : MonoBehaviour
     {
+        private string sceneToLoadString;
         public bool blocked, throws;
         public int used;
+        public void LeadTo(string scene) { sceneToLoadString = scene; }
         private void OnTriggerEnter2D(Collider2D collider)
         {
             if (throws) throw new System.InvalidOperationException("portal");
@@ -135,8 +138,90 @@ namespace Wish
     public class QuestAsset : Object
     {
         public QuestType questType;
+        public string questName = "";
         public string npcToTurnInTo = "Kitty";
+        public string keyOverrideTurnInText = "", overrideTurnInText = "";
+        public List<ItemCollectionQuestRequirement> itemRequirements = new List<ItemCollectionQuestRequirement>();
+        public List<QuestProgressRequirement> questProgressRequirements = new List<QuestProgressRequirement>();
         public string endTex = "Thanks!";
+        public QuestAsset nextQuest;
+        public string LocalizedQuestName { get { return questName; } }
+    }
+
+    public class SerializedItemData { public int id; }
+    public class SerializedItemDataAmount : SerializedItemData { public int amount = 1; }
+    public class QuestProgress { public string progress; public float amount = 1f; }
+
+    public abstract class QuestRequirement
+    {
+        public abstract bool CheckForCompletion(Quest quest, TextMeshProUGUI questProgressTMP);
+    }
+
+    public class ItemCollectionQuestRequirement : QuestRequirement
+    {
+        public List<SerializedItemDataAmount> items2 = new List<SerializedItemDataAmount>();
+        public override bool CheckForCompletion(Quest quest, TextMeshProUGUI questProgressTMP)
+        {
+            return items2.TrueForAll(i => Player.Instance.Inventory.GetAmount(i.id) >= i.amount);
+        }
+    }
+
+    public class QuestProgressRequirement : QuestRequirement
+    {
+        public string progressName = "", keyProgressName = "";
+        public List<QuestProgress> questProgress = new List<QuestProgress>();
+        public override bool CheckForCompletion(Quest quest, TextMeshProUGUI questProgressTMP)
+        {
+            return questProgress.TrueForAll(p => quest.GetProgress(p.progress) >= p.amount);
+        }
+    }
+
+    public class Inventory : MonoBehaviour
+    {
+        public Dictionary<int, int> held = new Dictionary<int, int>();
+        public int GetAmount(int id) { int n; return held.TryGetValue(id, out n) ? n : 0; }
+    }
+
+    public class ItemSellInfo { public string name, keyName; }
+
+    public class ItemInfoDatabase : SingletonBehaviour<ItemInfoDatabase>
+    {
+        public Dictionary<int, ItemSellInfo> allItemSellInfos = new Dictionary<int, ItemSellInfo>();
+    }
+
+    public class LocalizeText
+    {
+        public static string TranslateText(string key, string defaultText = "") { return defaultText; }
+    }
+
+    public class SceneSettings : Object { public string sceneName, formalSceneName; }
+
+    public class SceneSettingsManager : MonoBehaviour
+    {
+        public static SceneSettingsManager Instance { get; set; }
+        public Dictionary<string, SceneSettings> sceneNameDictionary = new Dictionary<string, SceneSettings>();
+    }
+
+    public class ScenePortalManager : SingletonBehaviour<ScenePortalManager>
+    {
+        public static string ActiveSceneName { get; set; }
+    }
+
+    public class DayCycle : SingletonBehaviour<DayCycle>
+    {
+        public static int Day { get; set; }
+    }
+
+    public class Cutscene : MonoBehaviour
+    {
+        public static bool Active { get; set; }
+    }
+
+    public class GameSave : SingletonBehaviour<GameSave>
+    {
+        public HashSet<string> progress = new HashSet<string>();
+        public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
+        public bool GetProgressBoolWorld(string progressID) { return false; }
     }
 
     public class Quest
@@ -144,7 +229,13 @@ namespace Wish
         public string name;
         public QuestAsset questAsset;
         public bool done = true;
-        public bool CheckForCompletion(QuestPanel questPanel) { return done; }
+        public Dictionary<string, float> progress = new Dictionary<string, float>();
+        public bool CheckForCompletion(QuestPanel questPanel)
+        {
+            return done && questAsset.itemRequirements.TrueForAll(r => r.CheckForCompletion(this, null))
+                && questAsset.questProgressRequirements.TrueForAll(r => r.CheckForCompletion(this, null));
+        }
+        public float GetProgress(string progressCheck) { float v; return progress.TryGetValue(progressCheck, out v) ? v : 0f; }
     }
 
     public class QuestPanel : MonoBehaviour
@@ -168,6 +259,7 @@ namespace Wish
     {
         public static UIHandler Instance;
         public static bool InventoryOpen { get; set; }
+        public bool IsUIHidden { get; set; }
         public void CloseInventory() { InventoryOpen = false; }
     }
 
@@ -196,8 +288,14 @@ namespace Wish
         }
     }
 
-    public class NPCAI : MonoBehaviour
+    public class AI : MonoBehaviour
     {
+        public string Scene { get; set; }
+    }
+
+    public class NPCAI : AI
+    {
+        public string LocalizedActualNPCName { get; set; }
         public string ready;
         public List<string> completed = new List<string>();
         public bool throws, menuOpenOnComplete;

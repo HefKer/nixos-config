@@ -80,13 +80,13 @@ namespace HandInAnywhere
         static void AddButton(QuestPanel panel, string quest)
         {
             var box = new GameObject(ButtonName, typeof(RectTransform), typeof(Image), typeof(Button));
-            // Under the "Turn in to" line, in the panel's to-do column.
-            Place(box, panel.transform, new Vector2(216f, -36f), new Vector2(76f, 18f), new Vector2(0f, 0.5f));
+            // Under the "Turn in to" line, in the panel's to-do column, left of Quest Guide's button.
+            Place(box, panel.transform, new Vector2(184f, -36f), new Vector2(60f, 18f), new Vector2(0f, 0.5f));
             box.GetComponent<Image>().color = new Color(0.22f, 0.48f, 0.2f);
             box.GetComponent<Button>().onClick.AddListener(() => Click(quest));
 
             var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            Place(label, box.transform, new Vector2(0f, 0f), new Vector2(76f, 18f), new Vector2(0.5f, 0.5f));
+            Place(label, box.transform, new Vector2(0f, 0f), new Vector2(60f, 18f), new Vector2(0.5f, 0.5f));
             var text = label.GetComponent<TextMeshProUGUI>();
             text.font = panel.questNameTMP.font;
             text.fontSize = 13f;

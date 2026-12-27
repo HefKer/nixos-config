@@ -1,0 +1,247 @@
+#!/usr/bin/env -S uv run --quiet --no-project --script
+# /// script
+# dependencies = ["UnityPy", "TypeTreeGeneratorAPI"]
+# ///
+"""make-places DECOMPILED [GAME]: writes places.txt, where each quest sends the player, from the installed game.
+
+DECOMPILED is `ilspycmd -p -o DECOMPILED "<Managed>/SunHaven.Core.dll"`. Quests, exits and shops come from the
+game's data files; which cutscene ends which quest is only in its code.
+"""
+import collections
+import glob
+import os
+import re
+import sys
+
+import UnityPy
+from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
+
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+code = {os.path.basename(f)[:-3]: open(f, errors="replace").read() for f in glob.glob(sys.argv[1] + "/Wish/*.cs")}
+data = (sys.argv[2] if len(sys.argv) > 2 else "/games/steam/steamapps/common/Sun Haven") + "/Sun Haven_Data"
+
+parent = {c: m[1] for c, t in code.items() if (m := re.search(rf"class {c} : (\w+)", t))}
+ends = collections.defaultdict(set)
+steps = collections.defaultdict(set)
+for cls, text in code.items():
+    ends[cls] |= set(re.findall(r'CompleteQuest\("(\w+)"', text))
+    quest = None
+    for m in re.finditer(r'GetQuest\("(\w+)"\)|SetProgress\("(\w+)", 1f', text):
+        if m[1]:
+            quest = m[1]
+        elif quest:
+            steps[cls].add((quest, m[2]))
+# These sit in the main menu and run everywhere: they are no place to go.
+for cls in ("MainQuestLineManager", "WorldController", "QuantumConsoleManager", "QuestList"):
+    ends.pop(cls, None), steps.pop(cls, None)
+
+
+def is_cutscene(cls):
+    while cls in parent:
+        cls = parent[cls]
+        if cls == "Cutscene":
+            return True
+    return cls == "Cutscene"
+
+
+wanted = {
+    "ScenePortalSpot", "GreenhousePortal", "Shop", "MerchantTable", "Progress", "QuestAsset", "NPCAI", "NPCSpawnManager",
+    "ProgressTrigger", "QuestPickup", "QuestPlaceable", "QuestRock", "QuestWood", "QuestCrop", "NivaraQuestCrop",
+    "QuestInspect", "QuestDialogueOverride", "QuestCompleter", "BookShelf", "QuestItemData", "ItemInfo",
+} | {c for c in {*ends, *steps} if ends.get(c) or steps.get(c)}
+
+env = UnityPy.load(data + "/data.unity3d")
+env.typetree_generator = TypeTreeGenerator("2022.3.62f2")
+env.typetree_generator.load_local_dll_folder(data + "/Managed")
+scenes = next(o for o in env.objects if o.type.name == "BuildSettings").read_typetree()["scenes"]
+scenes = [os.path.basename(s)[: -len(".unity")].lower() for s in scenes]
+
+class_names = {}
+
+
+def class_of(o):
+    s = o.parse_monobehaviour_head().m_Script
+    key = (o.assets_file.name, s.m_FileID, s.m_PathID)
+    if key not in class_names:
+        try:
+            class_names[key] = s.read().m_ClassName
+        except Exception:
+            class_names[key] = None
+    return class_names[key]
+
+
+def resolve(file, v):
+    if isinstance(v, dict):
+        if set(v) == {"m_FileID", "m_PathID"}:
+            i = v["m_FileID"]
+            if not v["m_PathID"] or i > len(file.externals):
+                return None
+            return f"{file.name if i == 0 else os.path.basename(file.externals[i - 1].path)}:{v['m_PathID']}"
+        return {k: resolve(file, x) for k, x in v.items()}
+    return [resolve(file, x) for x in v] if isinstance(v, list) else v
+
+
+def place(o):
+    """World position, and the game objects from this one up to the root."""
+    file = o.assets_file
+    game_object = o.parse_monobehaviour_head().m_GameObject.m_PathID
+    node = file.objects[game_object].read_typetree()["m_Component"][0]["component"]["m_PathID"]
+    x = y = 0.0
+    chain = []
+    while node and node in file.objects:
+        t = file.objects[node].read_typetree()
+        x = x * t["m_LocalScale"]["x"] + t["m_LocalPosition"]["x"]
+        y = y * t["m_LocalScale"]["y"] + t["m_LocalPosition"]["y"]
+        chain.append(f"{file.name}:{t['m_GameObject']['m_PathID']}")
+        node = t["m_Father"]["m_PathID"]
+    return round(x, 1), round(y, 1), chain
+
+
+found = collections.defaultdict(list)
+by_id = {}
+unread = collections.Counter()
+for o in env.objects:
+    if o.type.name != "MonoBehaviour" or (cls := class_of(o)) not in wanted:
+        continue
+    name = o.assets_file.name
+    try:
+        d = resolve(o.assets_file, o.read_typetree())
+    except Exception:
+        unread[cls] += 1
+        continue
+    d["id"] = f"{name}:{o.path_id}"
+    d["scene"] = scenes[int(name[5:])] if name.startswith("level") else None
+    if d["scene"] and d.get("m_GameObject"):
+        d["x"], d["y"], d["chain"] = place(o)
+    found[cls].append(d)
+    by_id[d["id"]] = d
+if unread:
+    print("make-places: could not read", dict(unread), file=sys.stderr)
+
+quests = {q["m_Name"]: q for q in found["QuestAsset"]}
+npc_on = {n["m_GameObject"]: n["_npcName"] for n in found["NPCAI"]}
+lines = set()
+
+
+def quest_name(ref):
+    return by_id[ref]["m_Name"] if ref in by_id else None
+
+
+def number(v):
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def at(d, exact=True):
+    return f"at {d['scene']} {number(d['x'])} {number(d['y'])}" if exact else f"at {d['scene']}"
+
+
+def carrier(d):
+    return next((npc_on[g] for g in d.get("chain", []) if g in npc_on), None)
+
+
+# Exits, and the scenes they connect to the town.
+exits = collections.defaultdict(set)
+for p in found["ScenePortalSpot"] + found["GreenhousePortal"]:
+    to = (p.get("sceneToLoadString") or "").lower()
+    if p["scene"] and to in scenes and to != p["scene"]:
+        locks = sorted({by_id[c]["progressID"] for c in p.get("_progessChecks", []) if c in by_id})
+        exits[p["scene"], to].add(",".join(locks))
+for (a, b), locks in exits.items():
+    lines.add(f"exit {a} {b}" + ("" if "" in locks else " " + sorted(locks, key=len)[0]))
+near, todo = {"town10"}, ["town10"]
+while todo:
+    a = todo.pop()
+    for x, b in exits:
+        if x == a and b not in near:
+            near.add(b)
+            todo.append(b)
+
+# NPCs that live in one scene: the others walk around and the game knows where they are.
+walking = {n["_npcName"] for n in found["NPCAI"] if not n["scene"]}
+for n in found["NPCAI"]:
+    if n["scene"] in near and (n["x"] or n["y"]) and n["_npcName"] and n["_npcName"] not in walking:
+        lines.add(f"npc {n['scene']} {number(n['x'])} {number(n['y'])} {n['_npcName']}")
+
+# What a quest item or step is got from.
+for cls in ("QuestPickup", "QuestPlaceable", "QuestRock", "QuestWood", "QuestCrop", "NivaraQuestCrop", "QuestInspect",
+            "QuestDialogueOverride", "BookShelf"):
+    for d in found[cls]:
+        quest = quest_name(d.get("quest") or d.get("questAsset"))
+        if not quest or not d["scene"] or d.get("isCorrectItem", 1) == 0:
+            continue
+        who = by_id.get(d.get("npc"), {}).get("_npcName") or carrier(d)
+        where = f"npc {who}" if who else at(d)
+        own = d.get("progressTrigger") or d.get("questProgress")
+        total = d.get("progressIncrement") or d.get("overallProgressTrigger")
+        if own:
+            lines.add(f"quest {quest} step:{own} {where}")
+        if total:
+            lines.add(f"quest {quest} step:{total}" + (f"!{own}" if own else "") + f" {where}")
+        item = d.get("itemData") or d.get("itemToDrop") or (d.get("itemToGive") or {}).get("item")
+        if item in by_id and by_id[item].get("id"):
+            for need in {i["id"] for r in quests[quest]["itemRequirements"] for i in r["items2"]}:
+                if by_id[item].get("m_Name", "").startswith(f"{need} "):
+                    lines.add(f"quest {quest} item:{need} {where}")
+
+# Shops. One selling an item to anyone serves every quest that asks for it.
+asked = {i["id"] for q in quests.values() for r in q["itemRequirements"] for i in r["items2"]}
+for s in found["Shop"]:
+    if s["scene"] not in near or s["merchantTable"] not in by_id:
+        continue
+    who = carrier(s)
+    where = f"npc {who}" if who else at(s)
+    for i in by_id[s["merchantTable"]]["startingItems2"]:
+        if i["id"] not in asked or i["hasRelationshipRequirement"] or i["characterProgressIDs"] or i["worldProgressIDs"]:
+            continue
+        if i["requiredQuest"]:
+            lines.add(f"quest {quest_name(i['requiredQuest'])} item:{i['id']} {where}")
+        else:
+            lines.add(f"shop {i['id']} {where}")
+
+# Hangouts: the NPC waits at a spot during some hours, from the day after the quest is taken.
+hangouts = collections.defaultdict(set)
+for m in found["NPCSpawnManager"]:
+    for s in m["npcSpawnInfos"]:
+        # The game puts the NPC in the manager's own scene, whatever scene the spot names.
+        spot = {"scene": m["scene"], **s["npcLocation"]["location"]}
+        hangouts[quest_name(s["quest"]), at(spot)].add((s["spawnTime"]["x"], s["spawnTime"]["y"] + 1))
+for (quest, where), hours in hangouts.items():
+    lines.add(f"quest {quest} meet:{','.join(f'{a}-{b}' for a, b in sorted(hours))} {where}")
+
+# How it ends: a talk is known from the quest itself, so only places are listed.
+triggers = {t["cutscene"]: t for t in found["ProgressTrigger"] if t.get("cutscene")}
+for q in quests.values():
+    if q["showTurnInOnMap"] and q["turnInMap"].lower() in scenes:
+        spot = q["turnInLocation"]
+        lines.add(f"quest {q['m_Name']} end " + at({"scene": q["turnInMap"].lower(), **spot}, spot["x"] or spot["y"]))
+for c in found["QuestCompleter"]:
+    if c["scene"] and c["questToComplete"]:
+        lines.add(f"quest {quest_name(c['questToComplete'])} end {at(c, False)}")
+for cls in {*ends, *steps}:
+    for c in found[cls]:
+        if not c["scene"] or c["scene"] in ("mainmenu", "player"):
+            continue
+        spot = triggers.get(c["id"], c)
+        # A cutscene without a trigger to walk into plays by itself somewhere in its scene.
+        exact = (spot["x"] or spot["y"]) and (spot is not c or not is_cutscene(cls))
+        for quest in ends.get(cls, ()):
+            lines.add(f"quest {quest} end {at(spot, exact)}")
+        for quest, step in steps.get(cls, ()):
+            lines.add(f"quest {quest} step:{step} {at(spot, exact)}")
+
+lines = {l for l in lines if not l.startswith("quest ") or l.split()[1] in quests}
+# Leftover copies of a scene hold the same objects: drop them where the quest has a place the player can walk to.
+def reachable(l):
+    return " npc " in l or l.split(" at ")[1].split()[0] in near
+
+
+walkable = {tuple(l.split()[1:3]) for l in lines if l.startswith("quest ") and reachable(l)}
+lines = {l for l in lines if not l.startswith("quest ") or reachable(l) or tuple(l.split()[1:3]) not in walkable}
+# The scene alone says nothing once a spot in it is known.
+lines = {l for l in lines if not (l.startswith("quest ") and re.search(r" at \S+$", l) and any(m.startswith(l + " ") for m in lines))}
+with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "places.txt"), "w") as f:
+    f.write("# Made by make-places from the game's files. Scenes in lower case.\n")
+    f.writelines(l + "\n" for l in sorted(lines))
+kinds = collections.Counter(l.split()[0] for l in lines)
+print(dict(kinds), "quests with a place:", len({l.split()[1] for l in lines if l.startswith("quest ")}), "of", len(quests))

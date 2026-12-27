@@ -225,6 +225,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # A Guide me button in the quest log: an arrow leads to the NPC, shop or place the quest needs next.
+    quest-guide = {
+      own = "QuestGuide";
+      side = "client";
+      type = "qol";
+      # Its arrow is drawn from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Tools swing twice as fast, and picking a mine floor skips the cart ride.
     shorter-animations = {
       own = "ShorterAnimations";

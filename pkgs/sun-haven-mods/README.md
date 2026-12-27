@@ -1,7 +1,7 @@
 # Our own Sun Haven mods
 
 BepInEx 5 plugins in C#, one folder each under `mods/`: `<Name>.cs` is the plugin, `Test.cs` its
-tests. The build adds `shared/Parts.cs` to each plugin, which turns a broken part off and tells the player, and
+tests, and a `.txt` beside them goes inside the DLL. The build adds `shared/Parts.cs` to each plugin, which turns a broken part off and tells the player, and
 `shared/Testing.cs` to each test. It fails if a test does. MIT licensed.
 
 What a mod may bind, offer as an option, log and test is in the
@@ -15,4 +15,6 @@ classes it uses, with the same names. At run time the game's own answer to those
 3. `git add pkgs/sun-haven-mods && nix build .#sun-haven-mods --no-link -L` compiles and tests every mod.
 4. `pkgs/sun-haven-mods/check-names` compares the built mods with the installed game: a name the stand-in
    got wrong passes the tests and fails in game. Names looked up as text it can't see; those are logged at load.
-5. Add an entry with `own = "<Name>"` to `sun-haven.nix`, then follow the game-mods skill from its step 4.
+5. After a game update, `mods/QuestGuide/make-places out` writes Quest Guide's place list anew from the
+   decompiled code of step 1 and the installed game.
+6. Add an entry with `own = "<Name>"` to `sun-haven.nix`, then follow the game-mods skill from its step 4.

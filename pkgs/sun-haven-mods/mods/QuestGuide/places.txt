@@ -1,0 +1,1376 @@
+# Made by make-places from the game's files. Scenes in lower case.
+exit 2playerfarm beachhuntingground1
+exit 2playerfarm foresta
+exit 2playerfarm leftoffarm
+exit 2playerfarm town10
+exit 2playerfarm underwaterwhirlpool
+exit 2playerfarm wheatfieldrevamp
+exit alley northtowncenter
+exit alley sunhavensewer
+exit anne rightoftowncenter1
+exit apartmentsewer playerapartmenthall
+exit apartmentsewer withergatebarn
+exit apartmentsewer withergateplayerapartmentfoyer
+exit apartmentsewer withergaterooftopfarm
+exit aquarium museumentrance
+exit arena quarrytransition
+exit ascent1revamp ascent2
+exit ascent1revamp wilderness3revamp
+exit ascent2 ascent1revamp
+exit ascent2 viewingpoint
+exit bakery wheatfieldrevamp
+exit barracks nathaniel
+exit barracks town10northentrance
+exit beachhuntingground1 2playerfarm
+exit beachhuntingground1 beachrevamp
+exit beachhuntingground2 beachhuntingground3
+exit beachhuntingground2 beachrevamp
+exit beachhuntingground2 kai
+exit beachhuntingground3 beachhuntingground2
+exit beachrevamp beachhuntingground1
+exit beachrevamp beachhuntingground2
+exit beachrevamp beachtransition
+exit beachrevamp fishingstore
+exit beachrevamp shang
+exit beachrevamp shanggalley
+exit beachtransition beachrevamp
+exit beachtransition town10
+exit beachtransition wornhardt
+exit blackmarket sunhavensewer
+exit blacksmith quarry
+exit cafe northtowncenter
+exit catherine town10
+exit cellar rightoftowncenter1
+exit claude wheatfieldrevamp
+exit claudebackyard wheatfieldrevamp
+exit clothingstore town10
+exit combatdungeon1 combatdungeon2
+exit combatdungeon1 combatdungeonentrance
+exit combatdungeon10 combatdungeon11
+exit combatdungeon10 combatdungeonentrance
+exit combatdungeon11 combatdungeon12
+exit combatdungeon11 combatdungeonentrance
+exit combatdungeon12 combatdungeon13
+exit combatdungeon12 combatdungeonentrance
+exit combatdungeon13 combatdungeon14
+exit combatdungeon13 combatdungeonentrance
+exit combatdungeon14 combatdungeon15
+exit combatdungeon14 combatdungeonentrance
+exit combatdungeon15 combatdungeon16
+exit combatdungeon15 combatdungeonentrance
+exit combatdungeon16 combatdungeon17
+exit combatdungeon16 combatdungeonentrance
+exit combatdungeon17 combatdungeon18
+exit combatdungeon17 combatdungeonentrance
+exit combatdungeon18 combatdungeon19
+exit combatdungeon18 combatdungeonentrance
+exit combatdungeon19 combatdungeon20
+exit combatdungeon19 combatdungeonentrance
+exit combatdungeon2 combatdungeon3
+exit combatdungeon2 combatdungeonentrance
+exit combatdungeon20 combatdungeon21
+exit combatdungeon20 combatdungeonentrance
+exit combatdungeon21 combatdungeon22
+exit combatdungeon21 combatdungeonentrance
+exit combatdungeon22 combatdungeon23
+exit combatdungeon22 combatdungeonentrance
+exit combatdungeon23 combatdungeon24
+exit combatdungeon23 combatdungeonentrance
+exit combatdungeon24 combatdungeon25
+exit combatdungeon24 combatdungeonentrance
+exit combatdungeon25 combatdungeon26
+exit combatdungeon25 combatdungeonentrance
+exit combatdungeon26 combatdungeon27
+exit combatdungeon26 combatdungeonentrance
+exit combatdungeon27 combatdungeon28
+exit combatdungeon27 combatdungeonentrance
+exit combatdungeon28 combatdungeon29
+exit combatdungeon28 combatdungeonentrance
+exit combatdungeon29 combatdungeon30
+exit combatdungeon29 combatdungeonentrance
+exit combatdungeon3 combatdungeon4
+exit combatdungeon3 combatdungeonentrance
+exit combatdungeon30 combatdungeonentrance
+exit combatdungeon4 combatdungeon5
+exit combatdungeon4 combatdungeonentrance
+exit combatdungeon5 combatdungeon6
+exit combatdungeon5 combatdungeonentrance
+exit combatdungeon6 combatdungeon7
+exit combatdungeon6 combatdungeonentrance
+exit combatdungeon7 combatdungeon8
+exit combatdungeon7 combatdungeonentrance
+exit combatdungeon8 combatdungeon9
+exit combatdungeon8 combatdungeonentrance
+exit combatdungeon9 combatdungeon10
+exit combatdungeon9 combatdungeonentrance
+exit combatdungeonentrance combatdungeon1
+exit combatdungeonentrance combatdungeon11
+exit combatdungeonentrance combatdungeon21
+exit combatdungeonentrance forestg
+exit culturalmuseum museumentrance
+exit darius withergatecastlehallway
+exit darkwilderness1 darkwilderness2
+exit darkwilderness1 town9northentrance4
+exit darkwilderness2 darkwilderness1
+exit darkwilderness2 darkwilderness3
+exit darkwilderness3 darkwilderness2
+exit darkwilderness3 darkwilderness3a
+exit darkwilderness3 fogmaze
+exit darkwilderness3a darkwilderness3
+exit donovan donovanfrontentrance
+exit donovanfrontentrance donovan
+exit donovanfrontentrance sewer3
+exit donovanfrontentrance withergatesideentrance1
+exit dragonsmeet viewingpoint
+exit dynus dynusaltar
+exit dynusaltar dynus
+exit dynusaltar gloritemines1
+exit dynusaltar withergatecastlehallway
+exit elvenforest1 elvenforest2
+exit elvenforest1 elvenforesttransition
+exit elvenforest2 elvenforest1
+exit elvenforest2 elvenforest2a
+exit elvenforest2 nelvari6
+exit elvenforest2a elvenforest2
+exit elvenforesttransition elvenforest1 UnlockElvenForest
+exit elvenforesttransition forestc
+exit elyssia gcinteriormageinnlobby
+exit epilogue clothingstore
+exit epilogue salon
+exit eventcenter town10
+exit fishingstore beachrevamp
+exit fogmaze darkwilderness3
+exit fogmaze town9northentrance6
+exit foresta 2playerfarm
+exit foresta foresta1
+exit foresta foresta2
+exit foresta forestb
+exit foresta1 foresta
+exit foresta2 foresta
+exit forestb foresta
+exit forestb forestc
+exit forestc elvenforesttransition
+exit forestc forestb
+exit forestc forestf
+exit foreste forestc
+exit foreste forestf
+exit forestf forestc
+exit forestf forestg
+exit forestg combatdungeonentrance
+exit forestg forestf
+exit forkedroad rightoutskirts
+exit forkedroad smallbridge
+exit forkedroad wishingwellpath1
+exit gcdockdistrict gcinteriorgrandmetro
+exit gcdockdistrict gcmagedistrict
+exit gcdockdistrict thorian
+exit gcinteriorbookstore gcmaindistricteasternmarket
+exit gcinteriorcafe gcmaindistrict
+exit gcinteriorclothingstore gcmaindistrictnorth
+exit gcinteriorflorist gcmaindistrictnorth
+exit gcinteriorgeneralstore gcmaindistrictnorth
+exit gcinteriorgrandmetro gcdockdistrict
+exit gcinteriorgrandmetro gcmagedistrict
+exit gcinteriorgrandmetro gcmainelevator
+exit gcinteriorgrandmetro gctraininteriorentrance
+exit gcinteriorinnlobby gcmaindistrictapartmentexterior
+exit gcinteriorinnlobby gcmaindistrictplayerapartment UnlockedGCApartment
+exit gcinteriormageinnlobby elyssia
+exit gcinteriormageinnlobby gcmagedistrict
+exit gcinteriorpotionstore gcmaindistrictnorth
+exit gcinteriortoystore gcmaindistrictapartmentexterior
+exit gcinteriorweaponshop gcmagedistrict
+exit gcmagedistrict gcdockdistrict
+exit gcmagedistrict gcinteriorgrandmetro
+exit gcmagedistrict gcinteriormageinnlobby
+exit gcmagedistrict gcinteriorweaponshop
+exit gcmaindistrict gcinteriorcafe
+exit gcmaindistrict gcmaindistrictapartmentexterior
+exit gcmaindistrict gcmaindistricteasternmarket
+exit gcmaindistrict gcmaindistrictnorth
+exit gcmaindistrict gctraininteriorentrance
+exit gcmaindistrictapartmentexterior gcinteriorinnlobby
+exit gcmaindistrictapartmentexterior gcinteriortoystore
+exit gcmaindistrictapartmentexterior gcmaindistrict
+exit gcmaindistrictapartmentexterior gcmaindistricteasternmarket
+exit gcmaindistricteasternmarket gcinteriorbookstore
+exit gcmaindistricteasternmarket gcmaindistrict
+exit gcmaindistricteasternmarket gcmaindistrictapartmentexterior
+exit gcmaindistricteasternmarket gcmaindistrictnorth
+exit gcmaindistrictnorth gcinteriorclothingstore
+exit gcmaindistrictnorth gcinteriorflorist
+exit gcmaindistrictnorth gcinteriorgeneralstore
+exit gcmaindistrictnorth gcinteriorpotionstore
+exit gcmaindistrictnorth gcmaindistrict
+exit gcmaindistrictnorth gcmaindistricteasternmarket
+exit gcmaindistrictplayerapartment gcinteriorinnlobby
+exit gcmainelevator gcinteriorgrandmetro
+exit gcmainelevator gcmaintrainstationtransition
+exit gcmaintrainstation gcmaintrainstationtransition
+exit gcmaintrainstationtransition gcmainelevator
+exit gcmaintrainstationtransition gcmaintrainstation
+exit gctraininteriorentrance gcinteriorgrandmetro
+exit gctraininteriorentrance gcmaindistrict
+exit generalstore town10
+exit gloritemines1 dynusaltar
+exit gloritemines1 gloritemines2
+exit gloritemines2 dynusaltar
+exit gloritemines3 dynusaltar
+exit gloritemines3 gloritemines2
+exit gloritemines4 dynusaltar
+exit gloritemines4 gloritemines2
+exit gloritemines5 dynusaltar
+exit gloritemines5 gloritemines2
+exit grandcitydlcinterior 2playerfarm
+exit grandtreeconnectorroom grandtreejumppuzzle2
+exit grandtreeconnectorroom grandtreetop TheWorldDragonCutscene1
+exit grandtreeentrance1 grandtreeinteriorlevel1
+exit grandtreeentrance1 iris
+exit grandtreeentrance1 luciusexterior
+exit grandtreeentrance1 nelvari6
+exit grandtreeentrance1 nivaratransition
+exit grandtreeentrance1 vaaninterior
+exit grandtreeentrance1 wesley
+exit grandtreeinteriorlevel1 grandtreeentrance1
+exit grandtreeinteriorlevel1 grandtreeinteriorlevel2
+exit grandtreeinteriorlevel2 grandtreeinteriorlevel1
+exit grandtreeinteriorlevel2 grandtreejumppuzzle1
+exit grandtreeinteriortoplevel grandtreetop
+exit grandtreejumppuzzle1 grandtreeinteriorlevel2
+exit grandtreejumppuzzle2 grandtreeconnectorroom
+exit grandtreejumppuzzle2 grandtreejumppuzzle1
+exit grandtreejumppuzzle_old grandtreeinteriorlevel1
+exit grandtreejumppuzzle_old grandtreeinteriorlevel2
+exit grandtreetop grandtreeconnectorroom
+exit grandtreetop grandtreeinteriortoplevel
+exit greenhouse_fall 2playerfarm
+exit greenhouse_spring 2playerfarm
+exit greenhouse_summer 2playerfarm
+exit greenhouse_winter 2playerfarm
+exit heavystonequarry quarry
+exit herbstore town10
+exit hospital town10
+exit housecustomizationstore northtowncenter
+exit iris grandtreeentrance1
+exit jumppuzzleeasy1 jumppuzzleeasy2
+exit jumppuzzleeasy2 jumppuzzleeasy1
+exit jun wheatfieldrevamp
+exit kai beachhuntingground2
+exit karish karishexterior
+exit karishexterior karish
+exit karishexterior underwaterfactoryexterior
+exit karishhideout karishhideoutexterior
+exit karishhideoutexterior karishhideout BrinestoneHideoutUnlocked
+exit karishhideoutexterior underwatercity
+exit kitty wheatfieldrevamp
+exit kittyanimalfoodstoreinterior wheatfieldrevamp
+exit leftoffarm 2playerfarm
+exit leftoftowncenter petstore
+exit leftoftowncenter salon
+exit leftoftowncenter town10
+exit leftoftowncenter wheatfieldrevamp
+exit liam wheatfieldrevamp
+exit library town10
+exit lobby town10
+exit lucia wheatfieldrevamp
+exit lucius luciusexterior
+exit luciusexterior grandtreeentrance1
+exit luciusexterior lucius
+exit lynn town10
+exit mineboss quarry
+exit mines1 mines2
+exit mines1 quarry
+exit mines10 mines1
+exit mines10 mines3
+exit mines10a mines1
+exit mines10a mines2
+exit mines11 mines2
+exit mines11 quarry
+exit mines12 mines5
+exit mines12 quarry
+exit mines13 mines1
+exit mines13 mines3
+exit mines14 mines1
+exit mines14 mines3
+exit mines15 mines1
+exit mines15 mines3
+exit mines16 mines1
+exit mines16 mines2
+exit mines17 mines1
+exit mines17 mines3
+exit mines18 mines1
+exit mines18 mines3
+exit mines19 mines1
+exit mines19 mines3
+exit mines2 mines1
+exit mines2 mines3
+exit mines20 mines1
+exit mines20 mines3
+exit mines20a mines1
+exit mines20a mines2
+exit mines21 mines1
+exit mines21 mines2
+exit mines22 mines1
+exit mines22 mines3
+exit mines23 mines2
+exit mines23 quarry
+exit mines24 mines1
+exit mines24 mines3
+exit mines25 mines1
+exit mines25 mines3
+exit mines26 mines1
+exit mines26 mines3
+exit mines27 mines5
+exit mines27 quarry
+exit mines28 mines1
+exit mines28 mines3
+exit mines29 mines1
+exit mines29 mines3
+exit mines3 mines1
+exit mines3 mines2
+exit mines30 mines1
+exit mines30 mines3
+exit mines30a mines1
+exit mines30a mines2
+exit mines31 mines1
+exit mines31 mines3
+exit mines32 mines1
+exit mines32 mines3
+exit mines33 mines1
+exit mines33 mines3
+exit mines34 mines1
+exit mines34 mines2
+exit mines35 mines1
+exit mines35 mines3
+exit mines36 mines2
+exit mines36 quarry
+exit mines37 mines5
+exit mines37 quarry
+exit mines38 mines1
+exit mines38 mines3
+exit mines39 mines1
+exit mines39 mines3
+exit mines4 mines5
+exit mines4 quarry
+exit mines40 mines1
+exit mines40 mines3
+exit mines40a mines1
+exit mines40a mines2
+exit mines41 mines1
+exit mines41 mines2
+exit mines42 mines2
+exit mines42 quarry
+exit mines43 mines1
+exit mines43 mines3
+exit mines44 mines1
+exit mines44 mines3
+exit mines45 mines1
+exit mines45 mines3
+exit mines46 mines1
+exit mines46 mines3
+exit mines47 mines1
+exit mines47 mines3
+exit mines48 mines1
+exit mines48 mines3
+exit mines49 mines5
+exit mines49 quarry
+exit mines5 mines1
+exit mines5 mines3
+exit mines50 mines1
+exit mines50 mines3
+exit mines6 mines1
+exit mines6 mines3
+exit mines7 mines1
+exit mines7 mines3
+exit mines8 mines1
+exit mines8 mines3
+exit mines9 mines1
+exit mines9 mines3
+exit miningmuseum museumentrance
+exit miyeon miyeonexterior
+exit miyeonentrance miyeonexterior
+exit miyeonentrance miyeontransition
+exit miyeonexterior miyeon
+exit miyeonexterior miyeonentrance
+exit miyeontransition miyeonentrance
+exit miyeontransition northtowncenter
+exit museumentrance aquarium
+exit museumentrance culturalmuseum
+exit museumentrance miningmuseum
+exit museumentrance town10
+exit nathaniel barracks
+exit nelvari6 elvenforest2
+exit nelvari6 grandtreeentrance1
+exit nelvari6 nelvaricapestore
+exit nelvari6 nelvariclothingstore
+exit nelvari6 nelvaricrossbowstore
+exit nelvari6 nelvarifarmtransition
+exit nelvari6 nelvarigeneralstore
+exit nelvari6 nelvariminehub
+exit nelvari6 nelvarimountstore
+exit nelvari6 nelvaripetstore
+exit nelvaricapestore nelvari6
+exit nelvariclothingstore nelvari6
+exit nelvaricrossbowstore nelvari6
+exit nelvarifarm nelvarifarmtransition
+exit nelvarifarm nelvariplayerhouse
+exit nelvarifarmtransition nelvari6
+exit nelvarifarmtransition nelvarifarm
+exit nelvarigeneralstore nelvari6
+exit nelvariminehub nelvari6
+exit nelvariminehub nelvariminestransition
+exit nelvariminesentrance nelvariminestransition
+exit nelvariminestransition nelvariminehub
+exit nelvariminestransition nelvariminesentrance
+exit nelvarimountstore nelvari6
+exit nelvaripetstore nelvari6
+exit nelvariplayerhouse nelvarifarm
+exit nivara nivaratransition
+exit nivarasecretwaterfall nivaratransition
+exit nivaratransition grandtreeentrance1
+exit nivaratransition nivara
+exit nivaratransition nivarasecretwaterfall
+exit northtowncenter alley
+exit northtowncenter cafe
+exit northtowncenter housecustomizationstore
+exit northtowncenter miyeontransition
+exit northtowncenter petstore
+exit northtowncenter recordstore
+exit northtowncenter town10
+exit orchard rightoutskirts
+exit petstore northtowncenter
+exit playerapartmenthall apartmentsewer
+exit playerapartmenthall withergateplayerapartment
+exit playerapartmenthall withergateplayerapartmentfoyer
+exit playerapartmenthall withergaterooftopfarm
+exit playerapartmenthall xyla
+exit pod town10
+exit quarry blacksmith
+exit quarry heavystonequarry
+exit quarry mines1
+exit quarry quarrytransition
+exit quarrytransition arena
+exit quarrytransition quarry
+exit quarrytransition town10
+exit recordstore northtowncenter
+exit rightoftowncenter1 anne
+exit rightoftowncenter1 cellar
+exit rightoftowncenter1 rightoutskirts
+exit rightoftowncenter1 tavern
+exit rightoftowncenter1 town10
+exit rightoutskirts forkedroad
+exit rightoutskirts orchard
+exit rightoutskirts rightoftowncenter1
+exit rightoutskirts rightoutskirtsnorth
+exit rightoutskirts vivi
+exit rightoutskirtsnorth rightoutskirts
+exit salon town10
+exit sewer sewer1
+exit sewer withergateoutskirts
+exit sewer1 sewer
+exit sewer1 sewer2
+exit sewer2 sewer1
+exit sewer2 sewer3
+exit sewer3 donovanfrontentrance
+exit sewer3 sewer2
+exit sewer3 sewer3a
+exit sewer3a sewer3
+exit sewercutscenetravel sewer
+exit sewercutscenetravel town9northentrance6
+exit shang beachrevamp
+exit shang shangbrig
+exit shangbrig shang
+exit shanggalley beachrevamp
+exit smallbridge forkedroad
+exit smallbridge wilderness1
+exit sunhavensewer alley
+exit sunhavensewer blackmarket
+exit tavern rightoftowncenter1
+exit thorian gcdockdistrict
+exit throneroom withergatecastlehallway
+exit tier1barn0 2playerfarm
+exit tier1barn1 2playerfarm
+exit tier1barn2 2playerfarm
+exit tier1barn3 2playerfarm
+exit tier1coop0 2playerfarm
+exit tier1coop1 2playerfarm
+exit tier1coop2 2playerfarm
+exit tier1coop3 2playerfarm
+exit tier1garden0 nelvarifarm
+exit tier1garden1 nelvarifarm
+exit tier1garden2 nelvarifarm
+exit tier1garden3 nelvarifarm
+exit tier1house0 2playerfarm
+exit tier1house1 2playerfarm
+exit tier1house2 2playerfarm
+exit tier1house3 2playerfarm
+exit tier1house4 2playerfarm
+exit tier1house5 2playerfarm
+exit tier1house6 2playerfarm
+exit tier1house7 2playerfarm
+exit tier1nel'varibarn0 nelvarifarm
+exit tier1nel'varibarn1 nelvarifarm
+exit tier1nel'varibarn2 nelvarifarm
+exit tier1nel'varibarn3 nelvarifarm
+exit tier1nelvariworkshop0 nelvarifarm
+exit tier1nelvariworkshop1 nelvarifarm
+exit tier1nelvariworkshop2 nelvarifarm
+exit tier1nelvariworkshop3 nelvarifarm
+exit tier1shed0 2playerfarm
+exit tier1shed1 2playerfarm
+exit tier1shed10 2playerfarm
+exit tier1shed11 2playerfarm
+exit tier1shed2 2playerfarm
+exit tier1shed3 2playerfarm
+exit tier1shed4 2playerfarm
+exit tier1shed5 2playerfarm
+exit tier1shed6 2playerfarm
+exit tier1shed7 2playerfarm
+exit tier1shed8 2playerfarm
+exit tier1shed9 2playerfarm
+exit tier1warehouse0 2playerfarm
+exit tier1warehouse1 2playerfarm
+exit tier1warehouse2 2playerfarm
+exit tier1warehouse3 2playerfarm
+exit tier1withergateworkshop0 2playerfarm
+exit tier1withergateworkshop1 2playerfarm
+exit tier1withergateworkshop2 2playerfarm
+exit tier1withergateworkshop3 2playerfarm
+exit tier1workshop0 2playerfarm
+exit tier1workshop1 2playerfarm
+exit tier1workshop2 2playerfarm
+exit tier1workshop3 2playerfarm
+exit tier2house0 2playerfarm
+exit tier2house1 2playerfarm
+exit tier2house2 2playerfarm
+exit tier2house3 2playerfarm
+exit tier2house4 2playerfarm
+exit tier2house5 2playerfarm
+exit tier2house6 2playerfarm
+exit tier2house7 2playerfarm
+exit tier3house0 2playerfarm
+exit tier3house1 2playerfarm
+exit tier3house2 2playerfarm
+exit tier3house3 2playerfarm
+exit tier3house4 2playerfarm
+exit tier3house5 2playerfarm
+exit tier3house6 2playerfarm
+exit tier3house7 2playerfarm
+exit topi town10
+exit town10 2playerfarm
+exit town10 beachtransition
+exit town10 catherine
+exit town10 clothingstore
+exit town10 generalstore
+exit town10 herbstore
+exit town10 hospital
+exit town10 library
+exit town10 lobby
+exit town10 lynn
+exit town10 museumentrance
+exit town10 northtowncenter
+exit town10 pod
+exit town10 quarrytransition
+exit town10 rightoftowncenter1
+exit town10 salon
+exit town10 topi
+exit town10 town10northentrance
+exit town10 townhall
+exit town10 wheatfieldrevamp
+exit town10northentrance barracks
+exit town10northentrance town10
+exit town10northentrance town10northentrance1
+exit town10northentrance1 town10northentrance
+exit town10northentrance1 town10northentrance1a
+exit town10northentrance1 town9northentrance2
+exit town10northentrance1a town10northentrance1
+exit town9northentrance2 town10northentrance1
+exit town9northentrance2 town9northentrance3
+exit town9northentrance3 town9northentrance2
+exit town9northentrance3 town9northentrance4
+exit town9northentrance4 darkwilderness1
+exit town9northentrance4 town9northentrance3
+exit town9northentrance5 town9northentrance4
+exit town9northentrance5 town9northentrance6
+exit town9northentrance6 fogmaze
+exit town9northentrance6 sewercutscenetravel
+exit townhall town10
+exit underwaterarmorshop underwatercity
+exit underwaterbossarena underwatergrotto
+exit underwatercity karishhideoutexterior
+exit underwatercity underwaterarmorshop
+exit underwatercity underwaterfactoryexterior
+exit underwatercity underwaterforest2
+exit underwatercity underwatergeneralstore
+exit underwatercity underwatergrottoentrance
+exit underwatercity underwaterpalaceexterior
+exit underwatercity underwaterstaffshop
+exit underwatercity underwatertavern
+exit underwaterclamarea underwaterwhirlpool
+exit underwaterfactoryexterior karishexterior
+exit underwaterfactoryexterior underwatercity
+exit underwaterfactoryexterior underwaterfactoryinteriorbottomfloor
+exit underwaterfactoryinteriorbottomfloor underwaterfactoryexterior
+exit underwaterfactoryinteriorbottomfloor underwaterfactoryinteriortopfloor
+exit underwaterfactoryinterioroffice underwaterfactoryinteriortopfloor
+exit underwaterfactoryinteriortopfloor underwaterfactoryinteriorbottomfloor
+exit underwaterfactoryinteriortopfloor underwaterfactoryinterioroffice
+exit underwaterforest1 underwaterforest2
+exit underwaterforest1 underwaterwhirlpool
+exit underwaterforest2 underwatercity
+exit underwaterforest2 underwaterforest1
+exit underwatergeneralstore underwatercity
+exit underwatergrotto underwaterbossarena
+exit underwatergrotto underwatergrottotransition
+exit underwatergrottoentrance underwatercity
+exit underwatergrottoentrance underwatergrottotransition
+exit underwatergrottoentrance zaria
+exit underwatergrottotransition underwatergrotto
+exit underwatergrottotransition underwatergrottoentrance
+exit underwaterpalaceexterior underwatercity
+exit underwaterpalaceexterior underwaterpalaceinterior
+exit underwaterpalaceinterior underwaterpalaceexterior
+exit underwaterpalaceinterior underwaterpalacejail
+exit underwaterpalacejail underwaterpalaceinterior
+exit underwaterstaffshop underwatercity
+exit underwatertavern underwatercity
+exit underwaterwhirlpool underwaterclamarea
+exit underwaterwhirlpool underwaterforest1
+exit vaanexterior nelvari6
+exit vaanexterior vaaninterior
+exit vaaninterior grandtreeentrance1
+exit viewingpoint ascent2
+exit viewingpoint dragonsmeet
+exit viperboss town9northentrance5 Locked
+exit vivi rightoutskirts
+exit weedboss 2playerfarm
+exit wesley grandtreeentrance1
+exit wheatfieldrevamp 2playerfarm
+exit wheatfieldrevamp bakery
+exit wheatfieldrevamp claude
+exit wheatfieldrevamp claudebackyard
+exit wheatfieldrevamp jun
+exit wheatfieldrevamp kitty
+exit wheatfieldrevamp kittyanimalfoodstoreinterior
+exit wheatfieldrevamp liam
+exit wheatfieldrevamp lucia
+exit wheatfieldrevamp town10
+exit wilderness1 smallbridge
+exit wilderness1 wilderness2
+exit wilderness1 wilderness2a TheSunDragonsProtectionCutscene2
+exit wilderness2 wilderness1
+exit wilderness2 wilderness3revamp
+exit wilderness2 wildernesstaxi
+exit wilderness2a wilderness1
+exit wilderness3a wilderness3revamp
+exit wilderness3revamp ascent1revamp
+exit wilderness3revamp wilderness2
+exit wilderness3revamp wilderness3a
+exit wilderness6 wilderness1
+exit wilderness6 wilderness5
+exit wildernesstaxi wilderness2
+exit wishingwell wishingwellpath1
+exit wishingwellpath1 forkedroad
+exit wishingwellpath1 wishingwell
+exit wishingwellpath2 wishingwell
+exit withergatebarn apartmentsewer
+exit withergatecarnival6 withergatecarnivaltent
+exit withergatecarnival6 withergatecastletransition
+exit withergatecarnival6 withergatemidtown
+exit withergatecarnivaltent withergatecarnival6
+exit withergatecastleentrance withergatecastlefoyer Apartment
+exit withergatecastleentrance withergatecastlehallway
+exit withergatecastleentrance withergatecastlestorage1
+exit withergatecastleentrance withergatecastlestorage2
+exit withergatecastleentrance withergatecastletransition
+exit withergatecastlefoyer withergatecastleentrance
+exit withergatecastlefoyer withergatecastlehallway
+exit withergatecastlehallway darius
+exit withergatecastlehallway dynusaltar TheKingsFavorCutscene12
+exit withergatecastlehallway throneroom
+exit withergatecastlehallway withergatecastleentrance
+exit withergatecastlehallway withergatecastlefoyer
+exit withergatecastlestorage1 withergatecastleentrance
+exit withergatecastlestorage2 withergatecastleentrance
+exit withergatecastletransition withergatecarnival6
+exit withergatecastletransition withergatecastleentrance
+exit withergatedowntown withergategeneralstore
+exit withergatedowntown withergatehatstore
+exit withergatedowntown withergatemidtown
+exit withergatedowntown withergateoutskirts
+exit withergatedowntown withergatepetstore
+exit withergatedowntown withergatetailorstore
+exit withergateforest1 withergateforest2
+exit withergateforest1 withergateforestentrance
+exit withergateforest2 withergateforest1
+exit withergateforest2 withergateforest2a
+exit withergateforest2a withergateforest2
+exit withergateforestentrance withergateforest1
+exit withergateforestentrance withergategloritecaveentrance
+exit withergateforestentrance withergateoutskirts
+exit withergategeneralstore withergatedowntown
+exit withergategloritecave town10 Locked
+exit withergategloritecave withergategloritecaveentrance
+exit withergategloritecaveentrance withergateforestentrance
+exit withergategloritecaveentrance withergategloritecave TheKingsFavorCutscene1
+exit withergatehatstore withergatedowntown
+exit withergatemidtown withergatecarnival6
+exit withergatemidtown withergatedowntown
+exit withergatemidtown withergateplayerapartmentfoyer
+exit withergatemidtown withergatesideentrance1
+exit withergatemidtown withergatesubway
+exit withergateoutskirts sewer
+exit withergateoutskirts withergatedowntown
+exit withergateoutskirts withergateforestentrance
+exit withergatepetstore withergatedowntown
+exit withergateplayerapartment playerapartmenthall
+exit withergateplayerapartmentfoyer apartmentsewer
+exit withergateplayerapartmentfoyer playerapartmenthall
+exit withergateplayerapartmentfoyer withergatemidtown
+exit withergateplayerapartmentfoyer withergaterooftopfarm
+exit withergaterooftopfarm apartmentsewer
+exit withergaterooftopfarm playerapartmenthall
+exit withergaterooftopfarm withergateplayerapartmentfoyer
+exit withergatesideentrance1 donovanfrontentrance
+exit withergatesideentrance1 withergatemidtown
+exit withergatesubway withergatemidtown
+exit withergatetailorstore withergatedowntown
+exit wornhardt beachtransition
+exit xyla playerapartmenthall
+exit zaria underwatergrottoentrance
+npc 2playerfarm 230.1 390.3 Emmett
+npc 2playerfarm 314 159.3 Krusty
+npc 2playerfarm 316.6 158.9 Weedil
+npc 2playerfarm 347.4 65.7 PeterBoat
+npc 2playerfarm 371.8 126.4 Otis
+npc apartmentsewer 129.2 128.2 Charon
+npc apartmentsewer 179.3 126.7 Ur
+npc aquarium 140.7 139.1 Patrice
+npc bakery 53.4 58.9 Jordan
+npc beachtransition 112.8 110.4 Bully
+npc beachtransition 114 111.5 Bully
+npc beachtransition 115.2 110.4 Bully
+npc blackmarket 168.4 196.3 Paulie
+npc blackmarket 173.9 181.1 Caspurr
+npc blackmarket 179.4 183.4 Eyan
+npc blackmarket 182.1 193.3 Viktor
+npc cafe 60.1 48 Jade
+npc clothingstore 44.4 51.3 Clothing Merchant
+npc culturalmuseum 125.8 109 CovingtonCulture
+npc donovanfrontentrance 230.1 390.3 Slopp
+npc dragonsmeet 113.5 114.4 Elios
+npc dynusaltar 197 106.1 Altar Keeper
+npc elvenforest2 293.6 204.9 Salix
+npc fishingstore 60.2 64.6 Fishing Merchant
+npc generalstore 73.1 73.1 Emmett
+npc grandtreeinteriorlevel1 58.1 69.3 Barry
+npc herbstore 87.7 77.3 Herb Merchant
+npc housecustomizationstore 119.5 127.7 Lewis
+npc karishexterior 206.7 178.1 Lekhi
+npc kittyanimalfoodstoreinterior 63 72.9 Fishing Merchant
+npc leftoffarm 170 125.2 Charon
+npc library 192.4 120.7 Eve
+npc miningmuseum 129.6 127.9 Geomancer Molly
+npc museumentrance 130.8 75.2 Officiator Artus
+npc museumentrance 138.2 78.3 Covington
+npc nelvari6 311 173.5 Fonzo
+npc nelvariclothingstore 65 70.8 Kimi
+npc nelvarigeneralstore 80.2 61.2 Clemmett
+npc nelvariminehub 103.6 111.7 Silas
+npc nelvariminehub 87.7 116 Poppy
+npc nelvarimountstore 206.3 165 Clemmett
+npc nelvaripetstore 64.5 66.6 Clemmett
+npc nivara 90.2 272.9 Nivara
+npc orchard 187 222.3 Carson
+npc orchard 200 219.8 Erica
+npc orchard 220 209.4 Benson
+npc orchard 221.1 236 Ettie
+npc orchard 227.5 219.8 Darwin
+npc petstore 176.8 112.7 Nim
+npc recordstore 46 58.6 Arvel
+npc sewer 137.5 133.6 Charon
+npc sewer3 204.8 188.9 Slopp
+npc tavern 265.7 332.9 Vitas Varnas
+npc throneroom 15 22.1 Krank
+npc throneroom 21.4 18.6 Slopp
+npc throneroom 21.5 22.2 King Minos
+npc throneroom 28.1 22.1 Krunk
+npc town10 242.1 290.5 Blossom
+npc town10 242.1 290.7 Blossom
+npc town10 242.3 290.6 Blossom
+npc town10 242.4 290.5 Blossom
+npc town10 267.2 232.6 Lynn's Mom
+npc town10 292.3 332.6 Shady Guy
+npc town10 293.5 333.8 Shady Guy
+npc town10 294.5 332.5 Shady Guy
+npc town10 303.1 256 Mage Student
+npc town10 303.1 259.2 Mage Student
+npc town10 304.3 258 Mage Student
+npc town10northentrance 107.5 134.1 Conductor
+npc town10northentrance 86.1 116.6 Major Hera
+npc town9northentrance6 101.9 121 Charon
+npc townhall 37.1 83.2 Renee
+npc townhall 56.3 50.4 Emmett
+npc underwatergrottoentrance 224.8 83.7 Zach
+npc underwatergrottoentrance 227.3 83.7 Kali
+npc underwatergrottoentrance 230.1 83.7 Young Cordelia
+npc underwatergrottoentrance 232.4 83.7 Young Zaria
+npc withergatecarnival6 187.3 161.9 Jet
+npc withergatecarnival6 189.8 126.2 Denzel
+npc withergatecarnival6 195.5 150.4 P.A.M.
+npc withergatecarnival6 196.2 162.1 Chester
+npc withergatecarnival6 198.5 126.6 Coral
+npc withergatecarnival6 202 160.6 Benny
+npc withergatecarnival6 204.2 152.2 Sombasu
+npc withergatecarnival6 210 205.3 Zuri
+npc withergatecarnival6 211.7 159.7 Dugan
+npc withergatecarnival6 218.5 144.2 Malachai
+npc withergatecarnival6 225.4 129.1 Morpha
+npc withergatecarnival6 226.3 159.5 Chauncey
+npc withergatecarnivaltent 58.8 74.3 Luis
+npc withergatecastleentrance 133.6 223.4 Aeacus
+npc withergatecastlefoyer 78.5 66.2 Head Chef Azarios
+npc withergatedowntown 125.3 99.6 Rufus
+npc withergatehatstore 58.8 72.7 Triberius
+npc withergatemidtown 103.4 215.6 Charon
+npc withergatemidtown 114.5 178.7 Bully
+npc withergatemidtown 115.7 179.8 Bully
+npc withergatemidtown 116.9 178.7 Bully
+npc withergatepetstore 57.5 72.2 Cayde
+npc withergatesubway 174.4 132.1 Bloberta
+npc withergatesubway 181.5 139.4 Gerald
+npc withergatesubway 183.6 130 Ticket Monster
+npc withergatesubway 193.5 130.4 Batrick
+npc withergatetailorstore 60.1 64.6 Arianella
+quest AHerosHarvest1AQuest end at 2playerfarm
+quest AHerosHarvest1BQuest end at townhall 60 42.1
+quest AHerosHarvest2Quest end at townhall 50.8 47.4
+quest AHerosHarvest3Quest end at 2playerfarm
+quest AHerosHarvest4Quest end at townhall 50.8 47.4
+quest AHerosHarvest5Quest end at townhall
+quest ANeighborsAid2Quest end at wheatfieldrevamp 200.4 267.8
+quest ANewHome1Quest end at nelvari6 306 135.8
+quest ANewHome2Quest end at nelvari6 306 135.8
+quest ANewHome2Quest end at nelvari6 312.1 132.8
+quest ANewHome3Quest end at nelvarifarm 142.5 102.7
+quest ANewHome3Quest end at nelvarifarm 142.8 102.7
+quest ANewHome4Quest end at nelvarifarm 142.8 102.7
+quest ANewHome4Quest end at nelvarifarm 144.5 105
+quest ANewHome5Quest end at nelvarifarm 131 104.9
+quest ANewHome5Quest end at nelvarifarm 142.8 102.7
+quest APromiseMade2Quest end at 2playerfarm
+quest APromiseMade2Quest end at underwatergrottoentrance
+quest AStrangerInTown end at beachhuntingground2
+quest ATonicForLukeQuest item:21031 npc Lucius
+quest ATonicForLukeQuest step:illusorytonic npc Lucius
+quest AlbertsKeepsakeQuest item:21009 at wilderness1 60 60.8
+quest AlbertsKeepsakeQuest step:sword at wilderness1 60 60.8
+quest AnneHangout1Quest meet:16-18 at rightoftowncenter1 152 186.5
+quest AnneHangout2Quest meet:16-18 at rightoftowncenter1 152 186.5
+quest ArnoldsShirtQuest item:21011 npc Arianella
+quest AskingPodQuest end at pod
+quest BackToTheBazaarQuest end at gcinteriorgeneralstore 281.5 140.3
+quest BackToThorianQuest end at gcinteriorinnlobby
+quest BeeancasHoneyQuest item:21103 npc Luke
+quest BeeancasHoneyQuest step:honey npc Luke
+quest BernardsTreasure01Quest end at townhall 64.6 66.5
+quest BernardsTreasure02Quest end at townhall 78.3 85
+quest BrightLightBigCityQuest end at town10northentrance 107.5 134.1
+quest CalvinIsBoredQuest item:21003 at library 181.5 112.7
+quest CalvinIsBoredQuest step:jokebook at library 181.5 112.7
+quest CatherineHangout1Quest meet:17-19 at town10 240.7 203.4
+quest CatherineHangout2Quest meet:17-19 at town10 240.7 203.4
+quest ClaudeHangout1Quest meet:17-19 at wheatfieldrevamp 223 340.7
+quest ClaudeHangout2Quest meet:12-14 at wheatfieldrevamp 223 340.7
+quest ClaysPestControlQuest item:21034 npc Angel
+quest ClaysPestControlQuest step:citrusrub npc Angel
+quest ConfrontingDynus1Quest end at withergatecastlefoyer
+quest ConfrontingDynus3Quest end at throneroom
+quest ConfrontingDynus4Quest end at dynusaltar
+quest ConfrontingDynus5Quest end at dynus
+quest ConfrontingDynus6Quest end at dynus
+quest ConfrontingDynus6Quest end at dynusaltar
+quest CornTributeQuest end at rightoftowncenter1 168.6 217.1
+quest CushionForHoneyQuest item:21014 npc Arianella
+quest DariusHangout1Quest meet:17-19 at withergatecarnival6 223.8 205.9
+quest DariusHangout1Quest meet:17-19 at withergateoutskirts 292 224.3
+quest DariusHangout2Quest meet:17-19 at withergatemidtown 86.8 172.7
+quest DariusHangout2Quest meet:17-19 at withergateoutskirts 292 224.3
+quest DarkWaters10Quest end at underwatercity 221.5 424.9
+quest DarkWaters11Quest end at underwatertavern
+quest DarkWaters12Quest end at karishhideoutexterior 109.1 303.3
+quest DarkWaters13Quest end at underwaterfactoryinterioroffice
+quest DarkWaters14Quest end at generalstore
+quest DarkWaters16Quest end at 2playerfarm
+quest DarkWaters17Quest end at underwatertavern
+quest DarkWaters18Quest end at underwatertavern
+quest DarkWaters19Quest end at karishhideoutexterior 109.5 314.7
+quest DarkWaters1Quest end at underwatercity
+quest DarkWaters20Quest end at underwaterpalaceexterior
+quest DarkWaters21Quest end at underwaterpalacejail
+quest DarkWaters22Quest end at underwaterpalacejail
+quest DarkWaters23Quest end at underwaterpalaceinterior 142.5 89.2
+quest DarkWaters24Quest end at underwatergrottotransition 464.9 329.1
+quest DarkWaters2Quest end at underwaterpalaceinterior 142.5 89.2
+quest DarkWaters3Quest end at karishhideoutexterior 109.5 314.7
+quest DarkWaters4Quest end at underwatertavern
+quest DarkWaters5Quest end at underwatergrottotransition 464.9 329.1
+quest DarkWaters6Quest end at underwatercity 259 362.2
+quest DarkWaters7Quest end at karishhideout 66.1 64.8
+quest DarkWaters8Quest end at underwatergrottotransition 462.5 329.1
+quest DarkWaters9Quest end at underwatertavern
+quest Daybreak1AQuest end at dynusaltar
+quest Daybreak1BQuest end at dynus
+quest Daybreak2Quest end at townhall 60 42.1
+quest DealingWithADragon1Quest end at townhall 60 42.1
+quest DealingWithADragon2Quest end at beachrevamp 105.5 42.5
+quest DealingWithADragon5Quest end at blacksmith
+quest DealingWithADragon6Quest end at generalstore 73.9 66.7
+quest DealingWithADragon7Quest end at quarry
+quest DebriefingQuest end at gctraininteriorentrance
+quest DeliveringHammersQuest end at gcinteriorweaponshop 428.5 205.4
+quest DinnerOnRonaldQuest end at tavern
+quest DonovanHangout1Quest meet:12-14 at withergatemidtown 86.5 173.1
+quest DonovanHangout1Quest meet:12-14 at withergateoutskirts 292 224.3
+quest DonovanHangout2Quest meet:12-14 at apartmentsewer 95.3 94.8
+quest DonovanHangout2Quest meet:12-14 at donovanfrontentrance 95.3 94.8
+quest DonovanHangout2Quest meet:12-14 at withergateoutskirts 292 224.3
+quest DrinksRunQuest end at gcinteriorcafe
+quest ElyssiaHangout1Quest meet:17-24 at gcmagedistrict 736.8 785.1
+quest ElyssiaHangout2Quest meet:10-24 at gcmagedistrict 736.8 785.1
+quest ErisUmbrasCompassQuest item:21020 npc Donovan
+quest ErisUmbrasCompassQuest step:compass npc Donovan
+quest ExplorersTreasureQuest end at heavystonequarry 315.2 240
+quest ExplorersTreasureQuest end at viewingpoint 86.6 82
+quest FaeyonsScratcherQuest item:21013 npc Fidget
+quest FaeyonsScratcherQuest step:scratcher npc Fidget
+quest FarmerOrDetectiveQuest end at gctraininteriorentrance 447.8 466.9
+quest FoolsToolsQuest item:21007 at wheatfieldrevamp 209.5 298
+quest FoolsToolsQuest step:toolbox at wheatfieldrevamp 209.5 298
+quest ForgingHammersQuest end at blacksmith
+quest FriendsToNelvari1Quest end at grandtreeinteriortoplevel
+quest FriendsToNelvari2Quest end at nivara
+quest FriendsToNelvari4Quest end at library 186.5 105.7
+quest FriendsToNelvari5Quest end at library 178.1 107.7
+quest FriendsToNelvari6Quest end at library 186.5 105.7
+quest FriendsToNelvari7Quest end at grandtreeinteriortoplevel
+quest FurnFestFall2Quest end at town10
+quest FurnFestFall3Quest end at furniturefestival
+quest FurnFestFall3Quest end at furniturefestival_fall
+quest FurnFestFall3Quest end at furniturefestival_summer
+quest FurnFestFall3Quest end at furniturefestival_winter
+quest FurnFestSp2Quest end at town10
+quest FurnFestSp3Quest end at furniturefestival
+quest FurnFestSp3Quest end at furniturefestival_fall
+quest FurnFestSp3Quest end at furniturefestival_summer
+quest FurnFestSp3Quest end at furniturefestival_winter
+quest FurnFestSum2Quest end at town10
+quest FurnFestSum3Quest end at furniturefestival
+quest FurnFestSum3Quest end at furniturefestival_fall
+quest FurnFestSum3Quest end at furniturefestival_summer
+quest FurnFestSum3Quest end at furniturefestival_winter
+quest FurnFestWin2Quest end at town10
+quest FurnFestWin3Quest end at furniturefestival
+quest FurnFestWin3Quest end at furniturefestival_fall
+quest FurnFestWin3Quest end at furniturefestival_summer
+quest FurnFestWin3Quest end at furniturefestival_winter
+quest GardenFestival2Quest end at town10
+quest GardenFestival3Quest end at springfestival
+quest GetTheSpaghettiReadyQuest end at pod
+quest GettingWarmerQuest end at thorianvault
+quest Halloween2Quest end at town10
+quest Halloween3Quest end at halloween
+quest HarvestingWheat1Quest end at 2playerfarm
+quest HelloPotionSellerQuest end at gcinteriorpotionstore 139.5 282.2
+quest HitTheCityQuest end at gcinteriorgrandmetro 146.7 150.4
+quest HolidaySoup end at town10
+quest InjuredFighterQuest end at hospital
+quest Intro2Quest end at generalstore
+quest IrisHangout1Quest meet:12-14 at grandtreeentrance1 275.1 220.7
+quest IrisHangout1Quest meet:12-14 at nelvari6 308.2 192.4
+quest IrisHangout1Quest meet:12-14 at nelvarimountstore 308.2 192.4
+quest IrisHangout2Quest meet:17-19 at grandtreeentrance1 275.1 220.7
+quest IrisHangout2Quest meet:17-19 at nelvari6 308.2 192.4
+quest IrisHangout2Quest meet:17-19 at nelvarimountstore 308.2 192.4
+quest JarrodsSightQuest item:21032 npc Opal
+quest JarrodsSightQuest step:moonsightpotion npc Opal
+quest JourneyToWithergate1Quest end at fogmaze
+quest JourneyToWithergate2Quest end at town9northentrance6
+quest JourneyToWithergate3Quest end at town9northentrance6
+quest JourneyToWithergate5Quest end at withergateplayerapartmentfoyer
+quest JunBeautificationQuest step:Flower1 at town10 249.2 249.8
+quest JunBeautificationQuest step:Flower3 at town10 239.8 266.7
+quest JunHangout1Quest meet:10-12 at wheatfieldrevamp 189.6 311.1
+quest JunHangout2Quest meet:17-19 at wheatfieldrevamp 189.6 311.1
+quest JustWhatTheDoctorOrderedQuest item:21010 npc Herb Merchant
+quest KaiHangout1Quest meet:12-14 at beachhuntingground2 74.5 196.8
+quest KaiHangout2Quest meet:17-19 at beachhuntingground2 74.5 196.8
+quest KarishHangout1Quest meet:17-19 at karishexterior 197.5 184.3
+quest KarishHangout2Quest meet:10-12 at karishexterior 197.5 184.3
+quest KittyHangout1Quest meet:10-12 at wheatfieldrevamp 217 254.6
+quest KittyHangout2Quest meet:17-19 at wheatfieldrevamp 217 254.6
+quest KittysGardenQuest step:garden1 at wheatfieldrevamp 219 257.4
+quest KittysGardenQuest step:garden1 at wheatfieldrevamp 224 256
+quest KittysGardenQuest step:garden2 at wheatfieldrevamp 218.8 256
+quest KittysGardenQuest step:garden2 at wheatfieldrevamp 224 257.4
+quest LanternFestival4Quest end at town10
+quest LanternFestival5Quest end at lanternfestival
+quest LiamHangout1Quest meet:17-19 at wheatfieldrevamp 194.1 269.5
+quest LiamHangout2Quest meet:17-19 at wheatfieldrevamp 194.1 269.5
+quest LightTheWayQuest end at town10northentrance 107.5 134.1
+quest LuciaHangout1Quest meet:17-19 at town10 263.7 320.7
+quest LuciaHangout2Quest meet:17-19 at wheatfieldrevamp 239.8 274
+quest LuciusHangout1Quest meet:20-22 at luciusexterior 201 116.4
+quest LuciusHangout2Quest meet:20-22 at luciusexterior 201 116.4
+quest LynnHangout1Quest meet:10-12 at town10 259.8 233.7
+quest LynnHangout2Quest meet:17-19 at town10 259.8 233.7
+quest ManForTheJobQuest end at generalstore 73.9 66.7
+quest MiyeonHangout1Quest meet:17-19 at miyeonexterior 189.5 147
+quest MiyeonHangout2Quest meet:20-22 at miyeonexterior 189.5 147
+quest MiyeonsBeanstalkQuest end at miyeonentrance 162 198
+quest MoreAnomaliesQuest end at gcinteriorweaponshop
+quest MoreAnomaliesQuest step:SmitheryAnomalysFound!smitheryAnomaly1 at gcinteriorweaponshop 432.2 209.8
+quest MoreAnomaliesQuest step:SmitheryAnomalysFound!smitheryAnomaly2 at gcinteriorweaponshop 427.7 211.3
+quest MoreAnomaliesQuest step:SmitheryAnomalysFound!smitheryAnomaly3 at gcinteriorweaponshop 441.2 204
+quest MoreAnomaliesQuest step:SmitheryAnomalysFound!smitheryAnomaly4 at gcinteriorweaponshop 447.3 199.4
+quest MoreAnomaliesQuest step:smitheryAnomaly1 at gcinteriorweaponshop 432.2 209.8
+quest MoreAnomaliesQuest step:smitheryAnomaly2 at gcinteriorweaponshop 427.7 211.3
+quest MoreAnomaliesQuest step:smitheryAnomaly3 at gcinteriorweaponshop 441.2 204
+quest MoreAnomaliesQuest step:smitheryAnomaly4 at gcinteriorweaponshop 447.3 199.4
+quest MushroomFestival2Quest end at town10
+quest MushroomFestival3Quest end at fallfestival
+quest MusicFestival2Quest end at town10
+quest MusicFestival3Quest end at musicfestival
+quest NathanielHangout1Quest meet:12-14 at town10northentrance 104.2 105.7
+quest NathanielHangout2Quest meet:17-19 at town10northentrance 104.2 105.7
+quest NewJourneyToWithergate10Quest end at wheatfieldrevamp
+quest NewJourneyToWithergate13Quest end at wheatfieldrevamp 229.3 336.4
+quest NewJourneyToWithergate14Quest end at claudebackyard
+quest NewJourneyToWithergate17Quest end at claudebackyard
+quest NewJourneyToWithergate18Quest end at fogmaze
+quest NewJourneyToWithergate19Quest end at town9northentrance6
+quest NewJourneyToWithergate1Quest end at aquarium 110.5 123.3
+quest NewJourneyToWithergate1Quest end at aquarium 116 131.5
+quest NewJourneyToWithergate1Quest end at aquarium 121.7 123.3
+quest NewJourneyToWithergate1Quest end at aquarium 128 140
+quest NewJourneyToWithergate1Quest end at aquarium 132.3 130.3
+quest NewJourneyToWithergate1Quest end at aquarium 137.2 123.3
+quest NewJourneyToWithergate1Quest end at aquarium 142.8 131.5
+quest NewJourneyToWithergate1Quest end at aquarium 148.5 123.3
+quest NewJourneyToWithergate1Quest end at beachrevamp 109.8 33
+quest NewJourneyToWithergate1Quest end at beachtransition 125.8 95.9
+quest NewJourneyToWithergate1Quest end at culturalmuseum 113.7 112.4
+quest NewJourneyToWithergate1Quest end at culturalmuseum 119.3 103.2
+quest NewJourneyToWithergate1Quest end at culturalmuseum 119.7 127.3
+quest NewJourneyToWithergate1Quest end at culturalmuseum 122.8 113.8
+quest NewJourneyToWithergate1Quest end at culturalmuseum 122.8 134.1
+quest NewJourneyToWithergate1Quest end at culturalmuseum 131 104.2
+quest NewJourneyToWithergate1Quest end at culturalmuseum 131 111.5
+quest NewJourneyToWithergate1Quest end at culturalmuseum 131.2 120.9
+quest NewJourneyToWithergate1Quest end at culturalmuseum 131.2 129.6
+quest NewJourneyToWithergate1Quest end at culturalmuseum 138.3 116.4
+quest NewJourneyToWithergate1Quest end at culturalmuseum 139.7 134.4
+quest NewJourneyToWithergate1Quest end at culturalmuseum 141.7 107.2
+quest NewJourneyToWithergate1Quest end at culturalmuseum 143.5 123
+quest NewJourneyToWithergate1Quest end at culturalmuseum 148.5 110.8
+quest NewJourneyToWithergate1Quest end at dynusaltar 171 115.5
+quest NewJourneyToWithergate1Quest end at dynusaltar 176 99
+quest NewJourneyToWithergate1Quest end at dynusaltar 185 115.5
+quest NewJourneyToWithergate1Quest end at dynusaltar 185.3 99
+quest NewJourneyToWithergate1Quest end at dynusaltar 195.5 107
+quest NewJourneyToWithergate1Quest end at dynusaltar 206 115.3
+quest NewJourneyToWithergate1Quest end at dynusaltar 206 99.5
+quest NewJourneyToWithergate1Quest end at dynusaltar 215 115
+quest NewJourneyToWithergate1Quest end at dynusaltar 215 99.5
+quest NewJourneyToWithergate1Quest end at foresta 275.2 372.6
+quest NewJourneyToWithergate1Quest end at forkedroad 147 112.2
+quest NewJourneyToWithergate1Quest end at miningmuseum 120.8 121.9
+quest NewJourneyToWithergate1Quest end at miningmuseum 120.8 133.9
+quest NewJourneyToWithergate1Quest end at miningmuseum 129.3 110.8
+quest NewJourneyToWithergate1Quest end at miningmuseum 129.3 117.4
+quest NewJourneyToWithergate1Quest end at miningmuseum 129.3 125.6
+quest NewJourneyToWithergate1Quest end at miningmuseum 129.3 132.9
+quest NewJourneyToWithergate1Quest end at miningmuseum 129.3 138.8
+quest NewJourneyToWithergate1Quest end at miningmuseum 137 121.9
+quest NewJourneyToWithergate1Quest end at nelvari6 338.7 115.7
+quest NewJourneyToWithergate1Quest end at quarry 96 104.7
+quest NewJourneyToWithergate1Quest end at quarrytransition 306.3 249.6
+quest NewJourneyToWithergate1Quest end at rightoutskirts 137.7 91
+quest NewJourneyToWithergate1Quest end at rightoutskirts 150.5 47.5
+quest NewJourneyToWithergate1Quest end at town9northentrance2 107 157
+quest NewJourneyToWithergate1Quest end at wheatfieldrevamp 210.2 331.9
+quest NewJourneyToWithergate20Quest end at viperboss
+quest NewJourneyToWithergate21Quest end at viperboss
+quest NewJourneyToWithergate2Quest end at aquarium 110.5 123.3
+quest NewJourneyToWithergate2Quest end at aquarium 116 131.5
+quest NewJourneyToWithergate2Quest end at aquarium 121.7 123.3
+quest NewJourneyToWithergate2Quest end at aquarium 128 140
+quest NewJourneyToWithergate2Quest end at aquarium 132.3 130.3
+quest NewJourneyToWithergate2Quest end at aquarium 137.2 123.3
+quest NewJourneyToWithergate2Quest end at aquarium 142.8 131.5
+quest NewJourneyToWithergate2Quest end at aquarium 148.5 123.3
+quest NewJourneyToWithergate2Quest end at beachrevamp 109.8 33
+quest NewJourneyToWithergate2Quest end at beachtransition 125.8 95.9
+quest NewJourneyToWithergate2Quest end at culturalmuseum 113.7 112.4
+quest NewJourneyToWithergate2Quest end at culturalmuseum 119.3 103.2
+quest NewJourneyToWithergate2Quest end at culturalmuseum 119.7 127.3
+quest NewJourneyToWithergate2Quest end at culturalmuseum 122.8 113.8
+quest NewJourneyToWithergate2Quest end at culturalmuseum 122.8 134.1
+quest NewJourneyToWithergate2Quest end at culturalmuseum 131 104.2
+quest NewJourneyToWithergate2Quest end at culturalmuseum 131 111.5
+quest NewJourneyToWithergate2Quest end at culturalmuseum 131.2 120.9
+quest NewJourneyToWithergate2Quest end at culturalmuseum 131.2 129.6
+quest NewJourneyToWithergate2Quest end at culturalmuseum 138.3 116.4
+quest NewJourneyToWithergate2Quest end at culturalmuseum 139.7 134.4
+quest NewJourneyToWithergate2Quest end at culturalmuseum 141.7 107.2
+quest NewJourneyToWithergate2Quest end at culturalmuseum 143.5 123
+quest NewJourneyToWithergate2Quest end at culturalmuseum 148.5 110.8
+quest NewJourneyToWithergate2Quest end at dynusaltar 171 115.5
+quest NewJourneyToWithergate2Quest end at dynusaltar 176 99
+quest NewJourneyToWithergate2Quest end at dynusaltar 185 115.5
+quest NewJourneyToWithergate2Quest end at dynusaltar 185.3 99
+quest NewJourneyToWithergate2Quest end at dynusaltar 195.5 107
+quest NewJourneyToWithergate2Quest end at dynusaltar 206 115.3
+quest NewJourneyToWithergate2Quest end at dynusaltar 206 99.5
+quest NewJourneyToWithergate2Quest end at dynusaltar 215 115
+quest NewJourneyToWithergate2Quest end at dynusaltar 215 99.5
+quest NewJourneyToWithergate2Quest end at foresta 275.2 372.6
+quest NewJourneyToWithergate2Quest end at forkedroad 147 112.2
+quest NewJourneyToWithergate2Quest end at miningmuseum 120.8 121.9
+quest NewJourneyToWithergate2Quest end at miningmuseum 120.8 133.9
+quest NewJourneyToWithergate2Quest end at miningmuseum 129.3 110.8
+quest NewJourneyToWithergate2Quest end at miningmuseum 129.3 117.4
+quest NewJourneyToWithergate2Quest end at miningmuseum 129.3 125.6
+quest NewJourneyToWithergate2Quest end at miningmuseum 129.3 132.9
+quest NewJourneyToWithergate2Quest end at miningmuseum 129.3 138.8
+quest NewJourneyToWithergate2Quest end at miningmuseum 137 121.9
+quest NewJourneyToWithergate2Quest end at nelvari6 338.7 115.7
+quest NewJourneyToWithergate2Quest end at quarry 96 104.7
+quest NewJourneyToWithergate2Quest end at quarrytransition 306.3 249.6
+quest NewJourneyToWithergate2Quest end at rightoutskirts 137.7 91
+quest NewJourneyToWithergate2Quest end at rightoutskirts 150.5 47.5
+quest NewJourneyToWithergate2Quest end at town9northentrance2 107 157
+quest NewJourneyToWithergate2Quest end at wheatfieldrevamp 210.2 331.9
+quest NewJourneyToWithergate3Quest end at fogmaze
+quest NewJourneyToWithergate4Quest end at town10northentrance
+quest NewJourneyToWithergate5Quest end at dragonsmeet 114 106.9
+quest NivarasLessonCommonality1Quest end at nivara 99 290
+quest NivarasLessonCommonality1Quest end at nivara 99.5 265.5
+quest NivarasLessonCommonality2Quest end at grandtreeinteriorlevel1
+quest NivarasLessonCommonality3Quest end at grandtreeinteriortoplevel
+quest NivarasLessonCommonality4Quest end at nelvari6 316.7 146.5
+quest NivarasLessonCommonality5Quest end at library 186.5 105.7
+quest NivarasLessonCommonality6Quest end at library 186.5 105.7
+quest NivarasLessonCommonality7Quest end at grandtreeinteriorlevel1
+quest NivarasLessonCommonality8Quest end at nivara 99 290
+quest NivarasLessonCommonality8Quest end at nivara 99.5 265.5
+quest NivarasLessonGrowth1Quest end at nivara 99 290
+quest NivarasLessonGrowth1Quest end at nivara 99.5 265.5
+quest NivarasLessonGrowth2Quest end at nivara 98.5 273.2
+quest NivarasLessonGrowth2Quest step:a at nivara 98.5 273.2
+quest NivarasLessonGrowth4Quest end at nivara 99 290
+quest NivarasLessonGrowth4Quest end at nivara 99.5 265.5
+quest NivarasLessonPerspective1Quest end at nivara 99 290
+quest NivarasLessonPerspective1Quest end at nivara 99.5 265.5
+quest NivarasLessonPerspective5Quest step:poster1 at elvenforest2 285.5 202.9
+quest NivarasLessonPerspective7Quest end at nivara 99 290
+quest NivarasLessonPerspective7Quest end at nivara 99.5 265.5
+quest NowToBusinessQuest end at gcdockdistrict
+quest OnceMoreToElyssiaQuest end at gcdockdistrict 788.9 217.7
+quest PathToNelvari10Quest end at tavern 276.6 339.3
+quest PathToNelvari14Quest end at tavern 272.7 332.5
+quest PathToNelvari16Quest end at townhall 5 5
+quest PathToNelvari19Quest end at tavern 272.7 332.5
+quest PathToNelvari21Quest end at barracks 5 5
+quest PathToNelvari21Quest end at barracks 70.5 53.2
+quest PathToNelvari22Quest end at elvenforest1
+quest PathToNelvari23Quest end at elvenforest2 299.9 200.1
+quest PathToNelvari24Quest end at elvenforest2
+quest PathToNelvari3Quest end at library 186.5 105.7
+quest PathToNelvari4Quest end at tavern 272.7 332.5
+quest PathToNelvari7Quest step:treasure1 at foresta 250 357.8
+quest PathToNelvari7Quest step:treasure2 at forestb 187 362.9
+quest PathToNelvari7Quest step:treasure3 at forestc 277 157
+quest PathToNelvari7Quest step:treasure4 at forestf 100 114.6
+quest PathToNelvari8Quest end at library 186.5 105.7
+quest PeaceWithWithergate2Quest end at throneroom
+quest PeaceWithWithergate4Quest end at 2playerfarm
+quest PeaceWithWithergate5Quest end at withergateoutskirts
+quest PeaceWithWithergate7Quest end at withergateoutskirts
+quest PeaceWithWithergate8Quest end at withergatecastlehallway
+quest PetFestival2Quest end at town10
+quest PetFestival3Quest end at summerfestival
+quest PetersLureQuest item:21002 at beachrevamp 113.6 77.7
+quest PetersLureQuest step:lure at beachrevamp 113.6 77.7
+quest PlayerBirthdayQuest end at birthdaytavern 271.5 322
+quest PotioncraftQuest end at gcinteriorpotionstore
+quest QuarryOrderQuest end at quarry
+quest QuestioningTheLocalsQuest end at gcdockdistrict 783.6 201.2
+quest QuestioningTheLocalsQuest step:DockLocalsQuestioned!dockLocal1 at gcdockdistrict 731.2 212.9
+quest QuestioningTheLocalsQuest step:DockLocalsQuestioned!dockLocal2 at gcdockdistrict 773.4 178.5
+quest QuestioningTheLocalsQuest step:DockLocalsQuestioned!dockLocal3 at gcdockdistrict 709.3 173.7
+quest QuestioningTheLocalsQuest step:dockLocal1 at gcdockdistrict 731.2 212.9
+quest QuestioningTheLocalsQuest step:dockLocal2 at gcdockdistrict 773.4 178.5
+quest QuestioningTheLocalsQuest step:dockLocal3 at gcdockdistrict 709.3 173.7
+quest RSHCafeQuest end at northtowncenter
+quest RSHClothingStoreQuest end at town10
+quest RSHDogHouseQuest end at town10
+quest RSHExtraLargeTableQuest end at generalstore
+quest RSHLargeTableQuest end at generalstore
+quest RSHMediumTableQuest end at generalstore
+quest RSHOwlStatueQuest end at town10
+quest RSHSalonQuest end at town10
+quest RSHSmallTableQuest end at generalstore
+quest ReedsNeedsQuest item:21033 npc Iris
+quest ReedsNeedsQuest step:nutrientsalve npc Iris
+quest RepairBarrelQuest end at rightoftowncenter1
+quest RepairBenchMiyeonTransitionQuest end at miyeontransition
+quest RepairBenchTown10Quest end at town10
+quest RepairBenchWheatFieldQuest end at wheatfieldrevamp
+quest RepairBirdhouseQuest end at town10
+quest RepairPottedPlantQuest end at town10
+quest RepairSwingSetQuest end at beachtransition
+quest ReportToElyssiaQuest end at gcdockdistrict 811.7 211.9
+quest RequiredReadingQuest end at gcinteriorpotionstore 139.5 282.2
+quest ReturnToElyssiaQuest end at gcdockdistrict
+quest RexCapQuest item:21000 at mines2 73 31.1
+quest RexCapQuest step:rexcap at mines2 73 31.1
+quest RibbonForTonyQuest item:21018 npc Arianella
+quest RiddleMeThisQuest end at summerbbq
+quest ShangHangout1Quest meet:10-12 at town10 267.6 300.2
+quest ShangHangout2Quest meet:19-21 at beachrevamp 132.2 35.1
+quest ShangsArrivalQuest end at beachrevamp 105.5 42.5
+quest ShangsLeavingQuest end at beachrevamp 122.3 34.2
+quest SmitherysPlightQuest end at gcinteriorweaponshop 428.5 205.4
+quest SnaccoonFestival2Quest end at nelvarifarm
+quest SnaccoonFestival3Quest end at snaccoonfestival
+quest SnowFest1Quest end at town10
+quest SnowFest2Quest end at winterfestival2
+quest SpectralKnightsShoeQuest item:21016 npc Cayde
+quest SummerBBQ2Quest end at town10
+quest SummerBBQ3Quest end at summerbbq
+quest TheCallOf1Quest end at underwaterbossarena
+quest TheCaseContinuesQuest end at gcinteriorinnlobby
+quest TheCurioBazaarQuest end at gcinteriorgeneralstore 281.5 140.3
+quest TheFinalSceneQuest end at gcdockdistrict
+quest TheFinalSceneQuest step:TheFinalSceneFindElyssia at gcdockdistrict
+quest TheGreatSmitheryQuest end at gcinteriorweaponshop 428.5 203.2
+quest TheKingsFavor10Quest end at town10northentrance
+quest TheKingsFavor12Quest end at withergatecastlefoyer
+quest TheKingsFavor1Quest end at throneroom
+quest TheKingsFavor1Quest step:enterCastle at withergatecastlefoyer
+quest TheKingsFavor2Quest end at throneroom
+quest TheKingsFavor2Quest step:investigate at withergategloritecave
+quest TheKingsFavor3Quest end at throneroom
+quest TheKingsFavor5Quest end at town10 267.5 320.5
+quest TheKingsFavor7AQuest end at ascent1revamp
+quest TheKingsFavor7BQuest end at dragonsmeet 114 106.9
+quest TheKingsFavor8Quest end at dragonsmeet 114 106.9
+quest TheKingsFavor9Quest end at town10northentrance
+quest TheMysteryOfNelvari2Quest end at elvenforest1
+quest TheSunDragonsProtection0Quest end at 2playerfarm
+quest TheSunDragonsProtection1Quest end at town10
+quest TheSunDragonsProtection2Quest end at dragonsmeet 114 106.9
+quest TheSunDragonsProtection4Quest end at town10northentrance
+quest TheSunDragonsProtection5Quest end at dragonsmeet 114 106.9
+quest TheSunDragonsProtection6Quest end at town10northentrance
+quest TheSunDragonsProtection6Quest step:investigate at wilderness2a 151.5 94.9
+quest TheSunDragonsProtection7Quest end at dragonsmeet 114 106.9
+quest TheSunDragonsProtection8Quest end at town10northentrance
+quest TheSunDragonsProtection9Quest end at dragonsmeet 114 106.9
+quest TheWhirlpoolQuest end at 2playerfarm
+quest TheWorldDragon1Quest end at grandtreeinteriorlevel1
+quest TheWorldDragon2Quest end at grandtreejumppuzzle1
+quest TheWorldDragon3Quest end at grandtreeinteriortoplevel
+quest TheWorldDragon4Quest end at grandtreeentrance1 262.3 242.3
+quest TheWorldDragon4Quest end at grandtreeentrance1 263.7 247.2
+quest TheWorldDragon6Quest step:soulsap1 at elvenforest2 296 130.1
+quest TheWorldDragon6Quest step:soulsap2 at elvenforest2 282.1 162.8
+quest TheWorldDragon6Quest step:soulsap3 at elvenforest2 268.9 141.8
+quest TheWorldDragon6Quest step:soulsap4 at elvenforest2 300 168.3
+quest TheWorldDragon6Quest step:soulsap5 at elvenforest2 284.6 189.6
+quest TheWorldDragon6Quest step:soulsap6 at elvenforest2 298.8 199.3
+quest TheWorldDragon7Quest end at grandtreeentrance1 262.3 242.3
+quest TheWorldDragon7Quest end at grandtreeentrance1 263.7 247.2
+quest TheWorldDragon8Quest end at nivara 99 290
+quest TheWorldDragon8Quest end at nivara 99.5 265.5
+quest ThorianHangout1Quest meet:16-24 at gcdockdistrict 734.2 233.3
+quest ThorianHangout2Quest meet:20-24 at gcdockdistrict 734.2 233.3
+quest ToElyssiaRightAwayQuest end at gcdockdistrict
+quest TopisStudiesQuest item:21001 at town10 289.9 252.6
+quest TopisStudiesQuest step:notebook at town10 289.9 252.6
+quest TracksToTheCityQuest end at town10northentrance 107.5 134.1
+quest UnwelcomeWelcoming1Quest end at withergateoutskirts
+quest UnwelcomeWelcoming2Quest end at sewer
+quest UnwelcomeWelcoming3Quest end at donovanfrontentrance
+quest VaanHangout1Quest meet:12-14 at grandtreeentrance1 312.1 232.6
+quest VaanHangout2Quest meet:17-19 at grandtreeentrance1 312.1 232.6
+quest VaansHorticultureQuest item:21035 npc Beeanca
+quest VaansHorticultureQuest step:pollen npc Beeanca
+quest ViviHangout1Quest meet:12-14 at rightoutskirts 142.1 101.8
+quest ViviHangout2Quest meet:17-19 at rightoutskirts 142.1 101.8
+quest WelcomeToSunHaven1Quest end at tier1house0 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house1 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house2 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house3 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house4 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house5 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house6 48 65.1
+quest WelcomeToSunHaven1Quest end at tier1house7 48 65.1
+quest WelcomeToSunHaven4Quest end at town10 257.1 246.4
+quest WelcomeToSunHaven5Quest end at generalstore
+quest WesleyHangout1Quest meet:12-14 at grandtreeentrance1 268.4 239.8
+quest WesleyHangout2Quest meet:17-19 at grandtreeentrance1 268.4 239.8
+quest WesleysEmergencyQuest item:21028 npc Salix
+quest WesleysEmergencyQuest step:birdsnest npc Salix
+quest WhatAnAnomalyQuest end at gctraininteriorentrance
+quest WhatAnAnomalyQuest step:GrandMetroAnomalysFound!grandMetroAnomaly1 at gcinteriorgrandmetro 165 145
+quest WhatAnAnomalyQuest step:GrandMetroAnomalysFound!grandMetroAnomaly2 at gcinteriorgrandmetro 140.2 146.3
+quest WhatAnAnomalyQuest step:GrandMetroAnomalysFound!grandMetroAnomaly3 at gcinteriorgrandmetro 152.4 138.9
+quest WhatAnAnomalyQuest step:GrandMetroAnomalysFound!grandMetroAnomaly4 at gcinteriorgrandmetro 156.2 160.3
+quest WhatAnAnomalyQuest step:grandMetroAnomaly1 at gcinteriorgrandmetro 165 145
+quest WhatAnAnomalyQuest step:grandMetroAnomaly2 at gcinteriorgrandmetro 140.2 146.3
+quest WhatAnAnomalyQuest step:grandMetroAnomaly3 at gcinteriorgrandmetro 152.4 138.9
+quest WhatAnAnomalyQuest step:grandMetroAnomaly4 at gcinteriorgrandmetro 156.2 160.3
+quest WheelRepairQuest end at wildernesstaxi
+quest WheelinNDealinQuest end at wildernesstaxi
+quest WinterFestival2Quest end at town10
+quest WinterFestival3Quest end at winterfestival
+quest Witherball1Quest end at withergatecastleentrance
+quest Witherball2Quest end at withergateball
+quest Witherball3Quest end at withergateball
+quest WornhardtHangout1Quest meet:10-12 at town10 238.8 266.7
+quest WornhardtHangout2Quest meet:17-19 at beachtransition 144.1 106.2
+quest XylaHangout1Quest meet:17-19 at playerapartmenthall 72 85.2
+quest XylaHangout2Quest meet:17-19 at playerapartmenthall 72 85.2
+quest ZariaHangout1Quest meet:17-19 at underwatergrottoentrance 341.4 392.7
+quest ZariaHangout2Quest meet:17-19 at underwatergrottoentrance 341.4 392.7
+shop 13201 npc Cayde
+shop 13201 npc Clemmett
+shop 13201 npc Fishing Merchant
+shop 13201 npc Fonzo
+shop 13201 npc Nim
+shop 13201 npc Ur
+shop 2003 npc Lewis
+shop 2008 npc Lewis
+shop 21005 npc Emmett
+shop 2203 npc Arvel
+shop 2207 npc Arvel
+shop 2211 npc Arvel
+shop 3003 npc Jordan
+shop 3004 npc Jordan
+shop 3006 npc Jordan
+shop 3007 npc Jordan
+shop 3009 npc Emmett
+shop 3009 npc Flemmett
+shop 3009 npc Jordan
+shop 3013 npc Jordan
+shop 3024 npc Jordan
+shop 3029 npc Jordan
+shop 3031 npc Jordan
+shop 3080 npc Paulie
+shop 31021 npc Emmett
+shop 31024 npc Emmett
+shop 3400 npc Fishing Merchant
+shop 3616 npc Coral
+shop 4501 npc Herb Merchant

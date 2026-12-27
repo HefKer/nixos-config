@@ -24,7 +24,8 @@ let
       stub Unity.TextMeshPro ${./standin}/TextMeshPro.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll
       stub SunHaven.Core ${./standin}/SunHaven.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll
       refs="-r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
-      mcs -warnaserror -optimize -target:library -out:${name}.dll $refs ${./shared}/Parts.cs ${src}/${name}.cs
+      mcs -warnaserror -optimize -target:library -out:${name}.dll $refs $(find ${src} -name '*.txt' -printf '-resource:%p,%f ') \
+        ${./shared}/Parts.cs $(find ${src} -name '*.cs' ! -name Test.cs)
       mcs -out:test.exe $refs -r:${name}.dll ${./shared}/Testing.cs ${src}/Test.cs
       mono test.exe
       install -Dm644 -t $out ${name}.dll

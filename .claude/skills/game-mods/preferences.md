@@ -10,6 +10,10 @@ its name at the end.
 - **Balance stays intact.** Cut the hassle, not the trade-offs: a mod that removes a limit the
   game is built around (carry weight, scarcity, difficulty) is left out or set close to
   vanilla. Weight & Carry Tweaker was turned down for this (ZERO Sievert).
+- **Grind gets trimmed.** Grindy games are welcome, but too much of it ends in quitting, so a mod
+  that cuts repetition or walking to reach more of the game is wanted: tools twice as fast, no
+  mine cart ride, quests handed in from the log, an arrow to a quest's NPC (Sun Haven). It
+  shortens the work and leaves the reward and its price alone, as in the entry above.
 - **Smart over manual.** A mod that decides by itself beats one that adds a toggle: spare a
   Pal until five are caught, not a ring to re-equip. A toggle is the fallback.
 - **Useful information, no clutter.** Overlays show what is worth acting on. HUD Locator's

@@ -886,6 +886,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   quests. Quests that end in a cutscene or at a place, and the main story, get no button.
   [`pkgs/sun-haven-mods/mods/HandInAnywhere/`](pkgs/sun-haven-mods/mods/HandInAnywhere/)
 
+- <a id="sun-haven-quest-guide"></a>**A Sun Haven mod that leads you to a quest's NPC, shop or
+  place.** A "Guide me" button in the quest log puts an arrow on screen, through doors and areas:
+  first to the shop selling what the quest wants, then to the NPC, wherever they are right now.
+  Its place list is generated from the installed game's own files:
+  [`pkgs/sun-haven-mods/mods/QuestGuide/`](pkgs/sun-haven-mods/mods/QuestGuide/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting

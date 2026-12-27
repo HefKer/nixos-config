@@ -38,4 +38,5 @@ A mod that adds shared state (HiccupsQOLFixes) is `shared`: every player needs i
 
 ## Our own mods
 
-`pkgs/sun-haven-mods` (C#). After a game update run its `check-names` against the new build.
+`pkgs/sun-haven-mods` (C#). After a game update run its `check-names` against the new build, and
+`mods/QuestGuide/make-places` for Quest Guide's place list.
