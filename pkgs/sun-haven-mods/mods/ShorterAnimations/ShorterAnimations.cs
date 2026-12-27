@@ -1,11 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
-using BepInEx.Logging;
 using HarmonyLib;
+using Shared;
 using UnityEngine;
 using Wish;
 
@@ -21,15 +20,13 @@ namespace ShorterAnimations
         const string Tools = "faster tools";
         const string Carts = "skipping the cart ride";
 
-        static ManualLogSource log;
+        static Parts parts;
         static ConfigEntry<float> toolSpeed;
         static ConfigEntry<bool> skipCart;
-        static readonly HashSet<string> off = new HashSet<string>();
-        static readonly Queue<string> untold = new Queue<string>();
 
         void Awake()
         {
-            log = Logger;
+            parts = new Parts(Name, Logger);
             toolSpeed = Config.Bind("Tools", "Tool speed", 2f, new ConfigDescription(
                 "How many times faster you swing the pickaxe, axe, hoe, watering can and scythe. 1 is the game's own speed. Weapons and the fishing rod keep theirs.",
                 new AcceptableValueRange<float>(1f, 4f)));
@@ -37,47 +34,31 @@ namespace ShorterAnimations
                 "Picking a floor takes you straight there, without the cart ride out and in.");
 
             var harmony = new Harmony(Id);
-            Part(Tools, () =>
+            parts.Start(Tools, () =>
             {
-                harmony.Patch(Need(AccessTools.DeclaredMethod(typeof(Weapon), "AttackSpeed")), postfix: Patch("AfterWeaponSpeed"));
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Weapon), "AttackSpeed")), postfix: Parts.Patch(typeof(Plugin), "AfterWeaponSpeed"));
                 // Filling the can answers a fixed speed without asking Weapon.
-                harmony.Patch(Need(AccessTools.DeclaredMethod(typeof(WateringCan), "AttackSpeed")), postfix: Patch("AfterCanSpeed"));
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(WateringCan), "AttackSpeed")), postfix: Parts.Patch(typeof(Plugin), "AfterCanSpeed"));
             });
-            Part(Carts, () =>
+            parts.Start(Carts, () =>
             {
                 CartSkip.Find();
-                harmony.Patch(Need(AccessTools.DeclaredMethod(typeof(Cart), "Ride")), prefix: Patch("BeforeRide"));
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Cart), "Ride")), prefix: Parts.Patch(typeof(Plugin), "BeforeRide"));
             });
-            log.LogInfo(Name + " loaded: " + State(Tools, toolSpeed.Value > 1f) + ", " + State(Carts, skipCart.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Tools, toolSpeed.Value > 1f) + ", " + parts.State(Carts, skipCart.Value));
         }
 
-        void Update()
-        {
-            if (untold.Count == 0) return;
-            try { Tell(); }
-            catch (Exception e)
-            {
-                untold.Clear();
-                log.LogWarning(Name + ": no on-screen message, " + e.Message);
-            }
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Tell()
-        {
-            if (!Player.Instance || !SingletonBehaviour<NotificationStack>.Instance) return;
-            SingletonBehaviour<NotificationStack>.Instance.SendNotification(untold.Dequeue());
-        }
+        void Update() { parts.Tell(); }
 
         static void AfterWeaponSpeed(Weapon __instance, WeaponType ____weaponType, ref float __result)
         {
-            if (off.Contains(Tools) || __instance is WateringCan || __instance is FishingRod) return;
+            if (parts.Off(Tools) || __instance is WateringCan || __instance is FishingRod) return;
             if (__instance is Tool || ____weaponType == WeaponType.Scythe) Speed(__instance, ref __result);
         }
 
         static void AfterCanSpeed(WateringCan __instance, ref float __result)
         {
-            if (!off.Contains(Tools)) Speed(__instance, ref __result);
+            if (!parts.Off(Tools)) Speed(__instance, ref __result);
         }
 
         static void Speed(Weapon tool, ref float speed)
@@ -89,7 +70,7 @@ namespace ShorterAnimations
         // False replaces the game's ride.
         static bool BeforeRide(Cart __instance, Vector2 from, Vector2 to, MinecartRide start)
         {
-            if (off.Contains(Carts) || !skipCart.Value) return true;
+            if (parts.Off(Carts) || !skipCart.Value) return true;
             try
             {
                 switch (start)
@@ -102,38 +83,9 @@ namespace ShorterAnimations
             }
             catch (Exception e)
             {
-                TurnOff(Carts, e);
+                parts.TurnOff(Carts, e);
                 return true;
             }
-        }
-
-        static void Part(string part, Action start)
-        {
-            try { start(); }
-            catch (Exception e) { TurnOff(part, e); }
-        }
-
-        static void TurnOff(string part, Exception why)
-        {
-            if (!off.Add(part)) return;
-            log.LogError(Name + ": " + part + " is off: " + why);
-            untold.Enqueue(Name + ": " + part + " is off, the game changed");
-        }
-
-        static string State(string part, bool on)
-        {
-            return part + (on && !off.Contains(part) ? " on" : " off");
-        }
-
-        static HarmonyMethod Patch(string method)
-        {
-            return new HarmonyMethod(AccessTools.DeclaredMethod(typeof(Plugin), method));
-        }
-
-        internal static T Need<T>(T member, [CallerLineNumber] int line = 0) where T : MemberInfo
-        {
-            if (member == null) throw new MissingMemberException("the game no longer has what line " + line + " looks up");
-            return member;
         }
     }
 
@@ -144,12 +96,12 @@ namespace ShorterAnimations
 
         internal static void Find()
         {
-            next = Plugin.Need(AccessTools.DeclaredField(typeof(Cart), "nextScenePortal"));
-            prev = Plugin.Need(AccessTools.DeclaredField(typeof(Cart), "prevScenePortal"));
-            rolling = Plugin.Need(AccessTools.DeclaredField(typeof(Cart), "_rolling"));
-            up = Plugin.Need(AccessTools.DeclaredField(typeof(Cart), "_up"));
-            sit = Plugin.Need(AccessTools.DeclaredMethod(typeof(Cart), "PutPlayerInMinecart"));
-            enter = Plugin.Need(AccessTools.DeclaredMethod(typeof(ScenePortalSpot), "OnTriggerEnter2D"));
+            next = Parts.Need(AccessTools.DeclaredField(typeof(Cart), "nextScenePortal"));
+            prev = Parts.Need(AccessTools.DeclaredField(typeof(Cart), "prevScenePortal"));
+            rolling = Parts.Need(AccessTools.DeclaredField(typeof(Cart), "_rolling"));
+            up = Parts.Need(AccessTools.DeclaredField(typeof(Cart), "_up"));
+            sit = Parts.Need(AccessTools.DeclaredMethod(typeof(Cart), "PutPlayerInMinecart"));
+            enter = Parts.Need(AccessTools.DeclaredMethod(typeof(ScenePortalSpot), "OnTriggerEnter2D"));
         }
 
         // Enters the portal the cart would have rolled into, so the game's own checks and floor change run. False when it didn't open.

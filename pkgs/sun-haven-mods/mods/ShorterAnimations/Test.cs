@@ -1,45 +1,12 @@
-using System;
-using System.IO;
-using System.Reflection;
-using BepInEx;
-using HarmonyLib;
 using UnityEngine;
 using Wish;
+using static Testing;
 
 static class Test
 {
-    static int failed;
-
-    static void Is(object got, object want, string what)
-    {
-        if (Equals(got, want)) return;
-        failed++;
-        Console.WriteLine("FAIL " + what + ": got " + got + ", want " + want);
-    }
-
-    static void Near(float got, float want, string what)
-    {
-        Is(Math.Abs(got - want) < 0.001f, true, what + " (" + got + ", want " + want + ")");
-    }
-
     static ShorterAnimations.Plugin Launch(string settings)
     {
-        Harmony.UnpatchID(ShorterAnimations.Plugin.Id);
-        foreach (var name in new[] { "off", "untold" })
-        {
-            var set = AccessTools.Field(typeof(ShorterAnimations.Plugin), name).GetValue(null);
-            AccessTools.Method(set.GetType(), "Clear").Invoke(set, null);
-        }
-        var file = Path.Combine(Paths.ConfigPath, ShorterAnimations.Plugin.Id + ".cfg");
-        File.WriteAllText(file, settings);
-        var plugin = new ShorterAnimations.Plugin();
-        AccessTools.Method(typeof(ShorterAnimations.Plugin), "Awake").Invoke(plugin, null);
-        return plugin;
-    }
-
-    static void Update(ShorterAnimations.Plugin plugin)
-    {
-        AccessTools.Method(typeof(ShorterAnimations.Plugin), "Update").Invoke(plugin, null);
+        return Launch<ShorterAnimations.Plugin>(ShorterAnimations.Plugin.Id, settings);
     }
 
     static T Held<T>(Player by, WeaponType type = WeaponType.None) where T : Weapon, new()
@@ -153,10 +120,10 @@ static class Test
         cart.Ride(here, north, MinecartRide.Start);
         Is(cart.rides.Count, 1, "a failure leaves the game's ride");
         Is(Player.Instance.pauses.Count, 1, "with the player paused once");
-        Update(plugin);
+        Call(plugin, "Update");
         NotificationStack.Instance = stack;
-        Update(plugin);
-        Update(plugin);
+        Call(plugin, "Update");
+        Call(plugin, "Update");
         Is(string.Join("|", stack.shown.ToArray()), "Shorter Animations: skipping the cart ride is off, the game changed", "told once, when it can be shown");
         cart = NewCart(out next, out prev);
         cart.Ride(here, north, MinecartRide.Start);
@@ -166,14 +133,9 @@ static class Test
 
     static int Main()
     {
-        var dir = Path.Combine(Directory.GetCurrentDirectory(), "config");
-        Directory.CreateDirectory(dir);
-        foreach (var path in new[] { "ConfigPath", "BepInExConfigPath" })
-            AccessTools.Property(typeof(Paths), path).GetSetMethod(true).Invoke(null, new object[] { path == "ConfigPath" ? dir : Path.Combine(dir, "BepInEx.cfg") });
         ToolSpeeds();
         CartRides();
         Breaking();
-        Console.WriteLine(failed == 0 ? "all passed" : failed + " failed");
-        return failed == 0 ? 0 : 1;
+        return Done();
     }
 }

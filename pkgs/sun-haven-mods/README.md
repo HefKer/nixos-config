@@ -1,7 +1,8 @@
 # Our own Sun Haven mods
 
 BepInEx 5 plugins in C#, one folder each under `mods/`: `<Name>.cs` is the plugin, `Test.cs` its
-tests. The build fails if a test does. MIT licensed.
+tests. The build adds `shared/Parts.cs` to each plugin, which turns a broken part off and tells the player, and
+`shared/Testing.cs` to each test. It fails if a test does. MIT licensed.
 
 What a mod may bind, offer as an option, log and test is in the
 [`own-mods`](../own-mods/skill/SKILL.md) skill.

@@ -194,7 +194,7 @@
       requires = [ "bepinex" ];
       to = "BepInEx/plugins";
     };
-    # Quests take what the bag lacks from any chest; board quests finish from the log.
+    # Quests take what the bag lacks from any chest.
     quest-chest-delivery = {
       name = "QuestChestDelivery-1786.zip";
       hash = "sha256-Gn/jA8WC8bDBb9t/Fefy/aJKWvXzZ2Vwu7QtUbfB6OU=";
@@ -204,14 +204,26 @@
       requires = [ "bepinex" ];
       to = "BepInEx/plugins";
     };
-    # Its pop-up for items taken is Chinese in every language.
+    # Its pop-up for items taken is Chinese in every language; hand-in-anywhere has the button for the log.
     quest-chest-delivery-settings = {
       name = "sunhaven.questchestdelivery.cfg";
-      hash = "sha256-0V/GNqVQ3X6DalgAPLchTVzQya5Epfh2Yi15LK9PVto=";
+      hash = "sha256-dxKyZm7W+mGFH4d6RQv8H8/bbiMAL1jF9louGyRMs8I=";
       side = "client";
       type = "qol";
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
+    };
+    # A Hand in button in the quest log for finished board and side quests.
+    hand-in-anywhere = {
+      own = "HandInAnywhere";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
     };
     # Tools swing twice as fast, and picking a mine floor skips the cart ride.
     shorter-animations = {

@@ -1,0 +1,20 @@
+using UnityEngine.Events;
+
+namespace UnityEngine.UI
+{
+    public class Graphic : MonoBehaviour
+    {
+        public virtual Color color { get; set; }
+        public virtual bool raycastTarget { get; set; }
+    }
+
+    public class MaskableGraphic : Graphic { }
+    public class Image : MaskableGraphic { }
+    public class Selectable : MonoBehaviour { }
+
+    public class Button : Selectable
+    {
+        public class ButtonClickedEvent : UnityEvent { }
+        public ButtonClickedEvent onClick { get; set; } = new ButtonClickedEvent();
+    }
+}

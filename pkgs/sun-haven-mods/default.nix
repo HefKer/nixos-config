@@ -18,11 +18,14 @@ let
     runCommandLocal "sun-haven-mod-${name}" { nativeBuildInputs = [ mono ]; } ''
       export HOME=$PWD
       cp ${bepinex}/BepInEx/core/*.dll .
-      mcs -target:library -out:UnityEngine.dll ${./standin}/UnityEngine.cs
-      mcs -nowarn:414 -target:library -out:SunHaven.Core.dll -r:UnityEngine.dll ${./standin}/SunHaven.cs
-      refs="-r:UnityEngine.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
-      mcs -warnaserror -optimize -target:library -out:${name}.dll $refs ${src}/${name}.cs
-      mcs -out:test.exe $refs -r:${name}.dll ${src}/Test.cs
+      stub() { mcs -nowarn:414 -target:library -out:"$1.dll" "''${@:3}" "$2"; }
+      stub UnityEngine ${./standin}/UnityEngine.cs
+      stub UnityEngine.UI ${./standin}/UnityEngine.UI.cs -r:UnityEngine.dll
+      stub Unity.TextMeshPro ${./standin}/TextMeshPro.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll
+      stub SunHaven.Core ${./standin}/SunHaven.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll
+      refs="-r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
+      mcs -warnaserror -optimize -target:library -out:${name}.dll $refs ${./shared}/Parts.cs ${src}/${name}.cs
+      mcs -out:test.exe $refs -r:${name}.dll ${./shared}/Testing.cs ${src}/Test.cs
       mono test.exe
       install -Dm644 -t $out ${name}.dll
     '';

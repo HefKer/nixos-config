@@ -7,7 +7,7 @@ one, and its test mark, follow the `game-mods` skill in `~/nixos`.
 - **Settings**: `Config.Bind`, read through its entry at each use, so a change applies at once.
   `AcceptableValueRange` clamps, and a broken value becomes the default. The screen is
   ConfigurationManager's, on F1.
-- **Breaking**: one Harmony patch group per part, looked up at load with a null check. A missing name or
+- **Breaking**: `shared/Parts.cs`. One Harmony patch group per part, looked up at load through `Parts.Need`. A missing name or
   a throwing patch turns off its part, lets the game's own method run, logs, and shows one notification.
 - **Tests**: `Test.cs` runs the real plugin under Mono with the real BepInEx and Harmony, against
   `standin/`, the game's classes cut to what the mods touch. A stand-in only repeats what was read in

@@ -1,6 +1,8 @@
 // The game's classes the mods touch, cut to what they read: names, visibility and order of events from patch 3.1.3b.
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
 public enum Direction { North, South, East, West, Any }
 
@@ -33,6 +35,7 @@ namespace Wish
         public bool InMineCart { get { return MineCart != null; } }
         public List<string> pauses = new List<string>();
         public int cameraResets;
+        public QuestList QuestList { get; set; }
         public void SetPosition(Vector3 position, bool resetPlayerCamera = true)
         {
             transform.position = position;
@@ -121,5 +124,95 @@ namespace Wish
             Player.Instance.MineCart = this;
             Player.Instance.pauses.Add("cart");
         }
+    }
+
+    public enum QuestType
+    {
+        BulletinBoard = 0, SunHavenNorml = 1, SunHavenGNQ = 2, WitherGateGNQ = 3, NelVariGNQ = 4, WithergateNormal = 6,
+        NelvariNormal = 7, BrinestoneGNQ = 8, BrinestoneNormal = 9, GreatCityGNQ = 10, GreatCityNormal = 11
+    }
+
+    public class QuestAsset : Object
+    {
+        public QuestType questType;
+        public string npcToTurnInTo = "Kitty";
+        public string endTex = "Thanks!";
+    }
+
+    public class Quest
+    {
+        public string name;
+        public QuestAsset questAsset;
+        public bool done = true;
+        public bool CheckForCompletion(QuestPanel questPanel) { return done; }
+    }
+
+    public class QuestPanel : MonoBehaviour
+    {
+        public TextMeshProUGUI questNameTMP = new TextMeshProUGUI { font = new TMP_FontAsset() };
+    }
+
+    public class QuestBundle
+    {
+        public Quest quest;
+        public QuestPanel questPanel;
+        public bool complete;
+    }
+
+    public class QuestRewards : SingletonBehaviour<QuestRewards>
+    {
+        public bool AcceptingRewards;
+    }
+
+    public class UIHandler : MonoBehaviour
+    {
+        public static UIHandler Instance;
+        public static bool InventoryOpen { get; set; }
+        public void CloseInventory() { InventoryOpen = false; }
+    }
+
+    public class QuestList : MonoBehaviour
+    {
+        public List<QuestBundle> quests = new List<QuestBundle>();
+        public Dictionary<string, QuestBundle> questLog { get; set; } = new Dictionary<string, QuestBundle>();
+
+        public QuestBundle Add(string name, Quest quest)
+        {
+            quest.name = name;
+            var b = new QuestBundle { quest = quest, questPanel = new QuestPanel() };
+            questLog[name] = b;
+            quests.Add(b);
+            return b;
+        }
+
+        public bool HasQuest(string quest) { return questLog.ContainsKey(quest); }
+        public Quest GetQuest(string quest) { return questLog[quest].quest; }
+
+        public void Refresh() { UpdateQuestVisualsAndText(); }
+
+        private void UpdateQuestVisualsAndText(bool updateNPCQuestIcons = true)
+        {
+            foreach (var b in quests) b.complete = b.quest.CheckForCompletion(b.questPanel);
+        }
+    }
+
+    public class NPCAI : MonoBehaviour
+    {
+        public string ready;
+        public List<string> completed = new List<string>();
+        public bool throws, menuOpenOnComplete;
+        public void QuestReadyToTurnIn(string quest, UnityAction onQuestTurnIn = null) { ready = quest; }
+        public void CompleteQuest()
+        {
+            if (throws) throw new System.InvalidOperationException("npc");
+            menuOpenOnComplete = UIHandler.InventoryOpen;
+            completed.Add(ready);
+        }
+    }
+
+    public class NPCManager : SingletonBehaviour<NPCManager>
+    {
+        public Dictionary<string, NPCAI> npcs = new Dictionary<string, NPCAI>();
+        public NPCAI GetRealNPCForQuest(string npcName) { NPCAI n; return npcs.TryGetValue(npcName, out n) ? n : null; }
     }
 }

@@ -880,6 +880,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   stand-in game classes.
   [`pkgs/sun-haven-mods/`](pkgs/sun-haven-mods/)
 
+- <a id="sun-haven-hand-in-anywhere"></a>**A Sun Haven mod that hands in quests from the quest
+  log.** A finished bulletin board or side quest gets a Hand in button there, so you don't have to
+  find the NPC. It runs what talking to them would: the reward window, friendship and follow-up
+  quests. Quests that end in a cutscene or at a place, and the main story, get no button.
+  [`pkgs/sun-haven-mods/mods/HandInAnywhere/`](pkgs/sun-haven-mods/mods/HandInAnywhere/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting
