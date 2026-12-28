@@ -218,8 +218,9 @@ namespace Wish
     }
 
     public enum StatIncrease { VerySmall = 0, Small = 1, Moderate = 2, Large = 3, Huge = 4, None = 999 }
-    public class Stat { }
-    public struct PermanentFoodStat { public StatIncrease increase; }
+    public enum StatType { Health, Mana }
+    public struct Stat { public StatType statType; public float value; }
+    public struct PermanentFoodStat { public StatIncrease increase; public StatType stat; }
 
     public class FoodData : ItemData
     {

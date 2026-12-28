@@ -13,7 +13,7 @@ classes it uses, with the same names. At run time the game's own answer to those
 1. Decompile the game with `ilspycmd -p -o out "<Managed>/SunHaven.Core.dll"` and find what to patch.
 2. Add what the mod touches to `standin/`, copied in name, visibility and behaviour.
 3. `git add pkgs/sun-haven-mods && nix build .#sun-haven-mods --no-link -L` compiles and tests every mod.
-4. `pkgs/sun-haven-mods/check-names` compares the built mods with the installed game: a name the stand-in
+4. `pkgs/sun-haven-mods/check-names` compares the built mods with the installed game: a name or struct the stand-in
    got wrong passes the tests and fails in game. Names looked up as text it can't see; those are logged at load.
 5. After a game update, `mods/QuestGuide/make-places out` writes Quest Guide's place list anew from the
    decompiled code of step 1 and the installed game.
