@@ -1,0 +1,151 @@
+using System;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using BepInEx;
+using HarmonyLib;
+using Shared;
+using UnityEngine;
+using Wish;
+
+namespace MineKeysAnywhere
+{
+    [BepInPlugin(Id, Name, "1.0.0")]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Id = "hefker.sunhaven.minekeysanywhere";
+        public const string Name = "Mine Keys Anywhere";
+
+        const string Keys = "using mine keys from the bag";
+        const int Rusty = 1250;
+        // Copper up to glorite. The next id is the king's key, for a gate outside the floors.
+        const int LastKey = 1256;
+
+        static Parts parts;
+        static FieldInfo requiredKey, requiredKeys, kingsLostKey, mineGate, nextPortal;
+        static MethodInfo useRusty, useReal;
+        static bool leaving;
+
+        void Awake()
+        {
+            parts = new Parts(Name, Logger);
+            leaving = false;
+            parts.Start(Keys, () =>
+            {
+                requiredKey = Parts.Need(AccessTools.DeclaredField(typeof(MineLock), "requiredKey"));
+                requiredKeys = Parts.Need(AccessTools.DeclaredField(typeof(MineLock), "requiredKeys"));
+                kingsLostKey = Parts.Need(AccessTools.DeclaredField(typeof(MineLock), "kingsLostKey"));
+                mineGate = Parts.Need(AccessTools.DeclaredField(typeof(MineLock), "mineGate"));
+                nextPortal = Parts.Need(AccessTools.DeclaredField(typeof(Cart), "nextScenePortal"));
+                useRusty = Parts.Need(AccessTools.DeclaredMethod(typeof(MineLock), "UnlockWithRustyKey"));
+                useReal = Parts.Need(AccessTools.DeclaredMethod(typeof(MineLock), "UnlockWithActualKey"));
+                var harmony = new Harmony(Id);
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(MineGate), "Open")), prefix: Parts.Patch(typeof(Plugin), "BeforeGateOpens"));
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "ClickIcon")), prefix: Parts.Patch(typeof(Plugin), "BeforeClick"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Keys));
+        }
+
+        void Update() { parts.Tell(); }
+
+        // The gate's opening runs for seconds and would outlive the floor being left. Next time it is simply open.
+        static bool BeforeGateOpens() { return !leaving; }
+
+        // False replaces what the game does on a right click: picking one up.
+        static bool BeforeClick(ItemIcon __instance, UIMoveType uiMoveType)
+        {
+            if (parts.Off(Keys) || uiMoveType != UIMoveType.Open) return true;
+            try { return !Use(__instance); }
+            catch (Exception e)
+            {
+                parts.TurnOff(Keys, e);
+                return true;
+            }
+        }
+
+        // True when the click was for the gate, even if the key doesn't fit it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool Use(ItemIcon icon)
+        {
+            var player = Player.Instance;
+            if (icon.droppedItemThisFrame || !icon.itemData || icon.itemData.id < Rusty || icon.itemData.id > LastKey) return false;
+            // Shift moves the key, and with a chest open or an item in hand the click is about sorting.
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || Inventory.CurrentItemIcon || ItemIcon.ExternalInventory) return false;
+            if (!player || !icon.slot || !ReferenceEquals(icon.slot.inventory, player.Inventory)) return false;
+            var floor = MineGenerator2.Instance;
+            var gate = floor ? Lock() : null;
+            if (!gate) return false;
+            // The game drops a second click in the same frame by this too.
+            icon.droppedItemThisFrame = true;
+            if (GameManager.SceneTransitioning || Cutscene.Active || player.InMineCart) return true;
+
+            if (!Unlocked(floor.Tier) && !Unlocked("Temp" + floor.Tier))
+            {
+                var refusal = Refusal(icon.itemData.id, gate, floor);
+                if (refusal != null)
+                {
+                    SingletonBehaviour<NotificationStack>.Instance.SendNotification(refusal, 0, 0, false, true);
+                    return true;
+                }
+                leaving = true;
+                try { (icon.itemData.id == Rusty ? useRusty : useReal).Invoke(gate, null); }
+                finally { leaving = false; }
+            }
+            if (!Ride(floor)) ((MineGate)mineGate.GetValue(gate)).Open();
+            return true;
+        }
+
+        static MineLock Lock()
+        {
+            foreach (var gate in UnityEngine.Object.FindObjectsOfType<MineLock>())
+                if (!(bool)kingsLostKey.GetValue(gate) && (MineGate)mineGate.GetValue(gate)) return gate;
+            return null;
+        }
+
+        static bool Unlocked(string floor)
+        {
+            return SingletonBehaviour<GameSave>.Instance.GetProgressBoolWorld("minesUnlock" + floor);
+        }
+
+        // The gate's own rules, null when the key opens it.
+        static string Refusal(int key, MineLock gate, MineGenerator2 floor)
+        {
+            var fits = (int)requiredKey.GetValue(gate);
+            if (key == Rusty) return floor.canDropRustyKey ? null : "Rusty keys don't open this gate. It takes: " + ItemName(fits);
+            if (key != fits) return "This gate takes: " + ItemName(fits);
+            var count = (int)requiredKeys.GetValue(gate);
+            if (!Player.Instance.Inventory.HasEnough(fits, count)) return "This gate takes " + count + "x " + ItemName(fits);
+            // A lasting key works only below a floor that is open for good.
+            if (floor.tier == 1 || floor.tier == 51) return null;
+            var above = string.IsNullOrWhiteSpace(floor.room) ? floor.tier - 1 : floor.tier;
+            return Unlocked(above.ToString()) ? null : "Open floor " + (above > 50 ? above - 50 : above) + " with its own key first, rusty keys last a day";
+        }
+
+        static string ItemName(int id)
+        {
+            var item = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
+            return LocalizeText.TranslateText(item.keyName, item.name);
+        }
+
+        // Sends the player off in the floor's cart, as its own menu does. False when there is no ride.
+        static bool Ride(MineGenerator2 floor)
+        {
+            Cart cart = null;
+            foreach (var c in UnityEngine.Object.FindObjectsOfType<Cart>())
+                if ((ScenePortalSpot)nextPortal.GetValue(c)) cart = c;
+            if (!cart) return false;
+
+            var deep = floor.tier > 50;
+            var number = deep ? floor.tier - 50 : floor.tier;
+            var treasure = !deep && number % 10 == 0 && string.IsNullOrWhiteSpace(floor.room);
+            var room = Cart.currentRoom;
+            if (UIHandler.InventoryOpen) UIHandler.Instance.CloseInventory();
+            Player.Instance.UnMount();
+            if (treasure && number == 50) cart.StartRideNorth("MineBoss");
+            else if (treasure) cart.StartRideNorth("Mines" + number + "A", number);
+            else cart.StartRideNorth((deep ? "Glorite" : "") + "Mines" + (number + 1), floor.tier + 1);
+            if (Player.Instance.InMineCart || GameManager.SceneTransitioning) return true;
+            Cart.currentRoom = room;
+            return false;
+        }
+    }
+}

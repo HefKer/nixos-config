@@ -109,6 +109,14 @@ namespace UnityEngine
     public class MonoBehaviour : Behaviour { }
     public class Collider2D : Behaviour { }
 
+    public enum KeyCode { RightShift = 303, LeftShift = 304 }
+
+    public static class Input
+    {
+        public static bool shift;
+        public static bool GetKey(KeyCode key) { return shift; }
+    }
+
     public static class Time { public static float unscaledTime { get; set; } }
     public enum FilterMode { Point, Bilinear }
     public enum TextureWrapMode { Repeat, Clamp }

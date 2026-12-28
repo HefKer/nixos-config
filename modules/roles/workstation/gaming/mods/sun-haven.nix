@@ -225,6 +225,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Right-clicking a mine key in the bag opens the floor's gate and rides on to the next floor.
+    mine-keys-anywhere = {
+      own = "MineKeysAnywhere";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # A Guide me button in the quest log: an arrow leads to the NPC, shop or place the quest needs next.
     quest-guide = {
       own = "QuestGuide";

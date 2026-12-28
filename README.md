@@ -892,6 +892,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   Its place list is generated from the installed game's own files:
   [`pkgs/sun-haven-mods/mods/QuestGuide/`](pkgs/sun-haven-mods/mods/QuestGuide/)
 
+- <a id="sun-haven-mine-keys-anywhere"></a>**A Sun Haven mod that uses mine keys from the bag.**
+  Right-click a key on a mine floor: it opens that floor's gate by the game's own rules and takes
+  you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent:
+  [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting

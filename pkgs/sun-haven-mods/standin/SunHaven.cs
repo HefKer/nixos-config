@@ -32,6 +32,8 @@ namespace Wish
         public static Player Instance;
         public Direction facingDirection;
         public Cart MineCart { get; set; }
+        public bool mounted;
+        public void UnMount() { mounted = false; }
         public bool InMineCart { get { return MineCart != null; } }
         public List<string> pauses = new List<string>();
         public int cameraResets;
@@ -91,6 +93,17 @@ namespace Wish
         private ScenePortalSpot prevScenePortal;
         private bool _rolling;
         private bool _up = true;
+        public static int currentRoom;
+        public static string rewardRoom;
+        public string rideTo;
+        public bool stuck;
+        public void StartRideNorth(string scene, int room) { currentRoom = room; StartRideNorth(scene); }
+        public void StartRideNorth(string scene)
+        {
+            if (stuck) return;
+            rideTo = scene;
+            GameManager.SceneTransitioning = true;
+        }
         public bool GoingNorth { get { return _up; } }
         public bool Rolling { get { return _rolling; } }
         public List<MinecartRide> rides = new List<MinecartRide>();
@@ -179,7 +192,66 @@ namespace Wish
     public class Inventory : MonoBehaviour
     {
         public Dictionary<int, int> held = new Dictionary<int, int>();
+        public static ItemIcon CurrentItemIcon { get; set; }
+        public bool HasEnough(int id, int amount) { return GetAmount(id) >= amount; }
+        public void RemoveItem(int id, int amount) { held[id] = GetAmount(id) - amount; }
         public int GetAmount(int id) { int n; return held.TryGetValue(id, out n) ? n : 0; }
+    }
+
+    public class ItemData : Object { public int id; }
+    public class Slot : MonoBehaviour { public Inventory inventory; }
+    public enum UIMoveType { Submit, Open, Quickmove }
+
+    public class ItemIcon : MonoBehaviour
+    {
+        public ItemData itemData;
+        public Slot slot;
+        public bool droppedItemThisFrame;
+        public int pickedUp;
+        public static Inventory ExternalInventory { get; set; }
+        public void Click(UIMoveType type) { ClickIcon(type); }
+        private void ClickIcon(UIMoveType uiMoveType) { pickedUp++; }
+    }
+
+    public class MineGenerator2 : MonoBehaviour
+    {
+        public static MineGenerator2 Instance;
+        public int tier;
+        public string room = "";
+        public bool canDropRustyKey = true;
+        public string Tier { get { return tier + room; } }
+    }
+
+    public class MineGate : MonoBehaviour
+    {
+        public int opened;
+        public void Open() { opened++; }
+    }
+
+    // Unlocks like the game: the progress it sets opens the gate a second time.
+    public class MineLock : MonoBehaviour
+    {
+        private int requiredKey;
+        private MineGate mineGate;
+        private bool kingsLostKey;
+        private int requiredKeys = 1;
+        public bool throws;
+        public void Set(int key, MineGate gate, bool king = false)
+        {
+            requiredKey = key;
+            mineGate = gate;
+            kingsLostKey = king;
+            GameSave.Instance.onWorld = p => mineGate.Open();
+        }
+        private void UnlockWithRustyKey() { Unlock(1250, 1, "minesUnlockTemp"); }
+        private void UnlockWithActualKey() { Unlock(requiredKey, requiredKeys, "minesUnlock"); }
+        private void Unlock(int key, int count, string progress)
+        {
+            if (throws || kingsLostKey) throw new System.InvalidOperationException("lock");
+            mineGate.Open();
+            Player.Instance.Inventory.RemoveItem(key, count);
+            GameSave.Instance.SetProgressBoolWorld(progress + MineGenerator2.Instance.Tier, true);
+        }
     }
 
     public class ItemSellInfo { public string name, keyName; }
@@ -221,7 +293,14 @@ namespace Wish
     {
         public HashSet<string> progress = new HashSet<string>();
         public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
-        public bool GetProgressBoolWorld(string progressID) { return false; }
+        public HashSet<string> world = new HashSet<string>();
+        public System.Action<string> onWorld;
+        public bool GetProgressBoolWorld(string progressID) { return world.Contains(progressID); }
+        public void SetProgressBoolWorld(string progressID, bool value)
+        {
+            world.Add(progressID);
+            if (onWorld != null) onWorld(progressID);
+        }
     }
 
     public class Quest
