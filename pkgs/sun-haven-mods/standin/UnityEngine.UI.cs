@@ -6,6 +6,7 @@ namespace UnityEngine.UI
     {
         public virtual Color color { get; set; }
         public virtual bool raycastTarget { get; set; }
+        public virtual void SetNativeSize() { }
     }
 
     public class MaskableGraphic : Graphic { }

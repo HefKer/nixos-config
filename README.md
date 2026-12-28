@@ -913,6 +913,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   scarecrow, seeds or a hoe; the game shows it only for the one in your hand:
   [`pkgs/sun-haven-mods/mods/ScarecrowRange/`](pkgs/sun-haven-mods/mods/ScarecrowRange/)
 
+- <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
+  spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were
+  taken, plus what their journal and the things in their home gave away. A birthday shows as a card
+  among your tracked quests until you gave a gift. Notes sit beside the saves, never in them:
+  [`pkgs/sun-haven-mods/mods/GiftNotes/`](pkgs/sun-haven-mods/mods/GiftNotes/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting

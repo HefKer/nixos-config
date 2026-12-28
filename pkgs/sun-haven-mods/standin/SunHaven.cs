@@ -4,6 +4,7 @@ using PSS;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 public enum Direction { North, South, East, West, Any }
 
@@ -214,6 +215,7 @@ namespace Wish
     public class ItemData : ScriptableObject, IDatabaseData
     {
         public int id;
+        public int hearts;
         public UseItem useItem;
     }
 
@@ -456,7 +458,13 @@ namespace Wish
 
     public class LocalizeText
     {
-        public static string TranslateText(string key, string defaultText = "") { return defaultText; }
+        public static Dictionary<string, string> terms = new Dictionary<string, string>();
+        public static string TranslateText(string key, string defaultText = "")
+        {
+            string known;
+            if (!string.IsNullOrEmpty(key) && terms.TryGetValue(key, out known)) return known;
+            return string.IsNullOrWhiteSpace(defaultText) ? key : defaultText;
+        }
     }
 
     public class SceneSettings : ScriptableObject
@@ -482,6 +490,7 @@ namespace Wish
     public class DayCycle : SingletonBehaviour<DayCycle>
     {
         public static int Day { get; set; }
+        public static int MonthDay { get { return (Day - 1) % 28 + 1; } }
         public Season Season { get; set; }
     }
 
@@ -490,8 +499,18 @@ namespace Wish
         public static bool Active { get; set; }
     }
 
-    public class CharacterData { public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>(); }
-    public class GameSaveData { public virtual CharacterData characterData { get; set; } = new CharacterData(); }
+    public class CharacterData
+    {
+        public virtual string characterName { get; set; }
+        public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>();
+        public Dictionary<string, float> Relationships { get; } = new Dictionary<string, float>();
+    }
+
+    public class GameSaveData
+    {
+        public virtual CharacterData characterData { get; set; } = new CharacterData();
+        public virtual string fileName { get; set; }
+    }
 
     public class GameSave : SingletonBehaviour<GameSave>
     {
@@ -532,8 +551,15 @@ namespace Wish
     {
         public TextMeshProUGUI questName = new TextMeshProUGUI();
         public TextMeshProUGUI questDescription = new TextMeshProUGUI();
-        public QuestTrackingDescription() { questName.transform.SetParent(new RectTransform(), false); }
+        public Image questImage = new Image();
+        public QuestTrackingDescription()
+        {
+            questName.transform.SetParent(new RectTransform(), false);
+            questDescription.transform.SetParent(new RectTransform(), false);
+        }
     }
+
+    public class HelpObjective : MonoBehaviour { }
 
     public class QuestTracker : SingletonBehaviour<QuestTracker> { }
 
@@ -562,6 +588,9 @@ namespace Wish
     {
         public List<QuestBundle> quests = new List<QuestBundle>();
         public Dictionary<string, QuestBundle> questLog { get; set; } = new Dictionary<string, QuestBundle>();
+        private Transform questTrackingPanel = new RectTransform();
+        private float yPosition;
+        public RectTransform Tracked { get { return (RectTransform)questTrackingPanel; } }
 
         public QuestBundle Add(string name, Quest quest)
         {
@@ -580,7 +609,11 @@ namespace Wish
         private void UpdateQuestVisualsAndText(bool updateNPCQuestIcons = true)
         {
             foreach (var b in quests) b.complete = b.quest.CheckForCompletion(b.questPanel);
+            yPosition = 40f * quests.Count;
+            ResizeQuestTrackingPanel();
         }
+
+        private void ResizeQuestTrackingPanel() { Tracked.sizeDelta = new Vector2(Tracked.sizeDelta.x, yPosition); }
     }
 
     public class AI : MonoBehaviour
@@ -591,6 +624,19 @@ namespace Wish
     public class NPCAI : AI
     {
         public string LocalizedActualNPCName { get; set; }
+        private string _npcName;
+        private bool _romanceable = true;
+        private NPCGiftTable giftTable;
+        public bool gaveGiftForDay, rejects;
+        public string OriginalName { get { return _npcName; } }
+        public bool Romanceable { get { return _romanceable; } }
+        public void Setup(string name, NPCGiftTable table, bool romanceable = true) { _npcName = name; giftTable = table; _romanceable = romanceable; }
+        private bool CheckRejectGift() { return rejects; }
+        public string GiftResponse(ItemData item, out bool response)
+        {
+            response = true;
+            return "";
+        }
         public string ready;
         public List<string> completed = new List<string>();
         public bool throws, menuOpenOnComplete;
@@ -606,6 +652,40 @@ namespace Wish
     public class NPCManager : SingletonBehaviour<NPCManager>
     {
         public Dictionary<string, NPCAI> npcs = new Dictionary<string, NPCAI>();
+        public Dictionary<string, NPCAI> _npcs = new Dictionary<string, NPCAI>();
+        public NPCAI GetRealNPC(string npcName) { NPCAI n; return _npcs.TryGetValue(npcName, out n) ? n : null; }
         public NPCAI GetRealNPCForQuest(string npcName) { NPCAI n; return npcs.TryGetValue(npcName, out n) ? n : null; }
+    }
+
+    public class NPCGiftTable : ScriptableObject
+    {
+        public Dictionary<int, int> tastes = new Dictionary<int, int>();
+        public int birthDay;
+        public Season birthMonth;
+        public int GetGiftIncrease(int id, int originalHearts) { int v; return tastes.TryGetValue(id, out v) ? v : originalHearts; }
+    }
+
+    public class Inspectable : MonoBehaviour
+    {
+        public string inspectionText = "", keyInspectionText;
+        public void Interact(int interactType) { }
+    }
+
+    public class MagazineInspectable : Inspectable { }
+
+    public class Popup : MonoBehaviour { public string text, description; }
+
+    public class RelationshipPanel : MonoBehaviour { public Image npcImage = new Image(); }
+
+    public class Relationships : MonoBehaviour
+    {
+        private Dictionary<string, RelationshipPanel> relationshipPanels = new Dictionary<string, RelationshipPanel>();
+        public RelationshipPanel Open(string npc)
+        {
+            if (!relationshipPanels.ContainsKey(npc)) relationshipPanels[npc] = new RelationshipPanel();
+            SetupRelationshipPanel();
+            return relationshipPanels[npc];
+        }
+        private void SetupRelationshipPanel() { }
     }
 }

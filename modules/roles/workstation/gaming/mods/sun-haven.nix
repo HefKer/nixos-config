@@ -19,6 +19,7 @@
   config = [
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Saves/*.save"
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Settings/*"
+    "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/GiftNotes/*"
   ];
   loadTest = {
     log = "BepInEx/LogOutput.log";
@@ -143,25 +144,6 @@
       requires = [ "bepinex" ];
       to = "BepInEx/plugins";
     };
-    birthday-reminder = {
-      name = "AzraelGodKing-SquirrelsBirthdayReminder-2.1.4.zip";
-      hash = "sha256-BiCY4LCAMZbHQLOKvrsp64WezjM/uqAaXvg28jt4i4A=";
-      url = "https://thunderstore.io/package/download/AzraelGodKing/SquirrelsBirthdayReminder/2.1.4/";
-      page = "https://thunderstore.io/package/AzraelGodKing/SquirrelsBirthdayReminder/";
-      side = "client";
-      type = "qol";
-      requires = [ "bepinex" ];
-      to = "BepInEx/plugins/SquirrelsBirthdayReminder";
-    };
-    # No update check at start: this list pins the version.
-    birthday-reminder-settings = {
-      name = "BirthdayReminder.cfg";
-      hash = "sha256-k9O51Kcprd9H8Rl8G+1V2CBQ2WrqWa97m4Z8FjKsUNo=";
-      side = "client";
-      type = "qol";
-      requires = [ "birthday-reminder" ];
-      to = "BepInEx/config";
-    };
     # The end-of-day screen no longer hangs after Esc at night.
     stuck-night-fix = {
       name = "Stuck_Night_Fix_1.0.0-1857.zip";
@@ -219,6 +201,18 @@
       side = "client";
       type = "qol";
       # It looks for finished crafts from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # What each NPC likes, as far as gifts and their home told, in the relationships tab; birthdays among the tracked quests.
+    gift-notes = {
+      own = "GiftNotes";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
       requires = [
         "bepinex"
         "keep-alive"

@@ -9,7 +9,9 @@ namespace QuestGuide
     public class Card
     {
         // In the units of the game's screen layout, which is 540 high.
-        const float Width = 170f, Header = 20f, Edge = 6f, FromTop = 58f;
+        const float Width = 190f, Header = 20f, Edge = 6f, Small = 0.75f, FromTop = 10f;
+        // The game's help bars: where the first one ends, and how much each further one takes.
+        const float BarsEnd = 60f, NextBar = 32f;
 
         readonly QuestTrackingDescription card;
         readonly RectTransform rect, text;
@@ -31,7 +33,8 @@ namespace QuestGuide
 
             rect = card.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -FromTop);
+            rect.localScale = new Vector3(Small, Small, 1f);
+            Below(0);
             var header = card.questName.transform.parent.GetComponent<RectTransform>();
             header.sizeDelta = new Vector2(Width, Header);
             header.anchoredPosition = new Vector2(Width / 2f, 0f);
@@ -52,6 +55,12 @@ namespace QuestGuide
         public void Show(bool on)
         {
             if (card.gameObject.activeSelf != on) card.gameObject.SetActive(on);
+        }
+
+        // At the top, or under the game's help bars ("You have unspent skill points...") while there are any.
+        public void Below(int bars)
+        {
+            rect.anchoredPosition = new Vector2(0f, -(bars == 0 ? FromTop : BarsEnd + NextBar * (bars - 1)));
         }
 
         public void Set(string title, string body, float? angle)

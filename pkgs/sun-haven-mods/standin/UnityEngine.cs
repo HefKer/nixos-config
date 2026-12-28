@@ -110,7 +110,7 @@ namespace UnityEngine
         public Vector3 localScale { get; set; }
         public Transform parent { get; private set; }
         public void SetParent(Transform parent, bool worldPositionStays) { this.parent = parent; parent.children.Add(this); }
-        public Transform Find(string name) { return children.Find(c => c.gameObject.name == name); }
+        public Transform Find(string name) { return children.Find(c => !c.gameObject.destroyed && c.gameObject.name == name); }
     }
 
     public class RectTransform : Transform
@@ -195,6 +195,7 @@ namespace UnityEngine
     {
         public static bool isEditor { get { return false; } }
         public static string unityVersion { get { return "2022.3.62f2"; } }
+        public static string persistentDataPath { get; set; }
     }
 }
 

@@ -44,6 +44,7 @@ namespace QuestGuide
         static string title, todo, way;
         static Vector2? target;
         static float nextLook;
+        static int helpBars;
         static Dictionary<string, string> sceneNames;
 
         static Card card;
@@ -81,6 +82,7 @@ namespace QuestGuide
                 {
                     nextLook = Time.unscaledTime + 0.25f;
                     Look();
+                    helpBars = UnityEngine.Object.FindObjectsOfType<HelpObjective>().Length;
                 }
                 Draw();
             }
@@ -384,6 +386,7 @@ namespace QuestGuide
             var show = !UIHandler.InventoryOpen && !UIHandler.Instance.IsUIHidden && !Cutscene.Active && !GameManager.SceneTransitioning;
             card.Show(show);
             if (!show) return;
+            card.Below(helpBars);
 
             var body = todo + (way == "" ? "" : "\n" + way);
             float? angle = null;

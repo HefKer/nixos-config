@@ -255,6 +255,17 @@ static class Test
         Is(card.questName.text, "board", "the card's title");
         Is(card.questDescription.text, "Talk to Kitty\n<color=#FFD666>100 steps</color>", "and what it says");
         Is(card.GetComponent<CanvasGroup>().blocksRaycasts, false, "clicks go through it");
+        Is(card.GetComponent<RectTransform>().anchoredPosition.y, -10f, "at the top of the screen");
+        var bar = new HelpObjective();
+        UnityEngine.Object.scene.Add(bar);
+        Tick();
+        Is(card.GetComponent<RectTransform>().anchoredPosition.y, -60f, "under the game's help bar");
+        UnityEngine.Object.scene.Add(new HelpObjective());
+        Tick();
+        Is(card.GetComponent<RectTransform>().anchoredPosition.y, -92f, "under two of them");
+        UnityEngine.Object.scene.Clear();
+        Tick();
+        Is(card.GetComponent<RectTransform>().anchoredPosition.y, -10f, "and back up");
         Is(ReferenceEquals(ArrowOn(card), QuestGuide.Arrow.Pointing(0f)), true, "straight right");
         NPCManager.Instance.npcs["Kitty"].transform.position = new Vector3(0f, 141.42135f, 0f);
         Tick();
