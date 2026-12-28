@@ -585,5 +585,8 @@
   "notificationFocusedMonitor": true,
   "powerMenuFirmwareSetup": true,
   "motionDuration": 0,
-  "controlCenterColumns": 8
+  "controlCenterColumns": 8,
+  "mediaExcludePlayers": [
+    "kdeconnect"
+  ]
 }
