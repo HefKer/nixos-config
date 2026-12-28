@@ -2,6 +2,7 @@
 # Reloads what a commit in the main checkout (~/nixos, whose dots/ the links point at)
 # changed in running apps: nvim's lua/config/ via dots/scripts/nvim-reload, herdr's
 # config.toml via dots/scripts/herdr-reload. Quiet when the app isn't running; never fails.
+# On main it also builds the system in the background (scripts/prebuild).
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ "$top" = "$HOME/nixos" ] || exit 0
@@ -15,4 +16,5 @@ if grep -q '^dots/herdr/.config/herdr/config.toml$' <<<"$changed" && command -v 
 	out=$("$top/dots/scripts/herdr-reload" 2>&1)
 	[ "$out" != "no running herdr session" ] && printf 'herdr-reload:\n%s\n' "$out"
 fi
+[ "$(git branch --show-current)" = main ] && "$top/scripts/prebuild"
 exit 0

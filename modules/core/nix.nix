@@ -9,8 +9,10 @@
 
   # Neither TERMINFO nor TERMINFO_DIRS is kept (user-writable paths); root's ncurses reads /etc/terminfo, root-owned.
   security.sudo.keepTerminfo = false;
+  # passwd_timeout=0: `nixos-rebuild --sudo` may ask again after a long build, and that prompt must outlive your absence.
   security.sudo.extraConfig = ''
     Defaults env_keep += "TERM COLORTERM"
+    Defaults passwd_timeout=0
   '';
 
   nix = {

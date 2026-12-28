@@ -171,7 +171,7 @@ destroys a file-level link.
 - [`kanata/`](kanata/) — The [kanata](https://github.com/jtroo/kanata) keymap shared by every keyboard. Not in the link set: the flake's kanata services read `keymap.kbd` straight from here through a read-only bind, and each instance's `defcfg` (devices, TCP port) is generated there and `include`s this file. Edit it, then press Fn2+`\` (`lrld`) to live-reload. `keymap-drawer.yaml` gives the keymap viewer (Mod+/) legends for the aliases its parser can't read; the viewer redraws on every save.
 - [`wallpapers/`](wallpapers/) — Wallpapers, stored as lossless JPEG XL in Git LFS (needs `git-lfs`; `../.githooks/pre-push` uploads them). DMS points at them directly via its saved `wallpaperPath`, so nothing links them.
 - `proxy/` — Gitignored, so not in the public repo: `direct.txt`, the sites Privoxy sends direct rather than through Proton, read by `~/nixos/homes/modules/privoxy.nix`.
-- [`../.githooks/`](../.githooks/) — Pre-commit syntax/format checks for staged configs (stylua, `fish -n`, `niri validate`, …) and a Packages row for every package; post-commit reloads nvim's `lua/config/` and herdr's config in running apps. Enable once per clone with `git config core.hooksPath .githooks`.
+- [`../.githooks/`](../.githooks/) — Pre-commit syntax/format checks for staged configs (stylua, `fish -n`, `niri validate`, …) and a Packages row for every package; post-commit reloads nvim's `lua/config/` and herdr's config in running apps; post-commit and post-merge build the system in the background. Enable once per clone with `git config core.hooksPath .githooks`.
 
 ### Application-written state
 

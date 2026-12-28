@@ -168,6 +168,19 @@ in
         exec = "${consts.home}/nixos/dots/scripts/claude-duet";
         categories = [ "Network" ];
       })
+      # The launcher's entry for ~/nixos/dots/scripts/rebuild.
+      (makeDesktopItem {
+        name = "rebuild";
+        desktopName = "Rebuild System";
+        icon = "nix-snowflake";
+        exec = "${consts.home}/nixos/dots/scripts/rebuild";
+        keywords = [
+          "nrs"
+          "nixos"
+          "switch"
+        ];
+        categories = [ "System" ];
+      })
       mediainfo # yazi's "Show media info" opener
       exiftool # yazi's "Show EXIF" opener
       ripdrag # yazi's `c r`: drag files out of the terminal

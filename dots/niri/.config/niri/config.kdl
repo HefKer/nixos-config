@@ -303,6 +303,8 @@ window-rule {
     match app-id="^qute-editor$"
     // The backlog capture (Mod+B): nvim on one idea, filed on :wq.
     match app-id="^backlog-capture$"
+    // The launcher's Rebuild System: nrs, waiting for the password.
+    match app-id="^rebuild$"
     open-floating true
     default-column-width { fixed 1000; }
     default-window-height { fixed 560; }

@@ -359,6 +359,14 @@ together](#how-it-fits-together) for what that means when you copy one.
   notification with the action, duration and, on failure, the exit code,
   reaching the invoking user's session bus even under `sudo`.
   [`modules/roles/workstation/rebuild-notify.nix`](modules/roles/workstation/rebuild-notify.nix)
+- <a id="prebuild"></a>**Build the system before you ask for it.** A commit
+  or merge on `main` builds that commit in the background, as you, a newer one
+  replacing it, so a rebuild finds its evaluation cached and its paths in the
+  store. `nixos-rebuild --sudo` then needs root only to activate; a launcher
+  entry opens a terminal straight at the password.
+  [`scripts/prebuild`](scripts/prebuild),
+  [`.githooks/post-commit`](.githooks/post-commit),
+  [`dots/scripts/rebuild`](dots/scripts/rebuild)
 - <a id="stale-apps"></a>**Know which apps to restart.** Whenever
   `/run/current-system` changes, scans your processes' executables and
   command lines for store paths the new system no longer ships but whose
@@ -1101,7 +1109,7 @@ This repository is structured in a modularized format, with each directory servi
 
 **checks**: Tests `nix flake check` runs on top of evaluating every host: formatting (`nix fmt`) and the module conventions. `.githooks/pre-commit` runs them on every commit once enabled with `git config core.hooksPath .githooks`.
 
-**scripts**: `check` runs `nix flake check` showing only its tail but keeping its exit code; `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch. `etc-file` prints a file from a host's built `/etc`. `share-links` prints a Worth stealing entry's GitHub URLs and flags what isn't pushed.
+**scripts**: `check` runs `nix flake check` showing only its tail but keeping its exit code; `same-system` proves a refactor leaves every host's build unchanged; `link-drift` lists files in `$HOME` that would block Home Manager's links; `fhs-smoke` starts every bubblewrap sandbox in a host's build, so one that no longer sets up shows before a switch. `etc-file` prints a file from a host's built `/etc`. `prebuild` builds the main checkout's HEAD in the background, run by the git hooks. `share-links` prints a Worth stealing entry's GitHub URLs and flags what isn't pushed.
 
 **homes**: Home Manager — the home layer. It *wires* dotfiles into `$HOME`; it does not hold them. Their content lives in the dotfiles root, [`dots/`](dots/), and packages stay at the system layer, in `modules`. See [Dotfiles](#dotfiles).
 

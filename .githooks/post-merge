@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# A merge or pull into the main checkout prebuilds the system, as post-commit does for a commit; never fails.
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ "$top" = "$HOME/nixos" ] || exit 0
+[ "$(git branch --show-current)" = main ] || exit 0
+"$top/scripts/prebuild" || true
+exit 0

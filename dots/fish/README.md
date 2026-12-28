@@ -38,6 +38,8 @@ Commands are autoloaded from [`functions/`](.config/fish/functions/), one per fi
   NixOS flake. Builds the worktree you're standing in, else the main checkout, or the one
   named (`nrs smart-shot`, `#host` suffix allowed), with names tab-completed from
   `git worktree list`. Prints the command first; extra args reach `nixos-rebuild`.
+  Asks for the sudo password at once, then evaluates and builds as you, with
+  root only for activation, so it can use what [prebuild](../../README.md#prebuild) cached.
   [`__nixos_rebuild.fish`](.config/fish/functions/__nixos_rebuild.fish)
 - <a id="nixfind"></a>**`nixfind`: one fuzzy search over packages and options.**
   fzf over [nix-search-tv](https://github.com/3timeslazy/nix-search-tv)'s index of

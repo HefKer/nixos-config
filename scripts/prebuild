@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Usage: scripts/prebuild
+# Builds HEAD of the main checkout for this host in the background, as you, so the next
+# `nrs` finds the evaluation cached and the build in the store. A newer call replaces a
+# running one. The post-commit and post-merge hooks run it; log: journalctl --user -u nixos-prebuild
+set -euo pipefail
+
+repo=$HOME/nixos
+host=$(uname -n)
+[[ -d $repo/hosts/$host ]] || exit 0
+# The commit, not the directory: other sessions' uncommitted edits would skip the cache.
+flake="git+file://$repo?rev=$(git -C "$repo" rev-parse HEAD)#nixosConfigurations.$host.config.system.build"
+
+systemctl --user stop nixos-prebuild.service 2>/dev/null || true
+# Nice reaches only the evaluation; the daemon runs the builds, so those are held back by jobs and cores.
+systemd-run --user --quiet --collect --unit=nixos-prebuild --nice=19 \
+	--setenv=PATH="$PATH" \
+	nix build --no-link --max-jobs 1 --cores "$((($(nproc) + 1) / 2))" \
+	"$flake.toplevel" "$flake.nixos-rebuild"
