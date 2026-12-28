@@ -16,6 +16,12 @@ namespace UnityEngine
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
     }
 
+    public struct Vector4
+    {
+        public float x, y, z, w;
+        public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+    }
+
     public struct Color
     {
         public float r, g, b, a;
@@ -36,8 +42,11 @@ namespace UnityEngine
             ((Component)(Object)copy).transform.SetParent(parent, false);
             return copy;
         }
-        public static T[] FindObjectsOfType<T>() where T : Object { return scene.FindAll(o => o is T).ConvertAll(o => (T)o).ToArray(); }
+        public static T[] FindObjectsOfType<T>() where T : Object { return scene.FindAll(o => o is T && o).ConvertAll(o => (T)o).ToArray(); }
+        public static T[] FindObjectsOfType<T>(bool includeInactive) where T : Object { return FindObjectsOfType<T>(); }
     }
+
+    public class ScriptableObject : Object { }
 
     public class GameObject : Object
     {
@@ -83,12 +92,22 @@ namespace UnityEngine
         public Transform transform { get { return gameObject.transform; } }
         public Dictionary<Type, object> components { get { return gameObject.components; } }
         public T GetComponent<T>() { return gameObject.GetComponent<T>(); }
+        public T[] GetComponentsInChildren<T>(bool includeInactive)
+        {
+            var found = new List<T>();
+            var own = GetComponent<T>();
+            if (own != null) found.Add(own);
+            foreach (var child in transform.children) found.AddRange(child.GetComponentsInChildren<T>(includeInactive));
+            return found.ToArray();
+        }
     }
 
     public class Transform : Component
     {
-        readonly List<Transform> children = new List<Transform>();
+        internal readonly List<Transform> children = new List<Transform>();
         public Vector3 position { get; set; }
+        public Vector3 localPosition { get; set; }
+        public Vector3 localScale { get; set; }
         public Transform parent { get; private set; }
         public void SetParent(Transform parent, bool worldPositionStays) { this.parent = parent; parent.children.Add(this); }
         public Transform Find(string name) { return children.Find(c => c.gameObject.name == name); }
@@ -148,6 +167,20 @@ namespace UnityEngine
     public class Sprite : Object
     {
         public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit) { return new Sprite(); }
+        public Vector4 border;
+        public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, SpriteMeshType meshType, Vector4 border) { return new Sprite { border = border }; }
+    }
+
+    public enum SpriteMeshType { FullRect, Tight }
+    public enum SpriteDrawMode { Simple, Sliced, Tiled }
+
+    public class Renderer : Component { public int sortingOrder { get; set; } }
+
+    public class SpriteRenderer : Renderer
+    {
+        public Sprite sprite { get; set; }
+        public SpriteDrawMode drawMode { get; set; }
+        public Vector2 size { get; set; }
     }
 
     public class CanvasGroup : Behaviour

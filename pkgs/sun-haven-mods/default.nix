@@ -22,8 +22,9 @@ let
       stub UnityEngine ${./standin}/UnityEngine.cs
       stub UnityEngine.UI ${./standin}/UnityEngine.UI.cs -r:UnityEngine.dll
       stub Unity.TextMeshPro ${./standin}/TextMeshPro.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll
-      stub SunHaven.Core ${./standin}/SunHaven.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll
-      refs="-r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
+      stub PSS.Database ${./standin}/PSS.Database.cs -r:UnityEngine.dll
+      stub SunHaven.Core ${./standin}/SunHaven.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:PSS.Database.dll
+      refs="-r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:PSS.Database.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
       mcs -warnaserror -optimize -target:library -out:${name}.dll $refs $(find ${src} -name '*.txt' -printf '-resource:%p,%f ') \
         ${./shared}/Parts.cs $(find ${src} -name '*.cs' ! -name Test.cs)
       mcs -out:test.exe $refs -r:${name}.dll ${./shared}/Testing.cs ${src}/Test.cs

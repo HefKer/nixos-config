@@ -897,6 +897,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent:
   [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
 
+- <a id="sun-haven-museum-marks"></a>**A Sun Haven mod that marks what the museum still needs.** A
+  small temple sits on the item's icon in the bag, hotbar and chests until that display has all it
+  asks for, so there's no hovering to find out. The displays are read from the game while it runs:
+  [`pkgs/sun-haven-mods/mods/MuseumMarks/`](pkgs/sun-haven-mods/mods/MuseumMarks/)
+
+- <a id="sun-haven-scarecrow-range"></a>**A Sun Haven mod that shows what your scarecrows cover.**
+  Each placed scarecrow gets a thin outline around its ground, filled in while you hold a
+  scarecrow, seeds or a hoe; the game shows it only for the one in your hand:
+  [`pkgs/sun-haven-mods/mods/ScarecrowRange/`](pkgs/sun-haven-mods/mods/ScarecrowRange/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting

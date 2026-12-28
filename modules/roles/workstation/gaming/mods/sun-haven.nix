@@ -237,12 +237,36 @@
       ];
       to = "BepInEx/plugins";
     };
+    # A small temple on every item icon the museum still needs, and no "Already donated" in tooltips.
+    museum-marks = {
+      own = "MuseumMarks";
+      side = "client";
+      type = "qol";
+      # It looks up what is still needed from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # A Guide me button in the quest log: an arrow leads to the NPC, shop or place the quest needs next.
     quest-guide = {
       own = "QuestGuide";
       side = "client";
       type = "qol";
       # Its arrow is kept up to date from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # The ground each placed scarecrow covers, outlined, and filled in while planting.
+    scarecrow-range = {
+      own = "ScarecrowRange";
+      side = "client";
+      type = "qol";
+      # It finds the scarecrows from an object the game destroys without Keep Alive.
       requires = [
         "bepinex"
         "keep-alive"

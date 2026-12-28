@@ -1,5 +1,6 @@
 // The game's classes the mods touch, cut to what they read: names, visibility and order of events from patch 3.1.3b.
 using System.Collections.Generic;
+using PSS;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -39,6 +40,7 @@ namespace Wish
         public int cameraResets;
         public QuestList QuestList { get; set; }
         public Inventory Inventory { get; set; } = new Inventory();
+        public UseItem UseItem { get; set; }
         public void SetPosition(Vector3 position, bool resetPlayerCamera = true)
         {
             transform.position = position;
@@ -62,6 +64,8 @@ namespace Wish
 
     public class Tool : Weapon { }
     public class Pickaxe : Tool { }
+    public class Hoe : Tool { }
+    public class Seeds : UseItem { }
     public class FishingRod : Tool { }
     public class Sword : Weapon { }
 
@@ -191,6 +195,8 @@ namespace Wish
 
     public class Inventory : MonoBehaviour
     {
+        protected Transform _inventoryPanel;
+        public void SetPanel(Transform panel) { _inventoryPanel = panel; }
         public Dictionary<int, int> held = new Dictionary<int, int>();
         public static ItemIcon CurrentItemIcon { get; set; }
         public bool HasEnough(int id, int amount) { return GetAmount(id) >= amount; }
@@ -198,13 +204,93 @@ namespace Wish
         public int GetAmount(int id) { int n; return held.TryGetValue(id, out n) ? n : 0; }
     }
 
-    public class ItemData : Object { public int id; }
-    public class Slot : MonoBehaviour { public Inventory inventory; }
+    public class ItemData : ScriptableObject, IDatabaseData
+    {
+        public int id;
+        public UseItem useItem;
+    }
+
+    public abstract class Item { public abstract int ID(); }
+
+    public class NormalItem : Item
+    {
+        readonly int id;
+        public NormalItem(int id) { this.id = id; }
+        public override int ID() { return id; }
+    }
+
+    public class Slot : MonoBehaviour
+    {
+        public Inventory inventory;
+        public bool onlyAcceptSingleItem, onlyAcceptSpecificItem;
+        public SerializedItemData serializedItemToAccept;
+        public int numberOfItemToAccept;
+    }
+
+    public class Decoration : MonoBehaviour
+    {
+        // What a saved display holds. Bytes not in here can't be read.
+        public static Dictionary<byte[], object> saved = new Dictionary<byte[], object>();
+        public Vector3 center;
+        public Vector3 RealCenter { get { return center; } }
+        public static bool DeserializeMeta<T>(byte[] meta, ref T data) where T : new()
+        {
+            object found;
+            if (meta != null && saved.TryGetValue(meta, out found)) data = (T)found;
+            else data = new T();
+            return meta != null && saved.ContainsKey(meta);
+        }
+    }
+
+    public class Scarecrow : Decoration { public int range; }
+
+    public class Placeable : UseItem
+    {
+        public Decoration _decoration;
+        public Decoration Decoration { get { return _decoration; } }
+    }
+
+    public enum BundleType { Snaccoon, DynusAltar, Slime, MuseumBundle }
+    public class Progress : ScriptableObject { public string progressID; }
+    public class Chest : Decoration { public Inventory sellingInventory; }
+
+    public class HungryMonster : Chest
+    {
+        public Progress progressTokenWhenFull;
+        public BundleType bundleType;
+    }
+
+    public class InventoryItemData
+    {
+        public virtual Item Item { get; set; }
+        public virtual int Amount { get; set; }
+    }
+
+    public class ChestData { public virtual Dictionary<short, InventoryItemData> items { get; set; } = new Dictionary<short, InventoryItemData>(); }
+
+    public struct DecorationKey { public ushort X; }
+
+    public class DecorationPositionData
+    {
+        public virtual int id { get; set; }
+        public virtual byte[] meta { get; set; }
+    }
+
+    public class WorldData
+    {
+        public Dictionary<short, Dictionary<DecorationKey, DecorationPositionData>> Decorations { get; } = new Dictionary<short, Dictionary<DecorationKey, DecorationPositionData>>();
+    }
+
+    public class DecorationSpot { public int id; }
     public enum UIMoveType { Submit, Open, Quickmove }
 
     public class ItemIcon : MonoBehaviour
     {
+        public Item item;
         public ItemData itemData;
+        // Inlined, a patch on it would be skipped. The game's own is too long for that.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Initialize(Item item, int amount, Slot slot, int slotIndex) { this.item = item; }
         public Slot slot;
         public bool droppedItemThisFrame;
         public int pickedUp;
@@ -266,11 +352,16 @@ namespace Wish
         public static string TranslateText(string key, string defaultText = "") { return defaultText; }
     }
 
-    public class SceneSettings : Object { public string sceneName, formalSceneName; }
+    public class SceneSettings : ScriptableObject
+    {
+        public string sceneName, formalSceneName;
+        public List<DecorationSpot> prePlacedDecorations, prePlacedDecorationsExtra, prePlacedDecorationsExtra2;
+    }
 
     public class SceneSettingsManager : MonoBehaviour
     {
         public static SceneSettingsManager Instance { get; set; }
+        public Dictionary<int, SceneSettings> sceneDictionary = new Dictionary<int, SceneSettings>();
         public Dictionary<string, SceneSettings> sceneNameDictionary = new Dictionary<string, SceneSettings>();
     }
 
@@ -291,6 +382,7 @@ namespace Wish
 
     public class GameSave : SingletonBehaviour<GameSave>
     {
+        public WorldData CurrentWorld { get; set; }
         public HashSet<string> progress = new HashSet<string>();
         public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
         public HashSet<string> world = new HashSet<string>();
