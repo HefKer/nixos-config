@@ -20,10 +20,12 @@ namespace QuestGuide
         public List<Spot> Spots;
         public Stop(List<Spot> spots, Func<Spot, string> todo) { Spots = spots; Todo = todo; }
         public Stop(List<Spot> spots, string todo) : this(spots, at => todo) { }
+        // Nothing to point at.
+        public Stop(string todo) : this(new List<Spot>(), todo) { }
     }
 
     [BepInPlugin(Id, Name, "1.0.0")]
-    public class Plugin : BaseUnityPlugin
+    public partial class Plugin : BaseUnityPlugin
     {
         public const string Id = "hefker.sunhaven.questguide";
         public const string Name = "Quest Guide";
@@ -56,6 +58,7 @@ namespace QuestGuide
             guided = null;
             sceneNames = null;
             card = null;
+            walked = null;
             parts.Start(Guiding, () =>
             {
                 using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("places.txt")))
@@ -182,8 +185,8 @@ namespace QuestGuide
                 foreach (var item in need.items2)
                 {
                     if (Player.Instance.Inventory.GetAmount(item.id) >= item.amount) continue;
-                    var from = places.Item(quest.name, item.id);
-                    if (from.Count > 0) return new Stop(from, at => "Get " + ItemName(item.id) + (at.Npc == null ? "" : " from " + NpcName(at.Npc)));
+                    var from = Source(quest.name, item.id, item.amount, 1);
+                    if (from != null) return from;
                 }
             }
 
@@ -259,7 +262,8 @@ namespace QuestGuide
             var any = places.Walk(here, l => true);
             Spot best = null;
             Hop bestHop = null;
-            todo = stop.Todo(stop.Spots[0]);
+            todo = stop.Todo(stop.Spots.Count > 0 ? stop.Spots[0] : null);
+            if (stop.Spots.Count == 0) return;
             foreach (var known in stop.Spots)
                 foreach (var spot in Find(known))
                 {

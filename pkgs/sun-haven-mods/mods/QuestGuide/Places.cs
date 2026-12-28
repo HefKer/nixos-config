@@ -8,7 +8,7 @@ namespace QuestGuide
     // Where something happens: with an NPC, at a spot in a scene, or somewhere in a scene.
     public class Spot
     {
-        public string Npc, Scene, Hours;
+        public string Npc, Scene, Hours, From;
         public float X, Y;
         public bool Exact;
     }
@@ -21,6 +21,9 @@ namespace QuestGuide
 
     // places.txt, which make-places writes: the lines are "exit FROM TO [LOCKS]", "npc SCENE X Y NAME", "shop ITEM WHERE"
     // and "quest QUEST WHEN WHERE", WHERE being "npc NAME" or "at SCENE [X Y]".
+    // The rest say where an item comes from: "shop ITEM@SEASON WHERE", "find|tree|break ITEM SCENE", "fish ITEM SCENE SEASONS",
+    // "enemy ITEM SCENE NAME", "beach ITEM", "mine ITEM FIRST LAST", "grow ITEM SEED DAYS SEASONS FARM", "craft ITEM IDxN,IDxN STATION",
+    // "animal ITEM NAME" and "hint ITEM TEXT", a season being 0 to 3 from spring.
     public class Places
     {
         class Exit { public string To; public string[] Locks; }
@@ -28,6 +31,7 @@ namespace QuestGuide
         static readonly List<Spot> nowhere = new List<Spot>();
         readonly Dictionary<string, List<Exit>> exits = new Dictionary<string, List<Exit>>();
         readonly Dictionary<string, List<Spot>> spots = new Dictionary<string, List<Spot>>();
+        readonly Dictionary<string, List<string[]>> facts = new Dictionary<string, List<string[]>>();
         readonly Dictionary<string, List<string>> parts = new Dictionary<string, List<string>>();
 
         public static Places Read(TextReader from)
@@ -50,6 +54,21 @@ namespace QuestGuide
                     break;
                 case "shop":
                     To(spots, "shop " + f[1]).Add(Where(f, 2));
+                    break;
+                case "find":
+                case "tree":
+                case "break":
+                case "enemy":
+                    To(spots, f[0] + " " + f[1]).Add(new Spot { Scene = f[2], From = f.Length > 3 ? Rest(f, 3) : null });
+                    break;
+                case "fish":
+                case "beach":
+                case "mine":
+                case "grow":
+                case "craft":
+                case "animal":
+                case "hint":
+                    To(facts, f[0] + " " + f[1]).Add(f);
                     break;
                 case "quest":
                     var spot = Where(f, 3);
@@ -101,10 +120,22 @@ namespace QuestGuide
         public List<Spot> End(string quest) { return At(quest + " end"); }
         public List<Spot> Meet(string quest) { return At(quest + " meet"); }
 
-        public List<Spot> Item(string quest, int item)
+        public List<Spot> Item(string quest, int item) { return At(quest + " item:" + item); }
+        // Kind is a line's first word.
+        public List<Spot> Source(string kind, int item) { return At(kind + " " + item); }
+
+        public List<Spot> Shop(int item, int season)
         {
-            var own = At(quest + " item:" + item);
-            return own.Count > 0 ? own : At("shop " + item);
+            var all = new List<Spot>(At("shop " + item));
+            all.AddRange(At("shop " + item + "@" + season));
+            return all;
+        }
+
+        // The line's words, kind and item included.
+        public List<string[]> Facts(string kind, int item)
+        {
+            List<string[]> list;
+            return facts.TryGetValue(kind + " " + item, out list) ? list : new List<string[]>();
         }
 
         public List<Spot> Step(string quest, string step, Func<string, bool> done)

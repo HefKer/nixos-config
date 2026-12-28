@@ -213,12 +213,36 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
+    # Finished crafts go into a chest that already holds that item, bonuses included.
+    crafts-to-chest = {
+      own = "CraftsToChest";
+      side = "client";
+      type = "qol";
+      # It looks for finished crafts from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # A Hand in button in the quest log for finished board and side quests.
     hand-in-anywhere = {
       own = "HandInAnywhere";
       side = "client";
       type = "qol";
       # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Small marks on item icons: needed by the museum, by a quest, or a food not eaten yet; no "Already donated" in tooltips.
+    item-marks = {
+      own = "ItemMarks";
+      side = "client";
+      type = "qol";
+      # It looks up what is needed from an object the game destroys without Keep Alive.
       requires = [
         "bepinex"
         "keep-alive"
@@ -237,19 +261,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # A small temple on every item icon the museum still needs, and no "Already donated" in tooltips.
-    museum-marks = {
-      own = "MuseumMarks";
-      side = "client";
-      type = "qol";
-      # It looks up what is still needed from an object the game destroys without Keep Alive.
-      requires = [
-        "bepinex"
-        "keep-alive"
-      ];
-      to = "BepInEx/plugins";
-    };
-    # A Guide me button in the quest log: an arrow leads to the NPC, shop or place the quest needs next.
+    # A Guide me button in the quest log: an arrow leads to the NPC, shop or place the quest needs next, or it says how to get the item.
     quest-guide = {
       own = "QuestGuide";
       side = "client";

@@ -26,6 +26,8 @@ namespace Wish
     public class GameManager : SingletonBehaviour<GameManager>
     {
         public static bool SceneTransitioning { get; set; }
+        public static bool Multiplayer { get; set; }
+        public static bool Host { get; set; } = true;
     }
 
     public class Player : MonoBehaviour
@@ -201,6 +203,11 @@ namespace Wish
         public static ItemIcon CurrentItemIcon { get; set; }
         public bool HasEnough(int id, int amount) { return GetAmount(id) >= amount; }
         public void RemoveItem(int id, int amount) { held[id] = GetAmount(id) - amount; }
+        public List<SlotItemData> Items { get; protected set; }
+        public int updates;
+        public void SetSlots(params SlotItemData[] slots) { Items = new List<SlotItemData>(slots); }
+        public void NeedToRecalculateAmounts(int id) { }
+        public void UpdateInventory() { updates++; }
         public int GetAmount(int id) { int n; return held.TryGetValue(id, out n) ? n : 0; }
     }
 
@@ -210,7 +217,26 @@ namespace Wish
         public UseItem useItem;
     }
 
+    public enum StatIncrease { VerySmall = 0, Small = 1, Moderate = 2, Large = 3, Huge = 4, None = 999 }
+    public class Stat { }
+    public struct PermanentFoodStat { public StatIncrease increase; }
+
+    public class FoodData : ItemData
+    {
+        public PermanentFoodStat foodStat = new PermanentFoodStat { increase = StatIncrease.None };
+        public List<Stat> maxStats;
+        public bool isPotion;
+    }
+
     public abstract class Item { public abstract int ID(); }
+    public static class Utilities { public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); } }
+
+    public class SlotItemData
+    {
+        public Item item;
+        public int id, amount;
+        public Slot slot;
+    }
 
     public class NormalItem : Item
     {
@@ -225,6 +251,7 @@ namespace Wish
         public bool onlyAcceptSingleItem, onlyAcceptSpecificItem;
         public SerializedItemData serializedItemToAccept;
         public int numberOfItemToAccept;
+        public bool ValidateItem(int id) { return true; }
     }
 
     public class Decoration : MonoBehaviour
@@ -232,6 +259,9 @@ namespace Wish
         // What a saved display holds. Bytes not in here can't be read.
         public static Dictionary<byte[], object> saved = new Dictionary<byte[], object>();
         public Vector3 center;
+        public byte[] meta { get; set; }
+        public virtual void SaveMeta() { }
+        public virtual void SendNewMeta(byte[] newMeta) { }
         public Vector3 RealCenter { get { return center; } }
         public static bool DeserializeMeta<T>(byte[] meta, ref T data) where T : new()
         {
@@ -252,7 +282,80 @@ namespace Wish
 
     public enum BundleType { Snaccoon, DynusAltar, Slime, MuseumBundle }
     public class Progress : ScriptableObject { public string progressID; }
-    public class Chest : Decoration { public Inventory sellingInventory; }
+    public class InteractionInfo { public List<string> interactionText; }
+
+    public class Chest : Decoration
+    {
+        public Inventory sellingInventory;
+        public string label = "Chest";
+        public int saves;
+        public virtual InteractionInfo InteractionPoint { get { return new InteractionInfo { interactionText = new List<string> { label } }; } }
+        public void UpdateChestForMultiplayer() { saves++; }
+    }
+
+    public class Hopper : Chest { }
+
+    public static class ChestManager
+    {
+        public static Dictionary<Inventory, Chest> associatedChests = new Dictionary<Inventory, Chest>();
+    }
+
+    public class ItemAmount { public virtual Item item { get; set; } public virtual int amount { get; set; } }
+    public class CraftingTableData { public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
+    public class Prefabs : SingletonBehaviour<Prefabs> { public ItemIcon ItemIcon = new ItemIcon(); }
+
+    public class Pickup : MonoBehaviour
+    {
+        public enum BounceAnimation { Normal, Fish, Fall }
+        public static List<string> ground = new List<string>();
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static void Spawn(float x, float y, float z, Item item, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
+        {
+            ground.Add(item.ID() + "x" + amount);
+        }
+    }
+
+    // Collects like the game: everything finished at once, an item every eighth of a second, each with its gold and skill bonuses.
+    public class CraftingTable : Decoration
+    {
+        protected CraftingTableData craftingData = new CraftingTableData();
+        protected bool opening;
+        public bool Opening { get { return opening; } }
+        public List<string> bubbles = new List<string>();
+        public int gold, savedItems, collects, bonus;
+        // The item whose collecting throws, before or after it dropped.
+        public int breaksBefore, breaksAfter;
+        public CraftingTableData Data { get { return craftingData; } }
+        public void Finish(int item, int amount)
+        {
+            craftingData.completeItems.Add(new ItemAmount { item = new NormalItem(item), amount = amount });
+            SetNotificationBubble(new NormalItem(item), amount);
+        }
+        public void Later(int item) { Drop(new NormalItem(item), 1); }
+        public override void SaveMeta() { savedItems = craftingData.completeItems.Count; }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SetNotificationBubble(Item item, int amount) { bubbles.Add(item.ID() + "x" + amount); }
+        private void Drop(Item item, int amount) { Pickup.Spawn(transform.position.x + 0.5f, transform.position.y, transform.position.z, item, amount); }
+        protected System.Collections.IEnumerator OpenRoutine()
+        {
+            opening = true;
+            collects++;
+            bubbles.Clear();
+            var completeItems = new List<ItemAmount>(craftingData.completeItems);
+            craftingData.completeItems.Clear();
+            SaveMeta();
+            foreach (var done in completeItems)
+            {
+                if (done.item.ID() == breaksBefore) throw new System.InvalidOperationException("before");
+                Drop(done.item, done.amount);
+                if (done.item.ID() == breaksAfter) throw new System.InvalidOperationException("after");
+                gold += 5;
+                if (bonus > 0) Drop(done.item, bonus);
+                yield return null;
+            }
+            opening = false;
+        }
+    }
 
     public class HungryMonster : Chest
     {
@@ -290,7 +393,10 @@ namespace Wish
         public ItemData itemData;
         // Inlined, a patch on it would be skipped. The game's own is too long for that.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        public void Initialize(Item item, int amount, Slot slot, int slotIndex) { this.item = item; }
+        public void Initialize(Item item, int amount, Slot slot, int slotIndex) { this.item = item; this.amount = amount; }
+        public void Initialize(SlotItemData slotItemData) { Initialize(slotItemData.item, slotItemData.amount, slotItemData.slot, 0); }
+        public int amount;
+        public void UpdateAmount(int amount) { this.amount = amount; }
         public Slot slot;
         public bool droppedItemThisFrame;
         public int pickedUp;
@@ -340,7 +446,7 @@ namespace Wish
         }
     }
 
-    public class ItemSellInfo { public string name, keyName; }
+    public class ItemSellInfo { public string name, keyName; public int stackSize = 1; }
 
     public class ItemInfoDatabase : SingletonBehaviour<ItemInfoDatabase>
     {
@@ -370,9 +476,12 @@ namespace Wish
         public static string ActiveSceneName { get; set; }
     }
 
+    public enum Season { Spring, Summer, Fall, Winter }
+
     public class DayCycle : SingletonBehaviour<DayCycle>
     {
         public static int Day { get; set; }
+        public Season Season { get; set; }
     }
 
     public class Cutscene : MonoBehaviour
@@ -380,9 +489,13 @@ namespace Wish
         public static bool Active { get; set; }
     }
 
+    public class CharacterData { public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>(); }
+    public class GameSaveData { public virtual CharacterData characterData { get; set; } = new CharacterData(); }
+
     public class GameSave : SingletonBehaviour<GameSave>
     {
         public WorldData CurrentWorld { get; set; }
+        public GameSaveData CurrentSave { get; set; }
         public HashSet<string> progress = new HashSet<string>();
         public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
         public HashSet<string> world = new HashSet<string>();

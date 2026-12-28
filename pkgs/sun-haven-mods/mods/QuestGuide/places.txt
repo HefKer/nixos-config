@@ -1,4 +1,258 @@
 # Made by make-places from the game's files. Scenes in lower case.
+animal 1110 Fire Sprite
+animal 1111 Pig
+animal 1111 Rock Sprite
+animal 1112 Water Sprite
+animal 16500 Ramberry Bush
+animal 16500 Snaccoon
+animal 2002 Baby Stump
+animal 20030 Sandworm
+animal 2005 Silk Moth
+animal 2109 Squirrel
+animal 2112 Sheep
+animal 2122 Metallic Dragon
+animal 2123 Cement Slime
+animal 3001 Mooshroom Cow
+animal 3006 Cow
+animal 3007 Chicken
+beach 2102
+beach 2103
+beach 2104
+break 2001 quarry
+craft 10003 2003x10 Basic Furniture
+craft 10125 2003x8,1106x1 Basic Furniture
+craft 10501 1112x4,2003x40,2001x150 Loom
+craft 10685 2003x24,2005x2 Crafting Table
+craft 1106 2002x15 Furnace
+craft 1110 1106x3 Furnace
+craft 1112 20015x6 Alchemy Table
+craft 11200 15051x2 Mana Infuser Table
+craft 11272 11031x2,3079x10 Elven Juicer
+craft 11368 11393x2,3079x10 Elven Juicer
+craft 11517 15087x1 Sushi Table
+craft 11523 15017x1 Sushi Table
+craft 11575 21005x2 Cooking Pot
+craft 1200 1100x3,2002x1 Furnace
+craft 1201 1101x3,1106x1 Furnace
+craft 1202 1102x3,1106x1 Furnace
+craft 1203 1103x3,1110x1 Furnace
+craft 1253 1202x3 Anvil
+craft 13201 11000x1 Baker's Station
+craft 14069 1201x10,1110x5 Anvil
+craft 17000 2003x10 Tile Maker
+craft 2003 2002x4 Crafting Table
+craft 2006 2005x3 Loom
+craft 2008 2007x4 Crafting Table
+craft 2010 2003x4 Construction Table
+craft 2050 2120x1 Recycling Machine
+craft 2052 2122x1 Recycling Machine
+craft 2053 2123x1 Recycling Machine
+craft 21026 2002x15 Furnace
+craft 3003 11000x1 Baker's Station
+craft 30032 30009x3,3002x1 Cooking Pot
+craft 30034 30002x4,15001x2 Cooking Pot
+craft 3004 11000x1 Baker's Station
+craft 30042 30011x4,3826x1 Juicer
+craft 3005 11010x1 Baker's Station
+craft 30052 11399x5,3009x1,3079x20 Jam Maker
+craft 3009 12079x1 Baker's Station
+craft 3010 3013x1,3006x1,3009x2 Cooking Pot
+craft 3011 3007x1,11002x1 Cooking Pot
+craft 3013 3006x2 Cooking Pot
+craft 3014 11002x1,3006x1 Cooking Pot
+craft 30151 30145x3,3046x3,16500x6 Cooking Pot
+craft 30159 30147x4,15000x2,3005x4 Cooking Pot
+craft 30160 30148x4,1110x2,3008x2 Cooking Pot
+craft 3019 11003x1,11001x1 Cooking Pot
+craft 3022 3013x1,11013x1,3032x1 Cooking Pot
+craft 3023 3004x1,11003x1 Cooking Pot
+craft 3024 3013x1,11003x1,3003x1 Cooking Pot
+craft 3029 3044x3,3003x1,3009x1 Cooking Pot
+craft 3031 3009x1,3003x1,3007x1 Cooking Pot
+craft 3032 3824x4 Oven
+craft 3036 15010x1 Cooking Pot
+craft 3037 3046x1,11013x1 Cooking Pot
+craft 3038 11013x1,11009x1,11003x1 Cooking Pot
+craft 3041 11014x1,3002x1 Cooking Pot
+craft 3043 1112x1,3044x1,3045x1 Cooking Pot
+craft 3051 11059x9 Seltzer Keg
+craft 3060 3044x5,3009x1,3079x15 Jam Maker
+craft 3061 3046x5,3009x1,3079x20 Jam Maker
+craft 3062 3049x5,3009x1,3079x20 Jam Maker
+craft 3074 20004x8,3079x40 Jam Maker
+craft 3080 11013x2,16500x2 Alchemy Table
+craft 3096 11003x6,3009x1 Cooking Pot
+craft 3097 3003x3,3096x1,3009x1 Cooking Pot
+craft 3101 1200x7 Anvil
+craft 3102 1201x9 Anvil
+craft 31021 3044x3,3046x1 Nursery Crafting Table
+craft 31022 20003x8 Nursery Crafting Table
+craft 31023 2003x2,2001x5,2050x1 Nursery Crafting Table
+craft 31024 2005x2 Nursery Crafting Table
+craft 31025 2006x2,20009x12 Nursery Crafting Table
+craft 31026 2006x2,2112x4 Nursery Crafting Table
+craft 31027 2006x2,2112x6 Nursery Crafting Table
+craft 31028 2003x2,2052x4,2050x4 Nursery Crafting Table
+craft 31029 3006x1 Nursery Crafting Table
+craft 3103 1202x10 Anvil
+craft 31030 3006x1,3079x20 Nursery Crafting Table
+craft 3202 1201x5 Anvil
+craft 3302 1201x7 Anvil
+craft 3501 1200x6 Anvil
+craft 3700 3044x1,11012x1,1112x1 Cooking Pot
+craft 3709 3002x1,15001x1,11014x1 Cooking Pot
+craft 3728 3044x1,3009x1,11012x1 Cooking Pot
+craft 3732 16500x1,3046x1,3047x1 Cooking Pot
+craft 3820 3006x1 Baker's Station
+craft 3823 11054x3 Baker's Station
+craft 3824 3003x1 Baker's Station
+craft 3826 3006x1 Baker's Station
+craft 3828 3824x1,3820x1 Baker's Station
+craft 3829 3006x1,3007x1,3003x1 Baker's Station
+craft 3832 3828x1,3009x1,3046x2 Oven
+craft 3834 3828x1,3007x1,21005x3 Oven
+craft 3839 3829x1 Oven
+craft 3843 3829x1,3009x3,3047x4 Oven
+craft 3848 3829x1,3823x8 Oven
+craft 3850 3829x1,11052x2 Oven
+craft 3904 3049x2 Juicer
+craft 3914 11048x4 Seltzer Keg
+craft 4001 1201x9 Anvil
+craft 4003 1203x11 Anvil
+craft 4501 1111x1 Grinder
+craft 4509 4517x4 Composter
+craft 4517 3044x1 Composter
+craft 5000 1200x3 Anvil
+craft 5003 1203x6 Anvil
+craft 5200 1200x4 Anvil
+craft 5400 1200x3 Anvil
+craft 5401 1201x4 Anvil
+craft 5702 2006x1 Loom
+craft 60002 2005x1 Ticket Counterfeiter
+craft 9601 2006x3,3046x10,2003x16 Painter's Easel
+enemy 1100 forestc Centipillar
+enemy 1100 mines3 Centipillar
+enemy 1100 wilderness3a Torto
+enemy 1100 wilderness3revamp Torto
+enemy 18014 foresta Darkness Bug
+enemy 18014 foresta1 Darkness Snake
+enemy 18014 foresta2 Darkness Wolf
+enemy 18014 forestb Darkness Snake
+enemy 18014 forestb Darkness Wolf
+enemy 18014 forestc Darkness Wolf
+enemy 18014 forkedroad Darkness Snake
+enemy 18014 forkedroad Darkness Wolf
+enemy 18014 rightoftowncenter1 Darkness Bug
+enemy 18014 rightoutskirts Darkness Bug
+enemy 18014 smallbridge Darkness Wolf
+enemy 20000 foresta1 Leafie
+enemy 20000 forestb Leafie
+enemy 20000 forestc Leafie
+enemy 20001 wilderness2 Chimchuck
+enemy 20001 wilderness3a Chimchuck
+enemy 20001 wilderness3revamp Chimchuck
+enemy 20003 forestc Centipillar
+enemy 20003 mines3 Centipillar
+enemy 20004 ascent1revamp Prickletot
+enemy 20004 ascent2 Prickletot
+enemy 20005 elvenforest1 Arcbug
+enemy 20005 elvenforest2 Arcbug
+enemy 20006 elvenforest1 Hornsnake
+enemy 20006 elvenforest2 Hornsnake
+enemy 2001 mines3 Steel Slug
+enemy 2001 wilderness3a Torto
+enemy 2001 wilderness3revamp Torto
+enemy 20012 beachhuntingground2 Peppinch
+enemy 20012 beachhuntingground3 Peppinch
+enemy 20012 wilderness1 Peppinch
+enemy 20012 wilderness2 Peppinch
+enemy 20014 beachhuntingground3 Scorpepper
+enemy 20014 wilderness2 Scorpepper
+enemy 2002 foresta1 Leafie
+enemy 2002 forestb Leafie
+enemy 2002 forestc Leafie
+enemy 2002 wilderness2 Chimchuck
+enemy 2002 wilderness3a Chimchuck
+enemy 2002 wilderness3revamp Chimchuck
+enemy 2002 withergateforest1 Rootwalker
+enemy 2002 withergateforest2 Rootwalker
+enemy 2002 withergategloritecaveentrance Rootwalker
+enemy 20030 beachhuntingground1 Floaty Crab
+enemy 20030 beachhuntingground1 Hat Crab
+enemy 20030 beachhuntingground2 Crab Knight
+enemy 20030 beachhuntingground2 Umbrella Crab
+enemy 20034 underwaterforest2 Keelhaul Eel
+enemy 2005 darkwilderness1 Wilderness Shade
+enemy 2005 darkwilderness2 Wilderness Shade
+enemy 2005 darkwilderness3 Wilderness Shade
+enemy 2005 darkwilderness3a Wilderness Shade
+enemy 2005 withergateforest1 Phantome
+enemy 2005 withergateforest2 Phantome
+enemy 2005 withergateforest2 Shadeclaw
+enemy 2005 withergategloritecaveentrance Phantome
+enemy 2005 withergategloritecaveentrance Shadeclaw
+enemy 2007 darkwilderness2 Toxic Mushroom
+enemy 2007 darkwilderness3 Toxic Mushroom
+enemy 2007 darkwilderness3a Toxic Mushroom
+enemy 30001 underwaterforest1 Mangler Fish
+enemy 30001 underwaterforest2 Mangler Fish
+enemy 30010 underwaterforest1 Tentacrush
+enemy 30010 underwaterforest2 Tentacrush
+enemy 30011 underwaterforest2 Keelhaul Eel
+enemy 3046 elvenforest1 Hornsnake
+enemy 3046 elvenforest2 Hornsnake
+enemy 60000 ascent1revamp Pricklepop
+enemy 60000 ascent1revamp Prickletot
+enemy 60000 ascent2 Pricklepop
+enemy 60000 ascent2 Prickletot
+enemy 60000 beachhuntingground1 Floaty Crab
+enemy 60000 beachhuntingground1 Hat Crab
+enemy 60000 beachhuntingground2 Crab Knight
+enemy 60000 beachhuntingground2 Peppinch
+enemy 60000 beachhuntingground2 Umbrella Crab
+enemy 60000 beachhuntingground3 Peppinch
+enemy 60000 beachhuntingground3 Scorpepper
+enemy 60000 foresta1 Leafie
+enemy 60000 forestb Leafie
+enemy 60000 forestc Centipillar
+enemy 60000 forestc Leafie
+enemy 60000 mines3 Centipillar
+enemy 60000 mines3 Steel Slug
+enemy 60000 wilderness1 Peppinch
+enemy 60000 wilderness2 Chimchuck
+enemy 60000 wilderness2 Peppinch
+enemy 60000 wilderness2 Scorpepper
+enemy 60000 wilderness3a Chimchuck
+enemy 60000 wilderness3a Torto
+enemy 60000 wilderness3revamp Chimchuck
+enemy 60000 wilderness3revamp Torto
+enemy 60002 darkwilderness1 Wilderness Shade
+enemy 60002 darkwilderness2 Toxic Mushroom
+enemy 60002 darkwilderness2 Wilderness Shade
+enemy 60002 darkwilderness3 Toxic Mushroom
+enemy 60002 darkwilderness3 Wilderness Shade
+enemy 60002 darkwilderness3a Toxic Mushroom
+enemy 60002 darkwilderness3a Wilderness Shade
+enemy 60002 sewer1 Can Crab
+enemy 60002 sewer1 Cardboard Crab
+enemy 60002 sewer1 Cone Crab
+enemy 60002 sewer2 Sludge Monster
+enemy 60002 sewer2 Trash Crab
+enemy 60002 sewer2 Trash Croc
+enemy 60002 sewer3a Can Crab
+enemy 60002 sewer3a Cardboard Crab
+enemy 60002 sewer3a Cone Crab
+enemy 60002 sewer3a Sludge Monster
+enemy 60002 sewer3a Trash Crab
+enemy 60002 sewer3a Trash Croc
+enemy 60002 withergateforest1 Phantome
+enemy 60002 withergateforest1 Rootwalker
+enemy 60002 withergateforest2 Phantome
+enemy 60002 withergateforest2 Rootwalker
+enemy 60002 withergateforest2 Shadeclaw
+enemy 60002 withergategloritecaveentrance Phantome
+enemy 60002 withergategloritecaveentrance Rootwalker
+enemy 60002 withergategloritecaveentrance Shadeclaw
 exit 2playerfarm beachhuntingground1
 exit 2playerfarm foresta
 exit 2playerfarm leftoffarm
@@ -738,6 +992,294 @@ exit withergatetailorstore withergatedowntown
 exit wornhardt beachtransition
 exit xyla playerapartmenthall
 exit zaria underwatergrottoentrance
+find 1110 ascent1revamp
+find 1110 ascent2
+find 1111 beachtransition
+find 1111 darkwilderness2
+find 1111 darkwilderness3
+find 1111 darkwilderness3a
+find 1111 elvenforesttransition
+find 1111 fogmaze
+find 1111 foresta
+find 1111 foresta2
+find 1111 forestb
+find 1111 forestc
+find 1111 forestf
+find 1111 forestg
+find 1111 smallbridge
+find 1111 town10northentrance1
+find 1111 town9northentrance3
+find 1111 town9northentrance4
+find 1111 wilderness1
+find 1111 wilderness2
+find 1111 wilderness3a
+find 1111 wilderness3revamp
+find 1112 beachtransition
+find 1112 darkwilderness1
+find 1112 darkwilderness2
+find 1112 darkwilderness3
+find 1112 elvenforesttransition
+find 1112 forestc
+find 1112 mines1
+find 1112 mines2
+find 1112 mines3
+find 1112 wilderness1
+find 1112 wilderness2
+find 1112 wilderness3a
+find 1112 wilderness3revamp
+find 16500 ascent1revamp
+find 16500 ascent2
+find 16500 beachtransition
+find 16500 darkwilderness1
+find 16500 darkwilderness2
+find 16500 darkwilderness3
+find 16500 darkwilderness3a
+find 16500 elvenforest1
+find 16500 elvenforest2
+find 16500 elvenforesttransition
+find 16500 fogmaze
+find 16500 foresta
+find 16500 foresta2
+find 16500 forestb
+find 16500 forestc
+find 16500 forestf
+find 16500 forestg
+find 16500 nelvarifarmtransition
+find 16500 nivaratransition
+find 16500 town10northentrance1
+find 16500 town9northentrance3
+find 16500 town9northentrance4
+find 16500 wilderness1
+find 16500 wilderness2
+find 16500 wilderness3a
+find 16500 wilderness3revamp
+find 16500 wildernesstaxi
+find 18003 ascent1revamp
+find 18003 ascent2
+find 18003 beachtransition
+find 18003 darkwilderness1
+find 18003 darkwilderness2
+find 18003 darkwilderness3
+find 18003 darkwilderness3a
+find 18003 elvenforest1
+find 18003 elvenforest2
+find 18003 elvenforesttransition
+find 18003 fogmaze
+find 18003 foresta
+find 18003 foresta2
+find 18003 forestb
+find 18003 forestc
+find 18003 forestf
+find 18003 forestg
+find 18003 nivaratransition
+find 18003 town10northentrance1
+find 18003 town9northentrance3
+find 18003 town9northentrance4
+find 18003 wilderness1
+find 18003 wilderness2
+find 18003 wilderness3a
+find 18003 wilderness3revamp
+find 18003 wildernesstaxi
+find 2120 sewer1
+find 2120 sewer2
+find 2120 sewer3
+find 2120 sewer3a
+find 2120 withergatecarnival6
+find 2120 withergatecastletransition
+find 2120 withergatedowntown
+find 2120 withergateforest1
+find 2120 withergateforest2
+find 2120 withergateforest2a
+find 2120 withergateforestentrance
+find 2120 withergategloritecaveentrance
+find 2120 withergatemidtown
+find 2120 withergateoutskirts
+find 2122 sewer1
+find 2122 sewer2
+find 2122 sewer3
+find 2122 sewer3a
+find 2122 withergatecarnival6
+find 2122 withergatecastletransition
+find 2122 withergatedowntown
+find 2122 withergateforest1
+find 2122 withergateforest2
+find 2122 withergateforest2a
+find 2122 withergateforestentrance
+find 2122 withergategloritecaveentrance
+find 2122 withergatemidtown
+find 2122 withergateoutskirts
+find 2123 sewer1
+find 2123 sewer2
+find 2123 sewer3
+find 2123 sewer3a
+find 2123 withergatecarnival6
+find 2123 withergatecastletransition
+find 2123 withergatedowntown
+find 2123 withergateforest1
+find 2123 withergateforest2
+find 2123 withergateforest2a
+find 2123 withergateforestentrance
+find 2123 withergategloritecaveentrance
+find 2123 withergatemidtown
+find 2123 withergateoutskirts
+find 2123 withergatesideentrance1
+find 3001 beachtransition
+find 3001 darkwilderness2
+find 3001 darkwilderness3
+find 3001 darkwilderness3a
+find 3001 elvenforest1
+find 3001 elvenforest2
+find 3001 fogmaze
+find 3001 foresta
+find 3001 foresta2
+find 3001 forestb
+find 3001 forestc
+find 3001 forestf
+find 3001 forestg
+find 3001 town10northentrance1
+find 3001 town9northentrance3
+find 3001 town9northentrance4
+find 3001 wilderness2
+find 3001 wilderness3a
+find 3001 wilderness3revamp
+find 3001 wildernesstaxi
+fish 15000 2playerfarm 0,1,2,3
+fish 15000 beachtransition 0,1,2,3
+fish 15000 elvenforesttransition 0,1,2,3
+fish 15000 forestc 0,1,2,3
+fish 15000 miyeonentrance 0,1,2,3
+fish 15000 smallbridge 0,1,2,3
+fish 15000 town10 0,1,2,3
+fish 15000 wheatfieldrevamp 0,1,2,3
+fish 15000 wilderness2 0,1,2,3
+fish 15000 wilderness3revamp 0,1,2,3
+fish 15000 wildernesstaxi 0,1,2,3
+fish 15000 wishingwellpath1 0,1,2,3
+fish 15001 2playerfarm 0,1,2,3
+fish 15001 beachhuntingground1 0,1,2,3
+fish 15001 beachrevamp 0,1,2,3
+fish 15002 2playerfarm 0,1,2,3
+fish 15002 beachhuntingground1 0,1,2,3
+fish 15002 beachrevamp 0,1,2,3
+fish 15002 elvenforesttransition 0,1,2,3
+fish 15002 forestc 0,1,2,3
+fish 15004 2playerfarm 0,1,2,3
+fish 15004 beachtransition 0,1,2,3
+fish 15004 elvenforesttransition 0,1,2,3
+fish 15004 forestc 0,1,2,3
+fish 15004 miyeonentrance 0,1,2,3
+fish 15004 smallbridge 0,1,2,3
+fish 15004 town10 0,1,2,3
+fish 15004 wheatfieldrevamp 0,1,2,3
+fish 15004 wilderness2 0,1,2,3
+fish 15004 wilderness3revamp 0,1,2,3
+fish 15004 wildernesstaxi 0,1,2,3
+fish 15004 wishingwellpath1 0,1,2,3
+fish 15006 2playerfarm 0,1,2,3
+fish 15006 beachhuntingground1 0,1,2,3
+fish 15006 beachrevamp 0,1,2,3
+fish 15007 2playerfarm 0,1,2,3
+fish 15007 beachhuntingground1 0,1,2,3
+fish 15007 beachrevamp 0,1,2,3
+fish 15010 2playerfarm 0,1,2,3
+fish 15010 beachtransition 0,1,2,3
+fish 15010 elvenforesttransition 0,1,2,3
+fish 15010 forestc 0,1,2,3
+fish 15010 miyeonentrance 0,1,2,3
+fish 15010 smallbridge 0,1,2,3
+fish 15010 town10 0,1,2,3
+fish 15010 wheatfieldrevamp 0,1,2,3
+fish 15010 wilderness2 0,1,2,3
+fish 15010 wilderness3revamp 0,1,2,3
+fish 15010 wildernesstaxi 0,1,2,3
+fish 15010 wishingwellpath1 0,1,2,3
+fish 15017 2playerfarm 0,1,2,3
+fish 15017 beachhuntingground1 0,1,2,3
+fish 15017 beachrevamp 0,1,2,3
+fish 15022 2playerfarm 0,1,2,3
+fish 15022 beachhuntingground1 0,1,2,3
+fish 15022 beachrevamp 0,1,2,3
+fish 15028 sewer 0,1,2,3
+fish 15028 withergatecarnival6 0,1,2,3
+fish 15028 withergateoutskirts 0,1,2,3
+fish 15028 withergaterooftopfarm 0,1,2,3
+fish 15033 withergatecarnival6 0,1,2,3
+fish 15033 withergateforest1 0,1,2,3
+fish 15033 withergategloritecaveentrance 0,1,2,3
+fish 15033 withergateoutskirts 0,1,2,3
+fish 15033 withergaterooftopfarm 0,1,2,3
+fish 15038 elvenforest1 0,1,2,3
+fish 15038 elvenforest2 0,1,2,3
+fish 15038 elvenforest2a 0,1,2,3
+fish 15040 elvenforest1 0,1,2,3
+fish 15040 elvenforest2 0,1,2,3
+fish 15040 elvenforest2a 0,1,2,3
+fish 15040 grandtreeentrance1 0,1,2,3
+fish 15040 nelvari6 0,1,2,3
+fish 15040 nelvarifarm 0,1,2,3
+fish 15051 elvenforest1 0,1,2,3
+fish 15051 elvenforest2 0,1,2,3
+fish 15051 elvenforest2a 0,1,2,3
+fish 15087 2playerfarm 0,1,2,3
+fish 15087 beachhuntingground1 0,1,2,3
+fish 15087 beachrevamp 0,1,2,3
+fish 15088 2playerfarm 0,1,2,3
+fish 15088 beachhuntingground1 0,1,2,3
+fish 15088 beachrevamp 0,1,2,3
+fish 15115 2playerfarm 0
+fish 15115 beachhuntingground1 0
+fish 15115 beachrevamp 0
+fish 15141 gcdockdistrict 0,1,2,3
+fish 15141 gcmaindistricteasternmarket 0,1,2,3
+fish 15145 gcmaindistricteasternmarket 0,1,2,3
+grow 11000 12000 4 0,1,2,3 2playerfarm
+grow 11001 12001 7 0,1,2,3 2playerfarm
+grow 11002 12002 5 0,1,2,3 2playerfarm
+grow 11003 12003 6 0,1,2,3 2playerfarm
+grow 11005 12005 7 0,1,2,3 withergaterooftopfarm
+grow 11006 12006 6 0,1,2,3 2playerfarm
+grow 11008 12008 7 0,1 2playerfarm
+grow 11009 12009 6 0,1,2,3 2playerfarm
+grow 11010 12010 4 0,1,2,3 2playerfarm
+grow 11012 12012 7 0 2playerfarm
+grow 11013 12013 8 0 2playerfarm
+grow 11014 12014 5 0,1,2,3 2playerfarm
+grow 11016 12016 4 0,1,2,3 withergaterooftopfarm
+grow 11018 12018 6 0,1,2,3 withergaterooftopfarm
+grow 11022 12022 1 0,1,2,3 2playerfarm
+grow 11028 12028 3 0,1,2,3 nelvarifarm
+grow 11031 12031 4 0,1,2,3 nelvarifarm
+grow 11036 12036 18 2 2playerfarm
+grow 11048 12048 4 2,3 2playerfarm
+grow 11052 12052 6 0,1 2playerfarm
+grow 11053 12053 4 0,1 2playerfarm
+grow 11054 12054 6 0,1 2playerfarm
+grow 11055 12055 3 0,1,2,3 2playerfarm
+grow 11058 12058 8 1,2 2playerfarm
+grow 11059 12059 7 1,2 2playerfarm
+grow 11063 12063 8 3 2playerfarm
+grow 11067 12067 10 3 2playerfarm
+grow 11072 12072 12 0 2playerfarm
+grow 11073 12073 12 0 2playerfarm
+grow 11108 12108 4 0,1,2,3 2playerfarm
+grow 11130 12111 4 0,1,2,3 2playerfarm
+grow 12079 13079 6 0,1,2,3 2playerfarm
+grow 12082 13082 2 3 2playerfarm
+grow 18014 12034 2 0,1,2,3 2playerfarm
+hint 1106 Break rocks in the mines, some drop coal
+hint 2002 Chop down trees
+hint 2007 Chop down hardwood trees
+hint 2117 Break sandstone rocks with a pickaxe
+hint 2119 Break heavystone boulders with a pickaxe
+hint 3002 Pick up the seaweed on the beach
+hint 3008 Collect it from a Bee Hive Box on your farm
+mine 1000 1 18
+mine 1002 19 38
+mine 1003 29 50
+mine 1100 1 38
+mine 1101 9 43
+mine 1102 19 50
+mine 1103 29 50
 npc 2playerfarm 230.1 390.3 Emmett
 npc 2playerfarm 314 159.3 Krusty
 npc 2playerfarm 316.6 158.9 Weedil
@@ -1345,6 +1887,46 @@ quest XylaHangout1Quest meet:17-19 at playerapartmenthall 72 85.2
 quest XylaHangout2Quest meet:17-19 at playerapartmenthall 72 85.2
 quest ZariaHangout1Quest meet:17-19 at underwatergrottoentrance 341.4 392.7
 quest ZariaHangout2Quest meet:17-19 at underwatergrottoentrance 341.4 392.7
+shop 12000 npc Emmett
+shop 12001 npc Emmett
+shop 12002 npc Emmett
+shop 12003 npc Emmett
+shop 12006 npc Emmett
+shop 12008@0 npc Herb Merchant
+shop 12008@1 npc Herb Merchant
+shop 12009 npc Emmett
+shop 12010 npc Emmett
+shop 12012@0 npc Herb Merchant
+shop 12013@0 npc Herb Merchant
+shop 12014 npc Emmett
+shop 12028 npc Clemmett
+shop 12031 npc Clemmett
+shop 12034 npc Otis
+shop 12036@2 npc Herb Merchant
+shop 12048@2 npc Herb Merchant
+shop 12048@3 npc Herb Merchant
+shop 12052@0 npc Herb Merchant
+shop 12052@1 npc Herb Merchant
+shop 12053@0 npc Herb Merchant
+shop 12053@1 npc Herb Merchant
+shop 12054@0 npc Herb Merchant
+shop 12054@1 npc Herb Merchant
+shop 12055@0 npc Herb Merchant
+shop 12055@1 npc Herb Merchant
+shop 12055@2 npc Herb Merchant
+shop 12055@3 npc Herb Merchant
+shop 12058@1 npc Herb Merchant
+shop 12058@2 npc Herb Merchant
+shop 12059@1 npc Herb Merchant
+shop 12059@2 npc Herb Merchant
+shop 12063@3 npc Herb Merchant
+shop 12067@3 npc Herb Merchant
+shop 12072@0 npc Herb Merchant
+shop 12073@0 npc Herb Merchant
+shop 12108 npc Herb Merchant
+shop 12111 npc Herb Merchant
+shop 13079 npc Emmett
+shop 13082@3 npc Herb Merchant
 shop 13201 npc Cayde
 shop 13201 npc Clemmett
 shop 13201 npc Fishing Merchant
@@ -1353,6 +1935,7 @@ shop 13201 npc Nim
 shop 13201 npc Ur
 shop 2003 npc Lewis
 shop 2008 npc Lewis
+shop 2052 npc Paulie
 shop 21005 npc Emmett
 shop 2203 npc Arvel
 shop 2207 npc Arvel
@@ -1368,9 +1951,77 @@ shop 3013 npc Jordan
 shop 3024 npc Jordan
 shop 3029 npc Jordan
 shop 3031 npc Jordan
+shop 3032 npc Jordan
 shop 3080 npc Paulie
 shop 31021 npc Emmett
 shop 31024 npc Emmett
 shop 3400 npc Fishing Merchant
 shop 3616 npc Coral
 shop 4501 npc Herb Merchant
+tree 11392 elvenforest1
+tree 11392 elvenforest2
+tree 11392 grandtreeentrance1
+tree 11392 nivaratransition
+tree 11393 elvenforest1
+tree 11393 elvenforest2
+tree 11393 nelvari6
+tree 11399 underwaterforest2
+tree 11399 underwaterwhirlpool
+tree 30001 underwaterforest1
+tree 30001 underwaterwhirlpool
+tree 30002 karishhideoutexterior
+tree 30002 underwaterforest2
+tree 30002 underwaterwhirlpool
+tree 30009 underwatercity
+tree 30009 underwaterclamarea
+tree 30010 underwaterclamarea
+tree 30010 underwaterforest1
+tree 30010 underwaterforest2
+tree 30011 underwaterforest1
+tree 30143 gcmagedistrict
+tree 30145 gcdockdistrict
+tree 30145 gcmagedistrict
+tree 30146 gcmagedistrict
+tree 30147 gcdockdistrict
+tree 30148 gcmaindistrict
+tree 30148 gcmaindistrictapartmentexterior
+tree 30148 gcmaindistricteasternmarket
+tree 30148 gcmaindistrictnorth
+tree 30148 gctraininteriorentrance
+tree 30149 gcmaindistrict
+tree 30149 gcmaindistrictapartmentexterior
+tree 30149 gcmaindistricteasternmarket
+tree 30149 gcmaindistrictnorth
+tree 30149 gctraininteriorentrance
+tree 3044 beachtransition
+tree 3044 foresta
+tree 3044 foresta2
+tree 3044 forkedroad
+tree 3044 rightoutskirts
+tree 3044 wheatfieldrevamp
+tree 3044 wilderness1
+tree 3044 wishingwellpath1
+tree 3045 beachtransition
+tree 3045 elvenforesttransition
+tree 3045 foresta2
+tree 3045 smallbridge
+tree 3045 town9northentrance3
+tree 3045 wheatfieldrevamp
+tree 3046 beachtransition
+tree 3046 town10northentrance
+tree 3046 wheatfieldrevamp
+tree 3046 wilderness1
+tree 3047 darkwilderness3
+tree 3047 elvenforesttransition
+tree 3047 forestg
+tree 3047 miyeontransition
+tree 3047 town10northentrance
+tree 3047 town9northentrance4
+tree 3047 wilderness2
+tree 3047 wilderness3revamp
+tree 3049 beachtransition
+tree 3049 darkwilderness2
+tree 3049 darkwilderness3
+tree 3049 forestg
+tree 3049 miyeontransition
+tree 3049 wilderness3revamp

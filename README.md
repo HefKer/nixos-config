@@ -888,8 +888,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-quest-guide"></a>**A Sun Haven mod that leads you to a quest's NPC, shop or
   place.** A "Guide me" button in the quest log puts an arrow on screen, through doors and areas:
-  first to the shop selling what the quest wants, then to the NPC, wherever they are right now.
-  Its place list is generated from the installed game's own files:
+  first to what the quest wants, then to the NPC, wherever they are right now. For things no shop
+  sells it says how to get them: crop and season, fishing spot, mine floors, recipe, monster. Its list is generated from the installed game's own files:
   [`pkgs/sun-haven-mods/mods/QuestGuide/`](pkgs/sun-haven-mods/mods/QuestGuide/)
 
 - <a id="sun-haven-mine-keys-anywhere"></a>**A Sun Haven mod that uses mine keys from the bag.**
@@ -897,10 +897,16 @@ together](#how-it-fits-together) for what that means when you copy one.
   you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent:
   [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
 
-- <a id="sun-haven-museum-marks"></a>**A Sun Haven mod that marks what the museum still needs.** A
-  small temple sits on the item's icon in the bag, hotbar and chests until that display has all it
-  asks for, so there's no hovering to find out. The displays are read from the game while it runs:
-  [`pkgs/sun-haven-mods/mods/MuseumMarks/`](pkgs/sun-haven-mods/mods/MuseumMarks/)
+- <a id="sun-haven-item-marks"></a>**A Sun Haven mod that marks the items worth keeping.** Small
+  pictures sit on an item's icon in the bag, hotbar and chests: a temple while the museum still needs
+  it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
+  bonus from. All of it is read from the game while it runs:
+  [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
+
+- <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
+  crafting table finishes goes into a chest nearby that already holds that item. It runs the game's own
+  collecting, so gold per craft and the skills' bonus copies still count:
+  [`pkgs/sun-haven-mods/mods/CraftsToChest/`](pkgs/sun-haven-mods/mods/CraftsToChest/)
 
 - <a id="sun-haven-scarecrow-range"></a>**A Sun Haven mod that shows what your scarecrows cover.**
   Each placed scarecrow gets a thin outline around its ground, filled in while you hold a

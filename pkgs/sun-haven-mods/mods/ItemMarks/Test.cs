@@ -21,7 +21,7 @@ static class Test
     const int Wheat = 11, Corn = 12, Fish = 13, Rock = 14;
     const int Crops = 901, Tank = 902, Bench = 903;
     const short Museum = 5, Aquarium = 6, Farm = 7;
-    static MuseumMarks.Plugin plugin;
+    static ItemMarks.Plugin plugin;
     static WorldData world;
 
     static Slot Takes(int item, int count, bool single = false)
@@ -45,7 +45,7 @@ static class Test
 
     static void Start()
     {
-        plugin = Launch<MuseumMarks.Plugin>(MuseumMarks.Plugin.Id);
+        plugin = Launch<ItemMarks.Plugin>(ItemMarks.Plugin.Id);
         NotificationStack.Instance = new NotificationStack();
         Player.Instance = new Player();
         Object.scene.Clear();
@@ -101,7 +101,7 @@ static class Test
 
     static bool Marked(ItemIcon icon)
     {
-        var mark = icon.transform.Find(MuseumMarks.Plugin.MarkName);
+        var mark = icon.transform.Find(ItemMarks.Plugin.MuseumMark);
         return mark && mark.gameObject.activeSelf;
     }
 
@@ -115,9 +115,9 @@ static class Test
         Is(Marked(early), true, "an icon already on screen");
         Is(Marked(Icon(Corn)) && Marked(Icon(Fish)), true, "new ones, from every display");
         Is(Marked(Icon(Rock)), false, "a slot the display doesn't use");
-        var picture = early.transform.Find(MuseumMarks.Plugin.MarkName).GetComponent<Image>();
+        var picture = early.transform.Find(ItemMarks.Plugin.MuseumMark).GetComponent<Image>();
         Is(picture.raycastTarget, false, "clicks go through");
-        Is(picture.sprite == MuseumMarks.Badge.Sprite, true, "the temple");
+        Is(picture.sprite == ItemMarks.Badge.Temple.Sprite, true, "the temple");
         early.Initialize(new NormalItem(Rock), 1, null, 0);
         Is(Marked(early), false, "the icon now shows something else");
         early.Initialize(new NormalItem(Wheat), 1, null, 0);
@@ -165,6 +165,92 @@ static class Test
         Is(HiccupsQOLFixes.Features.MuseumTooltip.Ask(), null, "and no text at all");
     }
 
+    static bool Shows(ItemIcon icon, string mark)
+    {
+        var found = icon.transform.Find(mark);
+        return found && found.gameObject.activeSelf;
+    }
+
+    static float Top(ItemIcon icon, string mark) { return icon.transform.Find(mark).GetComponent<RectTransform>().anchoredPosition.y; }
+
+    static void ForQuests()
+    {
+        Start();
+        var log = Player.Instance.QuestList = new QuestList();
+        var rock = Icon(Rock);
+        var wheat = Icon(Wheat);
+        Tick();
+        Is(Shows(rock, ItemMarks.Plugin.QuestMark), false, "no quest yet");
+        var asset = new QuestAsset();
+        var need = new ItemCollectionQuestRequirement();
+        need.items2.Add(new SerializedItemDataAmount { id = Rock });
+        need.items2.Add(new SerializedItemDataAmount { id = Wheat });
+        asset.itemRequirements.Add(need);
+        log.Add("rocks", new Quest { questAsset = asset });
+        Tick(1);
+        Is(Shows(rock, ItemMarks.Plugin.QuestMark), true, "a new quest marks its items");
+        Is(Top(rock, ItemMarks.Plugin.QuestMark), -1f, "alone at the top");
+        Is(Top(wheat, ItemMarks.Plugin.QuestMark), -12f, "or under the temple");
+        Player.Instance.Inventory.held[Rock] = 9;
+        Tick(1);
+        Is(Shows(rock, ItemMarks.Plugin.QuestMark), true, "until handed in");
+        log.questLog.Clear();
+        Tick(1);
+        Is(Shows(rock, ItemMarks.Plugin.QuestMark), false, "handed in");
+        Is(Marked(wheat), true, "the temple stays");
+        log.Add("broken", new Quest());
+        Tick(2);
+        Is(Told(), "Item Marks: marking what a quest needs is off, the game changed", "told");
+        Is(Marked(wheat) && Marked(Icon(Corn)), true, "and only that part");
+    }
+
+    static ItemIcon Plate(int id, FoodData food)
+    {
+        food.id = id;
+        var icon = Icon(id);
+        icon.itemData = food;
+        return icon;
+    }
+
+    static FoodData Raises(StatIncrease by) { return new FoodData { foodStat = new PermanentFoodStat { increase = by } }; }
+
+    static void ForFood()
+    {
+        const int Stew = 21, Bread = 22, Potion = 23, Cake = 24, Late = 25;
+        Start();
+        var stew = Plate(Stew, Raises(StatIncrease.VerySmall));
+        var bread = Plate(Bread, new FoodData());
+        var potion = Raises(StatIncrease.Small);
+        potion.isPotion = true;
+        var flask = Plate(Potion, potion);
+        var cake = Plate(Cake, new FoodData { maxStats = new List<Stat> { new Stat() } });
+        var late = Icon(Late);
+        Tick(1);
+        Is(Shows(stew, ItemMarks.Plugin.FoodMark), false, "no character loaded");
+        GameSave.Instance.CurrentSave = new GameSaveData();
+        Tick(1);
+        Is(Shows(stew, ItemMarks.Plugin.FoodMark) && Shows(cake, ItemMarks.Plugin.FoodMark), true, "both kinds of lasting bonus");
+        Is(Shows(bread, ItemMarks.Plugin.FoodMark) || Shows(flask, ItemMarks.Plugin.FoodMark), false, "not plain food, nor potions");
+        Is(Shows(late, ItemMarks.Plugin.FoodMark), false, "not known yet");
+        var data = Raises(StatIncrease.Large);
+        data.id = Late;
+        late.itemData = data;
+        Call(plugin, "Update");
+        Is(Shows(late, ItemMarks.Plugin.FoodMark), true, "once the game has its data");
+        late.Initialize(new NormalItem(Bread), 1, null, 0);
+        Is(Shows(late, ItemMarks.Plugin.FoodMark), false, "data left from the last item says nothing");
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Stew] = 1;
+        Tick(1);
+        Is(Shows(stew, ItemMarks.Plugin.FoodMark), false, "eaten");
+        GameSave.Instance.CurrentSave = new GameSaveData();
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Cake] = 1;
+        Tick(1);
+        Is(Shows(stew, ItemMarks.Plugin.FoodMark) && !Shows(cake, ItemMarks.Plugin.FoodMark), true, "another character has eaten other things");
+        Player.Instance = null;
+        Tick(1);
+        Is(Shows(stew, ItemMarks.Plugin.FoodMark), false, "back on the main menu");
+    }
+
     static void Breaking()
     {
         Start();
@@ -187,12 +273,12 @@ static class Test
         Tick();
         Is(Marked(wheat), false, "a failure takes the marks away");
         Tick();
-        Is(Told(), "Museum Marks: marking what the museum needs is off, the game changed", "told once");
+        Is(Told(), "Item Marks: marking what the museum needs is off, the game changed", "told once");
 
         Start();
         Database.items.Clear();
         Tick();
-        Is(Told(), "Museum Marks: marking what the museum needs is off, the game changed", "no displays at all is a change");
+        Is(Told(), "Item Marks: marking what the museum needs is off, the game changed", "no displays at all is a change");
     }
 
     static string Told() { return string.Join("|", NotificationStack.Instance.shown.ToArray()); }
@@ -201,6 +287,8 @@ static class Test
     {
         Marking();
         Donating();
+        ForQuests();
+        ForFood();
         Tooltip();
         Breaking();
         return Done();

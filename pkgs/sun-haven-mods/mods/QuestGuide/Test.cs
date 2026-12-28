@@ -34,6 +34,7 @@ static class Test
         UIHandler.Instance = new UIHandler();
         UIHandler.InventoryOpen = true;
         DayCycle.Day = 5;
+        DayCycle.Instance = new DayCycle();
         QuestTracker.Instance = new QuestTracker();
         QuestTracker.Instance.transform.SetParent(new Transform(), false);
         Enter(scene);
@@ -208,6 +209,42 @@ static class Test
 
     static Sprite ArrowOn(QuestTrackingDescription card) { return card.transform.Find("Arrow").GetComponent<Image>().sprite; }
 
+    // Real lines of places.txt.
+    static void Sources()
+    {
+        const int Peas = 11073, PeaSeeds = 12073, Bar = 1200, Ore = 1100, Log = 2002, Jam = 3060;
+        World("Town10");
+        NPCManager.Instance.npcs["Herb Merchant"] = Npc("HerbStore", 87f, 77f);
+        NPCManager.Instance.npcs["Herb Merchant"].LocalizedActualNPCName = "Catherine";
+        foreach (var named in new Dictionary<int, string> { { Peas, "Peas" }, { PeaSeeds, "Pea Seeds" }, { Bar, "Copper Bar" }, { Ore, "Copper Ore" }, { Log, "Log" } })
+            ItemInfoDatabase.Instance.allItemSellInfos[named.Key] = new ItemSellInfo { name = named.Value };
+        var held = Player.Instance.Inventory.held;
+        var fetch = Fetch();
+        fetch.itemRequirements[0].items2[0].id = Peas;
+        fetch.itemRequirements[0].items2[0].amount = 4;
+        Click(Add("PeasAndThankYou", fetch));
+        Is(Tick(), "Grow Peas: 12 days, only in Spring\nNone planted yet? Get Pea Seeds from Catherine | Catherine's Store", "a crop starts with its seeds");
+        held[PeaSeeds] = 1;
+        Is(Tick().StartsWith("Grow Peas: 12 days, only in Spring\nPlant your Pea Seeds | "), true, "then the farm");
+        DayCycle.Instance.Season = Season.Fall;
+        Is(Tick(), "Grow Peas: 12 days, only in Spring | ", "out of season");
+        Is(Target(), "none", "nowhere to go");
+
+        fetch.itemRequirements[0].items2[0].id = Bar;
+        Is(Tick().StartsWith("Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nMine Copper Ore, floors 1 to 38 of the mines"), true, "a craft, then what it lacks");
+        Enter("mines20");
+        Is(Tick(), "Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nMine Copper Ore, floors 1 to 38 of the mines\nIt is on this floor | ", "in the mine");
+        held[Ore] = 12;
+        Is(Tick(), "Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nGet Log\nChop down trees | ", "the next one");
+        held[Log] = 4;
+        Is(Tick(), "Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nYou have it all | ", "all there");
+        fetch.itemRequirements[0].items2[0].id = Jam;
+        Is(Tick().StartsWith("Make "), true, "jam, over several steps");
+        Is(Tick().Split('\n').Length <= 8, true, "not told without end");
+        fetch.itemRequirements[0].items2[0].id = 2102;
+        Is(Tick().Contains("on the beach"), true, "shells");
+    }
+
     static void Screen()
     {
         World("Town10");
@@ -263,7 +300,8 @@ static class Test
         Is(places.Walk("z", k => true).Count, 1, "an unknown scene");
         Is(places.Step("Q", "total", p => p == "one")[0].X, 3f, "only the parts not done yet");
         Is(places.Item("Q", 7)[0].Exact, false, "a quest's own source first");
-        Is(places.Item("R", 7)[0].Npc, "Old Man", "else a shop");
+        Is(places.Item("R", 7).Count, 0, "only its own");
+        Is(places.Shop(7, 0)[0].Npc, "Old Man", "a shop");
     }
 
     static void Breaking()
@@ -286,6 +324,7 @@ static class Test
         Rules();
         FetchQuest();
         OtherQuests();
+        Sources();
         Screen();
         ArrowPicture();
         Breaking();

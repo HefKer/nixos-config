@@ -5,10 +5,11 @@
 """make-places DECOMPILED [GAME]: writes places.txt, where each quest sends the player, from the installed game.
 
 DECOMPILED is `ilspycmd -p -o DECOMPILED "<Managed>/SunHaven.Core.dll"`. Quests, exits and shops come from the
-game's data files; which cutscene ends which quest is only in its code.
+game's data files; which cutscene ends which quest, and which mine floor holds which ore, is only in its code.
 """
 import collections
 import glob
+import multiprocessing
 import os
 import re
 import sys
@@ -37,19 +38,77 @@ for cls in ("MainQuestLineManager", "WorldController", "QuantumConsoleManager", 
     ends.pop(cls, None), steps.pop(cls, None)
 
 
-def is_cutscene(cls):
-    while cls in parent:
+def is_a(cls, bases):
+    while cls not in bases and cls in parent:
         cls = parent[cls]
-        if cls == "Cutscene":
-            return True
-    return cls == "Cutscene"
+    return cls in bases
+
+
+def is_cutscene(cls):
+    return is_a(cls, {"Cutscene"})
 
 
 wanted = {
     "ScenePortalSpot", "GreenhousePortal", "Shop", "MerchantTable", "Progress", "QuestAsset", "NPCAI", "NPCSpawnManager",
     "ProgressTrigger", "QuestPickup", "QuestPlaceable", "QuestRock", "QuestWood", "QuestCrop", "NivaraQuestCrop",
     "QuestInspect", "QuestDialogueOverride", "QuestCompleter", "BookShelf", "QuestItemData", "ItemInfo",
+    "FishSpawner", "Forageable", "EnemySpawner", "FoliageManager", "SceneSettings",
 } | {c for c in {*ends, *steps} if ends.get(c) or steps.get(c)}
+# What items come from. Most of it is in a file per item, beside the main data file.
+SOURCES = {"ItemData", "Placeable", "Crop", "ForageTree", "Tree", "Rock", "Wood", "EnemyAI", "Animal", "CraftingTable", "RecipeList", "Recipe"}
+wanted |= {c for c in code if is_a(c, SOURCES) and not is_a(c, {"NPCAI"})}
+
+
+def script_names(files):
+    """Scripts keep one id across files, but only some files hold the script itself."""
+    names = {}
+    for o in UnityPy.load(*files).objects:
+        if o.type.name == "MonoBehaviour":
+            script = o.parse_monobehaviour_head().m_Script
+            if script.m_PathID not in names:
+                try:
+                    names[script.m_PathID] = script.read().m_ClassName
+                except Exception:
+                    pass
+    return names
+
+
+def read_items(files, names):
+    generator = TypeTreeGenerator("2022.3.62f2")
+    generator.load_local_dll_folder(data + "/Managed")
+    read, nodes = [], {}
+    for o in UnityPy.load(*files).objects:
+        if o.type.name != "MonoBehaviour":
+            continue
+        cls = names.get(o.parse_monobehaviour_head().m_Script.m_PathID)
+        if not is_a(cls, SOURCES):
+            continue
+        if cls not in nodes:
+            nodes[cls] = generator.get_nodes_up("SunHaven.Core.dll", "Wish." + cls)
+        read.append((cls, f"{o.assets_file.name}:{o.path_id}", resolve(o.assets_file, o.read_typetree(nodes[cls]))))
+    return read
+
+
+
+def resolve(file, v):
+    if isinstance(v, dict):
+        if set(v) == {"m_FileID", "m_PathID"}:
+            i = v["m_FileID"]
+            if not v["m_PathID"] or i > len(file.externals):
+                return None
+            return f"{file.name if i == 0 else os.path.basename(file.externals[i - 1].path)}:{v['m_PathID']}"
+        return {k: resolve(file, x) for k, x in v.items()}
+    return [resolve(file, x) for x in v] if isinstance(v, list) else v
+
+
+bundles = data + "/StreamingAssets/aa/StandaloneWindows64/"
+files = sorted(glob.glob(bundles + "items_*.bundle") + glob.glob(bundles + "otherassets_*recipe*.bundle"))
+chunks = [files[i : i + 150] for i in range(0, len(files), 150)]
+with multiprocessing.get_context("fork").Pool(6) as pool:
+    names = {}
+    for some in pool.map(script_names, chunks, 1):
+        names |= some
+    items = [i for some in pool.starmap(read_items, [(c, names) for c in chunks], 1) for i in some]
 
 env = UnityPy.load(data + "/data.unity3d")
 env.typetree_generator = TypeTreeGenerator("2022.3.62f2")
@@ -69,17 +128,6 @@ def class_of(o):
         except Exception:
             class_names[key] = None
     return class_names[key]
-
-
-def resolve(file, v):
-    if isinstance(v, dict):
-        if set(v) == {"m_FileID", "m_PathID"}:
-            i = v["m_FileID"]
-            if not v["m_PathID"] or i > len(file.externals):
-                return None
-            return f"{file.name if i == 0 else os.path.basename(file.externals[i - 1].path)}:{v['m_PathID']}"
-        return {k: resolve(file, x) for k, x in v.items()}
-    return [resolve(file, x) for x in v] if isinstance(v, list) else v
 
 
 def place(o):
@@ -110,12 +158,17 @@ for o in env.objects:
     except Exception:
         unread[cls] += 1
         continue
+    d["item"] = d.get("id")
     d["id"] = f"{name}:{o.path_id}"
     d["scene"] = scenes[int(name[5:])] if name.startswith("level") else None
     if d["scene"] and d.get("m_GameObject"):
         d["x"], d["y"], d["chain"] = place(o)
     found[cls].append(d)
     by_id[d["id"]] = d
+for cls, ref, d in items:
+    d |= {"item": d.get("id"), "id": ref, "scene": None}
+    found[cls].append(d)
+    by_id[ref] = d
 if unread:
     print("make-places: could not read", dict(unread), file=sys.stderr)
 
@@ -184,20 +237,155 @@ for cls in ("QuestPickup", "QuestPlaceable", "QuestRock", "QuestWood", "QuestCro
                 if by_id[item].get("m_Name", "").startswith(f"{need} "):
                     lines.add(f"quest {quest} item:{need} {where}")
 
-# Shops. One selling an item to anyone serves every quest that asks for it.
 asked = {i["id"] for q in quests.values() for r in q["itemRequirements"] for i in r["items2"]}
+
+
+def item(ref):
+    d = by_id.get(ref, {})
+    return d["item"] if isinstance(d.get("item"), int) else None
+
+
+def every(*bases):
+    return (d for cls in list(found) if is_a(cls, set(bases)) for d in found[cls])
+
+
+# Recipes: one per item, at the plainest station that makes it. Mana and money (from 60000) are no ingredients.
+PLAIN = ["Crafting Table", "Furnace", "Anvil", "Loom", "Cooking Pot", "Baker's Station", "Farmer's Table", "Basic Furniture"]
+recipes = collections.defaultdict(list)
+for t in found["CraftingTable"]:
+    station = t["interactText"]
+    for r in by_id.get(t["recipeList"], {}).get("craftingRecipes", []) + t["_craftingRecipes"]:
+        if r not in by_id:
+            continue
+        needs = [(i["id"], i["amount"]) for i in by_id[r]["input2"] if i["id"] < 60000]
+        makes = by_id[r]["output2"]["id"]
+        if needs and makes not in dict(needs):
+            rank = PLAIN.index(station) if station in PLAIN else len(PLAIN)
+            recipes[makes].append((rank, len(needs), station, needs))
+todo = list(asked)
+while todo:
+    i = todo.pop()
+    if i in recipes:
+        _, _, station, needs = min(recipes[i])
+        lines.add(f"craft {i} {','.join(f'{n}x{a}' for n, a in needs)} {station}")
+        fresh = {n for n, _ in needs} - asked
+        asked |= fresh
+        todo += fresh
+
+# Crops, and the seeds the shops below have to sell.
+FARMS = {0: "2playerfarm", 1: "withergaterooftopfarm", 2: "nelvarifarm", 99: "2playerfarm"}
+seeds = {}
+for c in every("Crop"):
+    seed, crop = by_id.get(c["_seedItem"]), item(c["_cropItem"])
+    if seed and crop in asked and (days := re.search(r"take\D*?<style=Help>(\d+) day", seed["helpDescription"])):
+        seasons = ",".join(map(str, sorted(seed["seasons"])))
+        seeds.setdefault(crop, (seed["item"], f"grow {crop} {seed['item']} {days[1]} {seasons} {FARMS[seed['farmType']]}"))
+lines |= {l for _, l in seeds.values()}
+sold = asked | {s for s, _ in seeds.values()}
+
+# Things lying, growing, swimming and walking around: where the player can walk to, else wherever they are.
+def best(scenes):
+    return {s for s in scenes if s in near} or scenes
+
+
+for kind, base, field in (("find", "Forageable", "itemData"), ("tree", "ForageTree", "fruitItem"), ("break", "Rock", "_itemData")):
+    lying = collections.defaultdict(set)
+    for d in every(base):
+        if d["scene"] and item(d.get(field)) in asked:
+            lying[item(d[field])].add(d["scene"])
+    for i, spots in lying.items():
+        lines |= {f"{kind} {i} {scene}" for scene in best(spots)}
+# The game knows which scenes are beaches. What lies there is a decoration, mostly of the item's own number.
+for i in {item(l["drop"]) for f in found["FoliageManager"] for t in ("_initialOceanForageables", "_oceanForageables") for l in f[t]["drops"]}:
+    gives = {i}
+    for d in every("ItemData"):
+        if d["item"] == i:
+            node = by_id.get(by_id.get(d.get("useItem"), {}).get("_decoration"), {})
+            gives |= {item(node.get("itemData"))} | {item(l["drop"]) for t in node.get("lootTable", []) for l in t["drops"]}
+    lines |= {f"beach {g}" for g in gives & asked}
+
+fish = collections.defaultdict(lambda: collections.defaultdict(float))
+for f in found["FishSpawner"]:
+    if f["scene"]:
+        for season, table in enumerate(("fishSpring", "fishSummer", "fishFall", "fishWinter")):
+            drops = f[table if f["hasSeasonalFish"] else "fish"]["drops"]
+            total = sum(d["dropChance"] for d in drops)
+            for d in drops:
+                i = item(d["fish"])
+                if i in asked and total:
+                    fish[i][f["scene"], season] = max(fish[i][f["scene"], season], d["dropChance"] / total)
+for i, spots in fish.items():
+    waters = best({s for s, _ in spots})
+    # Waters where it hardly bites only mislead.
+    top = max(chance for (s, _), chance in spots.items() if s in waters)
+    good = sorted(k for k, chance in spots.items() if k[0] in waters and chance >= top / 2)
+    for scene in {s for s, _ in good}:
+        lines.add(f"fish {i} {scene} {','.join(str(n) for s, n in good if s == scene)}")
+
+haunts = collections.defaultdict(set)
+for e in found["EnemySpawner"]:
+    if e["scene"] in near:
+        haunts[e["enemy"]].add(e["scene"])
+for e in every("EnemyAI"):
+    if e["scene"]:
+        continue
+    spawner = re.sub("_(Spring|Summer|Fall|Winter)$", "", e.get("enemySpawnerName") or "")
+    for table in e.get("_drops2", []):
+        total = sum(d["dropChance"] for d in table["drops"])
+        for d in table["drops"]:
+            if d["id"] in asked and d["dropChance"] >= 0.08 * total:
+                lines |= {f"enemy {d['id']} {scene} {e['enemyName']}" for scene in haunts[spawner]}
+for a in every("Animal"):
+    if item(a["itemToDrop"]) in asked and a["animalName"]:
+        lines.add(f"animal {item(a['itemToDrop'])} {a['animalName']}")
+
+# Ore, by mine floor. Floors above 50 belong to the glorite mine.
+floors = collections.defaultdict(set)
+tiers = [1, 2, 3, 4, 5]
+for m in re.finditer(r"case (\d+):|Generate(?:Rock|Gem)\((\d+)|(break;)", code["MineGenerator2"].split("switch (tier)")[1]):
+    if m[3]:
+        tiers = []
+    elif m[1]:
+        tiers.append(int(m[1]))
+    else:
+        floors[int(m[2])] |= {t for t in tiers if t <= 50}
+nodes = {d["item"]: d for d in every("ItemData") if d["item"] in floors and d.get("useItem") in by_id}
+for node, at_floors in floors.items():
+    rock = by_id.get(by_id.get(nodes.get(node, {}).get("useItem"), {}).get("_decoration"), {})
+    if at_floors and item(rock.get("_itemData")) in asked:
+        lines.add(f"mine {item(rock['_itemData'])} {min(at_floors)} {max(at_floors)}")
+
+# Told by the game's code alone.
+for i, how in {
+    1106: "Break rocks in the mines, some drop coal",
+    2002: "Chop down trees",
+    2007: "Chop down hardwood trees",
+    2119: "Break heavystone boulders with a pickaxe",
+    2117: "Break sandstone rocks with a pickaxe",
+    3002: "Pick up the seaweed on the beach",
+    3008: "Collect it from a Bee Hive Box on your farm",
+}.items():
+    lines.add(f"hint {i} {how}")
+
+# Shops. One selling an item to anyone serves every quest that asks for it.
 for s in found["Shop"]:
-    if s["scene"] not in near or s["merchantTable"] not in by_id:
+    if s["scene"] not in near:
         continue
     who = carrier(s)
     where = f"npc {who}" if who else at(s)
-    for i in by_id[s["merchantTable"]]["startingItems2"]:
-        if i["id"] not in asked or i["hasRelationshipRequirement"] or i["characterProgressIDs"] or i["worldProgressIDs"]:
-            continue
-        if i["requiredQuest"]:
-            lines.add(f"quest {quest_name(i['requiredQuest'])} item:{i['id']} {where}")
-        else:
-            lines.add(f"shop {i['id']} {where}")
+    # Its table for the whole year, and one per season where it has those.
+    tables = {s["merchantTable"]: ""}
+    for ref in (s.get("serializationData") or {}).get("ReferencedUnityObjects", []):
+        if ref in by_id and (m := re.search("Spring|Summer|Fall|Winter", by_id[ref]["m_Name"])):
+            tables[ref] = "@" + str(["Spring", "Summer", "Fall", "Winter"].index(m[0]))
+    for table, season in tables.items():
+        for i in by_id.get(table, {}).get("startingItems2", []):
+            if i["id"] not in sold or i["hasRelationshipRequirement"] or i["characterProgressIDs"] or i["worldProgressIDs"]:
+                continue
+            if i["requiredQuest"]:
+                lines.add(f"quest {quest_name(i['requiredQuest'])} item:{i['id']} {where}")
+            else:
+                lines.add(f"shop {i['id']}{season} {where}")
 
 # Hangouts: the NPC waits at a spot during some hours, from the day after the quest is taken.
 hangouts = collections.defaultdict(set)
