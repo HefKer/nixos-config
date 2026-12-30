@@ -196,6 +196,18 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
+    # Petting or feeding one animal cares for all around the player, with feed from the chests of every farm.
+    animal-care = {
+      own = "AnimalCare";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # A chest named Terminal browses every farm's chests, takes from them, stashes the bag and sells what is over what to keep; amounts set by hand are remembered beside the saves.
     chest-terminal = {
       own = "ChestTerminal";
@@ -245,12 +257,24 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Finished crafts go into a chest that already holds that item, bonuses included.
+    # Finished crafts, bonuses included, and what bee boxes, nets and other machines made go into chests nearby.
     crafts-to-chest = {
       own = "CraftsToChest";
       side = "client";
       type = "qol";
       # It looks for finished crafts from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # What each farm needs today, as a card among the tracked quests; what goes out of season; what sleeping now would miss.
+    farm-rounds = {
+      own = "FarmRounds";
+      side = "client";
+      type = "qol";
+      # It counts from an object the game destroys without Keep Alive. What is needed and the way there come from our other mods, when they are there.
       requires = [
         "bepinex"
         "keep-alive"

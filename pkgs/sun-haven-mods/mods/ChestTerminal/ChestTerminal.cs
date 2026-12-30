@@ -91,6 +91,22 @@ namespace ChestTerminal
             return kinds.Count == 0 ? null : "<b>Storage:</b> " + string.Join(", ", kinds.ToArray());
         }
 
+        // For Item Marks: the dishes not eaten yet that this goes into, null for none.
+        public static string DishLine(int id)
+        {
+            string line = null;
+            Try(() => line = Keep.Dish(id));
+            return line;
+        }
+
+        // For Farm Rounds: what lies in a shipping portal although a quest, the museum or the first bite asks for it, with how many.
+        public static List<string> Regrets()
+        {
+            var lines = new List<string>();
+            Try(() => lines = Portal.Held().Select(h => new KeyValuePair<int, int>(h.Key, Keep.Short(h.Key, h.Value))).Where(h => h.Value > 0).Select(h => h.Value + " " + Moves.Name(h.Key)).ToList());
+            return lines;
+        }
+
         // The items there are more of than to keep.
         public static HashSet<int> Overstocked()
         {

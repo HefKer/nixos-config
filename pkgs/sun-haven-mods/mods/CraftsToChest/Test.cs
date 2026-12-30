@@ -6,7 +6,7 @@ using static Testing;
 
 static class Test
 {
-    const int Bar = 1, Plank = 2, Sword = 3;
+    const int Bar = 1, Plank = 2, Sword = 3, Honey = 2900, Trout = 15000;
     static CraftsToChest.Plugin plugin;
     static CraftingTable table;
 
@@ -24,6 +24,8 @@ static class Test
         var infos = ItemInfoDatabase.Instance.allItemSellInfos;
         infos[Bar] = new ItemSellInfo { name = "Copper Bar", stackSize = 100 };
         infos[Plank] = new ItemSellInfo { name = "Plank", stackSize = 100 };
+        infos[Honey] = new ItemSellInfo { name = "Honey", stackSize = 100 };
+        infos[Trout] = new ItemSellInfo { name = "Trout", stackSize = 100 };
         infos[Sword] = new ItemSellInfo { name = "Sword" };
         table = new CraftingTable();
         table.transform.position = new Vector3(10f, 20f, 3f);
@@ -152,6 +154,77 @@ static class Test
         Is(table.collects, 0, "a table that is gone");
     }
 
+    static string Waits(CraftingTableData data) { return string.Join(" ", data.completeItems.Select(i => i.item.ID() + "x" + i.amount).ToArray()); }
+
+    static void Machines()
+    {
+        Start();
+        var chest = Holding<Chest>(Honey, 2, 0, 0);
+        chest.label = "Sweets";
+        var box = new CraftingMachine();
+        box.Finish(Honey, 1);
+        Tick();
+        Is(In(chest) + Ground() + Waits(box.Data), "2900x3 0x0", "honey onto the honey");
+        Is(box.exp, 15, "with the experience for collecting");
+        Is(box.started, 1, "and it starts anew");
+        Is(box.Opening, false, "and can be used");
+        Tick();
+        Is(Told(), "Honey in Sweets", "told where");
+        Pickup.Spawn(0f, 0f, 0f, new NormalItem(Honey), 1);
+        Is(Ground(), "2900x1", "other honey at the player's feet is left alone");
+
+        Start();
+        var net = new FishingNet();
+        net.Finish(Trout, 2);
+        Tick();
+        Is(Waits(net.Data) + net.casts, "15000x20", "no chest for it: it waits");
+        var other = Holding<Chest>(0, 0, 0, 0);
+        other.Title("Things");
+        Tick();
+        Is(net.casts, 0, "nor any empty chest");
+        var any = Holding<Chest>(0, 0, 0, 0);
+        any.Title("Storage");
+        Tick();
+        Is(In(any) + net.casts, "15000x2 0x01", "a storage chest takes it");
+        var fish = Holding<Chest>(0, 0, 0, 0);
+        fish.Title("Storage: Trout");
+        any.sellingInventory.SetSlots();
+        net.Finish(Trout, 1);
+        Tick();
+        Is(In(fish), "15000x1 0x0", "one for its kind first");
+        net.Finish(Trout, 1);
+        net.Data.items.Add(new ItemCraftInfo { item = new NormalItem(Honey), amount = 1 });
+        Tick();
+        Is(net.casts, 2, "not while it still works: emptying it starts one more");
+        net.Data.items.Clear();
+        Tick();
+        Is(net.casts + In(fish), "315000x2 0x0", "then all at once");
+
+        Start("[Machines]\nEmpty bee boxes and nets = false\n");
+        Holding<Chest>(Honey, 1);
+        Holding<Chest>(Bar, 1, 0, 0);
+        box = new CraftingMachine();
+        box.Finish(Honey, 1);
+        table.Finish(Bar, 1);
+        Tick();
+        Is(box.collects + " " + table.collects, "0 1", "switched off alone");
+
+        Start();
+        chest = Holding<Chest>(Honey, 1, Trout, 1);
+        Holding<Chest>(Bar, 1, 0, 0);
+        box = new CraftingMachine { breaks = Trout };
+        box.Finish(Honey, 1);
+        box.Finish(Trout, 1);
+        Tick();
+        Is(In(chest) + " " + Waits(box.Data) + box.Opening, "2900x2 15000x1 15000x1False", "breaking midway loses and doubles nothing");
+        table.Finish(Bar, 1);
+        Tick();
+        Is(table.collects, 1, "crafts still go");
+        Tick();
+        Tick();
+        Is(Told().Contains("Crafts To Chest: emptying bee boxes and nets is off, the game changed"), true, "told");
+    }
+
     static void Breaking()
     {
         foreach (var after in new[] { false, true })
@@ -175,7 +248,7 @@ static class Test
             Is(Ground(), "1x1", "drops are the game's again");
             Tick();
             Tick();
-            Is(Told(), "Crafts To Chest: putting finished crafts away is off, the game changed", "told once");
+            Is(NotificationStack.Instance.shown.Count(t => t == "Crafts To Chest: putting finished crafts away is off, the game changed"), 1, "told once");
         }
     }
 
@@ -185,6 +258,7 @@ static class Test
         Bonuses();
         Staying();
         Breaking();
+        Machines();
         return Done();
     }
 }

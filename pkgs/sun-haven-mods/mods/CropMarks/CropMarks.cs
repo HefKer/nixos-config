@@ -25,7 +25,7 @@ namespace CropMarks
         const string Trees = "marking grown trees";
         const string Ores = "marking ores";
         const float LookEvery = 0.5f;
-        const int Coal = 1106;
+        const int Coal = 1106, ManaShard = 18015;
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
         // Positions count sixths of a tile.
@@ -48,7 +48,7 @@ namespace CropMarks
             showDry = Config.Bind("Crops", "Mark dry ones", true, "With the watering can in hand, crops that still need water stand on blue.");
             showRipe = Config.Bind("Crops", "Mark ripe ones", true, "With a scythe in hand, crops ready to harvest stand on gold.");
             showTrees = Config.Bind("Trees", "Mark grown ones", true, "With an axe in hand, trees that are fully grown stand on gold.");
-            showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems or coal stand on gold.");
+            showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems, coal or mana shards stand on gold.");
             parts.Start(Ripe, Field.Start);
             parts.Start(Trees, () => grown = (Func<Tree, bool>)Delegate.CreateDelegate(typeof(Func<Tree, bool>), Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(Tree), "FullyGrown"))));
             parts.Start(Ores, () => drops = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData")));
@@ -123,7 +123,7 @@ namespace CropMarks
         }
 
         // An item's `name` stays English in every language.
-        static bool Precious(ItemData drop) { return drop && (drop.isGem || drop.id == Coal || drop.name.EndsWith(" Ore", StringComparison.Ordinal)); }
+        static bool Precious(ItemData drop) { return drop && (drop.isGem || drop.id == Coal || drop.id == ManaShard || drop.name.EndsWith(" Ore", StringComparison.Ordinal)); }
 
         static bool Thirsty(Crop crop)
         {

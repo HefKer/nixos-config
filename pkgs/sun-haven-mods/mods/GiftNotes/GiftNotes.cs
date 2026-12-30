@@ -23,7 +23,7 @@ namespace GiftNotes
         const string Noting = "noting gifts";
         const string Hints = "noting hints";
         const string Showing = "showing the notes";
-        const string Birthdays = "showing birthdays";
+        const string Celebrations = "showing birthdays";
         const string Round = "showing today's gifts";
         const string GuideName = "GiftNotesGuide", OwnedName = "GiftNotesOwned";
 
@@ -41,7 +41,7 @@ namespace GiftNotes
         static Func<string, string, string, string, float, float, bool> lead;
         static Func<string> leading;
         static bool lookedForGuide;
-        static FieldInfo giftTable, panels, trackingPanel, trackingHeight;
+        static FieldInfo giftTable, panels, trackingPanel;
         static Notes notes;
         static string notesOf;
         static Dictionary<string, QuestTrackingDescription> cards;
@@ -72,15 +72,14 @@ namespace GiftNotes
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Relationships), "SetupRelationshipPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterPanels"));
             });
             parts.Start(Round, () => Parts.Need(refuses));
-            parts.Start(Birthdays, () =>
+            parts.Start(Celebrations, () =>
             {
                 Parts.Need(giftTable);
                 Parts.Need(refuses);
                 trackingPanel = Parts.Need(AccessTools.DeclaredField(typeof(QuestList), "questTrackingPanel"));
-                trackingHeight = Parts.Need(AccessTools.DeclaredField(typeof(QuestList), "yPosition"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "ResizeQuestTrackingPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterTracker"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Birthdays, birthdays.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Celebrations, birthdays.Value));
         }
 
         void Update() { parts.Tell(); }
@@ -98,8 +97,8 @@ namespace GiftNotes
 
         static void AfterTracker(QuestList __instance)
         {
-            Try(Birthdays, () => ShowBirthdays(__instance));
-            if (parts.Off(Birthdays)) RemoveCards(new List<string>(cards.Keys));
+            Try(Celebrations, () => ShowBirthdays(__instance));
+            if (parts.Off(Celebrations)) RemoveCards(new List<string>(cards.Keys));
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -200,6 +199,14 @@ namespace GiftNotes
             foreach (var taste in new[] { Notes.Fine, Notes.Dislikes })
                 foreach (var item in known.Given(npc, taste)) wants.Remove(item);
             return wants;
+        }
+
+        // For Farm Rounds: whose birthday is today and still without a gift.
+        public static List<string> Birthdays()
+        {
+            var names = new List<string>();
+            Try(Celebrations, () => names = Celebrating().Select(n => n.LocalizedActualNPCName).ToList());
+            return names;
         }
 
         // By item, who likes it, those who can still get a gift today first. For Item Marks and Chest Terminal, which look it up by name.
@@ -312,7 +319,8 @@ namespace GiftNotes
             RemoveCards(cards.Where(c => !c.Value || today.TrueForAll(n => n.OriginalName != c.Key)).Select(c => c.Key).ToList());
             var list = (RectTransform)(Transform)trackingPanel.GetValue(log);
             if (today.Count == 0 || !list) return;
-            var top = (float)trackingHeight.GetValue(log);
+            // What another mod has added is in here too.
+            var top = list.sizeDelta.y;
             foreach (var npc in today)
             {
                 QuestTrackingDescription card;

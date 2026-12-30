@@ -176,7 +176,7 @@ namespace UnityEngine
         public Vector2 offsetMax { get; set; }
     }
 
-    public class Behaviour : Component { }
+    public class Behaviour : Component { public bool enabled { get; set; } = true; }
     public class MonoBehaviour : Behaviour { }
     public class Collider2D : Behaviour { }
 
@@ -240,6 +240,7 @@ namespace UnityEngine
     {
         public bool interactable { get; set; }
         public bool blocksRaycasts { get; set; }
+        public bool ignoreParentGroups { get; set; }
     }
 
     public class Material : Object { }
@@ -270,6 +271,7 @@ namespace UnityEngine.Events
     {
         UnityAction actions;
         public void AddListener(UnityAction a) { actions += a; }
+        public void RemoveAllListeners() { actions = null; }
         public void Invoke() { if (actions != null) actions(); }
     }
 }

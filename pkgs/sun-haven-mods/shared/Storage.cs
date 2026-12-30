@@ -1,13 +1,13 @@
+// Compiled into each mod: chests whose name says what goes in them.
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Shared;
 using Wish;
 
-namespace ChestTerminal
+namespace Shared
 {
     // A chest named "Storage" takes what has no home yet, "Storage: Food, Ores" only those.
-    static class Storage
+    internal static class Storage
     {
         const string Word = "storage";
         static readonly char[] between = { ' ', '-' }, commas = { ',', '&', '+', '/' };
@@ -44,7 +44,7 @@ namespace ChestTerminal
             if (Recipes.Kinds.Values.Any(l => l.Any(k => One(k.ToLowerInvariant()) == word))) return false;
             // Else words of its name.
             var item = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
-            var name = (item.name ?? "").ToLowerInvariant().Split(between).Concat(Moves.Name(id).ToLowerInvariant().Split(between)).Select(One).ToList();
+            var name = (item.name ?? "").ToLowerInvariant().Split(between).Concat(LocalizeText.TranslateText(item.keyName, item.name).ToLowerInvariant().Split(between)).Select(One).ToList();
             return One(kind).Split(between).Select(One).All(name.Contains);
         }
 

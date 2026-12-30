@@ -144,12 +144,14 @@ static class Test
         var gem = Stand(new Rock(), 16);
         var coal = Stand(new Rock(), 17);
         var bare = Stand(new Rock(), 18);
+        var shard = Stand(new Rock(), 19);
         ore.Holds(new ItemData { id = 1100, name = "Copper Ore" });
         stone.Holds(new ItemData { id = 2001, name = "Stone" });
         gem.Holds(new ItemData { id = 1001, name = "Ruby", isGem = true });
         coal.Holds(new ItemData { id = 1106, name = "Coal" });
+        shard.Holds(new ItemData { id = 18015, name = "Mana Shard" });
         With(pick);
-        Is(Under(ore) + Under(stone) + Under(gem) + Under(coal) + Under(bare), "markedplainmarkedmarkedplain", "ore, gems and coal, not stone");
+        Is(Under(ore) + Under(stone) + Under(gem) + Under(coal) + Under(bare) + Under(shard), "markedplainmarkedmarkedplainmarked", "ore, gems, coal and mana shards, not stone");
         ore.Dying = true;
         With(pick);
         Is(Under(ore), "plain", "broken");

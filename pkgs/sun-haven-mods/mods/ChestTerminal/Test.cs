@@ -444,11 +444,33 @@ static class Test
         Press(root, "Stash");
         Is(List(bag), "10:2001x5", "not while it is in use");
 
-        GameManager.Multiplayer = true;
         near.Data.inUse = false;
+        Is(Regrets(), "", "nothing sold is needed");
+        bag = Player.Instance.Inventory = ItemIcon.PrimaryInventory = Bag();
+        Accepts("Coal please", Coal, 2);
+        Is(Regrets(), "2 Coal", "until a quest asks for it");
+        bag = Player.Instance.Inventory = ItemIcon.PrimaryInventory = Bag(10, Coal, 5);
+        Is(Regrets(), "", "not with enough at hand");
+        GameManager.Multiplayer = true;
         Press(root, "Stash");
         Is(List(bag), "10:2001x5", "nothing is sold online");
         GameManager.Multiplayer = false;
+    }
+
+    static string Regrets()
+    {
+        Time.unscaledTime += 6f;
+        return string.Join(", ", ChestTerminal.Plugin.Regrets().ToArray());
+    }
+
+    static void Accepts(string name, int item, int amount)
+    {
+        var quest = new QuestAsset { name = name, questType = QuestType.SunHavenNorml };
+        var need = new ItemCollectionQuestRequirement();
+        need.items2.Add(new SerializedItemDataAmount { id = item, amount = amount });
+        quest.itemRequirements.Add(need);
+        QuestManager.Instance.Add(quest);
+        log.Add(name, new Quest { questAsset = quest });
     }
 
     static void Selling()
@@ -705,6 +727,7 @@ static class Test
         var before = Keeps(Tomato);
         GameSave.Instance.CurrentWorld.Decorations[Yard] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey { X = 900 }, new DecorationPositionData { id = Stove } } };
         Is(Keeps(Tomato) > before, true, "held for a dish not eaten yet");
+        Is(ChestTerminal.Plugin.DishLine(Tomato) != null && ChestTerminal.Plugin.DishLine(Bar) == null, true, "and for its seed");
         Is(Line(Tomato).Contains("<b>Makes</b> ") && Line(Tomato).EndsWith(", not eaten yet"), true, "said on the item");
         var stove = new CraftingTable { id = Stove };
         var recipe = new Recipe { name = "Recipe 3019 - Tomato Soup", output2 = new SerializedItemDataNamedAmount { id = Soup, amount = 1, name = "Tomato Soup" } };

@@ -8,6 +8,7 @@ DECOMPILED is `ilspycmd -p -o DECOMPILED "<Managed>/SunHaven.Core.dll"`; it says
 """
 import collections
 import glob
+import math
 import multiprocessing
 import os
 import re
@@ -32,7 +33,7 @@ def is_a(cls, bases):
     return cls in bases
 
 
-READ = {"ItemData", "UseItem", "CraftingTable", "RecipeList", "Recipe", "Progress", "QuestAsset"}
+READ = {"ItemData", "UseItem", "Crop", "CraftingTable", "RecipeList", "Recipe", "Progress", "QuestAsset"}
 
 
 def script_names(files):
@@ -201,6 +202,22 @@ for item in sorted(items):
 lines += [f"kind\t{name}\t{','.join(map(str, ids))}" for name, ids in sorted(by_kind.items())]
 foods = [(i, d) for i, (cls, d) in sorted(items.items()) if cls == "FoodData"]
 lines.append("food\t" + ",".join(f"{i}:{d['health']}:{d['mana']}" for i, d in foods if loose(i) and max(d["health"], d["mana"]) > 0))
+# What fills up by itself or from the hand and waits to be emptied, stations aside.
+lines.append("machine\t" + ",".join(str(i) for i in sorted(items) if is_a(decoration(items[i][1]), {"CraftingMachine", "FishingNet"})))
+
+
+def harvest(low, high):
+    """How many one plant gives on average: the game rolls between the two and rounds down, but for a roll right at the start."""
+    rolls = [low + (high - low) * (n + 0.5) / 1000 for n in range(1000)]
+    return round(sum(max(0, math.ceil(r - 1)) for r in rolls) / 1000, 2)
+
+
+for i, (cls, d) in sorted(items.items()):
+    crop = by_ref.get(by_ref.get(use(d)[1].get("_crop"), (None, {}))[1].get("_cropItem"), (None, {}))[1] if cls == "SeedData" else {}
+    if crop:
+        lines.append(f"seed\t{i}\t{crop['id']}\t{harvest(d['dropRange']['x'], d['dropRange']['y'])}\t{d['daysToRegrow'] if d['regrowable'] else 0}")
+# Fish the game itself ties to one season, 0 to 3 from spring.
+lines.append("fish\t" + ",".join(f"{i}:{d['setSeason']}" for i, (cls, d) in sorted(items.items()) if cls == "FishData" and d["hasSetSeason"]))
 # 999 stands for none.
 lines.append("bonus\t" + ",".join(str(i) for i, d in foods if d["foodStat"]["increase"] != 999))
 for ref, at in sorted(stations.items(), key=lambda s: (by_ref[s[0]][1]["m_Name"], s[0])):

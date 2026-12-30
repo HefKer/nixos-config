@@ -64,6 +64,13 @@ namespace ChestTerminal
             return items;
         }
 
+        // Everything in the portals, by item.
+        internal static Dictionary<int, int> Held()
+        {
+            return All().SelectMany(p => p.live ? (p.Slots.Items ?? new List<SlotItemData>()).Select(s => new KeyValuePair<int, int>(s.id, s.amount)) : Items(p.Read()).Values.Where(Farm.Full).Select(s => new KeyValuePair<int, int>(s.Item.ID(), s.Amount)))
+                .Where(s => s.Key > 0 && s.Value > 0).GroupBy(s => s.Key).ToDictionary(g => g.Key, g => g.Sum(s => s.Value));
+        }
+
         internal int Room(int id)
         {
             if (live) return Shared.Slots.Room(Slots, id);

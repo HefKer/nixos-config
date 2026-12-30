@@ -31,6 +31,7 @@ namespace ItemMarks
         const string Reasons = "saying what items are needed for";
         const string Counts = "counting what the chests hold";
         const string Lights = "pointing at chests";
+        const string Planting = "saying what a seed brings";
         const float LookEvery = 2f, Slot = 28f;
 
         static Parts parts;
@@ -48,7 +49,7 @@ namespace ItemMarks
         // More than to keep: empty without Chest Terminal.
         static HashSet<int> spare;
         static Func<HashSet<int>> overstocked;
-        static Func<int, string> keepLine, kindLine;
+        static Func<int, string> keepLine, kindLine, dishLine;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
         static int eatenCount;
@@ -68,6 +69,7 @@ namespace ItemMarks
             overstocked = null;
             keepLine = null;
             kindLine = null;
+            dishLine = null;
             quests = new Dictionary<int, string>();
             liked = new Dictionary<int, string>();
             likedBy = null;
@@ -80,6 +82,7 @@ namespace ItemMarks
             Chests.Clear();
             point = Config.Bind("Chests", "Point at chests", true, "Pointing at an item puts an arrow over each chest near you that holds it, for a few seconds.");
             parts.Start(Counts, () => Farm.Read("chests.txt"));
+            parts.Start(Planting, () => Recipes.Read("recipes.txt"));
             var harmony = new Harmony(Id);
             MethodInfo initialize = null;
             foreach (var part in new[] { Museum, Quests, Food, Gifts, Spares })
@@ -107,11 +110,14 @@ namespace ItemMarks
             var other = AccessTools.TypeByName("HiccupsQOLFixes.Features.MuseumTooltip");
             if (other != null)
                 parts.Start(Tooltip, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(other, "Status")), postfix: Parts.Patch(typeof(Plugin), "AfterStatus")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Spares) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Tooltip, other != null));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Spares) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Planting) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Tooltip, other != null));
         }
 
         // What the museum still needs and how many, null while that is unknown. For Chest Terminal, which looks it up by name.
         public static Dictionary<int, int> MuseumWants() { return museumWants; }
+
+        // By item, the quests that want it. For Farm Rounds.
+        public static Dictionary<int, string> QuestWants() { return quests; }
 
         // By display: its progress, then its id, a slot, the item that goes there and how many. Null until all are known. For Chest Terminal.
         public static List<KeyValuePair<string, int[]>> MuseumSlots() { return museumWants == null ? null : ItemMarks.Museum.Slots(); }
@@ -155,6 +161,7 @@ namespace ItemMarks
             });
             string wanted;
             if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
+            Try(Planting, () => lines.AddRange(Seeds.Lines(item.ID(), museumWants, quests, dishLine)));
             string likers;
             if (liked.TryGetValue(item.ID(), out likers)) lines.Add("<b>Gift for:</b> " + likers);
             var heart = icon ? icon.transform.Find(FoodMark) : null;
@@ -201,6 +208,7 @@ namespace ItemMarks
                     overstocked = Others.Find<Func<HashSet<int>>>("ChestTerminal.Plugin", "Overstocked");
                     keepLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KeepLine");
                     kindLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KindLine");
+                    dishLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "DishLine");
                     lookedForOthers = true;
                 }
                 Try(Quests, () =>

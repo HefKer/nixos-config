@@ -270,6 +270,14 @@ namespace ChestTerminal
             return Math.Max(0, Owned(id) - Of(promised, id));
         }
 
+        // Of an amount about to be sold, how many would be missed.
+        internal static int Short(int id, int selling)
+        {
+            Look();
+            if (Of(byHand, id) == Never) return selling;
+            return Math.Min(selling, Math.Max(0, Of(promised, id) + (Recipes.Uneaten(id) ? 1 : 0) - Owned(id)));
+        }
+
         internal static int Accepted(int id)
         {
             Look();

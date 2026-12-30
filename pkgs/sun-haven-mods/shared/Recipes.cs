@@ -55,6 +55,13 @@ namespace Shared
 
     internal struct Restores { internal int Health, Mana; }
 
+    // What a seed grows into, how many a plant gives on average, and after how many days it gives again, 0 for once.
+    internal class Seed
+    {
+        internal int Crop, Regrow;
+        internal float Yield;
+    }
+
     internal static class Recipes
     {
         internal static List<Craft> All = new List<Craft>();
@@ -66,6 +73,11 @@ namespace Shared
         // The words for a storage chest that fit an item.
         internal static Dictionary<int, List<string>> Kinds = new Dictionary<int, List<string>>();
         internal static Dictionary<int, Restores> Foods = new Dictionary<int, Restores>();
+        // Bee boxes, nets and other furniture that waits to be emptied, stations aside.
+        internal static HashSet<int> Machines = new HashSet<int>();
+        internal static Dictionary<int, Seed> Seeds = new Dictionary<int, Seed>();
+        // Fish that bite in one season only.
+        internal static Dictionary<int, Season> Seasonal = new Dictionary<int, Season>();
         static HashSet<int> bonus = new HashSet<int>();
 
         // A food whose first bite still gives a lasting bonus.
@@ -80,6 +92,7 @@ namespace Shared
             All = new List<Craft>();
             Stations = new Dictionary<int, string>();
             Tools = new Dictionary<int, ToolRank>();
+            Seeds = new Dictionary<int, Seed>();
             using (var file = new StreamReader(typeof(Recipes).Assembly.GetManifestResourceStream(resource)))
                 for (var line = file.ReadLine(); line != null; line = file.ReadLine()) Read(line.Split('\t'));
         }
@@ -89,6 +102,9 @@ namespace Shared
             if (f[0] == "station") Stations[Number(f[1])] = f[2];
             else if (f[0] == "tool") Tools[Number(f[1])] = new ToolRank { Class = f[2], Power = float.Parse(f[3], CultureInfo.InvariantCulture), Breaking = Number(f[4]), Type = Number(f[5]) };
             else if (f[0] == "loose") Loose = new HashSet<int>(List(f[1]).Select(Number));
+            else if (f[0] == "machine") Machines = new HashSet<int>(List(f[1]).Select(Number));
+            else if (f[0] == "seed") Seeds[Number(f[1])] = new Seed { Crop = Number(f[2]), Yield = float.Parse(f[3], CultureInfo.InvariantCulture), Regrow = Number(f[4]) };
+            else if (f[0] == "fish") Seasonal = List(f[1]).Select(n => n.Split(':')).ToDictionary(n => Number(n[0]), n => (Season)Number(n[1]));
             else if (f[0] == "bonus") bonus = new HashSet<int>(List(f[1]).Select(Number));
             else if (f[0] == "food") Foods = List(f[1]).Select(n => n.Split(':')).ToDictionary(n => Number(n[0]), n => new Restores { Health = Number(n[1]), Mana = Number(n[2]) });
             else if (f[0] == "kind")

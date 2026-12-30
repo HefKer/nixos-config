@@ -42,6 +42,7 @@ namespace ChestTerminal
             if (spare == null) throw new System.InvalidOperationException("spare");
             return new HashSet<int>(spare);
         }
+        public static string DishLine(int id) { return id == 11059 ? "Coffee" : null; }
         public static string KeepLine(int id) { return spare.Contains(id) ? "<b>Keep:</b> 30" : null; }
     }
 }
@@ -299,6 +300,46 @@ static class Test
         Is(Read(Icon(Rock)), "item 14", "no reason without marks");
     }
 
+    static void Planting()
+    {
+        Start();
+        Wish.Tooltip.Instance = new Wish.Tooltip();
+        Player.Instance.QuestList = new QuestList();
+        DayCycle.Instance = new DayCycle { Season = Season.Summer };
+        DayCycle.Day = 28 + 20;
+        ScenePortalManager.ActiveSceneName = "2PlayerFarm";
+        var known = ItemInfoDatabase.Instance = ItemInfoDatabase.Instance ?? new ItemInfoDatabase();
+        known.allItemSellInfos[12008] = new ItemSellInfo { name = "Pepper Seeds", sellPrice = 120f };
+        known.allItemSellInfos[11008] = new ItemSellInfo { name = "Pepper", sellPrice = 240f };
+        known.allItemSellInfos[12059] = new ItemSellInfo { name = "Coffee Bean Seeds", sellPrice = 140f };
+        known.allItemSellInfos[11059] = new ItemSellInfo { name = "Coffee Bean", sellPrice = 35f };
+        known.allItemSellInfos[12030] = new ItemSellInfo { name = "Indiglow Seeds", sellPrice = 0f, orbSellPrice = 14f };
+        known.allItemSellInfos[11030] = new ItemSellInfo { name = "Indiglow", sellPrice = 0f, orbSellPrice = 29f };
+        known.cropInfos[12008] = new CropInfo { cropStages = new[] { 0, 2, 6 }, seasons = new List<Season> { Season.Spring, Season.Summer } };
+        known.cropInfos[12059] = new CropInfo { cropStages = new[] { 0, 2, 7 }, seasons = new List<Season> { Season.Summer, Season.Fall } };
+        known.cropInfos[12030] = new CropInfo { cropStages = new[] { 0, 6 }, seasons = new List<Season> { Season.Spring, Season.Summer, Season.Fall, Season.Winter } };
+        Icon(12008);
+        Tick(1);
+        Is(Lines(12008), "<b>Planted today:</b> ripe Summer 26|<b>Earns:</b> about 20 gold a day more than selling the seed", "in time");
+        Is(Lines(12059), "<b>Planted today:</b> ripe Summer 27, then every 3 days|<b>Earns:</b> about 6.2 gold a day more than selling the seed|<b>Its crop is needed for:</b> Coffee, not eaten yet", "again and again into fall");
+        Is(Lines(12030), "<b>Planted today:</b> ripe Summer 26|<b>Earns:</b> about 2.5 orbs a day more than selling the seed", "in orbs");
+        DayCycle.Day = 28 + 24;
+        Asks("Stew", 11008, 3);
+        Tick(1);
+        Is(Lines(12008), "<b>Planted today:</b> won't ripen, 2 days short|<b>Its crop is needed for:</b> Stew (3)", "too late");
+        ScenePortalManager.ActiveSceneName = "GreenHouse_Winter";
+        Is(Lines(12008).StartsWith("<b>Planted today:</b> out of season, grows in Spring and Summer"), true, "in a winter greenhouse");
+        ScenePortalManager.ActiveSceneName = "2PlayerFarm";
+        DayCycle.Instance.Season = Season.Winter;
+        Is(Lines(12008).StartsWith("<b>Planted today:</b> out of season"), true, "or in winter");
+        DayCycle.Instance.Season = Season.Spring;
+    }
+
+    static string Lines(int seed)
+    {
+        return Read(Icon(seed)).Replace("<align=center><line-height=100%>", "").Replace("\n\n</line-height></align>item " + seed, "").Replace("\n\n", "|");
+    }
+
     static void ForGifts()
     {
         Start();
@@ -514,6 +555,7 @@ static class Test
         InChests();
         ToSell();
         Why();
+        Planting();
         Tooltip();
         Breaking();
         return Done();

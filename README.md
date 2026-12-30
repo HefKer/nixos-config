@@ -912,7 +912,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
   bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
   quest and how many it wants, and each person, and how many your chests hold on each farm; an arrow
-  stands over the chests near you that have it. All of it is read from the game while it runs:
+  stands over the chests near you that have it. A seed's says whether it still ripens this season, what a
+  plant earns a day and what its crop is needed for. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
 - <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that turns a chest named Terminal into the
@@ -928,7 +929,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
   crafting table finishes goes into a chest nearby that already holds that item. It runs the game's own
-  collecting, so gold per craft and the skills' bonus copies still count:
+  collecting, so gold per craft and the skills' bonus copies still count. Bee boxes, fishing nets and
+  other machines are emptied too, also into chests named `Storage`:
   [`pkgs/sun-haven-mods/mods/CraftsToChest/`](pkgs/sun-haven-mods/mods/CraftsToChest/)
 
 - <a id="sun-haven-scarecrow-range"></a>**A Sun Haven mod that shows what your scarecrows cover.**
@@ -938,8 +940,21 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows what the tool in your hand is for.**
   With the watering can, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold,
-  with an axe, grown trees, and with a pickaxe, rocks that hold ore, gems or coal:
+  with an axe, grown trees, and with a pickaxe, rocks that hold ore, gems, coal or
+  mana shards:
   [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
+
+- <a id="sun-haven-animal-care"></a>**A Sun Haven mod that cares for all your animals at once.** Pet or
+  feed one and every other one around you gets the same, through the game's own code, so experience and
+  friendship count. Feed comes from the chests of every farm, and what they give lands at your feet:
+  [`pkgs/sun-haven-mods/mods/AnimalCare/`](pkgs/sun-haven-mods/mods/AnimalCare/)
+
+- <a id="sun-haven-farm-rounds"></a>**A Sun Haven mod that says what your farms need today.** A card
+  among your tracked quests counts ripe and dry crops, fruit, full machines and hungry animals on every
+  farm, read from the save one area a frame; a click [leads you there](#sun-haven-quest-guide). In a
+  season's last week it lists the fish and crops you still need, only ones you have had before. Going to
+  bed first shows what you would miss:
+  [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were

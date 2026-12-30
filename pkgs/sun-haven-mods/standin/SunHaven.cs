@@ -59,6 +59,18 @@ namespace Wish
         public QuestList QuestList { get; set; }
         public Inventory Inventory { get; set; } = new Inventory();
         public UseItem UseItem { get; set; }
+        public int ItemIndex { get; private set; }
+        public Item CurrentItem { get { return ItemIndex < Inventory.Items.Count ? Inventory.Items[ItemIndex].item : new NormalItem(0); } }
+        public Transform Graphics { get { return transform; } }
+        public Vector2 GraphicsPosition { get { return transform.position; } }
+        public int slept;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void RequestSleep(Bed bed, bool isMarriageBed = false, MarriageOvernightCutscene marriageOvernightCutscene = null, bool isCutsceneComplete = false)
+        {
+            var node = new DialogueNode { dialogueText = new List<string> { "Sleep?" } };
+            if (DayCycle.Instance.Time.Hour >= 18) node.responses = new Dictionary<int, Response> { { 0, new Response { responseText = () => "Yes", action = () => slept++ } } };
+            DialogueController.Instance.PushDialogue(node);
+        }
         public void SetPosition(Vector3 position, bool resetPlayerCamera = true)
         {
             transform.position = position;
@@ -74,6 +86,9 @@ namespace Wish
             Inventory.RemoveAll(1259);
         }
     }
+
+    public class Bed : MonoBehaviour { }
+    public class MarriageOvernightCutscene : MonoBehaviour { }
 
     public class UseItem : MonoBehaviour
     {
@@ -272,6 +287,13 @@ namespace Wish
             return removed;
         }
         public virtual void RemoveAll(int id) { held.Remove(id); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public virtual void RemoveItemAt(int slot, int amount)
+        {
+            if (slot < 0 || slot >= Items.Count) return;
+            currentAmounts.Remove(Items[slot].id);
+            if ((Items[slot].amount -= amount) <= 0) Items[slot] = new SlotItemData(new NormalItem(0), 0, slot, null);
+        }
         public List<SlotItemData> Items { get; protected set; }
         public Inventory() { Items = new List<SlotItemData>(); }
         // Before its first load it has no slots at all.
@@ -438,9 +460,35 @@ namespace Wish
 
     public class Scarecrow : Decoration { public int range; }
 
+    public enum FertilizerType { None, Earth1, Fire1, Water1, Earth2, Fire2, Water2, Sand, Magic1, Magic2, Slime }
+    public enum ScareCrowEffect { None, Royal = 18, Fire = 19, Water = 20 }
+    public enum FarmType { Normal = 0, Withergate = 1, Nelvari = 2, Any = 99 }
+    public enum FarmingTileInfo { Blank, Farmable, Hoed, Watered }
+    public class CropInfo
+    {
+        public int[] cropStages;
+        public bool alwaysWatered, neverWatered, isFlower, manaInfusable;
+        public List<Season> seasons = new List<Season>();
+    }
+    public class ForageTreeSaveData { public virtual bool spot1 { get; set; } public virtual bool spot2 { get; set; } public virtual bool spot3 { get; set; } }
+    public static class GreenhouseUtilities
+    {
+        public static bool TryGetGreenhouseSeason(string sceneName, out Season season)
+        {
+            season = Season.Winter;
+            return sceneName == "GreenHouse_Winter";
+        }
+    }
+
     public class SeedData : ItemData { }
     public class CropSaveData
     {
+        public virtual int dayPlanted { get; set; }
+        public virtual int stage { get; set; }
+        public virtual FertilizerType fertilizerType { get; set; }
+        public virtual IList<ScareCrowEffect> scareCrowEffects { get; set; } = new List<ScareCrowEffect>();
+        public virtual bool manaInfused { get; set; }
+        public virtual bool stolen { get; set; }
         public virtual bool dead { get; set; }
         public virtual bool frozen { get; set; }
         public virtual bool onFire { get; set; }
@@ -522,7 +570,7 @@ namespace Wish
 
     public class ItemAmount { public virtual Item item { get; set; } public virtual int amount { get; set; } }
     public class ItemCraftInfo { public virtual float craftTime { get; set; } public virtual Item item { get; set; } public virtual int amount { get; set; } }
-    public class CraftingTableData { public virtual IList<ItemCraftInfo> items { get; set; } = new List<ItemCraftInfo>(); public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
+    public class CraftingTableData { public virtual float timeStart { get; set; } public virtual IList<ItemCraftInfo> items { get; set; } = new List<ItemCraftInfo>(); public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
     public class Prefabs : SingletonBehaviour<Prefabs> { public ItemIcon ItemIcon = new ItemIcon(); }
 
     public class Pickup : MonoBehaviour
@@ -533,6 +581,11 @@ namespace Wish
         public static void Spawn(float x, float y, float z, Item item, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
         {
             ground.Add(item.ID() + "x" + amount);
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static void Spawn(float x, float y, float z, int id, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
+        {
+            ground.Add(id + "x" + amount + "@" + x + "," + y);
         }
     }
 
@@ -713,6 +766,70 @@ namespace Wish
                 yield return null;
             }
             opening = false;
+        }
+    }
+
+    // Bee boxes and the like: collected goods land at the player's feet, and some start over by themselves.
+    public class CraftingMachine : Decoration
+    {
+        protected CraftingTableData craftingData = new CraftingTableData();
+        protected bool opening;
+        public bool Opening { get { return opening; } }
+        public CraftingTableData Data { get { return craftingData; } }
+        public int bubbles, saves, exp, started, collects, breaks;
+        public void Finish(int item, int amount)
+        {
+            craftingData.completeItems.Add(new ItemAmount { item = new NormalItem(item), amount = amount });
+            SetNotificationBubble(new NormalItem(item), amount);
+        }
+        public override void SaveMeta() { saves++; }
+        public virtual void CheckCraftTime() { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SetNotificationBubble(Item item, int amount) { bubbles++; }
+        protected System.Collections.IEnumerator OpenRoutine()
+        {
+            opening = true;
+            collects++;
+            exp += 15;
+            var completeItems = new List<ItemAmount>(craftingData.completeItems);
+            craftingData.completeItems.Clear();
+            SaveMeta();
+            foreach (var done in completeItems)
+            {
+                if (done.item.ID() == breaks) throw new System.InvalidOperationException("machine");
+                Pickup.Spawn(Player.Instance.GraphicsPosition.x, Player.Instance.GraphicsPosition.y, Player.Instance.Graphics.position.z, done.item, done.amount);
+                yield return null;
+            }
+            opening = false;
+            started++;
+        }
+    }
+
+    public class FishingNet : Decoration
+    {
+        protected CraftingTableData craftingData = new CraftingTableData();
+        protected bool opening;
+        public CraftingTableData Data { get { return craftingData; } }
+        public int casts;
+        public void Finish(int item, int amount)
+        {
+            craftingData.completeItems.Add(new ItemAmount { item = new NormalItem(item), amount = amount });
+            SetNotificationBubble(new NormalItem(item), amount);
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SetNotificationBubble(Item item, int amount) { }
+        protected System.Collections.IEnumerator OpenRoutine()
+        {
+            opening = true;
+            var completeItems = new List<ItemAmount>(craftingData.completeItems);
+            craftingData.completeItems.Clear();
+            foreach (var done in completeItems)
+            {
+                Pickup.Spawn(Player.Instance.GraphicsPosition.x, Player.Instance.GraphicsPosition.y, Player.Instance.Graphics.position.z, done.item, done.amount);
+                yield return null;
+            }
+            opening = false;
+            casts++;
         }
     }
 
@@ -929,6 +1046,7 @@ namespace Wish
         public virtual ushort x { get; set; }
         public virtual ushort y { get; set; }
         public virtual int id { get; set; }
+        public virtual short sceneID { get; set; }
         public virtual byte[] meta { get; set; }
     }
 
@@ -1042,6 +1160,7 @@ namespace Wish
     public class ItemInfoDatabase : SingletonBehaviour<ItemInfoDatabase>
     {
         public Dictionary<int, ItemSellInfo> allItemSellInfos = new Dictionary<int, ItemSellInfo>();
+        public Dictionary<int, CropInfo> cropInfos = new Dictionary<int, CropInfo>();
     }
 
     public class LocalizeText
@@ -1081,6 +1200,7 @@ namespace Wish
         public static int Day { get; set; }
         public static int MonthDay { get { return (Day - 1) % 28 + 1; } }
         public Season Season { get; set; }
+        public System.DateTime Time { get; set; } = new System.DateTime(1, 2, 1, 6, 0, 0);
     }
 
     public class Cutscene : MonoBehaviour
@@ -1088,11 +1208,14 @@ namespace Wish
         public static bool Active { get; set; }
     }
 
+    public class EncylopediaData { }
+
     public class CharacterData
     {
         public virtual string characterName { get; set; }
         public Dictionary<string, Dictionary<string, byte[]>> QuestData { get; } = new Dictionary<string, Dictionary<string, byte[]>>();
         public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>();
+        public Dictionary<short, EncylopediaData> Encylopdeia { get; } = new Dictionary<short, EncylopediaData>();
         public Dictionary<string, float> Relationships { get; } = new Dictionary<string, float>();
     }
 
@@ -1109,6 +1232,8 @@ namespace Wish
         public static int Tickets { get; set; }
         public WorldData CurrentWorld { get; set; }
         public GameSaveData CurrentSave { get; set; }
+        public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();
+        public FarmingTileInfo GetFarmingInfo(Vector2Int position, short sceneIndex) { FarmingTileInfo info; return soil.TryGetValue(position, out info) ? info : FarmingTileInfo.Blank; }
         public HashSet<string> progress = new HashSet<string>();
         public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
         public System.Action<KeyValuePair<string, bool>> onCharacter;
@@ -1296,6 +1421,7 @@ namespace Wish
     public class AI : MonoBehaviour
     {
         public string Scene { get; set; }
+        public bool Active { get; set; } = true;
     }
 
     public class NPCAI : AI
@@ -1326,8 +1452,63 @@ namespace Wish
         }
     }
 
+    public class AnimalPositionData
+    {
+        public virtual byte hunger { get; set; } = 2;
+        public bool Hungry { get { return hunger < 2; } }
+        public virtual bool droppedItem { get; set; }
+        public virtual bool temporary { get; set; }
+        public virtual bool hasPetted { get; set; }
+        public virtual float relationship { get; set; }
+    }
+
+    public class AnimalItem : NormalItem
+    {
+        public AnimalItem() : base(13000) { }
+        public virtual AnimalPositionData animalData { get; set; } = new AnimalPositionData();
+    }
+
+    // Like the game: feeding takes one from the held slot, and either way what it gives lands at its feet.
+    public class Animal : AI
+    {
+        public const int Food = 13201, Tag = 13202;
+        public AnimalItem animalItem = new AnimalItem();
+        public int product, fed, petted, shown;
+        public bool breaks;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Interact(int interactType)
+        {
+            if (interactType != 0 || Player.Instance.CurrentItem.ID() == Tag) return;
+            if (Player.Instance.CurrentItem.ID() == Food && animalItem.animalData.Hungry && !animalItem.animalData.temporary) FeedAnimal();
+            else PetAnimal();
+        }
+        public void SetupAnimalCanvas() { shown++; }
+        private void FeedAnimal()
+        {
+            if (breaks) throw new System.InvalidOperationException("animal");
+            fed++;
+            animalItem.animalData.hunger = 2;
+            Player.Instance.Inventory.RemoveItemAt(Player.Instance.ItemIndex, 1);
+            AttemptToDropItem();
+        }
+        private void PetAnimal()
+        {
+            if (breaks) throw new System.InvalidOperationException("animal");
+            petted++;
+            animalItem.animalData.hasPetted = true;
+            AttemptToDropItem();
+        }
+        private void AttemptToDropItem()
+        {
+            if (animalItem.animalData.droppedItem) return;
+            Pickup.Spawn(transform.position.x, transform.position.y, transform.position.z, product, 1);
+            animalItem.animalData.droppedItem = true;
+        }
+    }
+
     public class NPCManager : SingletonBehaviour<NPCManager>
     {
+        public Dictionary<AnimalPositionData, Animal> animals = new Dictionary<AnimalPositionData, Animal>();
         public Dictionary<string, NPCAI> npcs = new Dictionary<string, NPCAI>();
         public Dictionary<string, NPCAI> _npcs = new Dictionary<string, NPCAI>();
         public NPCAI GetRealNPC(string npcName) { NPCAI n; return _npcs.TryGetValue(npcName, out n) ? n : null; }

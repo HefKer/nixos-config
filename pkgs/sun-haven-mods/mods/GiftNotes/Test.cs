@@ -247,6 +247,7 @@ static class Test
         World();
         log.Add("quest", new Quest { questAsset = new QuestAsset() });
         Is(Card(), null, "no card on other days");
+        Is(GiftNotes.Plugin.Birthdays().Count, 0, "nor a name for Farm Rounds");
         DayCycle.Day = 18;
         var card = Card();
         Is(card.questName.text, "Wesley's birthday", "a card on the day");
@@ -257,11 +258,13 @@ static class Test
         LocalizeText.terms["RNPC.Wesley.Likes"] = "Honey, Snobfish, Grapes, and Tea";
         GameSave.Instance.progress.Add("WesleyMagazine");
         Is(Card().questDescription.text, "- Give them a gift today\n- Likes Honey, Snobfish, Grapes", "ideas from the journal");
+        Is(string.Join(" ", GiftNotes.Plugin.Birthdays().ToArray()), "Wesley", "whose it is, for Farm Rounds");
         Give(wesley, Tea);
         Give(wesley, Pie);
         Is(Card().questDescription.text, "- Give them a gift today\n- Likes Pot Pie, Tea", "best what was tried");
         wesley.gaveGiftForDay = true;
         Is(Card(), null, "gone after the gift");
+        Is(GiftNotes.Plugin.Birthdays().Count, 0, "from both");
         wesley.gaveGiftForDay = false;
         Is(Card() != null, true, "back");
         DayCycle.Instance.Season = Season.Fall;

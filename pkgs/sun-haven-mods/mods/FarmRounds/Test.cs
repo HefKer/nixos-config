@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using Wish;
+using static Testing;
+
+// Stand in for the other mods, found by name.
+namespace QuestGuide
+{
+    public static class Plugin
+    {
+        public static string to, asked;
+        public static bool Lead(string heading, string what, string npc, string scene, float x, float y)
+        {
+            to = to == heading ? null : heading;
+            asked = what + "|" + scene + "|" + x + "," + Math.Round(y, 2);
+            return true;
+        }
+        public static string Leading() { return to; }
+    }
+}
+
+namespace GiftNotes { public static class Plugin { public static List<string> today = new List<string>(); public static List<string> Birthdays() { return today; } } }
+
+namespace ItemMarks
+{
+    public static class Plugin
+    {
+        public static Dictionary<int, int> museum = new Dictionary<int, int>();
+        public static Dictionary<int, string> quests = new Dictionary<int, string>();
+        public static Dictionary<int, int> MuseumWants() { return museum; }
+        public static Dictionary<int, string> QuestWants() { return quests; }
+    }
+}
+
+namespace ChestTerminal
+{
+    public static class Plugin
+    {
+        public static List<string> portal = new List<string>();
+        public static HashSet<int> dishes = new HashSet<int>();
+        public static List<string> Regrets() { return portal; }
+        public static string DishLine(int id) { return dishes.Contains(id) ? "Soup" : null; }
+    }
+}
+
+static class Test
+{
+    const int Wheat = 12000, Flower = 12107, Always = 12050, BeeBox = 9360, Net = 10455, Tree = 700;
+    static FarmRounds.Plugin plugin;
+    static QuestList log;
+    static ushort spot;
+    static Dictionary<short, Dictionary<DecorationKey, DecorationPositionData>> world;
+
+    static void Start(string settings = "")
+    {
+        plugin = Launch<FarmRounds.Plugin>(FarmRounds.Plugin.Id, settings);
+        NotificationStack.Instance = new NotificationStack();
+        log = new QuestList();
+        Player.Instance = new Player { QuestList = log };
+        GameManager.Multiplayer = GameManager.SceneTransitioning = false;
+        GameSave.Instance = new GameSave { CurrentWorld = new WorldData(), CurrentSave = new GameSaveData() };
+        world = GameSave.Instance.CurrentWorld.Decorations;
+        world[1] = new Dictionary<DecorationKey, DecorationPositionData>();
+        world[2] = new Dictionary<DecorationKey, DecorationPositionData>();
+        world[9] = new Dictionary<DecorationKey, DecorationPositionData>();
+        SceneSettingsManager.Instance = new SceneSettingsManager();
+        SceneSettingsManager.Instance.sceneDictionary[1] = new SceneSettings { sceneName = "2PlayerFarm" };
+        SceneSettingsManager.Instance.sceneDictionary[2] = new SceneSettings { sceneName = "NelvariFarm" };
+        SceneSettingsManager.Instance.sceneDictionary[9] = new SceneSettings { sceneName = "Town10" };
+        ScenePortalManager.ActiveSceneName = "2PlayerFarm";
+        ScenePortalManager.ActiveSceneIndex = 1;
+        NPCManager.Instance = new NPCManager();
+        ChestManager.associatedChests.Clear();
+        UnityEngine.Object.scene.Clear();
+        DayCycle.Instance = new DayCycle();
+        DayCycle.Day = 10;
+        DialogueController.Instance = new DialogueController();
+        ItemInfoDatabase.Instance = new ItemInfoDatabase();
+        var crops = ItemInfoDatabase.Instance.cropInfos;
+        crops[Wheat] = new CropInfo { cropStages = new[] { 0, 0, 1, 2, 4 }, seasons = new List<Season> { Season.Spring } };
+        crops[Flower] = new CropInfo { cropStages = new[] { 0, 3 }, isFlower = true };
+        crops[Always] = new CropInfo { cropStages = new[] { 0, 9 }, alwaysWatered = true };
+        ItemInfoDatabase.Instance.allItemSellInfos[Tree] = new ItemSellInfo { name = "Apple Tree", decorationType = DecorationType.FruitTrees };
+        foreach (var item in new[] { "11000 Wheat", "15114 Bluegill", "15104 Sunfish" })
+            ItemInfoDatabase.Instance.allItemSellInfos[int.Parse(item.Split(' ')[0])] = new ItemSellInfo { name = item.Split(' ')[1] };
+        QuestGuide.Plugin.to = null;
+        GiftNotes.Plugin.today.Clear();
+        ItemMarks.Plugin.museum.Clear();
+        ItemMarks.Plugin.quests.Clear();
+        ChestTerminal.Plugin.portal.Clear();
+        ChestTerminal.Plugin.dishes.Clear();
+        spot = 0;
+        Quest("Fetch", 0);
+    }
+
+    static Quest Quest(string name, int days)
+    {
+        var quest = new Quest { questAsset = new QuestAsset { questName = name, daysToDo = days } };
+        log.Add(name, quest);
+        return quest;
+    }
+
+    static DecorationPositionData Put(short scene, int id, object meta, FarmingTileInfo soil = FarmingTileInfo.Watered)
+    {
+        spot++;
+        var bytes = meta == null ? null : new byte[1];
+        if (meta != null) Decoration.saved[bytes] = meta;
+        GameSave.Instance.soil[new Vector2Int(spot, 5)] = soil;
+        return world[scene][new DecorationKey { X = spot }] = new DecorationPositionData { id = id, x = (ushort)(spot * 6), y = 30, sceneID = scene, meta = bytes };
+    }
+
+    static CropSaveData Planted(int day) { return new CropSaveData { dayPlanted = day }; }
+
+    static void Pass(float seconds = 20f)
+    {
+        Time.unscaledTime += seconds;
+        for (var i = 0; i < 8; i++) Call(plugin, "Update");
+        log.Refresh();
+    }
+
+    static QuestTrackingDescription Card(string name)
+    {
+        var t = log.Tracked.Find(name);
+        return t && !t.gameObject.destroyed ? t.GetComponent<QuestTrackingDescription>() : null;
+    }
+
+    static string Shown(string name = "Farm Rounds")
+    {
+        var card = Card(name);
+        return card ? card.questName.text + ": " + card.questDescription.text.Replace("\n", " ") : null;
+    }
+
+    static void Crops()
+    {
+        Start();
+        Pass();
+        Is(Shown(), null, "nothing to do: no card");
+        Put(1, Wheat, Planted(6));
+        Put(1, Wheat, Planted(7));
+        Put(1, Wheat, Planted(7), FarmingTileInfo.Hoed);
+        Put(1, Wheat, new CropSaveData { dayPlanted = 7, fertilizerType = FertilizerType.Fire2 });
+        Put(1, Wheat, new CropSaveData { dayPlanted = 7, stage = 4 });
+        Put(1, Wheat, new CropSaveData { dayPlanted = 1, dead = true });
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Put(1, Always, Planted(9), FarmingTileInfo.Hoed);
+        Put(1, 0, Planted(1));
+        Put(2, Wheat, Planted(1));
+        Put(9, Wheat, Planted(1));
+        Pass();
+        Is(Shown(), "Farm rounds: - 3 ripe crops - 2 dry crops - 1 ripe crop, Nel'Vari", "by farm, the one here first, not the towns'");
+        Is(Card("Farm Rounds").enabled, false, "the copy opens no quest");
+        Is(log.Tracked.sizeDelta.y, 40f + 39f + 20f + 6f, "the list makes room");
+        world[1].Clear();
+        Pass(5f);
+        Is(Shown().StartsWith("Farm rounds: - 3 ripe"), true, "counted only now and then");
+        ScenePortalManager.ActiveSceneIndex = 2;
+        ScenePortalManager.ActiveSceneName = "NelvariFarm";
+        Pass(0f);
+        Is(Shown(), "Farm rounds: - 1 ripe crop", "but at once in another area");
+        world[2].Clear();
+        Pass();
+        Is(Shown(), null, "all done: gone");
+    }
+
+    static void Flowers()
+    {
+        Start();
+        Put(1, Flower, Planted(2));
+        Pass();
+        Is(Shown(), "Farm rounds: - 1 ripe crop", "a grown flower");
+        Put(1, BeeBox, null);
+        Pass();
+        Is(Shown(), null, "but not beside bee boxes");
+    }
+
+    static void Machines()
+    {
+        Start();
+        DayCycle.Instance.Time = new DateTime(1, 2, 3, 12, 0, 0);
+        var now = 12 * 60 + 3 * 24 * 60 + 28 * 24 * 60f;
+        Put(1, Net, new CraftingTableData { completeItems = new List<ItemAmount> { new ItemAmount { item = new NormalItem(1), amount = 1 } } });
+        Put(1, Net, new CraftingTableData { timeStart = now - 60f, items = new List<ItemCraftInfo> { new ItemCraftInfo { craftTime = 60f } } });
+        Put(1, Net, new CraftingTableData { timeStart = now - 60f, items = new List<ItemCraftInfo> { new ItemCraftInfo { craftTime = 61f } } });
+        Put(1, Net, new CraftingTableData());
+        Put(1, Tree, new ForageTreeSaveData { spot2 = true });
+        Put(1, Tree, new ForageTreeSaveData());
+        Pass();
+        Is(Shown(), "Farm rounds: - 1 tree with fruit - 2 full machines", "full ones, those done by the clock too");
+    }
+
+    static void Animals()
+    {
+        Start();
+        foreach (var scene in new[] { "Tier1Barn0", "2PlayerFarm", "Town10" })
+        {
+            var cow = new Animal { Scene = scene };
+            cow.transform.position = new Vector3(4f, 7f, 0f);
+            cow.animalItem.animalData.hunger = 1;
+            cow.animalItem.animalData.hasPetted = scene == "2PlayerFarm";
+            NPCManager.Instance.animals[cow.animalItem.animalData] = cow;
+        }
+        Pass();
+        Is(Shown(), "Farm rounds: - 2 hungry animals - 1 animal to pet", "the player's animals");
+        Click(1);
+        Is(QuestGuide.Plugin.asked, "1 animal to pet|Tier1Barn0|4,7", "a click leads there");
+        log.Refresh();
+        Is(Shown(), "Farm rounds: - 2 hungry animals - <color=#92FF86>1 animal to pet</color>", "and shows which");
+        Click(1);
+        Is(QuestGuide.Plugin.to, null, "a second one stops");
+    }
+
+    static void Click(int line) { Card("Farm Rounds").transform.Find("Line " + line).GetComponent<Button>().onClick.Invoke(); }
+
+    static void Clicks()
+    {
+        Start();
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Pass();
+        Click(0);
+        Is(QuestGuide.Plugin.asked, "1 dry crop|2PlayerFarm|1,7.07", "to the crop");
+
+        Start("[Card]\nShow what the farms need = false\n");
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Pass();
+        Is(Shown(), null, "switched off");
+        Start();
+        log.questLog.Clear();
+        log.quests.Clear();
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Pass();
+        Is(Shown(), null, "no quest to copy the look from");
+        GameManager.SceneTransitioning = true;
+        Pass();
+        Player.Instance = null;
+        Pass();
+        Is(NotificationStack.Instance.shown.Count, 0, "between areas and without a player");
+    }
+
+    static string Season_() { return Shown("Farm Rounds Season"); }
+
+    static void LastDays()
+    {
+        Start();
+        var had = GameSave.Instance.CurrentSave.characterData.Encylopdeia;
+        ItemMarks.Plugin.museum[15114] = 1;
+        ItemMarks.Plugin.museum[15104] = 1;
+        ItemMarks.Plugin.quests[11000] = "Bread";
+        had[15104] = had[11000] = new EncylopediaData();
+        DayCycle.Day = 23;
+        Pass();
+        Is(Season_(), "Last days of Spring: - Plant Wheat by day 24 (quest)", "no fish never caught, nor summer's");
+        had[15114] = new EncylopediaData();
+        Pass();
+        Is(Season_(), "Last days of Spring: - Catch Bluegill (museum) - Plant Wheat by day 24 (quest)", "one caught before");
+        DayCycle.Day = 24;
+        Pass();
+        Is(Season_().Contains("Plant Wheat today"), true, "the last day for it");
+        DayCycle.Day = 25;
+        Pass();
+        Is(Season_(), "Last days of Spring: - Catch Bluegill (museum)", "too late to plant");
+        Player.Instance.Inventory.held[15114] = 1;
+        Pass();
+        Is(Season_(), null, "one in the bag is enough");
+        Player.Instance.Inventory.held.Clear();
+        ItemMarks.Plugin.museum.Clear();
+        ChestTerminal.Plugin.dishes.Add(15114);
+        Pass();
+        Is(Season_(), "Last days of Spring: - Catch Bluegill (new dish)", "for a dish");
+        DayCycle.Day = 20;
+        Pass();
+        Is(Season_(), null, "only in the last week");
+    }
+
+    static string Bed(int hour = 22)
+    {
+        DayCycle.Instance.Time = new DateTime(1, 2, 3, hour, 0, 0);
+        Player.Instance.RequestSleep(null);
+        return string.Join("|", DialogueController.Instance.shown.dialogueText.ToArray()).Replace("\n", " / ");
+    }
+
+    static void Sleeping()
+    {
+        Start();
+        Is(Bed(), "Sleep?", "nothing to miss: the game's question");
+        var hay = Quest("Hay", 3);
+        hay.progress["Days"] = BitConverter.GetBytes(2f);
+        Is(Bed(), "Sleep?", "one more day for it");
+        hay.progress["Days"] = BitConverter.GetBytes(3f);
+        GiftNotes.Plugin.today.Add("Lynn");
+        ChestTerminal.Plugin.portal.Add("2 Ruby");
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Put(2, Wheat, null, FarmingTileInfo.Hoed);
+        Is(Bed(), "Before you sleep: / Last day for Hay / Lynn's birthday, no gift yet / Still needed, but in the portal: 2 Ruby / 2 dry crops: Sun Haven, Nel'Vari|Sleep?", "all of it, before the question");
+        DialogueController.Instance.Pick(0);
+        Is(Player.Instance.slept, 1, "whose answers still work");
+        Is(Bed(12), "Sleep?", "at noon the game only says no");
+        DialogueController.Instance.PushDialogue(new DialogueNode { dialogueText = new List<string> { "Hi" }, responses = new Dictionary<int, Response> { { 0, new Response() } } });
+        Is(DialogueController.Instance.shown.dialogueText.Count, 1, "other talk is left alone");
+        Start("[Bed]\nRemind before bed = false\n");
+        GiftNotes.Plugin.today.Add("Lynn");
+        Is(Bed(), "Sleep?", "switched off");
+    }
+
+    static void Breaking()
+    {
+        Start();
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Pass();
+        Is(Shown() != null, true, "shown");
+        ItemInfoDatabase.Instance.cropInfos = null;
+        Pass();
+        Pass();
+        Is(Shown(), null, "a card that can't be counted goes");
+        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Farm Rounds: showing what the farms need is off, the game changed", "told once");
+        Is(Bed(), "Sleep?", "and sleeping still works");
+    }
+
+    static int Main()
+    {
+        Crops();
+        Flowers();
+        Machines();
+        Animals();
+        Clicks();
+        LastDays();
+        Sleeping();
+        Breaking();
+        return Done();
+    }
+}

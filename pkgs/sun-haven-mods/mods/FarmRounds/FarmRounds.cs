@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using Shared;
+using UnityEngine;
+using Wish;
+
+namespace FarmRounds
+{
+    [BepInPlugin(Id, Name, "1.0.0")]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Id = "hefker.sunhaven.farmrounds";
+        public const string Name = "Farm Rounds";
+
+        const string Rounds = "showing what the farms need", Last = "showing what goes out of season", Bedtime = "reminding before bed";
+        const float CountEvery = 15f;
+        const int MostJobs = 8, MostLast = 5, MostBedtime = 5;
+
+        static Parts parts;
+        static ConfigEntry<bool> rounds, last, bedtime;
+        static FieldInfo trackingPanel;
+        static Card farms, season;
+        static List<Job> jobs;
+        static IEnumerator<bool> counting;
+        static List<Job> counted;
+        static List<string> leaving;
+        static float nextCount;
+        static int countedIn, countedOn;
+        static bool asking;
+        // Quest Guide's arrow, and where it leads now.
+        static Func<string, string, string, string, float, float, bool> lead;
+        static Func<string> leading;
+        static Func<List<string>> birthdays, regrets;
+        static bool lookedForOthers;
+
+        void Awake()
+        {
+            parts = new Parts(Name, Logger);
+            jobs = new List<Job>();
+            leaving = new List<string>();
+            farms = new Card("Farm Rounds");
+            season = new Card("Farm Rounds Season");
+            counting = null;
+            nextCount = 0f;
+            countedIn = countedOn = -1;
+            trackingPanel = null;
+            LastChance.Forget();
+            asking = lookedForOthers = false;
+            rounds = Config.Bind("Card", "Show what the farms need", true,
+                "A card among your tracked quests lists ripe and dry crops, fruit, full machines and animals on every farm. Click a line to be led there.");
+            last = Config.Bind("Card", "Show what goes out of season", true,
+                "In a season's last week, a card lists fish and crops you have had before that the museum, a quest or a dish not eaten yet still needs.");
+            bedtime = Config.Bind("Bed", "Remind before bed", true,
+                "Going to bed first shows what you would miss: a quest's last day, a birthday without a gift, something needed in the shipping portal, dry crops and hungry animals.");
+            var harmony = new Harmony(Id);
+            Stock.Forget();
+            parts.Start(Rounds, () =>
+            {
+                Recipes.Read("recipes.txt");
+                Tracker(harmony);
+            });
+            parts.Start(Last, () =>
+            {
+                Farm.Read("chests.txt");
+                Recipes.Read("recipes.txt");
+                Tracker(harmony);
+            });
+            parts.Start(Bedtime, () =>
+            {
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Player), "RequestSleep")), Parts.Patch(typeof(Plugin), "BeforeSleep"), finalizer: Parts.Patch(typeof(Plugin), "AfterSleep"));
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(DialogueController), "PushDialogue")), Parts.Patch(typeof(Plugin), "BeforeDialogue"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Rounds, rounds.Value) + ", " + parts.State(Last, last.Value) + ", " + parts.State(Bedtime, bedtime.Value));
+        }
+
+        static void Tracker(Harmony harmony)
+        {
+            if (trackingPanel != null) return;
+            trackingPanel = Parts.Need(AccessTools.DeclaredField(typeof(QuestList), "questTrackingPanel"));
+            harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "ResizeQuestTrackingPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterTracker"));
+        }
+
+        void Update()
+        {
+            parts.Tell();
+            Try(Rounds, Count);
+        }
+
+        static void Try(string part, Action work)
+        {
+            if (parts.Off(part)) return;
+            try { work(); }
+            catch (Exception e) { parts.TurnOff(part, e); }
+        }
+
+        // One area a frame: a farm holds thousands of things.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Count()
+        {
+            if (!Player.Instance || GameManager.SceneTransitioning || ScenePortalManager.ActiveSceneIndex < 0)
+            {
+                counting = null;
+                return;
+            }
+            if (counting == null)
+            {
+                if (Time.unscaledTime < nextCount && countedIn == ScenePortalManager.ActiveSceneIndex && countedOn == DayCycle.Day) return;
+                nextCount = Time.unscaledTime + CountEvery;
+                countedIn = ScenePortalManager.ActiveSceneIndex;
+                countedOn = DayCycle.Day;
+                counted = new List<Job>();
+                counting = Chores.Count(counted).GetEnumerator();
+                Try(Last, () => leaving = last.Value ? LastChance.Look() : new List<string>());
+            }
+            if (counting.MoveNext()) return;
+            counting = null;
+            var here = Farm.Of(ScenePortalManager.ActiveSceneName);
+            jobs = counted.OrderBy(j => j.Farm == here ? 0 : 1).ThenBy(j => Array.IndexOf(Farm.All, j.Farm)).ThenBy(j => j.Kind).ToList();
+        }
+
+        static void LookForOthers()
+        {
+            if (lookedForOthers) return;
+            lead = Others.Find<Func<string, string, string, string, float, float, bool>>("QuestGuide.Plugin", "Lead");
+            leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
+            birthdays = Others.Find<Func<List<string>>>("GiftNotes.Plugin", "Birthdays");
+            regrets = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Regrets");
+            lookedForOthers = true;
+        }
+
+        static void AfterTracker(QuestList __instance)
+        {
+            Try(Rounds, () => ShowJobs(__instance));
+            Try(Last, () => season.Show(__instance, (Transform)trackingPanel.GetValue(__instance), "Last days of " + SingletonBehaviour<DayCycle>.Instance.Season,
+                last.Value ? Cut(leaving, MostLast) : new List<string>(), null));
+            if (parts.Off(Rounds)) farms.Remove();
+            if (parts.Off(Last)) season.Remove();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void ShowJobs(QuestList log)
+        {
+            LookForOthers();
+            var here = Farm.Of(ScenePortalManager.ActiveSceneName);
+            var now = leading == null ? null : leading();
+            var shown = rounds.Value ? jobs : new List<Job>();
+            var lines = Cut(shown.Select(j =>
+            {
+                var line = j.Text + (j.Farm == here ? "" : ", " + j.Farm.Name);
+                return now == j.Heading ? "<color=" + Vanilla.Green + ">" + line + "</color>" : line;
+            }).ToList(), MostJobs);
+            farms.Show(log, (Transform)trackingPanel.GetValue(log), "Farm rounds", lines, lead == null ? (Action<int>)null : i =>
+            {
+                if (i >= shown.Count) return;
+                var job = shown[i];
+                Try(Rounds, () => lead(job.Heading, job.Text, null, job.Scene, job.X, job.Y));
+            });
+        }
+
+        static List<string> Cut(List<string> lines, int most)
+        {
+            return lines.Count <= most ? lines : lines.Take(most - 1).Concat(new[] { "and " + (lines.Count - most + 1) + " more" }).ToList();
+        }
+
+        static void BeforeSleep() { asking = true; }
+        static void AfterSleep() { asking = false; }
+
+        // The question comes last, so its answers stay with it.
+        static void BeforeDialogue(DialogueNode dialogue)
+        {
+            if (!asking) return;
+            asking = false;
+            // Too early in the day the game only says so.
+            if (!bedtime.Value || dialogue.responses == null || dialogue.responses.Count == 0) return;
+            Try(Bedtime, () =>
+            {
+                var lines = Missed();
+                if (lines.Count > 0) dialogue.dialogueText.Insert(0, "Before you sleep:\n" + string.Join("\n", Cut(lines, MostBedtime).ToArray()));
+            });
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static List<string> Missed()
+        {
+            LookForOthers();
+            var lines = new List<string>();
+            foreach (var quest in Player.Instance.QuestList.questLog.Values.Select(q => q.quest))
+                if (quest.questAsset.daysToDo > 0 && quest.questAsset.daysToDo - (int)quest.GetProgress("Days") <= 0)
+                    lines.Add("Last day for " + quest.questAsset.LocalizedQuestName);
+            if (birthdays != null) lines.AddRange(birthdays().Select(n => n + "'s birthday, no gift yet"));
+            var needed = regrets == null ? new List<string>() : regrets();
+            if (needed.Count > 0) lines.Add("Still needed, but in the portal: " + string.Join(", ", Cut(needed, 3).ToArray()));
+            if (!parts.Off(Rounds))
+            {
+                // What was done since the last count is off the list.
+                var now = new List<Job>();
+                foreach (var _ in Chores.Count(now)) { }
+                foreach (var kind in new[] { Kind.Dry, Kind.Hungry })
+                {
+                    var some = now.Where(j => j.Kind == kind).ToList();
+                    if (some.Count > 0) lines.Add(Job.Say(kind, some.Sum(j => j.Amount)) + ": " + string.Join(", ", some.Select(j => j.Farm.Name).ToArray()));
+                }
+            }
+            return lines;
+        }
+    }
+}
