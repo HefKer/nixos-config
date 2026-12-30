@@ -200,6 +200,35 @@ static class Test
         Tick();
     }
 
+    // For Gift Notes and Crafting Book.
+    static void LedElsewhere()
+    {
+        World("Town10");
+        Enter("Town10", "Hospital 10 20");
+        Is(QuestGuide.Plugin.Lead("Gift for Dr. Wornhardt", "Give them a gift", "Wornhardt", null, 0f, 0f), false, "no quest whose card it could copy");
+        var b = Add("board", new QuestAsset());
+        UIHandler.InventoryOpen = true;
+        Is(QuestGuide.Plugin.Lead("Gift for Dr. Wornhardt", "Give them a gift", "Wornhardt", null, 0f, 0f), true, "to an NPC");
+        Is(UIHandler.InventoryOpen, false, "the menu closes");
+        Is(Tick(), "Give them a gift | Hospital", "the way there");
+        Is(Target(), "10 20", "through the door");
+        Is(QuestGuide.Plugin.Leading(), "Gift for Dr. Wornhardt", "which one it is");
+        Is(Label(b), "Guide me", "no quest is guided");
+        Enter("Hospital");
+        Is(Tick(), "Give them a gift | ", "inside");
+        Player.Instance.transform.position = new Vector3(49f, 60f, 0f);
+        Is(Tick(), null, "over once there");
+        QuestGuide.Plugin.Lead("Anvil", "Craft it here", null, "Hospital", 90f, 60f);
+        Tick();
+        Is(Target(), "90 60", "to a spot");
+        Click(b);
+        Is(QuestGuide.Plugin.Leading(), null, "a quest takes over");
+        Click(b);
+        QuestGuide.Plugin.Lead("Anvil", "Craft it here", null, "Hospital", 90f, 60f);
+        QuestGuide.Plugin.Lead("Anvil", "Craft it here", null, "Hospital", 90f, 60f);
+        Is(Tick(), null, "the same again stops it");
+    }
+
     // As Track Anything makes them.
     static void OwnPlace()
     {
@@ -359,6 +388,7 @@ static class Test
         FetchQuest();
         OtherQuests();
         OwnPlace();
+        LedElsewhere();
         Sources();
         Screen();
         ArrowPicture();

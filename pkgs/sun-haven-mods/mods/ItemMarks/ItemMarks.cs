@@ -19,20 +19,25 @@ namespace ItemMarks
     {
         public const string Id = "hefker.sunhaven.itemmarks";
         public const string Name = "Item Marks";
-        public const string MuseumMark = "MuseumMark", QuestMark = "QuestMark", FoodMark = "FoodMark";
+        public const string MuseumMark = "MuseumMark", QuestMark = "QuestMark", FoodMark = "FoodMark", GiftMark = "GiftMark";
 
         internal const string Museum = "marking what the museum needs";
         internal const string Quests = "marking what a quest needs";
         internal const string Food = "marking food you haven't eaten";
+        internal const string Gifts = "marking gifts";
         const string Tooltip = "hiding Already donated";
         const string Reasons = "saying what items are needed for";
-        const float LookEvery = 2f;
+        const float LookEvery = 2f, Slot = 28f;
 
         static Parts parts;
         static float nextLook;
         static HashSet<int> museum;
         // By item, the quests that want it and how many.
         static Dictionary<int, string> quests;
+        // By item, who likes it: empty without Gift Notes.
+        static Dictionary<int, string> liked;
+        static Func<Dictionary<int, string>> likedBy;
+        static bool lookedForGifts;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
         static int eatenCount;
@@ -48,13 +53,16 @@ namespace ItemMarks
             nextLook = 0f;
             museum = new HashSet<int>();
             quests = new Dictionary<int, string>();
+            liked = new Dictionary<int, string>();
+            likedBy = null;
+            lookedForGifts = false;
             filling = null;
             unknown = new HashSet<ItemIcon>();
             eaten = null;
             eatenCount = 0;
             var harmony = new Harmony(Id);
             MethodInfo initialize = null;
-            foreach (var part in new[] { Museum, Quests, Food })
+            foreach (var part in new[] { Museum, Quests, Food, Gifts })
                 parts.Start(part, () =>
                 {
                     if (part == Museum) ItemMarks.Museum.Start();
@@ -79,7 +87,7 @@ namespace ItemMarks
             var other = AccessTools.TypeByName("HiccupsQOLFixes.Features.MuseumTooltip");
             if (other != null)
                 parts.Start(Tooltip, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(other, "Status")), postfix: Parts.Patch(typeof(Plugin), "AfterStatus")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Reasons) + ", " + parts.State(Tooltip, other != null));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Reasons) + ", " + parts.State(Tooltip, other != null));
         }
 
         static void AfterStatus(ref string __result)
@@ -108,6 +116,8 @@ namespace ItemMarks
             var lines = new List<string>();
             string wanted;
             if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
+            string likers;
+            if (liked.TryGetValue(item.ID(), out likers)) lines.Add("<b>Gift for:</b> " + likers);
             var heart = icon ? icon.transform.Find(FoodMark) : null;
             if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> the first one gives a lasting bonus");
             return lines.Count == 0 ? "" : "<align=center><line-height=100%>" + string.Join("\n\n", lines.ToArray()) + "\n\n</line-height></align>";
@@ -118,7 +128,7 @@ namespace ItemMarks
             try { Mark(__instance); }
             catch (Exception e)
             {
-                foreach (var part in new[] { Museum, Quests, Food }) Fail(part, e);
+                foreach (var part in new[] { Museum, Quests, Food, Gifts }) Fail(part, e);
             }
         }
 
@@ -141,6 +151,15 @@ namespace ItemMarks
                     quests = now;
                 });
                 Try(Food, () => changed |= LookEaten());
+                Try(Gifts, () =>
+                {
+                    if (!lookedForGifts) likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
+                    lookedForGifts = true;
+                    if (likedBy == null || !Player.Instance) return;
+                    var now = likedBy();
+                    changed |= !new HashSet<int>(now.Keys).SetEquals(liked.Keys);
+                    liked = now;
+                });
             }
             if (changed) MarkAll();
             else if (unknown.Count > 0) Try(Food, MarkKnown);
@@ -159,6 +178,7 @@ namespace ItemMarks
             if (part == Museum) museum.Clear();
             if (part == Quests) quests.Clear();
             if (part == Food) eaten = null;
+            if (part == Gifts) liked.Clear();
             try { MarkAll(); }
             catch (Exception) { }
         }
@@ -238,9 +258,9 @@ namespace ItemMarks
         {
             var id = icon.item == null ? 0 : icon.item.ID();
             // Down the left edge: the amount is at the bottom right, the hotbar's number top right.
-            var top = -1f;
-            Show(icon, MuseumMark, museum.Contains(id), Badge.Temple, ref top);
-            Show(icon, QuestMark, quests.ContainsKey(id), Badge.Exclamation, ref top);
+            var at = new Vector2(1f, -1f);
+            Show(icon, MuseumMark, museum.Contains(id), Badge.Temple, ref at);
+            Show(icon, QuestMark, quests.ContainsKey(id), Badge.Exclamation, ref at);
             var uneaten = false;
             if (!parts.Off(Food))
                 try { uneaten = Uneaten(icon); }
@@ -249,17 +269,20 @@ namespace ItemMarks
                     Fail(Food, e);
                     return;
                 }
-            Show(icon, FoodMark, uneaten, Badge.Heart, ref top);
+            Show(icon, FoodMark, uneaten, Badge.Heart, ref at);
+            Show(icon, GiftMark, liked.ContainsKey(id), Badge.Present, ref at);
         }
 
-        static void Show(ItemIcon icon, string name, bool on, Badge badge, ref float top)
+        static void Show(ItemIcon icon, string name, bool on, Badge badge, ref Vector2 at)
         {
             var mark = icon.transform.Find(name);
             if (mark) mark.gameObject.SetActive(on);
             if (!on) return;
             var place = mark ? mark.GetComponent<RectTransform>() : Draw(icon, name, badge);
-            place.anchoredPosition = new Vector2(1f, top);
-            top -= badge.Height + 1f;
+            // Two fit above each other in a slot, the rest stand in a second column.
+            if (at.y - badge.Height < -Slot) at = new Vector2(at.x + 12f, -1f);
+            place.anchoredPosition = at;
+            at.y -= badge.Height + 1f;
         }
 
         static RectTransform Draw(ItemIcon icon, string name, Badge badge)

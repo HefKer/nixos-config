@@ -910,8 +910,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-item-marks"></a>**A Sun Haven mod that marks the items worth keeping.** Small
   pictures sit on an item's icon in the bag, hotbar and chests: a temple while the museum still needs
   it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
-  bonus from. The tooltip names each quest and how many it wants. All of it is read from the game while
-  it runs:
+  bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
+  quest and how many it wants, and each person. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
@@ -930,7 +930,9 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were
-  taken, plus what their journal and the things in their home gave away. A birthday shows as a card
+  taken, plus what their journal and the things in their home gave away, what in your bag they haven't
+  tried yet, and what you own that they like. Whoever can still get a gift today has a button that
+  [leads you to them](#sun-haven-quest-guide). A birthday shows as a card
   among your tracked quests until you gave a gift. Notes sit beside the saves, never in them:
   [`pkgs/sun-haven-mods/mods/GiftNotes/`](pkgs/sun-haven-mods/mods/GiftNotes/)
 

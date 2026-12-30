@@ -8,6 +8,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Shared;
+using TMPro;
 using UnityEngine;
 using Wish;
 
@@ -23,16 +24,23 @@ namespace GiftNotes
         const string Hints = "noting hints";
         const string Showing = "showing the notes";
         const string Birthdays = "showing birthdays";
+        const string Round = "showing today's gifts";
+        const string GuideName = "GiftNotesGuide", OwnedName = "GiftNotesOwned";
 
         // Wedding ring, love letter and memory potion: given for what they do, not for taste.
         static readonly HashSet<int> notGifts = new HashSet<int> { 6107, 502, 503 };
         // Objects at home that name what their owner can't stand; all others name what they like.
         static readonly HashSet<string> against = new HashSet<string> { "Anne.Examinable02", "Claude.Examinable04", "Donovan.Examinable05" };
+        const int MostNames = 6;
         static readonly Regex named = new Regex("<color=[^>]*>(.*?)</color>");
 
         static Parts parts;
         static ConfigEntry<bool> birthdays;
         static MethodInfo refuses;
+        // Quest Guide's arrow, and whom it leads to now.
+        static Func<string, string, string, string, float, float, bool> lead;
+        static Func<string> leading;
+        static bool lookedForGuide;
         static FieldInfo giftTable, panels, trackingPanel, trackingHeight;
         static Notes notes;
         static string notesOf;
@@ -44,6 +52,7 @@ namespace GiftNotes
             notes = null;
             notesOf = null;
             cards = new Dictionary<string, QuestTrackingDescription>();
+            lookedForGuide = false;
             birthdays = Config.Bind("Birthdays", "Show birthdays", true,
                 "On the birthday of someone you have met, a card among your tracked quests, until you gave them a gift.");
             var harmony = new Harmony(Id);
@@ -60,6 +69,7 @@ namespace GiftNotes
                 panels = Parts.Need(AccessTools.DeclaredField(typeof(Relationships), "relationshipPanels"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Relationships), "SetupRelationshipPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterPanels"));
             });
+            parts.Start(Round, () => Parts.Need(refuses));
             parts.Start(Birthdays, () =>
             {
                 Parts.Need(giftTable);
@@ -68,7 +78,7 @@ namespace GiftNotes
                 trackingHeight = Parts.Need(AccessTools.DeclaredField(typeof(QuestList), "yPosition"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "ResizeQuestTrackingPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterTracker"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Birthdays, birthdays.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Birthdays, birthdays.Value));
         }
 
         void Update() { parts.Tell(); }
@@ -135,7 +145,109 @@ namespace GiftNotes
                 if (!popup) popup = portrait.AddComponent<Popup>();
                 popup.text = "Gifts for " + npc.LocalizedActualNPCName;
                 popup.description = Describe(panel.Key);
+                Try(Round, () => ShowRound(panel.Value, npc));
             }
+        }
+
+        // Below the portrait and beside the game's own gift checkbox, for who can still get one today.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void ShowRound(RelationshipPanel panel, NPCAI npc)
+        {
+            if (!lookedForGuide)
+            {
+                lookedForGuide = true;
+                lead = Others.Find<Func<string, string, string, string, float, float, bool>>("QuestGuide.Plugin", "Lead");
+                leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
+            }
+            var open = !npc.gaveGiftForDay && !Refuses(npc);
+            var middle = new Vector2(0.5f, 0.5f);
+            var owned = panel.transform.Find(OwnedName);
+            if (open && !owned)
+            {
+                var text = Vanilla.Label(OwnedName, panel.transform, middle, new Vector2(52f, -48f), new Vector2(76f, 14f), panel.npcNameTMP, 11f);
+                text.overflowMode = TextOverflowModes.Ellipsis;
+                text.alignment = TextAlignmentOptions.MidlineLeft;
+                owned = text.transform;
+            }
+            if (owned)
+            {
+                owned.gameObject.SetActive(open);
+                owned.GetComponent<TextMeshProUGUI>().text = open ? string.Join(", ", Owned(npc.OriginalName).Take(1).Select(i => "<color=" + Vanilla.Green + ">" + i + "</color>").ToArray()) : "";
+            }
+            if (lead == null || leading == null) return;
+            var title = "Gift for " + npc.LocalizedActualNPCName;
+            var button = panel.transform.Find(GuideName);
+            if (open && !button)
+                button = Vanilla.Button(GuideName, panel.transform, middle, new Vector2(-62f, -47f), new Vector2(54f, 16f), panel.npcNameTMP, 12f,
+                    () => Try(Round, () => lead(title, "Give them a gift", npc.OriginalName, null, 0f, 0f)));
+            if (!button) return;
+            button.gameObject.SetActive(open);
+            button.Find("Label").GetComponent<TextMeshProUGUI>().text = leading() == title ? "Stop" : "Guide me";
+        }
+
+        // What they like, as far as known: by item, how much.
+        static Dictionary<int, int> Wants(Notes known, string npc)
+        {
+            var wants = new Dictionary<int, int>();
+            var journal = Journal(npc);
+            foreach (var words in Words(known, npc, false).Concat(journal == null ? new string[0] : journal.Split(',')))
+                foreach (var item in Names.Items(words)) wants[item] = Notes.Likes;
+            // A gift given says it best.
+            foreach (var taste in new[] { Notes.Likes, Notes.Loves })
+                foreach (var item in known.Given(npc, taste)) wants[item] = taste;
+            foreach (var taste in new[] { Notes.Fine, Notes.Dislikes })
+                foreach (var item in known.Given(npc, taste)) wants.Remove(item);
+            return wants;
+        }
+
+        // By item, who likes it, those who can still get a gift today first. For Item Marks and Chest Terminal, which look it up by name.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static Dictionary<int, string> LikedBy()
+        {
+            var likers = new Dictionary<int, List<KeyValuePair<int, string>>>();
+            if (!Player.Instance || !SingletonBehaviour<NPCManager>.Instance) return new Dictionary<int, string>();
+            foreach (var met in SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.Keys)
+            {
+                var npc = SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met);
+                if (!npc || !npc.Romanceable) continue;
+                foreach (var want in Wants(Known(), met))
+                {
+                    var name = npc.LocalizedActualNPCName + (want.Value == Notes.Loves ? " (loves)" : " (likes)");
+                    List<KeyValuePair<int, string>> all;
+                    if (!likers.TryGetValue(want.Key, out all)) all = likers[want.Key] = new List<KeyValuePair<int, string>>();
+                    all.Add(new KeyValuePair<int, string>(want.Value - (npc.gaveGiftForDay ? 10 : 0), npc.gaveGiftForDay ? "<color=#8C8C8C>" + name + "</color>" : name));
+                }
+            }
+            return likers.ToDictionary(l => l.Key, l =>
+                string.Join(", ", l.Value.OrderByDescending(n => n.Key).Select(n => n.Value).Take(MostNames).ToArray()) + (l.Value.Count > MostNames ? " and " + (l.Value.Count - MostNames) + " more" : ""));
+        }
+
+        static IEnumerable<string> Owned(string npc)
+        {
+            return Wants(Known(), npc).Where(w => Held(w.Key) > 0).OrderByDescending(w => w.Value).Select(w => ItemName(w.Key)).Where(n => n != null).Distinct();
+        }
+
+        static int Held(int item)
+        {
+            return Player.Instance.Inventory.GetAmount(item) + ChestManager.inventories.Where(c => c).Sum(c => c.GetAmount(item));
+        }
+
+        // What is in the bag and no gift or hint has told about yet.
+        static IEnumerable<string> Untried(Notes known, string npc)
+        {
+            var bag = Player.Instance.Inventory.Items;
+            if (bag == null) return new string[0];
+            var told = new HashSet<int>(new[] { Notes.Loves, Notes.Likes, Notes.Fine, Notes.Dislikes }.SelectMany(t => known.Given(npc, t))
+                .Concat(Wants(known, npc).Keys).Concat(Words(known, npc, true).SelectMany(Names.Items)));
+            return bag.Where(s => s.amount > 0).Select(s => s.id).Distinct().Where(i => !told.Contains(i) && IsGift(i)).Select(ItemName).Take(MostNames);
+        }
+
+        static bool IsGift(int id)
+        {
+            ItemSellInfo item;
+            return !notGifts.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.TryGetValue(id, out item)
+                && item.itemType != ItemType.Tool && item.itemType != ItemType.WateringCan && item.itemType != ItemType.Animal && item.itemType != ItemType.Pet
+                && (item.sellPrice > 0f || item.orbSellPrice > 0f || item.ticketSellPrice > 0f);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -143,6 +255,7 @@ namespace GiftNotes
         {
             var known = Known();
             var lines = new List<string>();
+            Line(lines, "You have for them", Owned(npc));
             Line(lines, "Loves", Items(known, npc, Notes.Loves));
             Line(lines, "Likes", Items(known, npc, Notes.Likes));
             Line(lines, "Okay with", Items(known, npc, Notes.Fine));
@@ -150,7 +263,9 @@ namespace GiftNotes
             var journal = Journal(npc);
             if (journal != null) Line(lines, "From their journal", new[] { journal });
             Line(lines, "Seen at their home", Words(known, npc, false));
-            return lines.Count > 0 ? string.Join("\n", lines.ToArray()) : "Nothing known yet. Give a gift, or look around their home.";
+            if (lines.Count == 0) lines.Add("Nothing known yet. Give a gift, or look around their home.");
+            Line(lines, "Not tried yet, in your bag", Untried(known, npc));
+            return string.Join("\n", lines.ToArray());
         }
 
         static void Line(List<string> lines, string title, IEnumerable<string> what)

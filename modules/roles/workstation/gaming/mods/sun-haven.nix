@@ -232,7 +232,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # What each NPC likes, as far as gifts and their home told, in the relationships tab; birthdays among the tracked quests.
+    # What each NPC likes, as far as gifts and their home told, in the relationships tab, with who can still get a gift today; birthdays among the tracked quests.
     gift-notes = {
       own = "GiftNotes";
       side = "client";
@@ -256,7 +256,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Small marks on item icons: needed by the museum, by a quest, or a food not eaten yet; tooltips name the quests, and no longer say "Already donated".
+    # Small marks on item icons: needed by the museum, by a quest, a food not eaten yet, or liked by someone; tooltips name the quests and people, and no longer say "Already donated".
     item-marks = {
       own = "ItemMarks";
       side = "client";

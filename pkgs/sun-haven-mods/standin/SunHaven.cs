@@ -819,7 +819,16 @@ namespace Wish
         }
     }
 
-    public class ItemSellInfo { public string name, keyName; public int stackSize = 1; }
+    public enum ItemType { Normal, Armor, Food, Fish, Crop, WateringCan, Animal, Pet, Tool }
+    public enum ItemRarity { Common, Uncommon, Rare, Epic, Legendary }
+    public class ItemSellInfo
+    {
+        public string name, keyName;
+        public float sellPrice = 1f, orbSellPrice, ticketSellPrice;
+        public int stackSize = 1;
+        public ItemType itemType;
+        public ItemRarity rarity;
+    }
 
     public class ItemInfoDatabase : SingletonBehaviour<ItemInfoDatabase>
     {
@@ -1096,7 +1105,7 @@ namespace Wish
 
     public class Popup : MonoBehaviour { public string text, description; }
 
-    public class RelationshipPanel : MonoBehaviour { public Image npcImage = new Image(); }
+    public class RelationshipPanel : MonoBehaviour { public Image npcImage = new Image(); public TextMeshProUGUI npcNameTMP = new TextMeshProUGUI { font = new TMP_FontAsset() }; }
 
     public class Relationships : MonoBehaviour
     {

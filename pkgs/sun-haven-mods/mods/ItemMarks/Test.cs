@@ -17,6 +17,20 @@ namespace HiccupsQOLFixes.Features
     }
 }
 
+namespace GiftNotes
+{
+    // As our own Gift Notes offers it.
+    public static class Plugin
+    {
+        internal static Dictionary<int, string> liked = new Dictionary<int, string>();
+        public static Dictionary<int, string> LikedBy()
+        {
+            if (liked == null) throw new System.InvalidOperationException("gifts");
+            return new Dictionary<int, string>(liked);
+        }
+    }
+}
+
 static class Test
 {
     const int Wheat = 11, Corn = 12, Fish = 13, Rock = 14;
@@ -270,6 +284,34 @@ static class Test
         Is(Read(Icon(Rock)), "item 14", "no reason without marks");
     }
 
+    static void ForGifts()
+    {
+        Start();
+        Wish.Tooltip.Instance = new Wish.Tooltip();
+        Player.Instance.QuestList = new QuestList();
+        var rock = Icon(Rock);
+        var wheat = Icon(Wheat);
+        Tick();
+        Is(Shows(rock, ItemMarks.Plugin.GiftMark), false, "nobody likes it");
+        GiftNotes.Plugin.liked[Rock] = "Lynn (loves)";
+        GiftNotes.Plugin.liked[Wheat] = "Anne (likes)";
+        Asks("Stone Soup", Wheat, 2);
+        Tick(1);
+        Is(Shows(rock, ItemMarks.Plugin.GiftMark), true, "a present on it");
+        Is(Read(rock).Contains("<b>Gift for:</b> Lynn (loves)"), true, "for whom");
+        var place = wheat.transform.Find(ItemMarks.Plugin.GiftMark).GetComponent<RectTransform>().anchoredPosition;
+        Is(place.x + " " + place.y, "13 -1", "a third mark starts a second column");
+        GiftNotes.Plugin.liked[Rock] = "<color=#8C8C8C>Lynn (loves)</color>";
+        Tick(1);
+        Is(Read(rock).Contains("<color=#8C8C8C>Lynn (loves)</color>"), true, "had a gift today");
+        GiftNotes.Plugin.liked = null;
+        Tick(2);
+        Is(Shows(rock, ItemMarks.Plugin.GiftMark), false, "Gift Notes broke");
+        Is(Told(), "Item Marks: marking gifts is off, the game changed", "told");
+        Is(Marked(wheat), true, "the rest stays");
+        GiftNotes.Plugin.liked = new Dictionary<int, string>();
+    }
+
     static ItemIcon Plate(int id, FoodData food)
     {
         food.id = id;
@@ -355,6 +397,7 @@ static class Test
         Donating();
         ForQuests();
         ForFood();
+        ForGifts();
         Why();
         Tooltip();
         Breaking();

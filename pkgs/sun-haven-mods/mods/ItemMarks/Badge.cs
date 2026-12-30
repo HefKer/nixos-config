@@ -39,6 +39,18 @@ namespace ItemMarks
             "...omo...",
             "....o....");
 
+        public static readonly Badge Present = new Badge(
+            ".oo...oo.",
+            "oLGo.oGGo",
+            ".ooGoGoo.",
+            "ooooGoooo",
+            "opprGrrmo",
+            "orrrGrrmo",
+            "oLGGGGGGo",
+            "orrrGrrmo",
+            "ommmGmmmo",
+            "ooooooooo");
+
         readonly string[] picture;
         Sprite drawn;
 

@@ -1,9 +1,29 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
 using static Testing;
+
+namespace QuestGuide
+{
+    // As our own Quest Guide offers it.
+    public static class Plugin
+    {
+        internal static string to;
+        internal static readonly List<string> asked = new List<string>();
+        public static bool Lead(string heading, string what, string npc, string scene, float x, float y)
+        {
+            asked.Add(npc);
+            to = to == heading ? null : heading;
+            return true;
+        }
+        public static string Leading() { return to; }
+    }
+}
 
 static class Test
 {
@@ -70,6 +90,99 @@ static class Test
     {
         var popup = tab.Open(npc).npcImage.gameObject.GetComponent<Popup>();
         return popup ? popup.description.Replace("<color=#FFFFFF>", "").Replace("</color>", "") : null;
+    }
+
+    static string Likers(int item)
+    {
+        string who;
+        return GiftNotes.Plugin.LikedBy().TryGetValue(item, out who) ? who : null;
+    }
+
+    static string Meant(params string[] journal)
+    {
+        LocalizeText.terms["RNPC.Lynn.Likes"] = string.Join(", ", journal);
+        return string.Join(" ", GiftNotes.Plugin.LikedBy().Keys.OrderBy(i => i).Select(i => i.ToString()).ToArray());
+    }
+
+    static void Liked()
+    {
+        World();
+        Is(Likers(Pie), null, "nobody known to like it: no spoilers");
+        Give(lynn, Pie);
+        Give(wesley, Pie);
+        Give(wesley, Tea);
+        Give(lynn, Coal);
+        Give(lynn, Beer);
+        Is(Likers(Pie), "Lynn (loves), Wesley (loves)", "who a gift showed to love it");
+        Is(Likers(Tea), "Wesley (likes)", "or like it");
+        Is(Likers(Coal) ?? Likers(Beer), null, "not what they dislike or put up with");
+        lynn.gaveGiftForDay = true;
+        Is(Likers(Pie), "Wesley (loves), <color=#8C8C8C>Lynn (loves)</color>", "had their gift today: grey, last");
+        GameSave.Instance.CurrentSave.characterData.Relationships.Remove("Wesley");
+        Is(Likers(Tea), null, "not met by this character");
+
+        World();
+        Inspect("Lynn.Examinable03", "Smells of <color=#39CCFF>Pot Pie.</color>");
+        Is(Likers(Pie), "Lynn (likes)", "a hint at home");
+        Give(lynn, Beer);
+        GameSave.Instance.progress.Add("LynnMagazine");
+        Is(Meant("Tea", "and Bitter Beer"), Pie + " " + Tea, "the journal, except what a gift disproved");
+        Item(20, "Fire Crystal");
+        Item(21, "Tuna Sushi");
+        Item(22, "Eel Sushi");
+        Item(23, "Bush Gloves");
+        Item(24, "Small Mana Tome");
+        Item(25, "Large Mana Tome");
+        Item(26, "Iron Sword");
+        Item(27, "Swordfish");
+        World("", true);
+        foreach (var n in new[] { "20 Fire Crystal", "21 Tuna Sushi", "22 Eel Sushi", "23 Bush Gloves", "24 Small Mana Tome", "25 Large Mana Tome", "26 Iron Sword", "27 Swordfish" })
+            Item(int.Parse(n.Substring(0, 2)), n.Substring(3));
+        GameSave.Instance.progress.Add("LynnMagazine");
+        Is(Meant("Fire Crystals", "All Sushi"), "20 21 22", "one of several, and a whole kind");
+        Is(Meant("Any Gloves", "Small and Large Mana Tome"), "23 24 25", "other ways it is put");
+        Is(Meant("Swords", "Something Else"), "26", "a kind by its plural, and nothing for unknown words");
+        for (var i = 0; i < 8; i++) Give(Npc("Npc" + i, 1), Pie);
+        Is(Likers(Pie).EndsWith(" and 2 more"), true, "a long list is cut");
+    }
+
+    static string Text(RelationshipPanel panel, string name)
+    {
+        var t = panel.transform.Find(name);
+        return t && t.gameObject.activeSelf ? (t.Find("Label") ?? t).GetComponent<TextMeshProUGUI>().text : null;
+    }
+
+    static void TodaysRound()
+    {
+        World();
+        var bag = Player.Instance.Inventory;
+        Give(lynn, Pie);
+        Give(lynn, Tea);
+        bag.SetSlots(new SlotItemData(new NormalItem(Tea), 2, 0, null), new SlotItemData(new NormalItem(Coal), 1, 1, null), new SlotItemData(new NormalItem(Ring), 1, 2, null));
+        Is(Tip("Lynn"), "You have for them: Tea\nLoves: Pot Pie\nLikes: Tea\nNot tried yet, in your bag: Coal", "what to give, and what to try");
+        Is(Tip("Wesley"), "Nothing known yet. Give a gift, or look around their home.\nNot tried yet, in your bag: Tea, Coal", "someone new");
+        ItemInfoDatabase.Instance.allItemSellInfos[Coal].itemType = ItemType.Tool;
+        Is(Tip("Lynn").Contains("Coal"), false, "tools aren't gifts");
+        var chest = new Inventory();
+        chest.held[Pie] = 1;
+        ChestManager.inventories.Add(chest);
+        Is(Tip("Lynn").StartsWith("You have for them: Pot Pie, Tea\n"), true, "chests around you too, best first");
+        ChestManager.inventories.Clear();
+
+        var panel = tab.Open("Lynn");
+        Is(Text(panel, "GiftNotesOwned"), "<color=#92FF86>Tea</color>", "shown on the panel");
+        Is(Text(panel, "GiftNotesGuide"), "Guide me", "with the way there");
+        panel.transform.Find("GiftNotesGuide").GetComponent<Button>().onClick.Invoke();
+        Is(QuestGuide.Plugin.asked.Last() + " " + QuestGuide.Plugin.to, "Lynn Gift for Lynn", "Quest Guide leads");
+        Is(Text(tab.Open("Lynn"), "GiftNotesGuide"), "Stop", "and stops");
+        Is(Text(tab.Open("Wesley"), "GiftNotesGuide"), "Guide me", "each their own");
+        Is(Text(tab.Open("Wesley"), "GiftNotesOwned"), "", "nothing owned they like");
+        lynn.gaveGiftForDay = true;
+        panel = tab.Open("Lynn");
+        Is(Text(panel, "GiftNotesOwned") ?? Text(panel, "GiftNotesGuide"), null, "done for today");
+        lynn.gaveGiftForDay = false;
+        lynn.rejects = true;
+        Is(Text(tab.Open("Lynn"), "GiftNotesGuide"), null, "takes no gifts now");
     }
 
     static QuestTrackingDescription Card()
@@ -197,6 +310,8 @@ static class Test
     {
         Gifts();
         Read();
+        Liked();
+        TodaysRound();
         Birthday();
         Files();
         Breaking();

@@ -34,6 +34,9 @@ namespace QuestGuide
         const string Guiding = "guiding to quests";
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
+        // Guided to when another mod named the place; no quest is called this.
+        const string Elsewhere = "\n";
+        const float Arrived = 3f;
 
         static Parts parts;
         static Places places;
@@ -41,6 +44,8 @@ namespace QuestGuide
 
         // The quest the arrow is on, and the next chapter of its story.
         static string guided, follow;
+        static Stop lead;
+        static string leadTitle;
         static string title, todo, way;
         static Vector2? target;
         static float nextLook;
@@ -143,6 +148,36 @@ namespace QuestGuide
             if (UIHandler.InventoryOpen) UIHandler.Instance.CloseInventory();
         }
 
+        // For our other mods, which look these up by name: to an NPC, or without one to a spot in an area, until the player is there.
+        // The same title again stops it. False when it can't be shown.
+        public static bool Lead(string heading, string what, string npc, string scene, float x, float y)
+        {
+            if (parts.Off(Guiding)) return false;
+            if (Leading() == heading)
+            {
+                guided = null;
+                return true;
+            }
+            if (!Player.Instance || !AnyCard(Player.Instance.QuestList)) return false;
+            lead = new Stop(new List<Spot> { npc != null ? new Spot { Npc = npc } : new Spot { Scene = scene.ToLowerInvariant(), X = x, Y = y, Exact = true } }, what);
+            leadTitle = heading;
+            guided = Elsewhere;
+            nextLook = 0f;
+            Look();
+            if (UIHandler.InventoryOpen) UIHandler.Instance.CloseInventory();
+            return true;
+        }
+
+        public static string Leading() { return guided == Elsewhere ? leadTitle : null; }
+
+        // The guide's own card is a copy of one of these.
+        static QuestTrackingDescription AnyCard(QuestList log)
+        {
+            foreach (var quest in log.questLog.Values)
+                if (quest.questTrackingDescription) return quest.questTrackingDescription;
+            return null;
+        }
+
         // What is left of a quest, in the game's own order: its items and steps, then where it ends. Null when no place is known.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static Stop Next(Quest quest)
@@ -222,6 +257,14 @@ namespace QuestGuide
             target = null;
             way = "";
             if (!Player.Instance || string.IsNullOrEmpty(ScenePortalManager.ActiveSceneName)) return;
+            if (guided == Elsewhere)
+            {
+                title = leadTitle;
+                follow = null;
+                Point(lead);
+                if (way == "" && target.HasValue && Steps(target.Value) < Arrived) guided = null;
+                return;
+            }
             var log = Player.Instance.QuestList;
             if (!log.HasQuest(guided))
             {
@@ -361,10 +404,10 @@ namespace QuestGuide
                 card.Remove();
                 card = null;
             }
-            if (guided == null || !tracker || !log || !log.HasQuest(guided)) return;
+            if (guided == null || !tracker || !log || guided != Elsewhere && !log.HasQuest(guided)) return;
             if (card == null)
             {
-                var tracked = log.questLog[guided].questTrackingDescription;
+                var tracked = guided == Elsewhere ? AnyCard(log) : log.questLog[guided].questTrackingDescription;
                 if (!tracked) return;
                 card = new Card(guided, tracked, tracker.transform.parent);
             }
