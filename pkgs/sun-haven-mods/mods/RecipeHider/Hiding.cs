@@ -38,14 +38,7 @@ namespace RecipeHider
         internal static void Look()
         {
             Load();
-            placed = new HashSet<int>();
-            var scenes = SceneSettingsManager.Instance.sceneDictionary;
-            foreach (var area in SingletonBehaviour<GameSave>.Instance.CurrentWorld.Decorations)
-            {
-                SceneSettings scene;
-                // Towns and mines have furniture of their own.
-                if (scenes.TryGetValue(area.Key, out scene) && scene && Farm.Of(scene.sceneName) != null) placed.UnionWith(area.Value.Values.Select(p => p.id));
-            }
+            placed = Farm.Placed();
             stations = new HashSet<string>(Recipes.Stations.Where(s => Has(s.Key)).Select(s => s.Value));
             tools = Recipes.Tools.Where(t => Has(t.Key)).Select(t => t.Value).ToList();
             asked = new HashSet<int>(Player.Instance.QuestList.questLog.Values.Select(q => q.quest.questAsset).Where(q => q && q.itemRequirements != null)

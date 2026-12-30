@@ -917,8 +917,9 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that turns a chest named Terminal into the
   window to all of them.** It lists and searches what every chest on every farm holds, and a click takes
-  a stack straight into the bag. Stash sends the bag to the chests that already hold each item, and what
-  is over to the shipping portal. How much to keep adds up what every unfinished quest, the museum, the
+  a stack straight into the bag. Stash sends the bag to the chests that already hold each item, then to
+  those named `Storage: Ores` or plain `Storage`, and what is over to the shipping portal, unless it
+  sells for more crafted: a button crafts that at your stations. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, and can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
   presses buttons at random while things break, counting that no item is lost or doubled:

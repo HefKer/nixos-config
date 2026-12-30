@@ -35,6 +35,7 @@ namespace ChestTerminal
             {
                 Keep.Start();
                 Portal.Start();
+                Moves.Start();
                 Window.Start();
                 var open = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "Interact"));
                 var rename = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "SetChestNameAndUpdate"));
@@ -94,8 +95,9 @@ namespace ChestTerminal
             if (!Keep.CanSell(id)) return null;
             var keep = Keep.Amount(id);
             if (keep == Keep.Never) return "<b>Never sell</b>";
-            var over = Keep.Overstock(id);
-            return "<b>Keep:</b> " + keep + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "");
+            var over = Keep.Over(id);
+            var better = over > 0 ? WorthMore.Better(id) : null;
+            return "<b>Keep:</b> " + keep + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (better == null ? "" : "\n<b>Worth more as</b> " + better);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

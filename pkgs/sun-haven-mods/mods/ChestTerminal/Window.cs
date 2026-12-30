@@ -34,8 +34,10 @@ namespace ChestTerminal
         // What the pages list, fixed until something else is asked for: a slot that empties doesn't move the rest.
         static List<int> listed;
         static int page, chosen;
-        // Null while browsing, else what would be sold.
+        // Null while browsing, else what would be sold or crafted, or what the bag holds.
         static Dictionary<int, int> offer;
+        enum Doing { Selling, Crafting, Bag }
+        static Doing doing;
         static HashSet<int> unticked;
 
         internal static void Start()
@@ -142,9 +144,13 @@ namespace ChestTerminal
             Add("More", "+", new Vector2(33f, -56f), 14f, font, () => Change(Step));
             Add("Never", "Never", new Vector2(58f, -56f), 32f, font, () => Set(Keep.Never));
             Add("Auto", "Auto", new Vector2(93f, -56f), 32f, font, () => Set(null));
-            Add("Stash", "Stash", new Vector2(-70f, -78f), 74f, font, Stash);
-            Add("Sell", "Sell overstock", new Vector2(40f, -78f), 134f, font, Sell);
-            always = Switches.Add("Always", "Sell overstock when I stash", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
+            Add("Stash", "Stash", new Vector2(-88f, -78f), 48f, font, Stash);
+            Add("Craft", "Craft overstock", new Vector2(-19f, -78f), 84f, font, Craft);
+            Add("Sell", "Sell overstock", new Vector2(69f, -78f), 86f, font, Sell);
+            // In place of both while a list waits for an answer.
+            Add("Go", "", new Vector2(25f, -78f), 172f, font, () => { if (doing == Doing.Selling) Sell(); else Craft(); });
+            Add("Bag", "Keep in bag", new Vector2(80f, -99f), 64f, font, Bag);
+            always = Switches.Add("Always", "Stash sells overstock", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
             always.GetComponent<RectTransform>().anchoredPosition = new Vector2(-104f, -99f);
             always.GetComponentsInChildren<TextMeshProUGUI>(true).First().color = ink;
             always.SetIsOnWithoutNotify(Plugin.SellToo.Value);
@@ -200,10 +206,13 @@ namespace ChestTerminal
             }
             pageText.text = page + 1 + "/" + ((listed.Count - 1) / PageSize + 1);
             Tell(null);
-            var selling = offer != null;
-            Label("Stash", selling ? "Back" : "Stash");
-            buttons["Sell"].gameObject.SetActive(!GameManager.Multiplayer);
-            Label("Sell", selling ? "Sell (" + Worth() + ")" : "Sell overstock");
+            var asking = offer != null;
+            Label("Stash", asking ? "Back" : "Stash");
+            foreach (var name in new[] { "Craft", "Sell" }) buttons[name].gameObject.SetActive(!asking && !GameManager.Multiplayer);
+            buttons["Bag"].gameObject.SetActive(!asking);
+            buttons["Go"].gameObject.SetActive(asking && doing != Doing.Bag);
+            if (asking && doing == Doing.Selling) Label("Go", "Sell (" + Worth() + ")");
+            if (asking && doing == Doing.Crafting) Label("Go", "Craft these");
         }
 
         static void Show(ItemImage cell, int id, int amount)
@@ -212,7 +221,7 @@ namespace ChestTerminal
             cell.Deselect();
             cell.CanHover = id != 0;
             cell.name = id.ToString();
-            cell.SetDisabled(id != 0 && (amount == 0 || offer != null && unticked.Contains(id)));
+            cell.SetDisabled(id != 0 && (offer == null ? amount == 0 : unticked.Contains(id)));
             cell.Initialize(new NormalItem(0));
             cell.SetAmount(id == 0 ? "" : amount.ToString(), amount);
             if (id == 0) return;
@@ -242,12 +251,12 @@ namespace ChestTerminal
         // The line about the item picked with a right click, else what just happened, else the hint.
         static void Tell(string news)
         {
-            var sellable = chosen != 0 && Keep.CanSell(chosen);
+            var sellable = chosen != 0 && Keep.CanSell(chosen) && !(offer != null && doing == Doing.Bag);
             foreach (var name in new[] { "Less", "More", "Never", "Auto" }) buttons[name].gameObject.SetActive(news == null && sellable);
             info.GetComponent<RectTransform>().sizeDelta = new Vector2(news == null && sellable ? 118f : 222f, 16f);
             info.GetComponent<RectTransform>().anchoredPosition = new Vector2(news == null && sellable ? -52f : 0f, -56f);
             if (news != null) info.text = news;
-            else if (chosen == 0) info.text = offer != null ? "Click what should stay" : Hint;
+            else if (chosen == 0) info.text = offer == null ? Hint : doing == Doing.Bag ? "Click what Stash should leave in your bag" : doing == Doing.Crafting ? "Click what not to craft" : "Click what should stay";
             else if (!sellable) info.text = Moves.Name(chosen) + ": never sold from here";
             else
             {
@@ -261,7 +270,7 @@ namespace ChestTerminal
             var at = page * PageSize + place;
             if (at >= listed.Count) return;
             var id = listed[at];
-            if (right)
+            if (right && !(offer != null && doing == Doing.Bag))
             {
                 chosen = chosen == id ? 0 : id;
                 Tell(null);
@@ -271,6 +280,7 @@ namespace ChestTerminal
             if (offer != null)
             {
                 if (!unticked.Remove(id)) unticked.Add(id);
+                if (doing == Doing.Bag) Keep.StayInBag(id, unticked.Contains(id));
                 Fill();
                 return;
             }
@@ -289,7 +299,8 @@ namespace ChestTerminal
         {
             Keep.Set(chosen, amount);
             if (offer == null) Tell(null);
-            else Offer();
+            else if (doing == Doing.Selling) Offer();
+            else OfferCrafts();
         }
 
         static void Stash()
@@ -331,13 +342,14 @@ namespace ChestTerminal
             }
             if (offer == null)
             {
+                doing = Doing.Selling;
                 unticked = new HashSet<int>();
                 page = 0;
                 Offer();
                 if (offer.Count > 0) return;
                 offer = null;
                 List(0);
-                Tell(Keep.Ready ? "Nothing over what to keep" : "Still counting, try again in a moment");
+                Tell(Keep.Ready ? WorthMore.Makes.Count > 0 ? "What is over sells for more crafted" : "Nothing over what to keep" : "Still counting, try again in a moment");
                 return;
             }
             var moved = new Moved();
@@ -346,7 +358,45 @@ namespace ChestTerminal
             Done(moved, "Nothing sold");
         }
 
-        // Quick move on a bag item: into the chests that hold it. True when this window is the one open.
+        static List<string> OfferCrafts()
+        {
+            List<string> elsewhere;
+            offer = Moves.Craftable(out elsewhere);
+            List(page);
+            return elsewhere;
+        }
+
+        static void Craft()
+        {
+            chosen = 0;
+            if (offer == null)
+            {
+                doing = Doing.Crafting;
+                unticked = new HashSet<int>();
+                page = 0;
+                var elsewhere = OfferCrafts();
+                if (offer.Count > 0) return;
+                offer = null;
+                List(0);
+                Tell(!Keep.Ready ? "Still counting, try again in a moment" : elsewhere.Count > 0 ? "Not here, but at: " + string.Join(", ", elsewhere.ToArray()) : "Nothing over sells for more crafted");
+                return;
+            }
+            var moved = new Moved();
+            Moves.Craft(offer.Keys.Where(o => !unticked.Contains(o)).ToList(), moved);
+            offer = null;
+            Done(moved, "Nothing crafted: not enough mana, or its chest is closed to crafting");
+        }
+
+        static void Bag()
+        {
+            chosen = 0;
+            doing = Doing.Bag;
+            unticked = new HashSet<int>(Keep.InBag);
+            offer = Moves.InBag();
+            List(0);
+        }
+
+        // Quick move on a bag item: into the chests that hold it or take it. True when this window is the one open.
         [MethodImpl(MethodImplOptions.NoInlining)]
         internal static bool PutAway(ItemIcon icon)
         {
@@ -357,7 +407,7 @@ namespace ChestTerminal
             Moves.StashAll(chest, id, moved);
             Moves.Forget();
             offer = null;
-            Done(moved, "No chest with room holds " + Moves.Name(id));
+            Done(moved, "No chest has a place for " + Moves.Name(id));
             return true;
         }
     }

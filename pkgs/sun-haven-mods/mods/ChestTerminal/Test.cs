@@ -447,10 +447,10 @@ static class Test
         var root = Open(terminal);
         Press(root, "Sell");
         Is(Shown(root), "1205x60,2001x1200", "what is over, by item");
-        Is(Text(root, "Sell"), "Sell (2,460 gold)", "for how much");
+        Is(Text(root, "Go"), "Sell (2,460 gold)", "for how much");
         Cell(root, Bar).onPointerDown();
         Is(Shown(root), "1205x60-,2001x1200", "one that stays");
-        Is(Text(root, "Sell"), "Sell (2,400 gold)", "less");
+        Is(Text(root, "Go"), "Sell (2,400 gold)", "less");
         Is(List(portal), "", "nothing sold yet");
         Press(root, "Stash");
         Is(Shown(root), "1205x100,2001x1500,2003x3", "back");
@@ -517,10 +517,145 @@ static class Test
         icon = bag.Items[11].slot.GetComponentsInChildren<ItemIcon>(true)[0];
         icon.Quickmove();
         Is(icon.moved + " " + List(terminal.sellingInventory) + List(bag), "0 11:2003x2", "never into slots that don't show");
-        Is(Text(root, "Info"), "No chest with room holds Wood", "said");
+        Is(Text(root, "Info"), "No chest has a place for Wood", "said");
         terminal.SetChestNameAndUpdate("Ores");
         icon.Quickmove();
         Is(icon.moved, 1, "in a chest as in the game");
+    }
+
+    static void Storing()
+    {
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        known[Ore] = new ItemSellInfo { name = "Copper Ore", stackSize = 999 };
+        known[Soup] = new ItemSellInfo { name = "Tomato Soup", stackSize = 999, itemType = ItemType.Food };
+        foreach (var id in new[] { Ore, Soup, Coal, Wood, Bar }) ChestTerminal.Keep.Set(id, ChestTerminal.Keep.Never);
+        var terminal = Near("Terminal");
+        var all = Near("Storage");
+        var ores = Near("storage: Ores, Coal\u2063\u2063\u2063");
+        Near("Storage room");
+        var bag = Player.Instance.Inventory = Bag(9, Wood, 1, 10, Ore, 5, 11, Soup, 6, 12, Wood, 7, 13, Coal, 8, 14, Bar, 9, 15, Sword, 1);
+        var food = Far(ChestId, ZeroFormatterSerializer.Serialize(Named("Storage: Food")));
+        ChestTerminal.Keep.StayInBag(Bar, true);
+        var root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(ores.sellingInventory), "0:1100x5,1:2001x8", "its kinds, before a storage for all");
+        Is(List(food), "0:" + Soup + "x6", "on another farm too");
+        Is(List(all.sellingInventory), "0:2003x7", "the rest in the one for all");
+        Is(List(bag), "9:2003x1,14:1205x9,15:3000x1", "but the hotbar, tools and what is to stay in the bag");
+
+        Press(root, "Bag");
+        Is(Shown(root), "1205x9-", "what the stash looks at, dimmed when it stays");
+        Cell(root, Bar).onPointerDown();
+        Press(root, "Stash");
+        Is(Shown(root).Contains("2001x8"), true, "back to the chests");
+        Press(root, "Stash");
+        Is(List(bag), "9:2003x1,15:3000x1", "no longer kept");
+        Press(root, "Bag");
+        Is(Shown(root), "", "nothing left to ask about");
+        ChestTerminal.Keep.StayInBag(Coal, true);
+        World(true);
+        Is(ChestTerminal.Keep.InBag.Contains(Coal) + " " + ChestTerminal.Keep.InBag.Contains(Bar), "True False", "remembered after a restart");
+        Is(ChestTerminal.Keep.ByHand(Coal), true, "beside how many to keep");
+
+        Yards();
+        terminal = Near("Terminal");
+        bag = Player.Instance.Inventory = Bag(10, Wood, 7);
+        Near("Storage 2", 0, Sword, 1);
+        ChestTerminal.Keep.Set(Wood, ChestTerminal.Keep.Never);
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(bag), "", "a second one");
+        Yards();
+        terminal = Near("Terminal");
+        bag = Player.Instance.Inventory = Bag(10, Wood, 7, 13, Coal, 2);
+        Near("Storage", Enumerable.Range(0, 30).SelectMany(i => new[] { i, Sword, 1 }).ToArray());
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(bag.Items.Where(i => i.amount > 0).Sum(i => i.amount), 9, "a full one takes nothing");
+    }
+
+    static ChestData Named(string name)
+    {
+        var data = Saved(30);
+        data.name = name;
+        return data;
+    }
+
+    const int Ore = 1100, Log = 2002, Copper = 1200, FurnaceId = 10690, Soup = 3019;
+
+    static CraftingTable Smelter(int ore, int logs, out Chest terminal, out Chest chest)
+    {
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        known[Ore] = new ItemSellInfo { name = "Copper Ore", stackSize = 999, sellPrice = 10f };
+        known[Log] = new ItemSellInfo { name = "Log", stackSize = 999, sellPrice = 3f };
+        known[Copper] = new ItemSellInfo { name = "Copper Bar", stackSize = 999, sellPrice = 45f };
+        foreach (var id in new[] { Ore, Log, Copper }) PSS.Database.items[id] = new ItemData { id = id };
+        foreach (var id in new[] { Ore, Log, Copper }) ChestTerminal.Keep.Set(id, 0);
+        ChestTerminal.Keep.Set(Ore, 10);
+        terminal = Near("Terminal");
+        chest = Near("Ores", 0, Ore, ore, 1, Log, logs);
+        foreach (var slot in chest.sellingInventory.Items.Where(s => s.amount == 0)) slot.item = new NormalItem(0);
+        GameSave.Instance.CurrentWorld.Decorations[Yard] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey { X = 900 }, new DecorationPositionData { id = FurnaceId } } };
+        var furnace = new CraftingTable { id = FurnaceId };
+        var recipe = new Recipe { name = "Recipe 1200 - Copper Bar", output2 = new SerializedItemDataNamedAmount { id = Copper, amount = 1, name = "Copper Bar" } };
+        recipe.input2.Add(new SerializedItemDataNamedAmount { id = Ore, amount = 3, name = "" });
+        recipe.input2.Add(new SerializedItemDataNamedAmount { id = Log, amount = 1, name = "" });
+        furnace.Knows(new List<Recipe> { recipe });
+        Object.scene.Add(furnace);
+        return furnace;
+    }
+
+    static void CraftingOverstock()
+    {
+        Chest terminal, chest;
+        var furnace = Smelter(41, 100, out terminal, out chest);
+        Is(Line(Ore), "<b>Keep:</b> 10, <color=#92FF86>31 to spare</color>\n<b>Worth more as</b> Copper Bar (+36%)", "said on the item");
+        Is(ChestTerminal.Plugin.Overstocked().OrderBy(i => i).First() + " " + ChestTerminal.Plugin.Overstocked().Count, Ore + " 2", "one ore and the logs too many are for sale");
+        var portal = Far(PortalId, null);
+        var root = Open(terminal);
+        Press(root, "Sell");
+        Is(Shown(root), "1100x1,2002x90", "what no bar can take");
+        Press(root, "Stash");
+        Press(root, "Craft");
+        Is(Shown(root), "1200x10", "what it would become");
+        Is(furnace.Data.items.Count, 0, "nothing made yet");
+        Press(root, "Go");
+        Is(furnace.Data.items.Count, 10, "made at the station around the player");
+        Is(ChestTerminal.Keep.Owned(Ore) + " " + ChestTerminal.Keep.Owned(Log), "11 90", "never what is to keep");
+        Is(Told(), "Crafting: 10 Copper Bar", "told");
+        Press(root, "Craft");
+        Is(Text(root, "Info"), "Nothing over sells for more crafted", "done");
+
+        furnace = Smelter(41, 100, out terminal, out chest);
+        root = Open(terminal);
+        Press(root, "Craft");
+        Cell(root, Copper).onPointerDown();
+        Press(root, "Go");
+        Is(furnace.Data.items.Count, 0, "one clicked away");
+        Object.scene.Remove(furnace);
+        Press(root, "Craft");
+        Is(Text(root, "Info"), "Not here, but at: Furnace", "a station on another farm");
+        GameSave.Instance.CurrentWorld.Decorations[Yard].Clear();
+        Press(root, "Craft");
+        Is(Text(root, "Info"), "Nothing over sells for more crafted", "no station at all");
+        Is(Line(Ore).Contains("Worth"), false, "so it may be sold");
+
+        furnace = Smelter(41, 100, out terminal, out chest);
+        ItemInfoDatabase.Instance.allItemSellInfos[Copper].sellPrice = 33f;
+        Is(Line(Ore).Contains("Worth"), false, "worth no more");
+        ItemInfoDatabase.Instance.allItemSellInfos[Copper].sellPrice = 0f;
+        ItemInfoDatabase.Instance.allItemSellInfos[Copper].orbSellPrice = 99f;
+        Is(Line(Ore).Contains("Worth"), false, "other money isn't compared");
+
+        furnace = Smelter(41, 100, out terminal, out chest);
+        root = Open(terminal);
+        ChestManager.inventories.Clear();
+        Press(root, "Craft");
+        Press(root, "Go");
+        Is(furnace.Data.items.Count, 0, "chests the station can't reach");
+        Is(Text(root, "Info").StartsWith("Nothing crafted"), true, "said");
     }
 
     static Dictionary<int, int> Count(FarmSellingCrate portal)
@@ -551,8 +686,9 @@ static class Test
             Player.Instance.Inventory = Bag(some(0, dice.Next(20, 51)));
             var terminal = Near("Terminal", some(0, dice.Next(31)));
             Near("one", some(0, dice.Next(31)));
-            Near("two", some(0, 3));
+            Near(dice.Next(2) == 0 ? "two" : "Storage", some(0, 3));
             for (var i = dice.Next(4); i > 0; i--) FarChest(some(0, dice.Next(31)));
+            if (dice.Next(2) == 0) Far(ChestId, ZeroFormatterSerializer.Serialize(Named("Storage: Coal")));
             if (dice.Next(3) > 0) Far(PortalId, dice.Next(2) == 0 ? null : ZeroFormatterSerializer.Serialize(new PortalData()));
             FarmSellingCrate portal = null;
             if (dice.Next(3) == 0)
@@ -596,6 +732,8 @@ static class Test
         Stashing();
         Selling();
         QuickMoving();
+        Storing();
+        CraftingOverstock();
         NothingLost();
         return Done();
     }

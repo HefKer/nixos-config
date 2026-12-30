@@ -55,6 +55,20 @@ namespace Shared
             }
         }
 
+        // Every kind of furniture on the player's own farms, the one around them too.
+        internal static HashSet<int> Placed()
+        {
+            var placed = new HashSet<int>();
+            var scenes = SceneSettingsManager.Instance.sceneDictionary;
+            foreach (var area in SingletonBehaviour<GameSave>.Instance.CurrentWorld.Decorations)
+            {
+                SceneSettings scene;
+                // Towns and mines have furniture of their own.
+                if (scenes.TryGetValue(area.Key, out scene) && scene && Of(scene.sceneName) != null) placed.UnionWith(area.Value.Values.Select(p => p.id));
+            }
+            return placed;
+        }
+
         IEnumerable<DecorationPositionData> Chests() { return Far(chests.Contains).Where(p => p.Key == this).Select(p => p.Value); }
 
         // `all` opens the ones kept out of crafting too.
@@ -94,7 +108,7 @@ namespace Shared
             {
                 if (amount <= 0) break;
                 var data = Open(place, all);
-                if (data == null || !data.items.Values.Any(s => Full(s) && s.Item.ID() == id)) continue;
+                if (data == null || !Holds(data, id)) continue;
                 var here = new List<ItemAmount>();
                 var items = new Dictionary<short, InventoryItemData>();
                 foreach (var slot in data.items)
@@ -115,14 +129,19 @@ namespace Shared
             }
         }
 
-        // Into the chests that hold it already. `amount` becomes what is still without a place, right even if this throws.
-        internal void Add(Item item, ref int amount)
+        static bool Holds(ChestData data, int id) { return data.items.Values.Any(s => Full(s) && s.Item.ID() == id); }
+
+        // What its chests are called.
+        internal IEnumerable<string> Names() { return Chests().Select(p => Open(p, true)).Where(d => d != null).Select(d => d.name); }
+
+        // Into the chests that hold it already, or those of a name that `takes` picks. `amount` becomes what is still without a place, right even if this throws.
+        internal void Add(Item item, ref int amount, Func<string, bool> takes = null)
         {
             foreach (var place in Chests().ToList())
             {
                 if (amount <= 0) break;
                 var data = Open(place, true);
-                if (data == null || !data.items.Values.Any(s => Full(s) && s.Item.ID() == item.ID())) continue;
+                if (data == null || !(takes == null ? Holds(data, item.ID()) : takes(data.name))) continue;
                 var items = new Dictionary<short, InventoryItemData>(data.items);
                 var left = Fill(items, item, amount);
                 if (left == amount) continue;

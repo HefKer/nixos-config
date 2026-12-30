@@ -30,6 +30,10 @@ namespace ChestTerminal
         static HashSet<int> used;
         static string file;
         static Dictionary<int, int> byHand = new Dictionary<int, int>();
+        static HashSet<int> inBag = new HashSet<int>();
+
+        // Goes up with every new count.
+        internal static int Counts { get; private set; }
 
         // The museum's list takes a while after the world loads. Until then nothing counts as overstock.
         internal static bool Ready { get; private set; }
@@ -51,12 +55,13 @@ namespace ChestTerminal
         {
             nextLook = 0f;
             Ready = false;
+            WorthMore.Forget();
         }
 
         // An open chest has the bag's items in slots of its own.
         internal static Inventory Bag { get { return ItemIcon.PrimaryInventory ? ItemIcon.PrimaryInventory : Player.Instance.Inventory; } }
 
-        internal static int Owned(int id) { return Bag.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value); }
+        public static int Owned(int id) { return Bag.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value); }
 
         internal static bool CanSell(int id) { return Recipes.Loose.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id); }
 
@@ -68,16 +73,42 @@ namespace ChestTerminal
             return hand == Never ? Never : Math.Max(hand, Of(accepted, id));
         }
 
-        internal static bool ByHand(int id)
+        public static bool ByHand(int id)
         {
             Look();
             return byHand.ContainsKey(id);
         }
 
-        internal static int Overstock(int id)
+        // How many there are more of than to keep.
+        internal static int Over(int id)
         {
             var keep = Amount(id);
             return !Ready || keep == Never || !CanSell(id) ? 0 : Math.Max(0, Owned(id) - keep);
+        }
+
+        // Of those, how many are best sold as they are.
+        internal static int Overstock(int id)
+        {
+            var over = Over(id);
+            return over == 0 ? 0 : Math.Max(0, over - WorthMore.Held(id));
+        }
+
+        // What the stash leaves where it is.
+        public static HashSet<int> InBag
+        {
+            get
+            {
+                Load();
+                return inBag;
+            }
+        }
+
+        public static void StayInBag(int id, bool stay)
+        {
+            Load();
+            if (stay) inBag.Add(id);
+            else inBag.Remove(id);
+            Save();
         }
 
         // Null for the amount worked out here.
@@ -86,9 +117,16 @@ namespace ChestTerminal
             Look();
             if (amount == null) byHand.Remove(id);
             else byHand[id] = Math.Max(Never, amount.Value);
+            WorthMore.Forget();
+            Save();
+        }
+
+        static void Save()
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             // Whole and beside the old one first, so a crash leaves one of the two.
-            File.WriteAllLines(file + ".new", byHand.OrderBy(h => h.Key).Select(h => h.Key.ToString(CultureInfo.InvariantCulture) + "\t" + (h.Value == Never ? "never" : h.Value.ToString(CultureInfo.InvariantCulture))).ToArray());
+            File.WriteAllLines(file + ".new", byHand.OrderBy(h => h.Key).Select(h => h.Key.ToString(CultureInfo.InvariantCulture) + "\t" + (h.Value == Never ? "never" : h.Value.ToString(CultureInfo.InvariantCulture)))
+                .Concat(inBag.OrderBy(i => i).Select(i => i.ToString(CultureInfo.InvariantCulture) + "\tbag")).ToArray());
             if (File.Exists(file)) File.Delete(file);
             File.Move(file + ".new", file);
         }
@@ -98,12 +136,14 @@ namespace ChestTerminal
             var now = Parts.Beside("ChestTerminal");
             if (now == file) return;
             byHand = new Dictionary<int, int>();
+            inBag = new HashSet<int>();
             var from = File.Exists(now) ? now : now + ".new";
             foreach (var f in (File.Exists(from) ? File.ReadAllLines(from) : new string[0]).Select(l => l.Split('\t')))
             {
                 int id, amount;
                 if (f.Length != 2 || !int.TryParse(f[0], out id)) continue;
-                if (f[1] == "never") byHand[id] = Never;
+                if (f[1] == "bag") inBag.Add(id);
+                else if (f[1] == "never") byHand[id] = Never;
                 else if (int.TryParse(f[1], out amount) && amount >= 0) byHand[id] = amount;
             }
             file = now;
@@ -122,6 +162,7 @@ namespace ChestTerminal
             Load();
             if (Time.unscaledTime < nextLook) return;
             nextLook = Time.unscaledTime + LookEvery;
+            Counts++;
             if (!lookedForOthers)
             {
                 museumWants = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
