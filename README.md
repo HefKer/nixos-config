@@ -915,10 +915,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   stands over the chests near you that have it. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
-- <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that knows how much of an item to keep.** It
-  adds up what every unfinished quest, the museum, the people who like it and the hungriest recipe you
-  know may still ask for, and a few to spare. [Item Marks](#sun-haven-item-marks) puts the number in the
-  tooltip and a coin on what you have more of. It never says what asks, which would be a spoiler:
+- <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that turns a chest named Terminal into the
+  window to all of them.** It lists and searches what every chest on every farm holds, and a click takes
+  a stack straight into the bag. Stash sends the bag to the chests that already hold each item, and what
+  is over to the shipping portal. How much to keep adds up what every unfinished quest, the museum, the
+  people who like it and the hungriest recipe may still ask for, without saying which, and can be set by
+  hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
+  presses buttons at random while things break, counting that no item is lost or doubled:
   [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a

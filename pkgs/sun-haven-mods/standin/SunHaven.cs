@@ -8,6 +8,21 @@ using UnityEngine.UI;
 
 public enum Direction { North, South, East, West, Any }
 
+public enum DecorationType { None, Crop, SellingPortal, FruitTrees, Forageables, Trees, AnimalFeeder, Hopper, AutoCollector }
+
+namespace TMPro
+{
+    // The game's own copy of TextMeshPro's input field.
+    public class SunHavenInputField : Selectable
+    {
+        public class OnChangeEvent : UnityEvent<string> { }
+        public OnChangeEvent onValueChanged { get; set; } = new OnChangeEvent();
+        string typed = "";
+        public string text { get { return typed; } set { typed = value; onValueChanged.Invoke(value); } }
+        public void SetTextWithoutNotify(string input) { typed = input; }
+    }
+}
+
 namespace Wish
 {
     public enum MinecartRide { Start, Finish, Constant }
@@ -254,6 +269,7 @@ namespace Wish
         public int id;
         public int hearts;
         public UseItem useItem;
+        public virtual Item GetItem() { return new NormalItem(id); }
     }
 
     public enum StatIncrease { VerySmall = 0, Small = 1, Moderate = 2, Large = 3, Huge = 4, None = 999 }
@@ -273,6 +289,9 @@ namespace Wish
         public abstract int ID();
         public virtual bool EquivalentItem(object obj) { return obj is Item && ((Item)obj).ID() == ID(); }
         public abstract void GetToolTip(Tooltip tooltip, int amount, bool shop);
+        public virtual int SellPrice(int amount) { return (int)(ItemInfoDatabase.Instance.allItemSellInfos[ID()].sellPrice * amount); }
+        public virtual int TicketSellPrice(int amount) { return (int)(ItemInfoDatabase.Instance.allItemSellInfos[ID()].ticketSellPrice * amount); }
+        public virtual int OrbSellPrice(int amount) { return (int)(ItemInfoDatabase.Instance.allItemSellInfos[ID()].orbSellPrice * amount); }
     }
 
     public class Tooltip : MonoBehaviour
@@ -290,7 +309,11 @@ namespace Wish
         public Item Item { get; private set; }
         public int Amount { get; private set; }
         public bool ShopItem { get; set; }
-        public void Initialize(Item item) { Item = item; }
+        public UnityAction onPointerDown;
+        public bool CanHover { get; set; } = true;
+        public bool disabled;
+        public void SetDisabled(bool disabled) { this.disabled = disabled; }
+        public void Initialize(Item item, bool setupExtra = true) { Item = item; }
         public void SetAmount(string text, int amount) { Amount = amount; }
         public virtual void Select()
         {
@@ -328,6 +351,10 @@ namespace Wish
         public override int ID() { return id; }
         public override void GetToolTip(Tooltip tooltip, int amount, bool shop) { tooltip.SetText("name", "item " + id); }
     }
+
+    public class FoodItem : NormalItem { public FoodItem(int id) : base(id) { } }
+    public class FishItem : NormalItem { public FishItem(int id) : base(id) { } }
+    public class CropItem : NormalItem { public CropItem(int id) : base(id) { } }
 
     public class Slot : MonoBehaviour
     {
@@ -405,7 +432,32 @@ namespace Wish
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public virtual void Interact(int interactType) { }
         public virtual InteractionInfo InteractionPoint { get { return new InteractionInfo { interactionText = new List<string> { label } }; } }
-        public void UpdateChestForMultiplayer() { saves++; }
+        public bool breaksSaving;
+        public void UpdateChestForMultiplayer()
+        {
+            if (breaksSaving) throw new System.InvalidOperationException("save");
+            saves++;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void SetChestNameAndUpdate(string newName) { data.name = newName; }
+    }
+
+    public class PortalData
+    {
+        public virtual Dictionary<ulong, ChestData> chests { get; set; } = new Dictionary<ulong, ChestData>();
+        public virtual bool inUse { get; set; }
+    }
+
+    public static class LobbySettings { public static ulong MySharedID { get { return 0; } } }
+
+    public class FarmSellingCrate : Decoration
+    {
+        protected Inventory sellingInventory = new Inventory();
+        protected PortalData data = new PortalData();
+        public Inventory Holds { get { return sellingInventory; } }
+        public PortalData Data { get { return data; } }
+        public int saves;
+        public override void SaveMeta() { saves++; }
     }
 
     public class Hopper : Chest { public override void Interact(int interactType) { base.Interact(interactType); } }
@@ -435,6 +487,7 @@ namespace Wish
     public class CraftingUI : MonoBehaviour
     {
         public TextMeshProUGUI titleText = new TextMeshProUGUI();
+        public SunHavenInputField sortByInput = new SunHavenInputField();
         public Slider screenProgressSlider = new Slider();
         public Button cancelButton = new Button();
         public List<ItemImage> craftingQueueImages = new List<ItemImage> { new ItemImage(), new ItemImage() };
@@ -757,6 +810,10 @@ namespace Wish
         public static Inventory PrimaryInventory { get; set; }
         public void Click(UIMoveType type) { ClickIcon(type); }
         private void ClickIcon(UIMoveType uiMoveType) { pickedUp++; }
+        public int moved;
+        public void Quickmove() { MoveBetweenActionBar(); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void MoveBetweenActionBar() { moved++; }
         private static ItemIcon _currentHoveredIcon;
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void SetupTooltip(bool overrideCurrentIcon = false)
@@ -829,6 +886,7 @@ namespace Wish
         public string name, keyName;
         public float sellPrice = 1f, orbSellPrice, ticketSellPrice;
         public int stackSize = 1;
+        public DecorationType decorationType;
         public ItemType itemType;
         public ItemRarity rarity;
     }

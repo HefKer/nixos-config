@@ -37,7 +37,8 @@ namespace Shared
             return null;
         }
 
-        IEnumerable<DecorationPositionData> Chests()
+        // Furniture of a kind on a farm, in the areas that exist only in the save.
+        internal static IEnumerable<KeyValuePair<Farm, DecorationPositionData>> Far(Func<int, bool> kind)
         {
             // Between areas the game doesn't say which chests are live.
             if (ScenePortalManager.ActiveSceneIndex < 0) yield break;
@@ -46,11 +47,15 @@ namespace Shared
             {
                 SceneSettings scene;
                 // Around the player the chests are live, and the game's own "Use Nearby Chests" has them.
-                if (area.Key == ScenePortalManager.ActiveSceneIndex || !scenes.TryGetValue(area.Key, out scene) || !scene || Of(scene.sceneName) != this) continue;
+                if (area.Key == ScenePortalManager.ActiveSceneIndex || !scenes.TryGetValue(area.Key, out scene) || !scene) continue;
+                var farm = Of(scene.sceneName);
+                if (farm == null) continue;
                 foreach (var place in area.Value.Values)
-                    if (chests.Contains(place.id)) yield return place;
+                    if (kind(place.id)) yield return new KeyValuePair<Farm, DecorationPositionData>(farm, place);
             }
         }
+
+        IEnumerable<DecorationPositionData> Chests() { return Far(chests.Contains).Where(p => p.Key == this).Select(p => p.Value); }
 
         // `all` opens the ones kept out of crafting too.
         static ChestData Open(DecorationPositionData place, bool all)
@@ -80,12 +85,11 @@ namespace Shared
             return held;
         }
 
-        static bool Full(InventoryItemData slot) { return slot != null && slot.Item != null && slot.Item.ID() != 0 && slot.Amount > 0; }
+        internal static bool Full(InventoryItemData slot) { return slot != null && slot.Item != null && slot.Item.ID() != 0 && slot.Amount > 0; }
 
-        // Each chest is read again, changed, and put back whole before the next.
-        internal List<ItemAmount> Take(int id, int amount, bool all = false)
+        // Each chest is read again, changed, and put back whole before the next. `taken` holds what is out, even if this throws.
+        internal void Take(int id, int amount, List<ItemAmount> taken, bool all = false)
         {
-            var taken = new List<ItemAmount>();
             foreach (var place in Chests().ToList())
             {
                 if (amount <= 0) break;
@@ -106,21 +110,60 @@ namespace Shared
                     // An empty slot as the game writes it.
                     items[slot.Key] = left > 0 ? new InventoryItemData { Item = slot.Value.Item, Amount = left } : new InventoryItemData { Item = new NormalItem(0), Amount = 0 };
                 }
-                var written = ZeroFormatterSerializer.Serialize(new ChestData { x = data.x, y = data.y, items = items, inUse = data.inUse, color = data.color, name = data.name });
-                Check(written, items);
-                place.meta = written;
+                Write(place, data, items);
                 taken.AddRange(here);
             }
-            return taken;
         }
 
-        // The chest is only replaced by what reads back the same.
-        static void Check(byte[] written, Dictionary<short, InventoryItemData> items)
+        // Into the chests that hold it already. `amount` becomes what is still without a place, right even if this throws.
+        internal void Add(Item item, ref int amount)
         {
+            foreach (var place in Chests().ToList())
+            {
+                if (amount <= 0) break;
+                var data = Open(place, true);
+                if (data == null || !data.items.Values.Any(s => Full(s) && s.Item.ID() == item.ID())) continue;
+                var items = new Dictionary<short, InventoryItemData>(data.items);
+                var left = Fill(items, item, amount);
+                if (left == amount) continue;
+                Write(place, data, items);
+                amount = left;
+            }
+        }
+
+        // Started stacks first, then empty slots. Returns how many didn't fit.
+        internal static int Fill(Dictionary<short, InventoryItemData> items, Item item, int amount)
+        {
+            var stack = Slots.Stack(item.ID());
+            foreach (var slot in items.Where(s => Full(s.Value) && s.Value.Item.ID() == item.ID()).Concat(items.Where(s => !Full(s.Value))).OrderBy(s => Full(s.Value) ? 0 : 1).ThenBy(s => s.Key).ToList())
+            {
+                var held = Full(slot.Value) ? slot.Value.Amount : 0;
+                var add = Math.Min(amount, stack - held);
+                if (add <= 0) continue;
+                items[slot.Key] = new InventoryItemData { Item = held > 0 ? slot.Value.Item : item.DeepCloneItem(), Amount = held + add };
+                amount -= add;
+            }
+            return amount;
+        }
+
+        static void Write(DecorationPositionData place, ChestData data, Dictionary<short, InventoryItemData> items)
+        {
+            var written = ZeroFormatterSerializer.Serialize(new ChestData { x = data.x, y = data.y, items = items, inUse = data.inUse, color = data.color, name = data.name });
+            // The chest is only replaced by what reads back the same.
             ChestData back = null;
-            if (Decoration.DeserializeMeta(written, ref back) && back.items != null && back.items.Count == items.Count
-                && items.All(s => back.items.ContainsKey(s.Key) && back.items[s.Key].Amount == s.Value.Amount && back.items[s.Key].Item.ID() == s.Value.Item.ID())) return;
-            throw new InvalidDataException("a chest didn't read back as written");
+            if (!Decoration.DeserializeMeta(written, ref back) || !Same(back.items, items)) throw new InvalidDataException("a chest didn't read back as written");
+            place.meta = written;
+        }
+
+        internal static bool Same(Dictionary<short, InventoryItemData> back, Dictionary<short, InventoryItemData> items)
+        {
+            return back != null && back.Count == items.Count && items.All(s =>
+            {
+                InventoryItemData slot;
+                if (!back.TryGetValue(s.Key, out slot)) return false;
+                if (!Full(s.Value)) return !Full(slot);
+                return Full(slot) && slot.Amount == s.Value.Amount && slot.Item.ID() == s.Value.Item.ID();
+            });
         }
     }
 }

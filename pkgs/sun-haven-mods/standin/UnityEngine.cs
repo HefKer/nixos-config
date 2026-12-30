@@ -127,8 +127,18 @@ namespace UnityEngine
         public Vector3 localPosition { get; set; }
         public Vector3 localScale { get; set; }
         public Transform parent { get; private set; }
-        public void SetParent(Transform parent, bool worldPositionStays) { this.parent = parent; parent.children.Add(this); }
-        public Transform Find(string name) { return children.Find(c => !c.gameObject.destroyed && c.gameObject.name == name); }
+        public void SetParent(Transform parent, bool worldPositionStays)
+        {
+            if (this.parent != null) this.parent.children.Remove(this);
+            this.parent = parent;
+            if (parent != null) parent.children.Add(this);
+        }
+        public Transform Find(string name)
+        {
+            var at = name.IndexOf('/');
+            var child = children.Find(c => !c.gameObject.destroyed && c.gameObject.name == (at < 0 ? name : name.Substring(0, at)));
+            return at < 0 || child == null ? child : child.Find(name.Substring(at + 1));
+        }
     }
 
     public class RectTransform : Transform
@@ -150,7 +160,8 @@ namespace UnityEngine
 
     public static class Input
     {
-        public static bool shift;
+        public static bool shift, right;
+        public static bool GetMouseButtonUp(int button) { return button == 1 && right; }
         public static bool GetKey(KeyCode key) { return shift; }
     }
 

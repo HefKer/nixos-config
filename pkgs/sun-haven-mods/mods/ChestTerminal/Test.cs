@@ -1,9 +1,14 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using Wish;
 using ZeroFormatter;
 using static Testing;
+using Object = UnityEngine.Object;
 
 namespace ItemMarks
 {
@@ -155,11 +160,443 @@ static class Test
         Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Chest Terminal: the terminal is off, the game changed", "told");
     }
 
+    const int Coal = 2001, Sword = 3000, PortalId = 10111;
+    static readonly int[] goods = { Wood, Bar, Coal, Sword };
+    static CraftingTable table;
+    static List<DecorationPositionData> far;
+    static ushort spot;
+
+    static void Yards()
+    {
+        World();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        known[Coal] = new ItemSellInfo { name = "Coal", stackSize = 999, sellPrice = 2f };
+        known[Wood].name = "Wood";
+        known[Bar].name = "Gold Bar";
+        known[Sword] = new ItemSellInfo { name = "Sword", stackSize = 1 };
+        known[PortalId] = new ItemSellInfo { name = "Portal", decorationType = DecorationType.SellingPortal };
+        PSS.Database.items.Clear();
+        foreach (var id in goods) PSS.Database.items[id] = new ItemData { id = id };
+        table = new CraftingTable();
+        table.Ui.titleText.font = new TMP_FontAsset();
+        PSS.Database.items[10684] = new ItemData { useItem = new Placeable { _decoration = table } };
+        Prefabs.Instance = new Prefabs();
+        ChestManager.inventories.Clear();
+        ChestManager.associatedChests.Clear();
+        Pickup.ground.Clear();
+        ZeroFormatterSerializer.loses = false;
+        GameManager.Multiplayer = false;
+        ItemIcon.PrimaryInventory = null;
+        ItemIcon.ExternalInventory = null;
+        Input.right = Input.shift = false;
+        far = new List<DecorationPositionData>();
+        Player.Instance.Inventory = Bag();
+    }
+
+    static Inventory Slots(int count, params int[] slotItemAmount)
+    {
+        var inventory = new Inventory();
+        var slots = new SlotItemData[count];
+        for (var i = 0; i < count; i++) slots[i] = new SlotItemData(new NormalItem(0), 0, i, new Slot { inventory = inventory });
+        for (var i = 0; i < slotItemAmount.Length; i += 3)
+        {
+            var slot = slots[slotItemAmount[i]];
+            slot.item = new NormalItem(slot.id = slotItemAmount[i + 1]);
+            slot.amount = slotItemAmount[i + 2];
+            var icon = new ItemIcon();
+            icon.transform.SetParent(slot.slot.transform, false);
+            icon.slot = slot.slot;
+            icon.Initialize(slot);
+        }
+        inventory.SetSlots(slots);
+        return inventory;
+    }
+
+    // Clothes come after the bag's fifty.
+    static Inventory Bag(params int[] slotItemAmount) { return Slots(60, slotItemAmount); }
+
+    static Chest Near(string name, params int[] slotItemAmount)
+    {
+        var chest = new Chest { sellingInventory = Slots(30, slotItemAmount) };
+        chest.Title(name);
+        var ui = chest.Window.transform;
+        var at = ui;
+        foreach (var part in new[] { "ExternalInventory", "Panel", "Slots", "EquipItems" })
+        {
+            var next = new GameObject(part).transform;
+            next.SetParent(at, false);
+            at = next;
+        }
+        foreach (var part in new[] { "ButtonsPanel", "SortChestButton" }) new GameObject(part).transform.SetParent(ui, false);
+        Object.scene.Add(chest);
+        ChestManager.inventories.Add(chest.sellingInventory);
+        ChestManager.associatedChests[chest.sellingInventory] = chest;
+        return chest;
+    }
+
+    static ChestData Saved(int slots, params int[] slotItemAmount)
+    {
+        var data = new ChestData { name = "far", color = 3 };
+        for (short i = 0; i < slots; i++) data.items[i] = new InventoryItemData { Item = new NormalItem(0) };
+        for (var i = 0; i < slotItemAmount.Length; i += 3) data.items[(short)slotItemAmount[i]] = new InventoryItemData { Item = new NormalItem(slotItemAmount[i + 1]), Amount = slotItemAmount[i + 2] };
+        return data;
+    }
+
+    static DecorationPositionData Far(int id, byte[] meta)
+    {
+        var world = GameSave.Instance.CurrentWorld.Decorations;
+        if (!world.ContainsKey(Rooftop)) world[Rooftop] = new Dictionary<DecorationKey, DecorationPositionData>();
+        var place = new DecorationPositionData { id = id, meta = meta };
+        world[Rooftop][new DecorationKey { X = spot++ }] = place;
+        far.Add(place);
+        return place;
+    }
+
+    static DecorationPositionData FarChest(params int[] slotItemAmount) { return Far(ChestId, ZeroFormatterSerializer.Serialize(Saved(30, slotItemAmount))); }
+
+    static ChestData In(DecorationPositionData place)
+    {
+        if (place.meta == null) return new ChestData();
+        var saved = ZeroFormatterSerializer.written[place.meta];
+        var portal = saved as PortalData;
+        if (portal == null) return (ChestData)saved;
+        return portal.chests.ContainsKey(0) ? portal.chests[0] : new ChestData();
+    }
+
+    static string List(DecorationPositionData place) { return string.Join(",", In(place).items.OrderBy(i => i.Key).Where(i => i.Value.Amount > 0).Select(i => i.Key + ":" + i.Value.Item.ID() + "x" + i.Value.Amount).ToArray()); }
+    static string List(Inventory inventory) { return string.Join(",", inventory.Items.Where(i => i.amount > 0).Select(i => i.slotNumber + ":" + i.item.ID() + "x" + i.amount).ToArray()); }
+
+    // Opens it like the game: the bag goes into slots of the chest's window.
+    static Transform Open(Chest chest)
+    {
+        ItemIcon.PrimaryInventory = Player.Instance.Inventory;
+        ItemIcon.ExternalInventory = chest.sellingInventory;
+        ChestManager.inventories.Remove(chest.sellingInventory);
+        ChestManager.associatedChests.Remove(chest.sellingInventory);
+        chest.Interact(0);
+        return Root(chest);
+    }
+
+    static Transform Root(Chest chest) { return chest.Window.transform.Find("ExternalInventory/Panel/Slots/ChestTerminal"); }
+    static bool Own(Chest chest) { return chest.Window.transform.Find("ExternalInventory/Panel/Slots/EquipItems").gameObject.activeSelf && chest.Window.transform.Find("ButtonsPanel").gameObject.activeSelf; }
+    static void Press(Transform root, string button) { root.Find(button).GetComponent<Button>().onClick.Invoke(); }
+    static string Text(Transform root, string label) { return (root.Find(label).Find("Label") ?? root.Find(label)).GetComponent<TextMeshProUGUI>().text; }
+    static List<ItemImage> Cells(Transform root) { return root.GetComponentsInChildren<ItemImage>(true).ToList(); }
+    static string Shown(Transform root) { return string.Join(",", Cells(root).Where(c => c.Item.ID() != 0).Select(c => c.Item.ID() + "x" + c.Amount + (c.disabled ? "-" : "")).ToArray()); }
+    static ItemImage Cell(Transform root, int id) { return Cells(root).Find(c => c.Item.ID() == id); }
+
+    static string Told()
+    {
+        Call(plugin, "Update");
+        var told = string.Join("|", NotificationStack.Instance.shown.ToArray());
+        NotificationStack.Instance.shown.Clear();
+        return told;
+    }
+
+    static void Browsing()
+    {
+        Yards();
+        var plain = Near("Ores", 0, Coal, 5);
+        Is(Open(plain), null, "a chest of any other name is a chest");
+        Yards();
+        var terminal = Near("  terminal\u2063\u2063\u2063", 4, Bar, 7);
+        Near("Ores", 0, Coal, 5, 1, Coal, 999);
+        var there = FarChest(0, Wood, 40, 3, Coal, 6);
+        var root = Open(terminal);
+        Is(Own(terminal), false, "its own slots are gone");
+        Is(Shown(root), "1205x7,2001x1010,2003x40", "all chests, itself too");
+        Is(Text(root, "Page"), "1/1", "on one page");
+        root.GetComponentsInChildren<SunHavenInputField>(true)[0].text = "gold";
+        Is(Shown(root), "1205x7", "found by name");
+        root.GetComponentsInChildren<SunHavenInputField>(true)[0].text = "";
+
+        Cell(root, Wood).onPointerDown();
+        Is(List(Player.Instance.Inventory), "10:2003x40", "out of a chest on another farm, into the bag and not the hotbar");
+        Is(List(there), "3:2001x6", "gone there");
+        Is(In(there).name + In(there).color, "far3", "whose name and colour stay");
+        Is(Shown(root), "1205x7,2001x1010,2003x0-", "the others keep their place");
+        Is(Text(root, "Info"), "Took 40 Wood", "said");
+        Cell(root, Wood).onPointerDown();
+        Is(List(Player.Instance.Inventory), "10:2003x40", "nothing left to take");
+        Cell(root, Coal).onPointerDown();
+        Is(List(Player.Instance.Inventory), "10:2003x40,11:2001x999", "a stack at a time");
+        Cell(root, Bar).onPointerDown();
+        Is(List(terminal.sellingInventory), "", "its own content too");
+        Is(terminal.sellingInventory.Items[4].slot.GetComponentsInChildren<ItemIcon>(true).Length, 0, "with its picture");
+        Is(Player.Instance.Inventory.Items[12].slot.GetComponentsInChildren<ItemIcon>(true).Single().amount, 7, "which shows in the bag");
+
+        terminal.SetChestNameAndUpdate("Terminal 2");
+        Is(Root(terminal), null, "another name makes it a chest again");
+        Is(Own(terminal), true, "with its slots");
+        terminal.SetChestNameAndUpdate("Terminal");
+        Is(Root(terminal) != null, true, "and back");
+
+        Yards();
+        terminal = Near("Terminal", 0, Coal, 5);
+        Player.Instance.Inventory = Slots(60, Enumerable.Range(0, 60).SelectMany(i => new[] { i, Sword, 1 }).ToArray());
+        root = Open(terminal);
+        Cell(root, Coal).onPointerDown();
+        Is(List(terminal.sellingInventory), "0:2001x5", "stays when the bag is full");
+        Is(Text(root, "Info"), "No room in your bag", "said");
+        Is(Pickup.ground.Count, 0, "and nothing falls");
+        var hidden = Near("Terminal", 0, Coal, 5);
+        hidden.Window.SetActive(false);
+        hidden.Interact(0);
+        Is(Root(hidden), null, "in use by someone else, it didn't open");
+    }
+
+    static void ManyPages()
+    {
+        Yards();
+        var terminal = Near("Terminal");
+        for (var i = 0; i < 30; i++)
+        {
+            ItemInfoDatabase.Instance.allItemSellInfos[500 + i] = new ItemSellInfo { name = "thing " + i, stackSize = 9 };
+            PSS.Database.items[500 + i] = new ItemData { id = 500 + i };
+        }
+        FarChest(Enumerable.Range(0, 30).SelectMany(i => new[] { i, 500 + i, 1 }).ToArray());
+        var root = Open(terminal);
+        Is(Text(root, "Page"), "1/2", "two pages");
+        Press(root, "Next page");
+        Press(root, "Next page");
+        Is(Shown(root), "528x1,529x1", "the last");
+        Press(root, "Back page");
+        Press(root, "Back page");
+        Is(Text(root, "Page"), "1/2", "the first");
+    }
+
+    static void Stashing()
+    {
+        Yards();
+        var keep = Keeps(Coal);
+        var terminal = Near("Terminal");
+        var ores = Near("Ores", 0, Coal, 990);
+        var there = FarChest(2, Bar, 3);
+        var bag = Player.Instance.Inventory = Bag(0, Coal, 4, 10, Coal, 20, 11, Bar, 2, 12, Wood, 9, 13, Sword, 1, 55, Coal, 1);
+        FarChest(0, Sword, 1);
+        ChestTerminal.Keep.Set(Coal, 5000);
+        var root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(bag), "0:2001x4,12:2003x9,13:3000x1,55:2001x1", "the hotbar, new kinds, tools and clothes stay");
+        Is(List(ores.sellingInventory), "0:2001x999,1:2001x11", "the started stack first");
+        Is(ores.saves, 1, "and saved");
+        Is(List(there), "2:1205x5", "another farm's chest too");
+        Is(Told(), "Put in chests: 20 Coal, 2 Gold Bar", "told");
+        Press(root, "Stash");
+        Is(Text(root, "Info"), "Nothing to put away", "again");
+
+        // The bag has 100 more than to keep, with a portal on another farm that was emptied overnight.
+        Yards();
+        terminal = Near("Terminal");
+        Near("Ores", 0, Coal, keep - 50);
+        bag = Player.Instance.Inventory = Bag(10, Coal, 150);
+        var portal = Far(PortalId, ZeroFormatterSerializer.Serialize(new PortalData()));
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x100", "what is over goes to the portal");
+        Is(List(bag), "", "the rest to the chest");
+        Is(Told(), "Put in chests: 50 Coal|Sent to the portal: 100 Coal (200 gold)", "told, with the price");
+        Is(Text(root, "Info"), "Sent to the portal: 100 Coal (200 gold)", "in the window too");
+
+        Yards();
+        terminal = Near("Terminal");
+        bag = Player.Instance.Inventory = Bag(10, Coal, 500);
+        ChestTerminal.Keep.Set(Coal, 0);
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(bag), "10:2001x500", "without a portal it stays");
+        portal = Far(PortalId, null);
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x500", "one never opened takes it");
+        bag = Player.Instance.Inventory = ItemIcon.PrimaryInventory = Bag(10, Coal, 5);
+        var other = Far(PortalId, new byte[] { 9 });
+        In(portal).items.Clear();
+        for (short i = 0; i < 30; i++) In(portal).items[i] = new InventoryItemData { Item = new NormalItem(Sword), Amount = 1 };
+        Press(root, "Stash");
+        Is(List(bag), "10:2001x5", "a full portal, and one that can't be read, take nothing");
+        Is((int)other.meta[0], 9, "which stays as it is");
+
+        // One around the player comes first.
+        var near = new FarmSellingCrate();
+        near.Data.chests[0] = new ChestData();
+        near.Holds.SetSlots(Slots(30).Items.ToArray());
+        Object.scene.Add(near);
+        Press(root, "Stash");
+        Is(List(near.Holds) + " " + near.saves, "0:2001x5 1", "the portal around the player");
+        near.Data.inUse = true;
+        bag = Player.Instance.Inventory = ItemIcon.PrimaryInventory = Bag(10, Coal, 5);
+        Press(root, "Stash");
+        Is(List(bag), "10:2001x5", "not while it is in use");
+
+        GameManager.Multiplayer = true;
+        near.Data.inUse = false;
+        Press(root, "Stash");
+        Is(List(bag), "10:2001x5", "nothing is sold online");
+        GameManager.Multiplayer = false;
+    }
+
+    static void Selling()
+    {
+        Yards();
+        var terminal = Near("Terminal", 0, Bar, 100);
+        var ores = Near("Ores", 0, Coal, 900);
+        FarChest(0, Coal, 600, 1, Wood, 3);
+        var portal = Far(PortalId, null);
+        ChestTerminal.Keep.Set(Coal, 300);
+        ChestTerminal.Keep.Set(Bar, 40);
+        var root = Open(terminal);
+        Press(root, "Sell");
+        Is(Shown(root), "1205x60,2001x1200", "what is over, by item");
+        Is(Text(root, "Sell"), "Sell (2,460 gold)", "for how much");
+        Cell(root, Bar).onPointerDown();
+        Is(Shown(root), "1205x60-,2001x1200", "one that stays");
+        Is(Text(root, "Sell"), "Sell (2,400 gold)", "less");
+        Is(List(portal), "", "nothing sold yet");
+        Press(root, "Stash");
+        Is(Shown(root), "1205x100,2001x1500,2003x3", "back");
+        Press(root, "Sell");
+        Cell(root, Bar).onPointerDown();
+        Input.right = true;
+        Cell(root, Coal).onPointerDown();
+        Input.right = false;
+        Is(Text(root, "Info"), "Coal: keep 300", "how many to keep");
+        Press(root, "More");
+        Is(Shown(root), "1205x60-,2001x1195", "the offer follows");
+        Input.shift = true;
+        Press(root, "Less");
+        Input.shift = false;
+        Is(ChestTerminal.Keep.Amount(Coal), 255, "by fifty with Shift");
+        Press(root, "Sell");
+        Is(List(portal), "0:2001x999,1:2001x246", "sold in stacks");
+        Is(List(terminal.sellingInventory), "0:1205x100", "but not what was to stay");
+        Is(Told(), "Sent to the portal: 1,245 Coal (2,490 gold)", "told");
+        Press(root, "Sell");
+        Press(root, "Sell");
+        Is(List(portal), "0:2001x999,1:2001x246,2:1205x60", "next time the other");
+        Press(root, "Sell");
+        Is(Text(root, "Info"), "Nothing over what to keep", "all sold");
+
+        Input.right = true;
+        Cell(root, Wood).onPointerDown();
+        Press(root, "Never");
+        Is(Text(root, "Info"), "Wood: never sell", "never");
+        Press(root, "Auto");
+        Is(Text(root, "Info").EndsWith(" (auto)"), true, "worked out again");
+        Input.right = false;
+
+        // Stash does it too, once switched on.
+        Yards();
+        terminal = Near("Terminal", 0, Coal, 900);
+        portal = Far(PortalId, null);
+        ChestTerminal.Keep.Set(Coal, 300);
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(portal), "", "off at first");
+        root.Find("Always").GetComponent<Toggle>().isOn = true;
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x600", "with the switch on");
+        ItemMarks.Plugin.wants = null;
+        ChestTerminal.Keep.Set(Coal, 0);
+        Press(root, "Sell");
+        Is(Text(root, "Info"), "Still counting, try again in a moment", "not before the museum's list is known");
+        GameSave.Instance.CurrentWorld.Decorations.Clear();
+        Press(root, "Sell");
+        Is(Text(root, "Info"), "Place a shipping portal on one of your farms", "no portal");
+    }
+
+    static void QuickMoving()
+    {
+        Yards();
+        var terminal = Near("Terminal");
+        var bag = Player.Instance.Inventory = Bag(0, Coal, 4, 10, Coal, 3, 11, Wood, 2);
+        var ores = Near("Ores", 0, Coal, 1);
+        var root = Open(terminal);
+        var icon = bag.Items[0].slot.GetComponentsInChildren<ItemIcon>(true)[0];
+        icon.Quickmove();
+        Is(icon.moved + " " + List(ores.sellingInventory), "0 0:2001x8", "into the chest that holds it");
+        icon = bag.Items[11].slot.GetComponentsInChildren<ItemIcon>(true)[0];
+        icon.Quickmove();
+        Is(icon.moved + " " + List(terminal.sellingInventory) + List(bag), "0 11:2003x2", "never into slots that don't show");
+        Is(Text(root, "Info"), "No chest with room holds Wood", "said");
+        terminal.SetChestNameAndUpdate("Ores");
+        icon.Quickmove();
+        Is(icon.moved, 1, "in a chest as in the game");
+    }
+
+    static Dictionary<int, int> Count(FarmSellingCrate portal)
+    {
+        var all = goods.ToDictionary(g => g, g => 0);
+        foreach (var inventory in Object.FindObjectsOfType<Chest>().Select(c => c.sellingInventory).Concat(new[] { Player.Instance.Inventory }).Concat(portal == null ? new Inventory[0] : new[] { portal.Holds }))
+            foreach (var slot in inventory.Items.Where(s => s.amount > 0)) all[slot.item.ID()] += slot.amount;
+        foreach (var slot in far.SelectMany(f => In(f).items.Values).Where(s => s.Amount > 0)) all[slot.Item.ID()] += slot.Amount;
+        foreach (var dropped in Pickup.ground.Select(g => g.Split('x').Select(int.Parse).ToArray())) all[dropped[0]] += dropped[1];
+        return all;
+    }
+
+    static string Line(Dictionary<int, int> all) { return string.Join(",", all.OrderBy(a => a.Key).Select(a => a.Key + "x" + a.Value).ToArray()); }
+
+    // Whatever is pressed and whatever breaks, nothing is lost and nothing doubles.
+    static void NothingLost()
+    {
+        var broke = 0;
+        for (var seed = 0; seed < 400; seed++)
+        {
+            Yards();
+            var dice = new Random(seed);
+            Func<int, int, int[]> some = (from, to) => Enumerable.Range(from, to - from).Where(i => dice.Next(3) > 0).SelectMany(i =>
+            {
+                var id = goods[dice.Next(goods.Length)];
+                return new[] { i, id, id == Sword ? 1 : dice.Next(1, 1000) };
+            }).ToArray();
+            Player.Instance.Inventory = Bag(some(0, dice.Next(20, 51)));
+            var terminal = Near("Terminal", some(0, dice.Next(31)));
+            Near("one", some(0, dice.Next(31)));
+            Near("two", some(0, 3));
+            for (var i = dice.Next(4); i > 0; i--) FarChest(some(0, dice.Next(31)));
+            if (dice.Next(3) > 0) Far(PortalId, dice.Next(2) == 0 ? null : ZeroFormatterSerializer.Serialize(new PortalData()));
+            FarmSellingCrate portal = null;
+            if (dice.Next(3) == 0)
+            {
+                portal = new FarmSellingCrate();
+                portal.Data.chests[0] = new ChestData();
+                portal.Holds.SetSlots(Slots(30, some(0, 30)).Items.ToArray());
+                Object.scene.Add(portal);
+            }
+            foreach (var id in goods) ChestTerminal.Keep.Set(id, dice.Next(3000));
+            var root = Open(terminal);
+            var before = Line(Count(portal));
+            for (var step = 0; step < 12; step++)
+            {
+                if (dice.Next(12) == 0) ZeroFormatterSerializer.loses = true;
+                if (dice.Next(20) == 0) Object.FindObjectsOfType<Chest>()[dice.Next(3)].breaksSaving = true;
+                var what = dice.Next(6);
+                if (what < 2) Press(root, "Stash");
+                else if (what == 2) Press(root, "Sell");
+                else if (what == 3) root.Find("Always").GetComponent<Toggle>().isOn = dice.Next(2) == 0;
+                else Cells(root)[dice.Next(4)].onPointerDown();
+                var now = Line(Count(portal));
+                if (now == before) continue;
+                Is(now, before, "seed " + seed + " step " + step);
+                return;
+            }
+            if (!Told().Contains("the terminal is off")) continue;
+            broke++;
+            if (!Own(terminal)) Is(false, true, "a broken terminal is a chest again, seed " + seed);
+        }
+        Is(broke > 50 && broke < 350, true, "some broke and some didn't: " + broke);
+    }
+
     static int Main()
     {
         Keeping();
         Overstock();
         Breaking();
+        Browsing();
+        ManyPages();
+        Stashing();
+        Selling();
+        QuickMoving();
+        NothingLost();
         return Done();
     }
 }

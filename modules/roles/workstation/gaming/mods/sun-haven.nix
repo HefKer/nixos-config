@@ -196,7 +196,7 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
-    # Works out how many of each item to keep from everything that may still ask for it; Item Marks shows it. An amount changed by hand is remembered beside the saves.
+    # A chest named Terminal browses every farm's chests, takes from them, stashes the bag and sells what is over what to keep; amounts set by hand are remembered beside the saves.
     chest-terminal = {
       own = "ChestTerminal";
       side = "client";

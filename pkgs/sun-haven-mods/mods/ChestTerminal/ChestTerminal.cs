@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
 using Shared;
 using UnityEngine;
 using Wish;
@@ -19,6 +21,7 @@ namespace ChestTerminal
         const string Whole = "the terminal";
 
         static Parts parts;
+        internal static ConfigEntry<bool> SellToo;
         static HashSet<int> over = new HashSet<int>();
         static float nextOver;
 
@@ -26,11 +29,35 @@ namespace ChestTerminal
         {
             nextOver = 0f;
             parts = new Parts(Name, Logger);
-            parts.Start(Whole, Keep.Start);
+            SellToo = Config.Bind("Stash", "Sell overstock when I stash", false,
+                "The terminal's Stash button also sends what your chests hold more of than to keep to the shipping portal. Off: only what is over in your bag. The switch in the terminal changes this.");
+            parts.Start(Whole, () =>
+            {
+                Keep.Start();
+                Portal.Start();
+                Window.Start();
+                var open = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "Interact"));
+                var rename = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "SetChestNameAndUpdate"));
+                var move = Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "MoveBetweenActionBar"));
+                var harmony = new Harmony(Id);
+                harmony.Patch(open, postfix: Parts.Patch(typeof(Plugin), "AfterChest"));
+                harmony.Patch(rename, postfix: Parts.Patch(typeof(Plugin), "AfterChest"));
+                harmony.Patch(move, Parts.Patch(typeof(Plugin), "BeforeMove"));
+            });
             Logger.LogInfo(Name + " loaded: " + parts.State(Whole));
         }
 
         void Update() { parts.Tell(); }
+
+        static void AfterChest(Chest __instance) { Try(() => Window.Look(__instance)); }
+
+        // The game would move it into the terminal's own slots, which don't show.
+        static bool BeforeMove(ItemIcon __instance)
+        {
+            var done = false;
+            Try(() => done = Window.PutAway(__instance));
+            return !done;
+        }
 
         internal static void Try(Action action)
         {
@@ -40,6 +67,8 @@ namespace ChestTerminal
             {
                 parts.TurnOff(Whole, e);
                 over = new HashSet<int>();
+                try { Window.Leave(); }
+                catch (Exception) { }
             }
         }
 

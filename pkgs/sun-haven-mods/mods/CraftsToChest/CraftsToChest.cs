@@ -165,9 +165,7 @@ namespace CraftsToChest
         static bool Fits(IGrouping<int, ItemAmount> crafts)
         {
             var most = crafts.Sum(c => 2 * c.amount + 2);
-            var room = 0;
-            foreach (var chest in Chests(crafts.Key))
-                foreach (var slot in chest.sellingInventory.Items) room += Room(slot, crafts.Key);
+            var room = Chests(crafts.Key).Sum(c => Slots.Room(c.sellingInventory, crafts.Key));
             return room >= most;
         }
 
@@ -175,15 +173,8 @@ namespace CraftsToChest
         static List<Chest> Chests(int item)
         {
             return ChestManager.associatedChests
-                .Where(c => c.Key && c.Value && c.Value.GetType() == typeof(Chest) && c.Key.Items != null && c.Key.Items.Any(s => s.amount > 0 && s.item.ID() == item))
+                .Where(c => c.Key && c.Value && c.Value.GetType() == typeof(Chest) && Slots.Holds(c.Key, item))
                 .Select(c => c.Value).ToList();
-        }
-
-        static int Room(SlotItemData slot, int item)
-        {
-            var stack = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[item].stackSize;
-            if (slot.item.ID() == item) return Math.Max(0, stack - slot.amount);
-            return slot.item.ID() == 0 && slot.slot.ValidateItem(item) ? stack : 0;
         }
 
         // Returns how many didn't fit.
@@ -193,18 +184,8 @@ namespace CraftsToChest
             foreach (var chest in Chests(id))
             {
                 var here = amount;
-                var slots = chest.sellingInventory.Items;
-                foreach (var slot in slots.Where(s => s.item.ID() == id).Concat(slots.Where(s => s.item.ID() == 0)).ToList())
-                {
-                    var add = Math.Min(amount, Room(slot, id));
-                    if (add <= 0) continue;
-                    Add(slot, item, add);
-                    amount -= add;
-                    if (amount == 0) break;
-                }
+                Slots.Add(chest.sellingInventory, item, ref amount);
                 if (here == amount) continue;
-                chest.sellingInventory.NeedToRecalculateAmounts(id);
-                chest.sellingInventory.UpdateInventory();
                 chest.UpdateChestForMultiplayer();
                 var info = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
                 var text = LocalizeText.TranslateText(info.keyName, info.name) + " in " + chest.InteractionPoint.interactionText[0];
@@ -214,20 +195,6 @@ namespace CraftsToChest
                 if (amount == 0) break;
             }
             return amount;
-        }
-
-        // Not the game's AddItem: it expects the chest to be open, with its icons on screen.
-        static void Add(SlotItemData slot, Item item, int add)
-        {
-            var isNew = slot.item.ID() == 0;
-            if (isNew) slot.item = item.DeepCloneItem();
-            slot.id = item.ID();
-            slot.amount += add;
-            var icons = slot.slot.GetComponentsInChildren<ItemIcon>(true);
-            foreach (var icon in icons)
-                if (isNew) icon.Initialize(slot);
-                else icon.UpdateAmount(slot.amount);
-            if (icons.Length == 0) UnityEngine.Object.Instantiate(SingletonBehaviour<Prefabs>.Instance.ItemIcon, slot.slot.transform).Initialize(slot);
         }
 
         static void TellStored()

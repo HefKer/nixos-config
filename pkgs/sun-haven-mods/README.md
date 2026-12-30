@@ -3,7 +3,8 @@
 BepInEx 5 plugins in C#, one folder each under `mods/`: `<Name>.cs` is the plugin, `Test.cs` its
 tests, and a `.txt` beside them goes inside the DLL. The build adds `shared/Parts.cs` to each plugin, which turns a broken part off and tells the player, and
 `shared/Vanilla.cs`, the game's own button and text look for whatever a mod adds to a window;
-`shared/Farms.cs` and `shared/Stock.cs`, what the chests of every farm hold, and
+`shared/Farms.cs` and `shared/Stock.cs`, what the chests of every farm hold,
+`shared/Slots.cs`, items in and out of chests nearby, `shared/Switches.cs`, the crafting window's switches, and
 `shared/Recipes.cs`, every recipe. A `.txt` in `shared/` goes inside each DLL
 whose own code names it. `shared/Testing.cs` goes to each test. It fails if a test does. MIT licensed.
 

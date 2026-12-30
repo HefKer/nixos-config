@@ -1,21 +1,19 @@
+// Compiled into each mod: switches that look like the crafting window's own.
 using System.Linq;
-using Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-namespace CraftFromAnyFarm
+namespace Shared
 {
-    // Switches that look like the crafting window's own, whose pictures and text they use.
-    static class Switches
+    internal static class Switches
     {
-        internal const string Prefix = "CraftFromAnyFarm ";
-
+        // `like` is one of the game's, whose pictures and text it uses.
         internal static Toggle Add(string name, string label, Toggle like, Transform parent, float fontSize, UnityAction<bool> onChange)
         {
             var words = like.GetComponentsInChildren<TextMeshProUGUI>(true).First();
-            var box = new GameObject(Prefix + name, typeof(RectTransform), typeof(Image), typeof(Toggle));
+            var box = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Toggle));
             Vanilla.Place(box, parent, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(12f, 12f));
             var back = Picture(box, (Image)like.targetGraphic);
             var mark = new GameObject("Checkmark", typeof(RectTransform), typeof(Image));

@@ -1,0 +1,364 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using PSS;
+using Shared;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Wish;
+
+namespace ChestTerminal
+{
+    // What a chest named Terminal shows in place of its own slots: everything in every chest.
+    static class Window
+    {
+        internal const string RootName = "ChestTerminal";
+        const int Columns = 7, Rows = 4, Cell = 32, PageSize = Columns * Rows;
+        // Any table will do: its window has the search field, item pictures and switches a chest's window lacks.
+        const int SomeTable = 10684;
+        const string Hint = "Click takes a stack, right click sets what to keep";
+        static readonly Color ink = new Color(58f / 255f, 30f / 255f, 16f / 255f);
+        static readonly Vector2 middle = new Vector2(0.5f, 0.5f);
+
+        static FieldInfo chestUi, chestData, tableUi;
+        static Chest chest;
+        static Transform root;
+        static SunHavenInputField search;
+        static List<ItemImage> cells;
+        static TextMeshProUGUI pageText, info;
+        static Dictionary<string, Transform> buttons;
+        static Toggle always;
+        // What the pages list, fixed until something else is asked for: a slot that empties doesn't move the rest.
+        static List<int> listed;
+        static int page, chosen;
+        // Null while browsing, else what would be sold.
+        static Dictionary<int, int> offer;
+        static HashSet<int> unticked;
+
+        internal static void Start()
+        {
+            chestUi = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "ui"));
+            chestData = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "data"));
+            tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
+            chest = null;
+            root = null;
+        }
+
+        internal static Chest Open { get { return root && root.gameObject.activeInHierarchy ? chest : null; } }
+
+        static bool IsTerminal(Chest one)
+        {
+            var data = one.GetType() == typeof(Chest) ? (ChestData)chestData.GetValue(one) : null;
+            return data != null && data.name != null && data.name.Trim(' ', '\u2063').ToLowerInvariant() == "terminal";
+        }
+
+        // After a chest opened or got another name.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Look(Chest one)
+        {
+            var ui = one.GetType() == typeof(Chest) ? (GameObject)chestUi.GetValue(one) : null;
+            // Named, or found in use by someone else.
+            if (!ui || !ui.activeInHierarchy || !ReferenceEquals(ItemIcon.ExternalInventory, one.sellingInventory)) return;
+            if (!IsTerminal(one))
+            {
+                Leave(one, ui.transform);
+                return;
+            }
+            if (Open == one) return;
+            Database.GetData(SomeTable, (ItemData item) => Plugin.Try(() =>
+            {
+                var table = item.useItem is Placeable ? ((Placeable)item.useItem).Decoration as CraftingTable : null;
+                // The answer may come after the window closed.
+                if (table && ui && ui.activeInHierarchy && IsTerminal(one)) Build(one, ui.transform, (CraftingUI)tableUi.GetValue(table));
+            }), () => { });
+        }
+
+        static void Own(Transform ui, bool shown)
+        {
+            foreach (var part in new[] { "ExternalInventory/Panel/Slots/EquipItems", "ButtonsPanel", "SortChestButton" })
+            {
+                var found = ui.Find(part);
+                if (found) found.gameObject.SetActive(shown);
+            }
+        }
+
+        internal static void Leave(Chest one, Transform ui)
+        {
+            var slots = ui.Find("ExternalInventory/Panel/Slots");
+            var old = slots ? slots.Find(RootName) : null;
+            if (!old) return;
+            Object.Destroy(old.gameObject);
+            old.gameObject.SetActive(false);
+            Own(ui, true);
+        }
+
+        // The mod broke: the chest is a chest again.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Leave()
+        {
+            if (chest && root) Leave(chest, ((GameObject)chestUi.GetValue(chest)).transform);
+            root = null;
+        }
+
+        static void Build(Chest one, Transform ui, CraftingUI like)
+        {
+            var slots = ui.Find("ExternalInventory/Panel/Slots");
+            if (!slots) throw new System.MissingMemberException("the chest's window has no slots");
+            Leave(one, ui);
+            chest = one;
+            var box = new GameObject(RootName, typeof(RectTransform));
+            root = Vanilla.Place(box, slots, middle, new Vector2(0f, 0f), new Vector2(231f, 226f));
+            Own(ui, false);
+            var font = like.titleText;
+
+            search = Object.Instantiate(like.sortByInput, root);
+            Vanilla.Place(search.gameObject, root, middle, new Vector2(-32f, 98f), new Vector2(158f, 20f));
+            search.SetTextWithoutNotify("");
+            search.onValueChanged.AddListener(text => Plugin.Try(() => List(0)));
+            pageText = Text("Page", new Vector2(85f, 98f), new Vector2(26f, 16f), font, 11f);
+            pageText.alignment = TextAlignmentOptions.Center;
+
+            cells = new List<ItemImage>();
+            for (var i = 0; i < PageSize; i++)
+            {
+                var cell = Object.Instantiate(like.craftingQueueImages[0], root);
+                Vanilla.Place(cell.gameObject, root, middle, new Vector2((i % Columns - (Columns - 1) / 2f) * Cell, 68f - i / Columns * Cell), new Vector2(Cell, Cell));
+                // Its button that takes a craft out of the queue.
+                foreach (var button in cell.GetComponentsInChildren<Button>(true)) button.gameObject.SetActive(false);
+                cell.gameObject.SetActive(true);
+                var place = i;
+                cell.onPointerDown = () => Plugin.Try(() => Click(place, Input.GetMouseButtonUp(1)));
+                cells.Add(cell);
+            }
+
+            info = Text("Info", new Vector2(-52f, -56f), new Vector2(118f, 16f), font, 11f);
+            buttons = new Dictionary<string, Transform>();
+            Add("Back page", "<", new Vector2(63f, 98f), 16f, font, () => List(page - 1));
+            Add("Next page", ">", new Vector2(106f, 98f), 16f, font, () => List(page + 1));
+            Add("Less", "-", new Vector2(17f, -56f), 14f, font, () => Change(-Step));
+            Add("More", "+", new Vector2(33f, -56f), 14f, font, () => Change(Step));
+            Add("Never", "Never", new Vector2(58f, -56f), 32f, font, () => Set(Keep.Never));
+            Add("Auto", "Auto", new Vector2(93f, -56f), 32f, font, () => Set(null));
+            Add("Stash", "Stash", new Vector2(-70f, -78f), 74f, font, Stash);
+            Add("Sell", "Sell overstock", new Vector2(40f, -78f), 134f, font, Sell);
+            always = Switches.Add("Always", "Sell overstock when I stash", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
+            always.GetComponent<RectTransform>().anchoredPosition = new Vector2(-104f, -99f);
+            always.GetComponentsInChildren<TextMeshProUGUI>(true).First().color = ink;
+            always.SetIsOnWithoutNotify(Plugin.SellToo.Value);
+            always.gameObject.SetActive(!GameManager.Multiplayer);
+
+            chosen = 0;
+            offer = null;
+            Moves.Forget();
+            List(0);
+        }
+
+        static TextMeshProUGUI Text(string name, Vector2 at, Vector2 size, TMP_Text like, float fontSize)
+        {
+            var text = Vanilla.Label(name, root, middle, at, size, like, fontSize);
+            text.color = ink;
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            return text;
+        }
+
+        static void Add(string name, string label, Vector2 at, float width, TMP_Text like, System.Action click)
+        {
+            var button = Vanilla.Button(name, root, middle, at, new Vector2(width, 16f), like, 11f, () => Plugin.Try(click));
+            button.Find("Label").GetComponent<TextMeshProUGUI>().text = label;
+            buttons[name] = button;
+        }
+
+        static void Label(string button, string text) { buttons[button].Find("Label").GetComponent<TextMeshProUGUI>().text = text; }
+
+        static int Step { get { return Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 50 : 5; } }
+
+        // Counts anew and shows a page.
+        static void List(int at)
+        {
+            var from = offer ?? Stock.All();
+            var words = (search.text ?? "").Trim();
+            var known = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos;
+            listed = from.Keys.Where(known.ContainsKey).Where(i => words == "" || Moves.Name(i).IndexOf(words, System.StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(i => i).ToList();
+            page = System.Math.Max(0, System.Math.Min(at, (listed.Count - 1) / PageSize));
+            Fill();
+        }
+
+        static void Fill()
+        {
+            var from = offer ?? Stock.All();
+            for (var i = 0; i < PageSize; i++)
+            {
+                var at = page * PageSize + i;
+                int amount;
+                var id = at < listed.Count ? listed[at] : 0;
+                from.TryGetValue(id, out amount);
+                Show(cells[i], id, amount);
+            }
+            pageText.text = page + 1 + "/" + ((listed.Count - 1) / PageSize + 1);
+            Tell(null);
+            var selling = offer != null;
+            Label("Stash", selling ? "Back" : "Stash");
+            buttons["Sell"].gameObject.SetActive(!GameManager.Multiplayer);
+            Label("Sell", selling ? "Sell (" + Worth() + ")" : "Sell overstock");
+        }
+
+        static void Show(ItemImage cell, int id, int amount)
+        {
+            // Else the tooltip of what was there stays up.
+            cell.Deselect();
+            cell.CanHover = id != 0;
+            cell.name = id.ToString();
+            cell.SetDisabled(id != 0 && (amount == 0 || offer != null && unticked.Contains(id)));
+            cell.Initialize(new NormalItem(0));
+            cell.SetAmount(id == 0 ? "" : amount.ToString(), amount);
+            if (id == 0) return;
+            Database.GetData(id, (ItemData item) => Plugin.Try(() =>
+            {
+                if (!cell || cell.name != id.ToString()) return;
+                cell.Initialize(item.GetItem());
+                cell.SetAmount(amount.ToString(), amount);
+            }), () => { });
+        }
+
+        static string Worth()
+        {
+            // As each item counts its own price, with the skills that raise it.
+            int gold = 0, tickets = 0, orbs = 0;
+            foreach (var one in offer.Where(o => !unticked.Contains(o.Key)))
+            {
+                var item = Moves.Sample(one.Key);
+                gold += item.SellPrice(one.Value);
+                tickets += item.TicketSellPrice(one.Value);
+                orbs += item.OrbSellPrice(one.Value);
+            }
+            var worth = Moves.Price(gold, tickets, orbs);
+            return worth == "" ? "nothing" : worth;
+        }
+
+        // The line about the item picked with a right click, else what just happened, else the hint.
+        static void Tell(string news)
+        {
+            var sellable = chosen != 0 && Keep.CanSell(chosen);
+            foreach (var name in new[] { "Less", "More", "Never", "Auto" }) buttons[name].gameObject.SetActive(news == null && sellable);
+            info.GetComponent<RectTransform>().sizeDelta = new Vector2(news == null && sellable ? 118f : 222f, 16f);
+            info.GetComponent<RectTransform>().anchoredPosition = new Vector2(news == null && sellable ? -52f : 0f, -56f);
+            if (news != null) info.text = news;
+            else if (chosen == 0) info.text = offer != null ? "Click what should stay" : Hint;
+            else if (!sellable) info.text = Moves.Name(chosen) + ": never sold from here";
+            else
+            {
+                var keep = Keep.Amount(chosen);
+                info.text = Moves.Name(chosen) + ": " + (keep == Keep.Never ? "never sell" : "keep " + keep + (Keep.ByHand(chosen) ? "" : " (auto)"));
+            }
+        }
+
+        static void Click(int place, bool right)
+        {
+            var at = page * PageSize + place;
+            if (at >= listed.Count) return;
+            var id = listed[at];
+            if (right)
+            {
+                chosen = chosen == id ? 0 : id;
+                Tell(null);
+                return;
+            }
+            chosen = 0;
+            if (offer != null)
+            {
+                if (!unticked.Remove(id)) unticked.Add(id);
+                Fill();
+                return;
+            }
+            var got = Moves.Take(chest, id, Slots.Stack(id));
+            Fill();
+            Tell(got > 0 ? "Took " + got + " " + Moves.Name(id) : "No room in your bag");
+        }
+
+        static void Change(int by)
+        {
+            var now = Keep.Amount(chosen);
+            Set(System.Math.Max(0, (now == Keep.Never ? 0 : now) + by));
+        }
+
+        static void Set(int? amount)
+        {
+            Keep.Set(chosen, amount);
+            if (offer == null) Tell(null);
+            else Offer();
+        }
+
+        static void Stash()
+        {
+            chosen = 0;
+            if (offer != null)
+            {
+                offer = null;
+                List(0);
+                return;
+            }
+            var moved = Moves.Stash(chest);
+            if (Plugin.SellToo.Value && Moves.Sells) Moves.Sell(chest, Moves.Overstock(), moved);
+            Done(moved, "Nothing to put away");
+        }
+
+        static void Done(Moved moved, string nothing)
+        {
+            var lines = Moves.Tell(moved);
+            List(page);
+            // The notifications have it in full; what was sold matters more here.
+            Tell(lines.LastOrDefault() ?? nothing);
+        }
+
+        static void Offer()
+        {
+            offer = Moves.Overstock();
+            if (unticked == null) unticked = new HashSet<int>();
+            List(page);
+        }
+
+        static void Sell()
+        {
+            chosen = 0;
+            if (!Moves.Sells)
+            {
+                Tell("Place a shipping portal on one of your farms");
+                return;
+            }
+            if (offer == null)
+            {
+                unticked = new HashSet<int>();
+                page = 0;
+                Offer();
+                if (offer.Count > 0) return;
+                offer = null;
+                List(0);
+                Tell(Keep.Ready ? "Nothing over what to keep" : "Still counting, try again in a moment");
+                return;
+            }
+            var moved = new Moved();
+            Moves.Sell(chest, offer.Where(o => !unticked.Contains(o.Key)).ToDictionary(o => o.Key, o => o.Value), moved);
+            offer = null;
+            Done(moved, "Nothing sold");
+        }
+
+        // Quick move on a bag item: into the chests that hold it. True when this window is the one open.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static bool PutAway(ItemIcon icon)
+        {
+            if (!Open || !icon.slot || !ReferenceEquals(icon.slot.inventory, ItemIcon.PrimaryInventory)) return false;
+            var id = icon.item.ID();
+            var moved = new Moved();
+            Moves.Forget();
+            Moves.StashAll(chest, id, moved);
+            Moves.Forget();
+            offer = null;
+            Done(moved, "No chest with room holds " + Moves.Name(id));
+            return true;
+        }
+    }
+}

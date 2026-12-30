@@ -40,6 +40,7 @@ namespace CraftFromAnyFarm
         public const string Id = "hefker.sunhaven.craftfromanyfarm";
         public const string Name = "Craft From Any Farm";
 
+        const string Prefix = "CraftFromAnyFarm ";
         const string Far = "crafting from other farms";
         // Any table will do: its window has the switch pictures a chest's window lacks.
         const int SomeTable = 10684;
@@ -140,7 +141,7 @@ namespace CraftFromAnyFarm
         internal static List<ItemAmount> Take(Farm farm, int id, int amount)
         {
             var taken = new List<ItemAmount>();
-            Try(() => taken = farm.Take(id, amount));
+            Try(() => farm.Take(id, amount, taken));
             return taken;
         }
 
@@ -180,12 +181,12 @@ namespace CraftFromAnyFarm
             var farms = GameManager.Multiplayer ? new List<Farm>() : Farm.All.Where(f => f.HasChests).ToList();
             foreach (var farm in Farm.All)
             {
-                var found = parent.Find(Switches.Prefix + farm.Name);
+                var found = parent.Find(Prefix + farm.Name);
                 var place = farms.IndexOf(farm);
                 if (found) found.gameObject.SetActive(place >= 0);
                 if (place < 0) continue;
                 var one = farm;
-                var toggle = found ? found.GetComponent<Toggle>() : Switches.Add(farm.Name, farm.Name + after, like, parent, fontSize, on => Try(() =>
+                var toggle = found ? found.GetComponent<Toggle>() : Switches.Add(Prefix + farm.Name, farm.Name + after, like, parent, fontSize, on => Try(() =>
                 {
                     use[one].Value = on;
                     changed();
