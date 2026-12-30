@@ -11,4 +11,7 @@
       name = "Papirus-Dark";
     };
   };
+
+  # No minimize, maximize or close in apps that draw their own title bar: niri's binds do that.
+  dconf.settings."org/gnome/desktop/wm/preferences".button-layout = ":";
 }
