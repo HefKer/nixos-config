@@ -33,6 +33,7 @@ namespace UnityEngine
     {
         public static List<Object> scene = new List<Object>();
         public string name { get; set; }
+        public HideFlags hideFlags { get; set; }
         public bool destroyed;
         public static implicit operator bool(Object o) { return !ReferenceEquals(o, null) && !o.destroyed; }
         public static void Destroy(Object o) { o.destroyed = true; }
@@ -46,7 +47,8 @@ namespace UnityEngine
         public static T[] FindObjectsOfType<T>(bool includeInactive) where T : Object { return FindObjectsOfType<T>(); }
     }
 
-    public class ScriptableObject : Object { }
+    public enum HideFlags { None = 0, HideAndDontSave = 61 }
+    public class ScriptableObject : Object { public static T CreateInstance<T>() where T : ScriptableObject { return System.Activator.CreateInstance<T>(); } }
 
     public class GameObject : Object
     {

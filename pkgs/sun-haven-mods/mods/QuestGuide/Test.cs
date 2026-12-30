@@ -172,7 +172,7 @@ static class Test
         Is(Button(parked), null, "an NPC who isn't out");
 
         b = Add("LynnHangout1Quest", Steps("", "meet"));
-        b.quest.progress["start"] = 5f;
+        b.quest.progress["start"] = BitConverter.GetBytes(5f);
         Click(b);
         Is(Tick(), "Meet at 10:00-12:00, from tomorrow | ", "a hangout");
         DayCycle.Day = 6;
@@ -184,7 +184,7 @@ static class Test
         Click(b);
         Is(Tick(), "Do notebook | ", "something to pick up");
         Is(Target(), "289.9 252.6", "where it lies");
-        b.quest.progress["notebook"] = 1f;
+        b.quest.progress["notebook"] = BitConverter.GetBytes(1f);
         Is(Tick(), "Talk to Kitty | ", "then the NPC");
 
         b.quest.questAsset.nextQuest = new QuestAsset { name = "board" };
@@ -198,6 +198,29 @@ static class Test
         Tick();
         Player.Instance = null;
         Tick();
+    }
+
+    // As Track Anything makes them.
+    static void OwnPlace()
+    {
+        const int Gold = 60000;
+        World("Town10");
+        ItemInfoDatabase.Instance.allItemSellInfos[Gold] = new ItemSellInfo { name = "Gold" };
+        var repair = Fetch();
+        repair.npcToTurnInTo = "";
+        repair.endTex = null;
+        repair.itemRequirements[0].items2.Insert(0, new SerializedItemDataAmount { id = Gold, amount = 100 });
+        repair.turnInMap = "Town10";
+        repair.turnInLocation = new Vector2(30f, 40f);
+        repair.overrideTurnInText = "Repair it";
+        Click(Add("repair", repair));
+        Is(Tick().StartsWith("Get Medicine"), false, "a source meant for another quest");
+        Is(Tick(), "Still lacking Gold | ", "nothing it lacks has a known source: the place itself");
+        Is(Target(), "30 40", "where the quest says");
+        Player.Instance.Inventory.held[Gold] = 100;
+        Player.Instance.Inventory.held[Medicine] = 1;
+        Is(Tick(), "Repair it | ", "with everything, back there");
+        Is(Target(), "30 40", "to the same spot");
     }
 
     static QuestTrackingDescription Card()
@@ -335,6 +358,7 @@ static class Test
         Rules();
         FetchQuest();
         OtherQuests();
+        OwnPlace();
         Sources();
         Screen();
         ArrowPicture();

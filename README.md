@@ -927,6 +927,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   among your tracked quests until you gave a gift. Notes sit beside the saves, never in them:
   [`pkgs/sun-haven-mods/mods/GiftNotes/`](pkgs/sun-haven-mods/mods/GiftNotes/)
 
+- <a id="sun-haven-track-anything"></a>**A Sun Haven mod that puts repairs, sleeping Snaccoons and
+  recipes in your quest log.** A broken building's sign and a Snaccoon get an "Add to my quests"
+  answer, and a recipe you can't make yet a "Track" button. Each then counts its materials and gold
+  like a quest, and goes away once done. The entries stay out of the save, so it loads without the mod:
+  [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting

@@ -410,6 +410,9 @@ for cls in {*ends, *steps}:
     for c in found[cls]:
         if not c["scene"] or c["scene"] in ("mainmenu", "player"):
             continue
+        # Every Snaccoon and museum display is this class; its code ends a quest only at the one north of town.
+        if cls == "HungryMonster" and by_id.get(c["progressTokenWhenFull"], {}).get("progressID") != "NorthTownMonster":
+            continue
         spot = triggers.get(c["id"], c)
         # A cutscene without a trigger to walk into plays by itself somewhere in its scene.
         exact = (spot["x"] or spot["y"]) and (spot is not c or not is_cutscene(cls))

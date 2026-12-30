@@ -20,6 +20,7 @@
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Saves/*.save"
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Settings/*"
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/GiftNotes/*"
+    "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/TrackAnything/*"
   ];
   loadTest = {
     log = "BepInEx/LogOutput.log";
@@ -282,6 +283,18 @@
     # Tools swing twice as fast, and picking a mine floor skips the cart ride.
     shorter-animations = {
       own = "ShorterAnimations";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Repairs, sleeping Snaccoons and recipes as entries in the quest log, with what they take; never in the save.
+    track-anything = {
+      own = "TrackAnything";
       side = "client";
       type = "qol";
       # Without Keep Alive only its on-screen failure message is lost.

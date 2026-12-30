@@ -180,6 +180,7 @@ namespace QuestGuide
             }
 
             var missing = false;
+            string lacks = null;
             foreach (var need in asset.itemRequirements)
             {
                 if (need.CheckForCompletion(quest, null)) continue;
@@ -187,10 +188,17 @@ namespace QuestGuide
                 foreach (var item in need.items2)
                 {
                     if (Player.Instance.Inventory.GetAmount(item.id) >= item.amount) continue;
-                    var from = Source(quest.name, item.id, item.amount, 1);
+                    // Gold, orbs and tickets come from everywhere.
+                    var from = item.id >= 60000 && item.id <= 60002 ? null : Source(quest.name, item.id, item.amount, 1);
                     if (from != null) return from;
+                    lacks = lacks ?? ItemName(item.id);
                 }
             }
+            // The quest itself can say where it ends, as Track Anything's do.
+            var own = new List<Spot>();
+            if (!string.IsNullOrWhiteSpace(asset.turnInMap))
+                own.Add(new Spot { Scene = asset.turnInMap.ToLowerInvariant(), X = asset.turnInLocation.x, Y = asset.turnInLocation.y, Exact = true });
+            if (lacks != null && own.Count > 0) return new Stop(own, "Still lacking " + lacks);
 
             string open = null;
             foreach (var need in asset.questProgressRequirements)
@@ -207,6 +215,7 @@ namespace QuestGuide
             }
 
             var end = places.End(quest.name);
+            if (end.Count == 0) end = own;
             // Story cutscenes end their quest themselves, whether or not its step was ever ticked.
             if (open != null) return missing || end.Count == 0 ? null : new Stop(end, open);
             if (missing || !quest.CheckForCompletion(null)) return null;

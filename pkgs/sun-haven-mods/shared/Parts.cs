@@ -1,10 +1,12 @@
 // Compiled into each mod: what a mod can lose on its own, one named part at a time.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx.Logging;
 using HarmonyLib;
+using UnityEngine;
 using Wish;
 
 namespace Shared
@@ -60,6 +62,14 @@ namespace Shared
         {
             if (!Player.Instance || !SingletonBehaviour<NotificationStack>.Instance) return;
             SingletonBehaviour<NotificationStack>.Instance.SendNotification(untold.Dequeue());
+        }
+
+        // The character's own file for a mod's state, beside the saves, so every profile reads the same one.
+        internal static string Beside(string folder)
+        {
+            var save = SingletonBehaviour<GameSave>.Instance.CurrentSave;
+            var name = string.IsNullOrWhiteSpace(save.fileName) ? save.characterData.characterName : Path.GetFileNameWithoutExtension(save.fileName);
+            return Path.Combine(Path.Combine(Application.persistentDataPath, folder), string.Join("_", name.Split(Path.GetInvalidFileNameChars())) + ".txt");
         }
 
         internal static T Need<T>(T member, [CallerLineNumber] int line = 0) where T : MemberInfo

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -91,16 +90,13 @@ namespace GiftNotes
             if (parts.Off(Birthdays)) RemoveCards(new List<string>(cards.Keys));
         }
 
-        // Beside the saves, so every profile reads the same notes.
         [MethodImpl(MethodImplOptions.NoInlining)]
         static Notes Known()
         {
-            var save = SingletonBehaviour<GameSave>.Instance.CurrentSave;
-            var name = string.IsNullOrWhiteSpace(save.fileName) ? save.characterData.characterName : Path.GetFileNameWithoutExtension(save.fileName);
-            if (notes != null && name == notesOf) return notes;
-            var file = string.Join("_", name.Split(Path.GetInvalidFileNameChars())) + ".txt";
-            notes = new Notes(Path.Combine(Path.Combine(Application.persistentDataPath, "GiftNotes"), file));
-            notesOf = name;
+            var file = Parts.Beside("GiftNotes");
+            if (notes != null && file == notesOf) return notes;
+            notes = new Notes(file);
+            notesOf = file;
             return notes;
         }
 

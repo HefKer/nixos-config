@@ -155,7 +155,7 @@ namespace Wish
         NelvariNormal = 7, BrinestoneGNQ = 8, BrinestoneNormal = 9, GreatCityGNQ = 10, GreatCityNormal = 11
     }
 
-    public class QuestAsset : Object
+    public class QuestAsset : ScriptableObject
     {
         public QuestType questType;
         public string questName = "";
@@ -166,7 +166,12 @@ namespace Wish
         public string endTex = "Thanks!";
         public QuestAsset nextQuest;
         public string LocalizedQuestName { get { return questName; } }
+        public string questDescription = "", turnInMap = "";
+        public Vector2 turnInLocation;
+        public List<QuestKillRequirement> killRequirements = new List<QuestKillRequirement>();
     }
+
+    public class QuestKillRequirement { }
 
     public class SerializedItemData { public int id; }
     public class SerializedItemDataAmount : SerializedItemData { public int amount = 1; }
@@ -321,6 +326,17 @@ namespace Wish
     // Collects like the game: everything finished at once, an item every eighth of a second, each with its gold and skill bonuses.
     public class CraftingTable : Decoration
     {
+        private string interactText = "Craft", interactTextKey;
+        public void Title(string title) { interactText = interactTextKey = title; }
+        public int refreshes, crafted;
+        public void NeedsRefresh() { refreshes++; }
+        public bool CanCraft(Recipe recipe, int amount) { return recipe.Input.TrueForAll(i => Player.Instance.Inventory.GetAmount(i.id) >= recipe.ModifiedAmount(i.amount, i.id, 0, false) * amount); }
+        public void Craft(Recipe recipe, int amount = 1)
+        {
+            if (!CanCraft(recipe, amount)) return;
+            foreach (var i in recipe.Input) Player.Instance.Inventory.RemoveItem(i.id, i.amount * amount);
+            crafted++;
+        }
         protected CraftingTableData craftingData = new CraftingTableData();
         protected bool opening;
         public bool Opening { get { return opening; } }
@@ -364,6 +380,107 @@ namespace Wish
     {
         public Progress progressTokenWhenFull;
         public BundleType bundleType;
+        public bool hasSetSeason;
+        public Season setSeason;
+        public int opened;
+        public void Interact(int interactType)
+        {
+            DialogueController.Instance.PushDialogue(new DialogueNode { dialogueText = new List<string> { "This big fella looks like it wants something." } }, () => opened++);
+        }
+        public void EndInteract(int interactType) { }
+    }
+
+    public delegate string StringFunction();
+
+    public class Response
+    {
+        public StringFunction responseText;
+        public UnityAction action;
+        public bool enabled = true;
+    }
+
+    public class DialogueNode
+    {
+        public List<string> dialogueText;
+        public Dictionary<int, Response> responses;
+    }
+
+    // Shows one dialogue at a time; Pick answers it as the player does.
+    public class DialogueController : MonoBehaviour
+    {
+        public static DialogueController Instance;
+        public DialogueNode shown;
+        UnityAction after;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void PushDialogue(DialogueNode dialogue, UnityAction onComplete = null, bool animateOnComplete = true, bool ignoreDialogueOnGoing = false)
+        {
+            shown = dialogue;
+            after = onComplete;
+        }
+        public string Options
+        {
+            get { return shown.responses == null ? "" : string.Join("|", new List<int>(new SortedDictionary<int, Response>(shown.responses).Keys).ConvertAll(k => shown.responses[k].responseText()).ToArray()); }
+        }
+        public void Pick(int option)
+        {
+            var action = shown.responses == null ? null : shown.responses[option].action;
+            if (action != null) action();
+            shown = null;
+            if (after != null) after();
+        }
+    }
+
+    public class ItemInfo { public ItemData item; public int amount = 1; }
+
+    public class RepairSign : MonoBehaviour
+    {
+        private Progress progressToken;
+        private int price;
+        private List<ItemInfo> requiredItems = new List<ItemInfo>();
+        private string text, textKey;
+        public bool building;
+        public int ended;
+        public void Set(string progress, int gold, string says, params ItemInfo[] items)
+        {
+            progressToken = progress == null ? null : new Progress { progressID = progress };
+            price = gold;
+            text = textKey = says;
+            requiredItems.AddRange(items);
+        }
+        public void Interact(int interactType)
+        {
+            var node = new DialogueNode { dialogueText = new List<string> { text } };
+            if (!building) node.responses = new Dictionary<int, Response>
+            {
+                { 1, new Response { responseText = () => "Repair for " + price } },
+                { 2, new Response { responseText = () => "Not right now.", action = () => EndInteract(0) } },
+            };
+            DialogueController.Instance.PushDialogue(node);
+        }
+        public void EndInteract(int interactType) { ended++; }
+    }
+
+    public class SerializedItemDataNamedAmount : SerializedItemData { public int amount = 1; public string name; }
+
+    public class Recipe : ScriptableObject
+    {
+        public List<SerializedItemDataNamedAmount> input2 = new List<SerializedItemDataNamedAmount>();
+        public SerializedItemDataNamedAmount output2;
+        public bool isFood;
+        public virtual List<SerializedItemDataNamedAmount> Input { get { return input2; } }
+        public int cheaper;
+        public virtual int ModifiedAmount(int amount, int input, int output, bool isFood) { return amount - cheaper; }
+    }
+
+    public class SkillTomeRecipe : Recipe { }
+
+    public class CraftingPanel : MonoBehaviour
+    {
+        public Button buy20Button = new Button();
+        public TextMeshProUGUI buyButtonTMP = new TextMeshProUGUI { font = new TMP_FontAsset() };
+        public CraftingPanel() { buy20Button.transform.SetParent(new RectTransform(), false); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Initialize(CraftingTable craftingTable, Recipe recipe, float speedMultiplier = 1f, System.Action onFinishedInitializing = null) { }
     }
 
     public class InventoryItemData
@@ -502,6 +619,7 @@ namespace Wish
     public class CharacterData
     {
         public virtual string characterName { get; set; }
+        public Dictionary<string, Dictionary<string, byte[]>> QuestData { get; } = new Dictionary<string, Dictionary<string, byte[]>>();
         public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>();
         public Dictionary<string, float> Relationships { get; } = new Dictionary<string, float>();
     }
@@ -533,13 +651,19 @@ namespace Wish
         public string name;
         public QuestAsset questAsset;
         public bool done = true;
-        public Dictionary<string, float> progress = new Dictionary<string, float>();
+        public Dictionary<string, byte[]> progress = new Dictionary<string, byte[]>();
         public bool CheckForCompletion(QuestPanel questPanel)
         {
             return done && questAsset.itemRequirements.TrueForAll(r => r.CheckForCompletion(this, null))
                 && questAsset.questProgressRequirements.TrueForAll(r => r.CheckForCompletion(this, null));
         }
-        public float GetProgress(string progressCheck) { float v; return progress.TryGetValue(progressCheck, out v) ? v : 0f; }
+        public float GetProgress(string progressCheck) { byte[] v; return progress.TryGetValue(progressCheck, out v) ? System.BitConverter.ToSingle(v, 0) : 0f; }
+        // Like the game, breaks on a quest the save doesn't hold.
+        public void SetProgress(string progressCheck, float value)
+        {
+            progress[progressCheck] = System.BitConverter.GetBytes(value);
+            GameSave.Instance.CurrentSave.characterData.QuestData[questAsset.name][progressCheck] = System.BitConverter.GetBytes(value);
+        }
     }
 
     public class QuestPanel : MonoBehaviour
@@ -563,8 +687,17 @@ namespace Wish
 
     public class QuestTracker : SingletonBehaviour<QuestTracker> { }
 
+    public class QuestNavigation : MonoBehaviour { }
+
+    public class QuestManager : SingletonBehaviour<QuestManager>
+    {
+        private Dictionary<string, QuestAsset> questDictionary = new Dictionary<string, QuestAsset>();
+        public QuestAsset GetQuest(string name) { QuestAsset q; return questDictionary.TryGetValue(name, out q) ? q : null; }
+    }
+
     public class QuestBundle
     {
+        public QuestNavigation questNavigation;
         public QuestTrackingDescription questTrackingDescription = new QuestTrackingDescription();
         public Quest quest;
         public QuestPanel questPanel;
@@ -601,6 +734,24 @@ namespace Wish
             return b;
         }
 
+        // From a save or not, the game puts it in the save.
+        public void StartQuest(QuestAsset questAsset, Dictionary<string, byte[]> meta = null, bool fromSave = false)
+        {
+            var b = Add(questAsset.name, new Quest { questAsset = questAsset, progress = meta });
+            b.questNavigation = new QuestNavigation();
+            b.questTrackingDescription.gameObject.SetActive(b.quest.GetProgress("tracking") > 0f);
+            GameSave.Instance.CurrentSave.characterData.QuestData[questAsset.name] = meta;
+            started.Add(fromSave);
+        }
+
+        public List<bool> started = new List<bool>();
+        public int abandoned;
+        public void AbandonQuest(string quest)
+        {
+            questLog.Remove(quest);
+            abandoned++;
+        }
+        public void ReloadQuestList() { quests = new List<QuestBundle>(questLog.Values); }
         public bool HasQuest(string quest) { return questLog.ContainsKey(quest); }
         public Quest GetQuest(string quest) { return questLog[quest].quest; }
 
@@ -608,7 +759,12 @@ namespace Wish
 
         private void UpdateQuestVisualsAndText(bool updateNPCQuestIcons = true)
         {
-            foreach (var b in quests) b.complete = b.quest.CheckForCompletion(b.questPanel);
+            foreach (var b in quests)
+            {
+                // The game breaks on a quest it doesn't know.
+                if (QuestManager.Instance && QuestManager.Instance.GetQuest(b.quest.name).npcToTurnInTo == null) return;
+                b.complete = b.quest.CheckForCompletion(b.questPanel);
+            }
             yPosition = 40f * quests.Count;
             ResizeQuestTrackingPanel();
         }
@@ -688,4 +844,9 @@ namespace Wish
         }
         private void SetupRelationshipPanel() { }
     }
+}
+
+namespace I2.Loc
+{
+    public static class ScriptLocalization { public static string Quest_NotRightNow { get { return "Not right now."; } } }
 }
