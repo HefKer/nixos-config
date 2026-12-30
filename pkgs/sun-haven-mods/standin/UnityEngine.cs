@@ -71,7 +71,9 @@ namespace UnityEngine
             copy.transform.SetParent(parent, false);
             return copy;
         }
-        public static T[] FindObjectsOfType<T>() where T : Object { return scene.FindAll(o => o is T && o).ConvertAll(o => (T)o).ToArray(); }
+        // Each one costs the game a look at everything there is.
+        public static int searches;
+        public static T[] FindObjectsOfType<T>() where T : Object { searches++; return scene.FindAll(o => o is T && o).ConvertAll(o => (T)o).ToArray(); }
         public static T[] FindObjectsOfType<T>(bool includeInactive) where T : Object { return FindObjectsOfType<T>(); }
     }
 

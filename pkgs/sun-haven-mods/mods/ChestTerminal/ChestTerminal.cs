@@ -115,9 +115,10 @@ namespace ChestTerminal
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void Recount()
         {
-            if (Time.unscaledTime < nextOver) return;
+            // A count takes long enough to feel, and its coins are looked at in the bag.
+            if (Time.unscaledTime < nextOver || !UIHandler.InventoryOpen) return;
             nextOver = Time.unscaledTime + 4f;
-            over = new HashSet<int>(Recipes.Loose.Where(i => Keep.Overstock(i) > 0));
+            over = new HashSet<int>(Keep.Held().Where(i => Keep.Overstock(i) > 0));
         }
     }
 }

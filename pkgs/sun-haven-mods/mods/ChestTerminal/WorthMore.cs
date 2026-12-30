@@ -57,7 +57,7 @@ namespace ChestTerminal
             held = new Dictionary<int, int>();
             better = new Dictionary<int, Make>();
             worth = new Dictionary<int, float[]>();
-            var left = Recipes.Loose.ToDictionary(i => i, i => Keep.Over(i)).Where(i => i.Value > 0).ToDictionary(i => i.Key, i => i.Value);
+            var left = Keep.Held().Where(Recipes.Loose.Contains).ToDictionary(i => i, i => Keep.Over(i)).Where(i => i.Value > 0).ToDictionary(i => i.Key, i => i.Value);
             // Dishes not eaten yet first, one of each, from all that isn't promised.
             var free = new Dictionary<int, int>();
             foreach (var dish in Keep.Dishes)

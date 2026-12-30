@@ -70,6 +70,14 @@ namespace ChestTerminal
 
         public static int Owned(int id) { return Bag.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value); }
 
+        // Every item there is any of.
+        internal static HashSet<int> Held()
+        {
+            var held = new HashSet<int>(Stock.All().Keys);
+            if (Bag.Items != null) held.UnionWith(Bag.Items.Where(s => s.id > 0 && s.amount > 0).Select(s => s.id));
+            return held;
+        }
+
         internal static bool CanSell(int id) { return Recipes.Loose.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id); }
 
         public static int Amount(int id)
@@ -190,7 +198,8 @@ namespace ChestTerminal
             foreach (var liked in likedBy == null ? new List<int>() : likedBy().Keys.ToList()) Add(later, liked, Gift);
             foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(Recipes.Uneaten)) Add(later, id, 1);
             ForDishes();
-            supplies = Supplies.Pick(id => Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
+            var held = Held();
+            supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
             foreach (var supply in supplies) Add(later, supply.Key, supply.Value);
             foreach (var id in used) Add(later, id, Spare);
         }
@@ -232,8 +241,9 @@ namespace ChestTerminal
         {
             dishes = new Dictionary<int, List<int>>();
             var stations = Farm.Placed();
+            var works = Moves.InTheWorks();
             uneaten = Recipes.All.Where(c => Recipes.Uneaten(c.Output) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(c.Output) && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney) && c.Stations.Any(stations.Contains) && c.Unlocked)
-                .GroupBy(c => c.Output).Select(g => g.First()).Where(c => Owned(c.Output) == 0 && !Moves.InTheWorks(c.Output)).ToList();
+                .GroupBy(c => c.Output).Select(g => g.First()).Where(c => Owned(c.Output) == 0 && !works.Contains(c.Output)).ToList();
             foreach (var dish in uneaten)
                 foreach (var need in dish.Needs)
                 {

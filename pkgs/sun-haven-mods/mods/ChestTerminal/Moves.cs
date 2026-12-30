@@ -292,10 +292,15 @@ namespace ChestTerminal
         }
 
         // Being made, or done and waiting, at a station around the player.
-        internal static bool InTheWorks(int id)
+        internal static HashSet<int> InTheWorks()
         {
-            return UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Where(d => d != null)
-                .Any(d => d.items != null && d.items.Any(i => i.item != null && i.item.ID() == id) || d.completeItems != null && d.completeItems.Any(i => i.item != null && i.item.ID() == id));
+            var works = new HashSet<int>();
+            foreach (var data in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Where(d => d != null))
+            {
+                if (data.items != null) works.UnionWith(data.items.Where(i => i.item != null).Select(i => i.item.ID()));
+                if (data.completeItems != null) works.UnionWith(data.completeItems.Where(i => i.item != null).Select(i => i.item.ID()));
+            }
+            return works;
         }
 
         // Stations around the player that make it.

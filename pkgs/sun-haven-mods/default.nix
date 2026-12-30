@@ -31,6 +31,7 @@ let
       mcs -warnaserror -optimize -target:library -out:${name}.dll $refs $data $(find ${src} -name '*.txt' -printf '-resource:%p,%f ') \
         $(find ${./shared} -name '*.cs' ! -name Testing.cs) $(find ${src} -name '*.cs' ! -name Test.cs)
       mcs -out:test.exe $refs -r:${name}.dll ${./shared}/Testing.cs ${src}/Test.cs
+      cp ${./shared}/recipes.txt .
       mono test.exe
       install -Dm644 -t $out ${name}.dll
     '';

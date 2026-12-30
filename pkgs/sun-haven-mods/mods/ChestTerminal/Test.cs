@@ -54,6 +54,7 @@ static class Test
         GiftNotes.Plugin.liked.Clear();
         plugin = Launch<ChestTerminal.Plugin>(ChestTerminal.Plugin.Id);
         Object.scene.Clear();
+        UIHandler.InventoryOpen = true;
         Time.unscaledTime = 100f;
         NotificationStack.Instance = new NotificationStack();
         log = new QuestList();
@@ -725,6 +726,31 @@ static class Test
         Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "nor once eaten");
     }
 
+    // A farm late in the game: everything lies in chests, and every kitchen stands.
+    static void Speed()
+    {
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        var lines = File.ReadAllLines(Path.Combine(Directory.GetCurrentDirectory(), "recipes.txt")).Select(l => l.Split('\t')).ToList();
+        foreach (var id in lines.Where(l => l[0] == "loose" || l[0] == "kind").SelectMany(l => l[l.Length - 1].Split(',')).Select(int.Parse)) known[id] = new ItemSellInfo { name = "item", stackSize = 999, sellPrice = 1 + id % 90 };
+        var loose = lines.First(l => l[0] == "loose")[1].Split(',').Select(int.Parse).ToList();
+        for (var chest = 0; chest < 20; chest++) Near("chest", Enumerable.Range(0, 30).SelectMany(i => new[] { i, loose[(chest * 30 + i) % loose.Count], 30 }).ToArray());
+        for (var chest = 0; chest < 20; chest++) FarChest(Enumerable.Range(0, 30).SelectMany(i => new[] { i, loose[(chest * 30 + 500 + i) % loose.Count], 30 }).ToArray());
+        ushort at = 0;
+        GameSave.Instance.CurrentWorld.Decorations[Yard] = lines.Where(l => l[0] == "station").Select(l => int.Parse(l[1])).ToDictionary(id => new DecorationKey { X = at++ }, id => new DecorationPositionData { id = id });
+        ChestTerminal.Plugin.Overstocked();
+        Time.unscaledTime += 6f;
+        UIHandler.InventoryOpen = false;
+        Object.searches = 0;
+        ChestTerminal.Plugin.Overstocked();
+        Is(Object.searches, 0, "nothing is counted with no window open");
+        UIHandler.InventoryOpen = true;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        ChestTerminal.Plugin.Overstocked();
+        Console.WriteLine("counting took " + watch.ElapsedMilliseconds + " ms and " + Object.searches + " searches");
+        Is(Object.searches < 5, true, "counting looks through the scene a few times, not once per dish: " + Object.searches);
+    }
+
     static void Kinds()
     {
         Yards();
@@ -910,6 +936,7 @@ static class Test
         Giving();
         Dishes();
         Kinds();
+        Speed();
         NothingLost();
         return Done();
     }

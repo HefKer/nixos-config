@@ -45,9 +45,15 @@ namespace Shared
         // Everything in chests, by item.
         internal static Dictionary<int, int> All()
         {
-            var all = Live.Where(c => c.sellingInventory.Items != null).SelectMany(c => c.sellingInventory.Items).Where(s => s.id > 0 && s.amount > 0).Select(s => s.id)
-                .Concat(far.SelectMany(f => f.Value.Keys)).Distinct();
-            return all.ToDictionary(i => i, i => InChests(i).Sum(c => c.Value));
+            var all = new Dictionary<int, int>();
+            var here = Live.Where(c => c.sellingInventory.Items != null).SelectMany(c => c.sellingInventory.Items).Where(s => s.id > 0 && s.amount > 0).Select(s => new KeyValuePair<int, int>(s.id, s.amount));
+            foreach (var item in here.Concat(far.SelectMany(f => f.Value)))
+            {
+                int already;
+                all.TryGetValue(item.Key, out already);
+                all[item.Key] = already + item.Value;
+            }
+            return all;
         }
 
         static void Look()
