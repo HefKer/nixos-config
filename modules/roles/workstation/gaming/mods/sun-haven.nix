@@ -196,6 +196,18 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
+    # Crafting anywhere takes from the chests of every farm, with a switch per farm in crafting and chest windows; not online.
+    craft-from-any-farm = {
+      own = "CraftFromAnyFarm";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Finished crafts go into a chest that already holds that item, bonuses included.
     crafts-to-chest = {
       own = "CraftsToChest";
@@ -244,7 +256,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Right-clicking a mine key in the bag opens the floor's gate and rides on to the next floor.
+    # Right-clicking a mine key in the bag opens the floor's gate and rides on to the next floor; a floor drops more than one rusty key.
     mine-keys-anywhere = {
       own = "MineKeysAnywhere";
       side = "client";
@@ -262,6 +274,30 @@
       side = "client";
       type = "qol";
       # Its arrow is kept up to date from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # The quest list shows what each quest still needs, and turns green once it can be handed in.
+    quest-overview = {
+      own = "QuestOverview";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # How long the crafting queue takes: in all beside its progress bar, per item in its tooltip.
+    queue-times = {
+      own = "QueueTimes";
+      side = "client";
+      type = "qol";
+      # It counts down from an object the game destroys without Keep Alive.
       requires = [
         "bepinex"
         "keep-alive"

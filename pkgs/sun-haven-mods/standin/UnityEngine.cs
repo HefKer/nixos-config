@@ -74,6 +74,7 @@ namespace UnityEngine
 
         public T AddComponent<T>() where T : Component { return (T)Add(typeof(T)); }
         public void SetActive(bool on) { activeSelf = on; }
+        public bool activeInHierarchy { get { return activeSelf && (transform.parent == null || transform.parent.gameObject.activeInHierarchy); } }
         public T GetComponent<T>() { object c; return components.TryGetValue(typeof(T), out c) ? (T)c : default(T); }
     }
 
@@ -191,6 +192,8 @@ namespace UnityEngine
         public bool blocksRaycasts { get; set; }
     }
 
+    public class Material : Object { }
+
     public enum LogType { Error, Assert, Warning, Log, Exception }
 
     public static class Application
@@ -204,6 +207,14 @@ namespace UnityEngine
 namespace UnityEngine.Events
 {
     public delegate void UnityAction();
+    public delegate void UnityAction<T0>(T0 arg0);
+
+    public class UnityEvent<T0>
+    {
+        UnityAction<T0> actions;
+        public void AddListener(UnityAction<T0> a) { actions += a; }
+        public void Invoke(T0 arg0) { if (actions != null) actions(arg0); }
+    }
 
     public class UnityEvent
     {

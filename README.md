@@ -902,7 +902,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-mine-keys-anywhere"></a>**A Sun Haven mod that uses mine keys from the bag.**
   Right-click a key on a mine floor: it opens that floor's gate by the game's own rules and takes
-  you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent:
+  you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent.
+  A floor also goes on dropping rusty keys after its first, each as rare as that one:
   [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
 
 - <a id="sun-haven-item-marks"></a>**A Sun Haven mod that marks the items worth keeping.** Small
@@ -932,6 +933,21 @@ together](#how-it-fits-together) for what that means when you copy one.
   answer, and a recipe you can't make yet a "Track" button. Each then counts its materials and gold
   like a quest, and goes away once done. The entries stay out of the save, so it loads without the mod:
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
+
+- <a id="sun-haven-craft-from-any-farm"></a>**A Sun Haven mod that crafts from the chests of every
+  farm.** A crafting table counts and takes what lies in your other houses, barns and farms too, with a
+  switch per farm in the crafting and chest windows. Those chests exist only in the save, so each one is
+  written, read back and compared before it replaces the old. Single player only:
+  [`pkgs/sun-haven-mods/mods/CraftFromAnyFarm/`](pkgs/sun-haven-mods/mods/CraftFromAnyFarm/)
+
+- <a id="sun-haven-quest-overview"></a>**A Sun Haven mod that says what your quests still need, at a
+  glance.** Each name in the quest list gets a small second line with what is missing, and turns green
+  with where to go once you have it all:
+  [`pkgs/sun-haven-mods/mods/QuestOverview/`](pkgs/sun-haven-mods/mods/QuestOverview/)
+
+- <a id="sun-haven-queue-times"></a>**A Sun Haven mod that says how long the crafting queue takes.**
+  The total stands beside the progress bar; hover an item for its own time and when it is ready:
+  [`pkgs/sun-haven-mods/mods/QueueTimes/`](pkgs/sun-haven-mods/mods/QueueTimes/)
 
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short

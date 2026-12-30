@@ -129,6 +129,25 @@ static class Test
         Is(bag.held[Rusty], 2, "none spent");
     }
 
+    static void MoreKeys()
+    {
+        Floor(12, "", Iron);
+        var floor = MineGenerator2.Instance;
+        for (var i = 0; i < 33; i++) floor.Mine();
+        Is(floor.keys, 3, "a key, then the same wait for the next");
+        plugin = Launch<MineKeysAnywhere.Plugin>(MineKeysAnywhere.Plugin.Id, "[Rusty keys]\nMore than one per floor = false\n");
+        for (var i = 0; i < 33; i++) floor.Mine();
+        Is(floor.keys, 4, "one per floor when turned off");
+        GameSave.Instance = new GameSave();
+        plugin = Launch<MineKeysAnywhere.Plugin>(MineKeysAnywhere.Plugin.Id);
+        GameSave.Instance.onCharacter = p => { if (!p.Value) throw new System.InvalidOperationException("save"); };
+        for (var i = 0; i < 22; i++) floor.Mine();
+        Is(floor.keys, 5, "a failure leaves the game's own rule");
+        Call(plugin, "Update");
+        Is(Told(), "Mine Keys Anywhere: more rusty keys is off, the game changed", "told");
+        Is(Click(Rusty), false, "keys still open gates");
+    }
+
     static void Breaking()
     {
         Floor(12, "", Iron, "11");
@@ -159,6 +178,7 @@ static class Test
         Floors();
         Refusing();
         LeftAlone();
+        MoreKeys();
         Breaking();
         return Done();
     }

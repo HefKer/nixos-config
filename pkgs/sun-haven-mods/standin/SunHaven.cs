@@ -208,13 +208,29 @@ namespace Wish
         public Dictionary<int, int> held = new Dictionary<int, int>();
         public static ItemIcon CurrentItemIcon { get; set; }
         public bool HasEnough(int id, int amount) { return GetAmount(id) >= amount; }
-        public void RemoveItem(int id, int amount) { held[id] = GetAmount(id) - amount; }
+        public int maxSlots = 50;
+        private Dictionary<int, int> currentAmounts = new Dictionary<int, int>();
+        public virtual List<ItemAmount> RemoveItem(int id, int amount, int slot = 0)
+        {
+            var n = System.Math.Min(amount, GetAmount(id));
+            held[id] = GetAmount(id) - n;
+            var removed = new List<ItemAmount>();
+            if (n > 0) removed.Add(new ItemAmount { item = new NormalItem(id), amount = n });
+            return removed;
+        }
         public List<SlotItemData> Items { get; protected set; }
         public int updates;
         public void SetSlots(params SlotItemData[] slots) { Items = new List<SlotItemData>(slots); }
-        public void NeedToRecalculateAmounts(int id) { }
+        public void NeedToRecalculateAmounts(int id) { currentAmounts.Remove(id); }
         public void UpdateInventory() { updates++; }
-        public int GetAmount(int id) { int n; return held.TryGetValue(id, out n) ? n : 0; }
+        // Like the game, counts a slot once and remembers.
+        public int GetAmount(int id)
+        {
+            int n;
+            if (held.TryGetValue(id, out n) || currentAmounts.TryGetValue(id, out n)) return n;
+            for (var i = 0; Items != null && i < System.Math.Min(maxSlots, Items.Count); i++) if (Items[i].id == id) n += Items[i].amount;
+            return currentAmounts[id] = n;
+        }
     }
 
     public class ItemData : ScriptableObject, IDatabaseData
@@ -236,14 +252,57 @@ namespace Wish
         public bool isPotion;
     }
 
-    public abstract class Item { public abstract int ID(); }
+    public abstract class Item
+    {
+        public abstract int ID();
+        public virtual bool EquivalentItem(object obj) { return obj is Item && ((Item)obj).ID() == ID(); }
+        public abstract void GetToolTip(Tooltip tooltip, int amount, bool shop);
+    }
+
+    public class Tooltip : MonoBehaviour
+    {
+        public static Tooltip Instance;
+        public string description = "";
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void SetText(string name, string description, int lineHeight = 55) { this.description = description; }
+    }
+
+    // A picture of an item: under the mouse it fills in the tooltip.
+    public class ItemImage : MonoBehaviour
+    {
+        private static ItemImage _currentHoveredIcon;
+        public Item Item { get; private set; }
+        public int Amount { get; private set; }
+        public bool ShopItem { get; set; }
+        public void Initialize(Item item) { Item = item; }
+        public void SetAmount(string text, int amount) { Amount = amount; }
+        public virtual void Select()
+        {
+            if (_currentHoveredIcon || Item == null) return;
+            Item.GetToolTip(Tooltip.Instance, Amount == 0 ? 1 : Amount, ShopItem);
+            _currentHoveredIcon = this;
+        }
+        public virtual void Deselect() { if (_currentHoveredIcon == this) _currentHoveredIcon = null; }
+    }
+
+    public static class Settings { public static float DaySpeedMultiplier { get; set; } }
     public static class Utilities { public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); } }
 
     public class SlotItemData
     {
         public Item item;
         public int id, amount;
+        public int slotNumber;
         public Slot slot;
+        public SlotItemData() { }
+        public SlotItemData(Item item, int amount, int slotNumber, Slot slot)
+        {
+            this.item = item;
+            this.amount = amount;
+            this.slotNumber = slotNumber;
+            this.slot = slot;
+            id = item.ID();
+        }
     }
 
     public class NormalItem : Item
@@ -251,6 +310,7 @@ namespace Wish
         readonly int id;
         public NormalItem(int id) { this.id = id; }
         public override int ID() { return id; }
+        public override void GetToolTip(Tooltip tooltip, int amount, bool shop) { tooltip.SetText("name", "item " + id); }
     }
 
     public class Slot : MonoBehaviour
@@ -273,10 +333,10 @@ namespace Wish
         public Vector3 RealCenter { get { return center; } }
         public static bool DeserializeMeta<T>(byte[] meta, ref T data) where T : new()
         {
-            object found;
-            if (meta != null && saved.TryGetValue(meta, out found)) data = (T)found;
-            else data = new T();
-            return meta != null && saved.ContainsKey(meta);
+            object found = null;
+            var known = meta != null && (saved.TryGetValue(meta, out found) || ZeroFormatter.ZeroFormatterSerializer.written.TryGetValue(meta, out found));
+            data = known ? (T)found : new T();
+            return known;
         }
     }
 
@@ -297,19 +357,25 @@ namespace Wish
         public Inventory sellingInventory;
         public string label = "Chest";
         public int saves;
+        private GameObject ui = new GameObject("UI");
+        public GameObject Window { get { return ui; } }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public virtual void Interact(int interactType) { }
         public virtual InteractionInfo InteractionPoint { get { return new InteractionInfo { interactionText = new List<string> { label } }; } }
         public void UpdateChestForMultiplayer() { saves++; }
     }
 
-    public class Hopper : Chest { }
+    public class Hopper : Chest { public override void Interact(int interactType) { base.Interact(interactType); } }
 
     public static class ChestManager
     {
+        public static HashSet<Inventory> inventories = new HashSet<Inventory>();
         public static Dictionary<Inventory, Chest> associatedChests = new Dictionary<Inventory, Chest>();
     }
 
     public class ItemAmount { public virtual Item item { get; set; } public virtual int amount { get; set; } }
-    public class CraftingTableData { public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
+    public class ItemCraftInfo { public virtual float craftTime { get; set; } public virtual Item item { get; set; } public virtual int amount { get; set; } }
+    public class CraftingTableData { public virtual IList<ItemCraftInfo> items { get; set; } = new List<ItemCraftInfo>(); public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
     public class Prefabs : SingletonBehaviour<Prefabs> { public ItemIcon ItemIcon = new ItemIcon(); }
 
     public class Pickup : MonoBehaviour
@@ -323,6 +389,25 @@ namespace Wish
         }
     }
 
+    public class CraftingUI : MonoBehaviour
+    {
+        public TextMeshProUGUI titleText = new TextMeshProUGUI();
+        public Slider screenProgressSlider = new Slider();
+        public Button cancelButton = new Button();
+        public List<ItemImage> craftingQueueImages = new List<ItemImage> { new ItemImage(), new ItemImage() };
+        public Toggle sortUseNearbyChests = new Toggle { targetGraphic = new Image(), graphic = new Image() };
+        public float value;
+        public CraftingUI()
+        {
+            screenProgressSlider.gameObject.name = "Bar";
+            Vector2 at = new Vector2(0f, -35.5f);
+            screenProgressSlider.transform.SetParent(new RectTransform(), false);
+            ((RectTransform)screenProgressSlider.transform).anchoredPosition = at;
+            sortUseNearbyChests.transform.SetParent(new RectTransform(), false);
+            new TextMeshProUGUI().transform.SetParent(sortUseNearbyChests.transform, false);
+        }
+    }
+
     // Collects like the game: everything finished at once, an item every eighth of a second, each with its gold and skill bonuses.
     public class CraftingTable : Decoration
     {
@@ -330,11 +415,60 @@ namespace Wish
         public void Title(string title) { interactText = interactTextKey = title; }
         public int refreshes, crafted;
         public void NeedsRefresh() { refreshes++; }
-        public bool CanCraft(Recipe recipe, int amount) { return recipe.Input.TrueForAll(i => Player.Instance.Inventory.GetAmount(i.id) >= recipe.ModifiedAmount(i.amount, i.id, 0, false) * amount); }
+        private bool useNearbyChests = true;
+        public void Nearby(bool on) { useNearbyChests = on; }
+        public List<Inventory> allInventories
+        {
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            get
+            {
+                var list = new List<Inventory> { Player.Instance.Inventory };
+                if (useNearbyChests) list.AddRange(ChestManager.inventories);
+                return list;
+            }
+        }
+        private CraftingUI craftingUI = new CraftingUI();
+        public CraftingUI Ui { get { return craftingUI; } }
+        public int fills;
+        public void Initialize(bool selectNavElement = true) { fills++; }
+        public void Open() { OpenUI(); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected void OpenUI() { SetCraftingQueueImages(); }
+        // One picture for equal crafts in a row, as in the game.
+        private void SetCraftingQueueImages()
+        {
+            var n = 0;
+            foreach (var image in craftingUI.craftingQueueImages) { image.Initialize(new NormalItem(0)); image.SetAmount("", 0); }
+            foreach (var craft in craftingData.items)
+            {
+                if (n >= craftingUI.craftingQueueImages.Count) continue;
+                var before = craftingUI.craftingQueueImages[System.Math.Max(0, n - 1)];
+                if (before.Item.EquivalentItem(craft.item)) { before.SetAmount("", before.Amount + craft.amount); continue; }
+                craftingUI.craftingQueueImages[n].Initialize(craft.item);
+                craftingUI.craftingQueueImages[n++].SetAmount("", craft.amount);
+            }
+        }
+        public bool CanCraft(Recipe recipe, int amount)
+        {
+            return recipe.Input.TrueForAll(i =>
+            {
+                var held = 0;
+                foreach (var inventory in allInventories) held += inventory.GetAmount(i.id);
+                return held >= recipe.ModifiedAmount(i.amount, i.id, 0, false) * amount;
+            });
+        }
         public void Craft(Recipe recipe, int amount = 1)
         {
             if (!CanCraft(recipe, amount)) return;
-            foreach (var i in recipe.Input) Player.Instance.Inventory.RemoveItem(i.id, i.amount * amount);
+            foreach (var i in recipe.Input)
+            {
+                var left = i.amount * amount;
+                foreach (var inventory in allInventories)
+                {
+                    foreach (var removed in inventory.RemoveItem(i.id, left)) left -= removed.amount;
+                    if (left <= 0) break;
+                }
+            }
             crafted++;
         }
         protected CraftingTableData craftingData = new CraftingTableData();
@@ -383,7 +517,7 @@ namespace Wish
         public bool hasSetSeason;
         public Season setSeason;
         public int opened;
-        public void Interact(int interactType)
+        public override void Interact(int interactType)
         {
             DialogueController.Instance.PushDialogue(new DialogueNode { dialogueText = new List<string> { "This big fella looks like it wants something." } }, () => opened++);
         }
@@ -489,7 +623,15 @@ namespace Wish
         public virtual int Amount { get; set; }
     }
 
-    public class ChestData { public virtual Dictionary<short, InventoryItemData> items { get; set; } = new Dictionary<short, InventoryItemData>(); }
+    public class ChestData
+    {
+        public virtual int x { get; set; }
+        public virtual int y { get; set; }
+        public virtual bool inUse { get; set; }
+        public virtual int color { get; set; }
+        public virtual string name { get; set; } = "";
+        public virtual Dictionary<short, InventoryItemData> items { get; set; } = new Dictionary<short, InventoryItemData>();
+    }
 
     public struct DecorationKey { public ushort X; }
 
@@ -532,6 +674,20 @@ namespace Wish
         public string room = "";
         public bool canDropRustyKey = true;
         public string Tier { get { return tier + room; } }
+        private float rustykeyAttempts;
+        public int keys;
+        // The game's rule without its dice: a key at the first chance.
+        public void Mine()
+        {
+            if (!GameSave.Instance.GetProgressBoolCharacter("droppedRustyKey" + tier) && rustykeyAttempts >= 10f) SpawnRustyKey(default(Vector3));
+            rustykeyAttempts++;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void SpawnRustyKey(Vector3 position)
+        {
+            keys++;
+            GameSave.Instance.SetProgressBoolCharacter("droppedRustyKey" + tier, true);
+        }
     }
 
     public class MineGate : MonoBehaviour
@@ -600,6 +756,7 @@ namespace Wish
     public class ScenePortalManager : SingletonBehaviour<ScenePortalManager>
     {
         public static string ActiveSceneName { get; set; }
+        public static short ActiveSceneIndex { get; set; }
     }
 
     public enum Season { Spring, Summer, Fall, Winter }
@@ -636,6 +793,13 @@ namespace Wish
         public GameSaveData CurrentSave { get; set; }
         public HashSet<string> progress = new HashSet<string>();
         public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
+        public System.Action<KeyValuePair<string, bool>> onCharacter;
+        public void SetProgressBoolCharacter(string progressID, bool value)
+        {
+            if (onCharacter != null) onCharacter(new KeyValuePair<string, bool>(progressID, value));
+            if (value) progress.Add(progressID);
+            else progress.Remove(progressID);
+        }
         public HashSet<string> world = new HashSet<string>();
         public System.Action<string> onWorld;
         public bool GetProgressBoolWorld(string progressID) { return world.Contains(progressID); }
@@ -669,6 +833,7 @@ namespace Wish
     public class QuestPanel : MonoBehaviour
     {
         public TextMeshProUGUI questNameTMP = new TextMeshProUGUI { font = new TMP_FontAsset() };
+        public TextMeshProUGUI questProgress = new TextMeshProUGUI { text = "" };
     }
 
     public class QuestTrackingDescription : MonoBehaviour
@@ -687,7 +852,10 @@ namespace Wish
 
     public class QuestTracker : SingletonBehaviour<QuestTracker> { }
 
-    public class QuestNavigation : MonoBehaviour { }
+    public class QuestNavigation : MonoBehaviour
+    {
+        public TextMeshProUGUI questName = new TextMeshProUGUI(), questCompletionCount = new TextMeshProUGUI();
+    }
 
     public class QuestManager : SingletonBehaviour<QuestManager>
     {

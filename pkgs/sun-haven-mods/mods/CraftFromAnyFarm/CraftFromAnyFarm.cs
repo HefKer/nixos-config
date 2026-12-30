@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using PSS;
+using Shared;
+using UnityEngine;
+using UnityEngine.UI;
+using Wish;
+
+namespace CraftFromAnyFarm
+{
+    // A farm's far chests as one more inventory for a crafting table to count and take from.
+    public class FarInventory : Inventory
+    {
+        internal Farm Farm;
+
+        internal void Fill(Dictionary<int, int> held)
+        {
+            Items = held.Select((h, i) => new SlotItemData(new NormalItem(h.Key), h.Value, i, null)).ToList();
+            maxSlots = Items.Count;
+        }
+
+        public override List<ItemAmount> RemoveItem(int id, int amount, int slot = 0)
+        {
+            var taken = Plugin.Take(Farm, id, amount);
+            foreach (var item in Items.Where(i => i.id == id)) item.amount -= taken.Sum(t => t.amount);
+            NeedToRecalculateAmounts(id);
+            return taken;
+        }
+    }
+
+    [BepInPlugin(Id, Name, "1.0.0")]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Id = "hefker.sunhaven.craftfromanyfarm";
+        public const string Name = "Craft From Any Farm";
+
+        const string Far = "crafting from other farms";
+        // Any table will do: its window has the switch pictures a chest's window lacks.
+        const int SomeTable = 10684;
+
+        static Parts parts;
+        static readonly Dictionary<Farm, ConfigEntry<bool>> use = new Dictionary<Farm, ConfigEntry<bool>>();
+        static readonly List<FarInventory> far = new List<FarInventory>();
+        static FieldInfo tableUi, chestUi;
+
+        void Awake()
+        {
+            parts = new Parts(Name, Logger);
+            use.Clear();
+            far.Clear();
+            foreach (var farm in Farm.All)
+                use[farm] = Config.Bind("Crafting", farm.Name.Replace("'", "") + " chests", true, "Crafting anywhere takes from this farm's chests too. The switches in crafting and chest windows change this.");
+            // It writes to the save, so it stands or falls as a whole.
+            parts.Start(Far, () =>
+            {
+                using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("chests.txt"))) Farm.Read(file);
+                tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
+                chestUi = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "ui"));
+                var inventories = Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(CraftingTable), "allInventories"));
+                var craft = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "Craft"));
+                var open = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "OpenUI"));
+                var chest = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "Interact"));
+                var harmony = new Harmony(Id);
+                harmony.Patch(open, prefix: Parts.Patch(typeof(Plugin), "BeforeCraft"), postfix: Parts.Patch(typeof(Plugin), "AfterOpen"));
+                harmony.Patch(craft, prefix: Parts.Patch(typeof(Plugin), "BeforeCraft"));
+                harmony.Patch(chest, postfix: Parts.Patch(typeof(Plugin), "AfterChest"));
+                harmony.Patch(inventories, postfix: Parts.Patch(typeof(Plugin), "AfterInventories"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Far));
+        }
+
+        void Update() { parts.Tell(); }
+
+        static void Try(Action action)
+        {
+            if (parts.Off(Far)) return;
+            try { action(); }
+            catch (Exception e)
+            {
+                parts.TurnOff(Far, e);
+                far.Clear();
+            }
+        }
+
+        static void AfterInventories(List<Inventory> __result)
+        {
+            foreach (var f in far)
+                if (f && use[f.Farm].Value) __result.Add(f);
+        }
+
+        static void BeforeCraft() { Try(Look); }
+
+        // Counts every farm's chests anew.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Look()
+        {
+            foreach (var old in far.Where(f => f)) UnityEngine.Object.Destroy(old.gameObject);
+            far.Clear();
+            // Online, others may be at those chests.
+            if (GameManager.Multiplayer) return;
+            foreach (var farm in Farm.All)
+            {
+                var held = farm.Count();
+                if (held == null) continue;
+                var box = new GameObject(Name);
+                // Off, so the game's own start of an inventory never runs on it.
+                box.SetActive(false);
+                var inventory = box.AddComponent<FarInventory>();
+                inventory.Farm = farm;
+                inventory.Fill(held);
+                far.Add(inventory);
+            }
+        }
+
+        internal static List<ItemAmount> Take(Farm farm, int id, int amount)
+        {
+            var taken = new List<ItemAmount>();
+            Try(() => taken = farm.Take(id, amount));
+            return taken;
+        }
+
+        static void AfterOpen(CraftingTable __instance)
+        {
+            Try(() =>
+            {
+                var like = ((CraftingUI)tableUi.GetValue(__instance)).sortUseNearbyChests;
+                // The note's free lines, below its last switch.
+                Show(like, like.transform.parent, 13f, " chests", (i, n) => new Vector2(-49.5f, -86f - 15f * i), () => __instance.Initialize(false));
+            });
+        }
+
+        static void AfterChest(Chest __instance)
+        {
+            // Its kin (hoppers, feeders, Snaccoons) have other windows.
+            if (__instance.GetType() != typeof(Chest)) return;
+            Try(() =>
+            {
+                var ui = (GameObject)chestUi.GetValue(__instance);
+                if (!ui || !ui.activeInHierarchy) return;
+                Database.GetData(SomeTable, (ItemData item) => Try(() =>
+                {
+                    var table = ui && item.useItem is Placeable ? ((Placeable)item.useItem).Decoration as CraftingTable : null;
+                    if (!table) return;
+                    var like = ((CraftingUI)tableUi.GetValue(table)).sortUseNearbyChests;
+                    // Along the chest's lower red strip.
+                    Show(like, ui.transform, 10f, "", (i, n) => new Vector2(-330f + 250f / n * i, -131f), () => { });
+                }), () => { });
+            });
+        }
+
+        // One switch per farm that has chests elsewhere, so no farm shows before the player has it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Show(Toggle like, Transform parent, float fontSize, string after, Func<int, int, Vector2> at, Action changed)
+        {
+            var farms = GameManager.Multiplayer ? new List<Farm>() : Farm.All.Where(f => f.HasChests).ToList();
+            foreach (var farm in Farm.All)
+            {
+                var found = parent.Find(Switches.Prefix + farm.Name);
+                var place = farms.IndexOf(farm);
+                if (found) found.gameObject.SetActive(place >= 0);
+                if (place < 0) continue;
+                var one = farm;
+                var toggle = found ? found.GetComponent<Toggle>() : Switches.Add(farm.Name, farm.Name + after, like, parent, fontSize, on => Try(() =>
+                {
+                    use[one].Value = on;
+                    changed();
+                }));
+                toggle.GetComponent<RectTransform>().anchoredPosition = at(place, farms.Count);
+                toggle.SetIsOnWithoutNotify(use[farm].Value);
+            }
+        }
+    }
+}

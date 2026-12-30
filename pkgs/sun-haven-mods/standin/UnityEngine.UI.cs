@@ -10,8 +10,27 @@ namespace UnityEngine.UI
     }
 
     public class MaskableGraphic : Graphic { }
-    public class Image : MaskableGraphic { public Sprite sprite { get; set; } }
-    public class Selectable : MonoBehaviour { }
+    public class Image : MaskableGraphic
+    {
+        public enum Type { Simple, Sliced, Tiled, Filled }
+        public Sprite sprite { get; set; }
+        public Type type { get; set; }
+        public float pixelsPerUnit { get { return 1f; } }
+        public float pixelsPerUnitMultiplier { get; set; }
+    }
+    public class Selectable : MonoBehaviour { public Graphic targetGraphic { get; set; } }
+
+    public class Toggle : Selectable
+    {
+        public class ToggleEvent : UnityEvent<bool> { }
+        public Graphic graphic;
+        public ToggleEvent onValueChanged = new ToggleEvent();
+        bool on;
+        public bool isOn { get { return on; } set { if (on == value) return; on = value; onValueChanged.Invoke(value); } }
+        public void SetIsOnWithoutNotify(bool value) { on = value; }
+    }
+
+    public class Slider : Selectable { }
 
     public class Button : Selectable
     {

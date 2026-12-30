@@ -30,6 +30,8 @@ its name at the end.
   candidate with its risk stated: Smart Utilities went in that way. A native DLL is
   checked against its source first.
 - **A vanilla setting beats a mod** that does the same (`BlockRespawnTime` in the solo world).
+- **Additions look vanilla.** What a mod adds to the game's windows uses the game's own frames,
+  buttons, font and colours: Sun Haven's quest log buttons went from flat blue to its red and gold.
 - **Finished games are open to new content**; a first playthrough stays as designed.
 - **This desktop is fast**, so mods that trade looks for speed are left out.
 

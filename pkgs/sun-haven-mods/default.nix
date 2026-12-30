@@ -23,10 +23,11 @@ let
       stub UnityEngine.UI ${./standin}/UnityEngine.UI.cs -r:UnityEngine.dll
       stub Unity.TextMeshPro ${./standin}/TextMeshPro.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll
       stub PSS.Database ${./standin}/PSS.Database.cs -r:UnityEngine.dll
-      stub SunHaven.Core ${./standin}/SunHaven.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:PSS.Database.dll
-      refs="-r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:PSS.Database.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
+      stub ZeroFormatter ${./standin}/ZeroFormatter.cs
+      stub SunHaven.Core ${./standin}/SunHaven.cs -r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:PSS.Database.dll -r:ZeroFormatter.dll
+      refs="-r:UnityEngine.dll -r:UnityEngine.UI.dll -r:Unity.TextMeshPro.dll -r:PSS.Database.dll -r:ZeroFormatter.dll -r:SunHaven.Core.dll -r:BepInEx.dll -r:0Harmony.dll"
       mcs -warnaserror -optimize -target:library -out:${name}.dll $refs $(find ${src} -name '*.txt' -printf '-resource:%p,%f ') \
-        ${./shared}/Parts.cs $(find ${src} -name '*.cs' ! -name Test.cs)
+        $(find ${./shared} -name '*.cs' ! -name Testing.cs) $(find ${src} -name '*.cs' ! -name Test.cs)
       mcs -out:test.exe $refs -r:${name}.dll ${./shared}/Testing.cs ${src}/Test.cs
       mono test.exe
       install -Dm644 -t $out ${name}.dll

@@ -118,32 +118,8 @@ namespace QuestGuide
 
         static Transform AddButton(QuestPanel panel, string quest)
         {
-            var box = new GameObject(ButtonName, typeof(RectTransform), typeof(Image), typeof(Button));
             // Under the "Turn in to" line, in the panel's to-do column, right of Hand In Anywhere's button.
-            Place(box, panel.transform, new Vector2(248f, -36f), new Vector2(0f, 0.5f));
-            box.GetComponent<Image>().color = new Color(0.2f, 0.36f, 0.56f);
-            box.GetComponent<Button>().onClick.AddListener(() => Click(quest));
-
-            var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            Place(label, box.transform, new Vector2(0f, 0f), new Vector2(0.5f, 0.5f));
-            var text = label.GetComponent<TextMeshProUGUI>();
-            text.font = panel.questNameTMP.font;
-            text.fontSize = 13f;
-            text.color = Color.white;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
-            return box.transform;
-        }
-
-        static void Place(GameObject what, Transform parent, Vector2 at, Vector2 anchor)
-        {
-            var rect = what.GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = at;
-            rect.sizeDelta = new Vector2(60f, 18f);
+            return Vanilla.Button(ButtonName, panel.transform, new Vector2(0f, 0.5f), new Vector2(248f, -36f), new Vector2(60f, 18f), panel.questProgress, 13f, () => Click(quest));
         }
 
         static void Click(string quest)

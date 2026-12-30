@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -140,14 +141,31 @@ namespace TrackAnything
             }
             asset.questName = entry.Title;
             asset.questDescription = entry.About;
-            asset.overrideTurnInText = entry.Finish;
             // Where Quest Guide leads.
             asset.turnInMap = entry.Scene;
             asset.turnInLocation = new Vector2(entry.X, entry.Y);
             // The game's log breaks on an item it doesn't know.
             var items = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos;
             var needs = entry.Needs.Where(n => items.ContainsKey(n.Key)).Select(n => new SerializedItemDataAmount { id = n.Key, amount = n.Value }).ToList();
+            asset.overrideTurnInText = Ready(entry, needs, items);
             asset.itemRequirements = new List<ItemCollectionQuestRequirement> { new ItemCollectionQuestRequirement { items2 = needs } };
+        }
+
+        // Once everything is there the game shows this line alone, so it lists the items too.
+        static string Ready(Entry entry, List<SerializedItemDataAmount> needs, Dictionary<int, ItemSellInfo> items)
+        {
+            var lines = needs.Select(n => Amount(n.amount, items[n.id])).ToList();
+            // Quest Chest Delivery counts what is in chests. A repair or a Snaccoon takes it from the bag only.
+            var bag = Player.Instance.Inventory;
+            var away = entry.Progress == "" ? new List<string>() : needs.Where(n => bag.GetAmount(n.id) < n.amount).Select(n => Amount(n.amount - bag.GetAmount(n.id), items[n.id])).ToList();
+            if (away.Count > 0) lines.Add("Get from your chests: " + string.Join(", ", away.ToArray()));
+            lines.Add(entry.Finish);
+            return string.Join("\n - ", lines.ToArray());
+        }
+
+        static string Amount(int amount, ItemSellInfo item)
+        {
+            return amount.ToString("N0", CultureInfo.InvariantCulture) + " " + LocalizeText.TranslateText(item.keyName, item.name);
         }
 
         static void Drop(QuestList log, string quest)

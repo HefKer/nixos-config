@@ -71,7 +71,7 @@ static class Test
         Is(stack.shown[0], "Added to your quests: Repair: Café", "and said so");
         Is(Needs, "2003x80,60000x6000", "materials and gold");
         Is(First.quest.questAsset.questDescription, "The old Café needs some renovations. Soon. Where: Sun Haven North.", "what and where");
-        Is(First.quest.questAsset.overrideTurnInText, "Repair it, Sun Haven North", "once it is all there");
+        Is(First.quest.questAsset.overrideTurnInText, "80 Wood Plank\n - 6,000 Gold\n - Get from your chests: 80 Wood Plank, 6,000 Gold\n - Repair it, Sun Haven North", "the whole list, and what isn't in the bag");
         Is(First.quest.questAsset.turnInMap, "NorthTownCenter", "the place for Quest Guide");
         Near(First.quest.questAsset.turnInLocation.y, 141.3f, "the very spot");
         Is(First.questTrackingDescription.gameObject.activeSelf, true, "on screen");
@@ -83,6 +83,7 @@ static class Test
         Hold(Gold, 6000);
         log.Refresh();
         Is(First.complete, true, "enough");
+        Is(First.quest.questAsset.overrideTurnInText, "80 Wood Plank\n - 6,000 Gold\n - Repair it, Sun Haven North", "the list stays once it is all in the bag");
 
         sign.Interact(0);
         Is(Talk.Options, "Repair for 6000|Take off my quests|Not right now.", "tracked ones come off the same way");
@@ -262,7 +263,7 @@ static class Test
         Is(Button(panel), "Stop", "tracked");
         Is(Logged, "Craft: Potato", "in the log");
         Is(Needs, "2003x4", "at the player's own price, without mana");
-        Is(First.quest.questAsset.overrideTurnInText, "Craft it, Basic Furniture, Sun Haven North", "where to make it");
+        Is(First.quest.questAsset.overrideTurnInText, "4 Wood Plank\n - Craft it, Basic Furniture, Sun Haven North", "a table takes from chests by itself, and where to make it");
         Click(panel);
         Is(Logged, "", "and off");
         Click(panel);

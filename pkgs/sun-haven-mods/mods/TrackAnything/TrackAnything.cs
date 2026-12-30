@@ -259,34 +259,15 @@ namespace TrackAnything
         static Transform AddButton(CraftingPanel panel, Transform row, CraftingTable table, Recipe recipe)
         {
             var above = panel.buy20Button.GetComponent<RectTransform>();
-            var box = new GameObject(ButtonName, typeof(RectTransform), typeof(Image), typeof(Button));
-            Put(box, row, above.anchorMin, new Vector2(above.anchoredPosition.x + 3f, above.anchoredPosition.y - 19f));
-            box.GetComponent<Image>().color = new Color(0.2f, 0.36f, 0.56f);
-            var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            Put(label, box.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f));
-            var text = label.GetComponent<TextMeshProUGUI>();
-            text.font = panel.buyButtonTMP.font;
-            text.fontSize = 10f;
-            text.color = Color.white;
-            text.alignment = TextAlignmentOptions.Center;
-            text.raycastTarget = false;
-            box.GetComponent<Button>().onClick.AddListener(() => Try(Recipes, () =>
+            // Between the crafting time and the panel's edge.
+            var at = new Vector2(above.anchoredPosition.x + 7f, above.anchoredPosition.y - 19f);
+            Transform button = null;
+            button = Vanilla.Button(ButtonName, row, above.anchorMin, at, new Vector2(26f, 14f), panel.buyButtonTMP, 9f, () => Try(Recipes, () =>
             {
                 InLog.Toggle(Craft(table, recipe));
-                Label(box.transform, recipe);
+                Label(button, recipe);
             }));
-            return box.transform;
-        }
-
-        static void Put(GameObject what, Transform parent, Vector2 anchor, Vector2 at)
-        {
-            var rect = what.GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = at;
-            rect.sizeDelta = new Vector2(28f, 13f);
+            return button;
         }
 
         static Entry Craft(CraftingTable table, Recipe recipe)

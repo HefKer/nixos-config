@@ -1,0 +1,33 @@
+#!/usr/bin/env -S uv run --quiet --no-project --script
+# /// script
+# dependencies = ["UnityPy"]
+# ///
+"""make-chests [GAME]: writes chests.txt, the furniture ids that are plain chests, from the installed game."""
+import glob
+import multiprocessing
+import os
+import re
+import sys
+
+import UnityPy
+
+game = sys.argv[1] if len(sys.argv) > 1 else "/games/steam/steamapps/common/Sun Haven"
+
+
+def is_chest(path):
+    for o in UnityPy.load(path).objects:
+        if o.type.name == "MonoBehaviour":
+            try:
+                if o.parse_monobehaviour_head().m_Script.read().m_ClassName == "Chest":
+                    return int(re.search(r"items_assets_(\d+)", path)[1])
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    files = glob.glob(game + "/Sun Haven_Data/StreamingAssets/aa/StandaloneWindows64/items_assets_*.bundle")
+    with multiprocessing.Pool(4) as pool:
+        ids = sorted(i for i in pool.imap_unordered(is_chest, files, 50) if i)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chests.txt"), "w") as out:
+        out.write("# Made by make-chests from the game's files.\n" + "".join(f"{i}\n" for i in ids))
+    print(len(ids), "chests")

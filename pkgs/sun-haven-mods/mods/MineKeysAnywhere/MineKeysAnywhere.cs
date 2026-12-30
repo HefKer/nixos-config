@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Shared;
 using UnityEngine;
@@ -16,11 +17,14 @@ namespace MineKeysAnywhere
         public const string Name = "Mine Keys Anywhere";
 
         const string Keys = "using mine keys from the bag";
+        const string More = "more rusty keys";
         const int Rusty = 1250;
         // Copper up to glorite. The next id is the king's key, for a gate outside the floors.
         const int LastKey = 1256;
 
         static Parts parts;
+        static ConfigEntry<bool> more;
+        static FieldInfo rocks;
         static FieldInfo requiredKey, requiredKeys, kingsLostKey, mineGate, nextPortal;
         static MethodInfo useRusty, useReal;
         static bool leaving;
@@ -29,6 +33,13 @@ namespace MineKeysAnywhere
         {
             parts = new Parts(Name, Logger);
             leaving = false;
+            more = Config.Bind("Rusty keys", "More than one per floor", true,
+                "A floor goes on dropping rusty keys, each as rare as the first. Off: one per floor, as in the game.");
+            parts.Start(More, () =>
+            {
+                rocks = Parts.Need(AccessTools.DeclaredField(typeof(MineGenerator2), "rustykeyAttempts"));
+                new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(MineGenerator2), "SpawnRustyKey")), postfix: Parts.Patch(typeof(Plugin), "AfterRustyKey"));
+            });
             parts.Start(Keys, () =>
             {
                 requiredKey = Parts.Need(AccessTools.DeclaredField(typeof(MineLock), "requiredKey"));
@@ -42,10 +53,25 @@ namespace MineKeysAnywhere
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(MineGate), "Open")), prefix: Parts.Patch(typeof(Plugin), "BeforeGateOpens"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "ClickIcon")), prefix: Parts.Patch(typeof(Plugin), "BeforeClick"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Keys));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Keys) + ", " + parts.State(More, more.Value));
         }
 
         void Update() { parts.Tell(); }
+
+        // The game counts rocks up to a key, better odds with each, and stops at a floor's first.
+        static void AfterRustyKey(MineGenerator2 __instance)
+        {
+            if (parts.Off(More) || !more.Value) return;
+            try { Again(__instance); }
+            catch (Exception e) { parts.TurnOff(More, e); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Again(MineGenerator2 floor)
+        {
+            rocks.SetValue(floor, 0f);
+            SingletonBehaviour<GameSave>.Instance.SetProgressBoolCharacter("droppedRustyKey" + floor.tier, false);
+        }
 
         // The gate's opening runs for seconds and would outlive the floor being left. Next time it is simply open.
         static bool BeforeGateOpens() { return !leaving; }
