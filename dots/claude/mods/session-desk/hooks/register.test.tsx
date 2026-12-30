@@ -1,0 +1,92 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+import { parseSpan, showSpan } from './register'
+import { applyFound, parseFound } from './steps'
+
+const MINUTE = 60_000
+const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
+const usage = (read: number, written: number) => ({ input_tokens: 1, output_tokens: 1, cache_read_input_tokens: read, cache_creation_input_tokens: written })
+const PANE_PROPS = { title: 'Open steps', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as const
+
+const world = (on: On, cache: { expiresAt: number; ttl: '5m' | '1h' }, read = 100) => {
+  const seen = { forks: 0, toasts: [] as string[] }
+  const clock = mock.clock(on)
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100 }, rateLimits: [], promptCache: { isWarm: true, ...cache } } }))
+  on('ui.toast', (_, e) => {
+    seen.toasts.push(e.text)
+
+    return { value: undefined }
+  })
+  on('model.fork', () => {
+    seen.forks += 1
+
+    return { value: { isAnswered: true, text: 'ok', usage: usage(read, 100 - read), model: 'm' } }
+  })
+
+  return { clock, seen }
+}
+
+test('spans', () => {
+  expect([parseSpan('2h'), parseSpan('90m'), parseSpan('1h30m'), parseSpan('1.5h')]).toEqual([120, 90, 90, 90].map(m => m * MINUTE))
+  expect([parseSpan('soon'), parseSpan(''), parseSpan('0h')]).toEqual([null, null, null])
+  expect([showSpan(50 * MINUTE), showSpan(60 * MINUTE), showSpan(95 * MINUTE)]).toEqual(['50m', '1h', '1h 35m'])
+})
+
+test('found steps join the list once, and finished ones leave it', () => {
+  const list = applyFound([{ id: 1, text: 'Rebuild', isDone: false }], { add: ['rebuild', 'Restart Claude'], done: [] })
+  expect(list.map(s => s.text)).toEqual(['Rebuild', 'Restart Claude'])
+  expect(applyFound(list, { add: [], done: [1] }).filter(s => !s.isDone).map(s => s.id)).toEqual([2])
+  expect(parseFound('{"add": ["Decide: none", "Restart"], "done": []}').add).toEqual(['Restart'])
+  expect(parseFound('no json')).toEqual({ add: [], done: [] })
+})
+
+test('/keep 2h renews an hour cache once, then lets go', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.command.run({ command: 'keep', args: '1h30m', ...TYPED })
+  await clock.advance(50 * MINUTE)
+  expect(seen.forks).toBe(0)
+  await clock.advance(10 * MINUTE)
+  expect(seen.forks).toBe(1)
+  await clock.advance(180 * MINUTE)
+  expect(seen.forks).toBe(1)
+  expect(seen.toasts).toEqual([])
+})
+
+test('without /keep nothing is sent, and a cold cache or a 5 minute one stops it', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 60 * MINUTE, ttl: '1h' }, 0)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(58 * MINUTE)
+  expect(seen.forks).toBe(0)
+  await $.command.run({ command: 'keep', args: '4h', ...TYPED })
+  await clock.advance(60 * MINUTE)
+  expect(seen.forks).toBe(1)
+  expect(seen.toasts.length).toBe(1)
+})
+
+test('a 5 minute cache is refused', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 5 * MINUTE, ttl: '5m' })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  expect((await $.command.run({ command: 'keep', args: '', ...TYPED })).text).toMatch(/5 minutes only/)
+  await clock.advance(10 * MINUTE)
+  expect(seen.forks).toBe(0)
+})
+
+test('a step is ticked off in the panel, and brought back', async ($, on) => {
+  world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
+  await $.command.run({ command: 'steps', args: 'Run the rebuild', ...TYPED })
+  const row = await $.ui.mount({ plugin: 'session-desk', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false } as never })
+  expect(await row.find({ type: 'Button', text: /1 step open/ })).toBeDefined()
+  expect(await row.find({ type: 'Button', text: /Keep 2h/ })).toBeDefined()
+  const pane = await $.ui.mount({ plugin: 'session-desk', component: 'Pane', requestId: 'session-desk', surface: 'desktop', props: PANE_PROPS })
+  await pane.press({ key: 'done-1' })
+  expect(await pane.find({ type: 'Text', text: /Nothing left/ })).toBeDefined()
+  await pane.press({ key: 'undo-1' })
+  expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
+  await row.press({ key: 'keep' })
+  expect(await row.find({ type: 'Button', text: /Stop/ })).toBeDefined()
+})

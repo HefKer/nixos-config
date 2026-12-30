@@ -8,7 +8,7 @@ keybindings, statusline, hooks and the launch guard. `settings.json` stays in
 named in `~/.claude/settings.json`:
 
 ```json
-"env": { "CLAUDE_CODE_PLUGIN_DIRS": "~/nixos/dots/claude/mods/session-look" }
+"env": { "CLAUDE_CODE_PLUGIN_DIRS": "~/nixos/dots/claude/mods/session-look:~/nixos/dots/claude/mods/session-desk" }
 ```
 
 `hooks/make-colors.js` and its `.d.ts` are copied unedited from Claude Code's
@@ -33,6 +33,20 @@ lists them. The pick is kept with the conversation.
 `claude plugin test dots/claude/mods/session-look` checks that the app will
 paint every palette.
 
+## Open steps and /keep
+
+`session-desk` adds a row above the prompt: how many steps are open, and how
+long the prompt cache stays warm, with a button to keep it.
+
+- **Open steps:** after each reply Haiku reads it for what only you can do, or
+  must decide, and ticks off what your message or the reply shows is finished.
+  `/steps` opens the panel, `/steps <text>` adds one. The list is kept with the
+  conversation.
+- **`/keep 2h`** (`90m`, `off`, 8 hours at most) sends a one-word request
+  shortly before the cache would expire, until the time is up. The app pauses a
+  session 30 minutes after you leave it, which ends this too, so leave it on
+  screen or turn on Remote Control, and the computer awake.
+
 ## Worth stealing
 
 - <a id="session-look"></a>**The Claude desktop app, coloured by topic.** A
@@ -43,3 +57,13 @@ paint every palette.
   text contrast drops under 3:1.
   [`register.ts`](mods/session-look/hooks/register.ts),
   [`palettes.ts`](mods/session-look/hooks/palettes.ts)
+- <a id="open-steps"></a>**What a long reply leaves for you to do, as a tick
+  list.** Haiku reads each reply for commands to run and questions to answer,
+  leaves out offers and tips, and strikes what later messages settle, so a
+  manual step buried mid-reply stays in sight until it's done.
+  [`steps.ts`](mods/session-desk/hooks/steps.ts)
+- <a id="keep-cache"></a>**`/keep 2h`: the prompt cache survives lunch.** The
+  hour-long cache is renewed by a one-word request on the session's own
+  prefix five minutes before it expires, which costs a cache read in place of
+  writing the whole conversation again; it stops by itself.
+  [`register.tsx`](mods/session-desk/hooks/register.tsx)
