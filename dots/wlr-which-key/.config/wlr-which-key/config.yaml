@@ -219,6 +219,10 @@ menu:
           pkill -f 'Vesktop/resources/app.asar';
           while pgrep -f 'Vesktop/resources/app.asar' >/dev/null; do sleep 0.2; done;
           vesktop
+      # Outdated apps first, PipeWire last (from the nixos flake's restart-app package).
+      - key: r
+        desc: Restart an app or the audio
+        cmd: restart-app
       - key: q
         desc: Quit niri
         cmd: niri msg action quit

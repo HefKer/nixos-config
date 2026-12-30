@@ -12,7 +12,12 @@ writeShellApplication {
     nix
   ];
   text = ''
-    # Prints, one per line, the packages your running processes use an older build of than system "$1" (default: the running one) ships.
+    # Prints, one per line, the packages your running processes use an older build of than system "$1" (default: the running one) ships; with --pids first, the processes' ids instead.
+    pids=
+    if [ "''${1:-}" = --pids ]; then
+      pids=1
+      shift
+    fi
     system=''${1:-/run/current-system}
     store='/nix/store/[a-z0-9]\{32\}-[^/[:space:]]*'
 
@@ -31,7 +36,8 @@ writeShellApplication {
         name=''${p#/nix/store/*-}
         pname=''${name%%-[0-9]*}
         # Only a package the system still ships under that name counts, so `nix shell` tools aren't flagged.
-        [ -n "''${shipped[$pname]:-}" ] && stale[$pname]=1
+        [ -n "''${shipped[$pname]:-}" ] || continue
+        if [ -n "$pids" ]; then stale[''${proc#/proc/}]=1; else stale[$pname]=1; fi
       done < <({ echo "$exe"; tr '\0' '\n' <"$proc/cmdline" 2>/dev/null; } | grep -o "$store" || true)
     done
 

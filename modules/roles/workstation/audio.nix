@@ -9,6 +9,21 @@ let
   cfg = config.custom.roles.workstation;
   micVoice = pkgs.callPackage ../../../pkgs/mic-voice { };
   voiceGraph = micVoice.graph "gain:Out";
+  pw = config.services.pipewire;
+  # Store hashes are cut out, so a mere rebuild of a plugin doesn't count as new settings.
+  settings = lib.concatStrings (
+    lib.filter lib.isString (
+      builtins.split "/nix/store/[a-z0-9]{32}-" (
+        builtins.unsafeDiscardStringContext (
+          builtins.toJSON [
+            pw.extraConfig.pipewire
+            pw.extraConfig.pipewire-pulse
+            pw.wireplumber.extraConfig
+          ]
+        )
+      )
+    )
+  );
 in
 {
   config = lib.mkIf cfg.enable {
@@ -135,6 +150,21 @@ in
         ];
       };
     };
+
+    # Apps lose their sound when PipeWire restarts, and nixpkgs bumps change its unit nearly every time, so a switch leaves it running; `restart-app audio` or the next login starts the new one.
+    systemd.user.services = {
+      pipewire = {
+        restartIfChanged = false;
+        # What it started with, for audio-pending to compare; the leading - keeps a failed write from stopping the audio.
+        serviceConfig.ExecStartPre = "-${pkgs.coreutils}/bin/install -m644 /etc/pipewire-build %t/pipewire-build";
+      };
+      pipewire-pulse.restartIfChanged = false;
+      wireplumber.restartIfChanged = false;
+    };
+    environment.etc."pipewire-build".text = ''
+      version ${pw.package.version}/${pw.wireplumber.package.version}
+      settings ${builtins.hashString "sha256" settings}
+    '';
 
     # mic-voice, for the desktop leader's m v / m V and the bar's mic widget.
     environment.systemPackages = [ micVoice ];

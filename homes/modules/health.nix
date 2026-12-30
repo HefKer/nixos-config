@@ -129,6 +129,7 @@ in
       maxAgeDays = cfg.nixpkgsMaxAgeDays;
     };
     reboot-required.script = builtinProbes.rebootRequired;
+    audio-pending.script = builtinProbes.audioPending;
     flake-hook.script = builtinProbes.gitHook {
       repo = "${home}/nixos";
       hook = "pre-commit";

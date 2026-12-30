@@ -205,6 +205,15 @@
     '';
   };
 
+  audioPending = writeShellApplication {
+    name = "health-probe-audio-pending";
+    runtimeInputs = [ (callPackage ../audio-pending { }) ];
+    text = ''
+      changed=$(audio-pending)
+      if [ -n "$changed" ]; then echo "PipeWire has new $changed; run restart-app audio when no sound matters"; fi
+    '';
+  };
+
   # Git skips a hook it can't find without a word, so a core.hooksPath pointing nowhere goes unnoticed.
   gitHook =
     { repo, hook }:

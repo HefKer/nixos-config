@@ -367,13 +367,26 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`scripts/prebuild`](scripts/prebuild),
   [`.githooks/post-commit`](.githooks/post-commit),
   [`dots/scripts/rebuild`](dots/scripts/rebuild)
-- <a id="stale-apps"></a>**Know which apps to restart.** Whenever
-  `/run/current-system` changes, scans your processes' executables and
+- <a id="stale-apps"></a>**Know which apps to restart.** After a rebuild,
+  scans your processes' executables and
   command lines for store paths the new system no longer ships but whose
-  package it still has under another hash, and notifies with their names.
+  package it still has under another hash, and notifies with their names and
+  a button that opens [`restart-app`](#restart-app).
   `stale-apps` prints the list on demand.
   [`pkgs/stale-apps/`](pkgs/stale-apps/),
   [`modules/roles/workstation/stale-apps-notify.nix`](modules/roles/workstation/stale-apps-notify.nix)
+- <a id="restart-app"></a>**Restart an app from a menu.** `restart-app` lists
+  the open apps in fuzzel, outdated ones first, asks the pick to quit, waits
+  until it is gone and starts the current build. Its Audio entry restarts
+  PipeWire and kills each Chromium and Electron app's audio helper, which
+  otherwise never reconnects, so most apps get sound back without a restart.
+  [`pkgs/restart-app/`](pkgs/restart-app/)
+- <a id="audio-pending"></a>**Rebuild without losing sound.** A switch leaves
+  PipeWire running; `audio-pending` says when the running one lacks a new
+  version or new settings, comparing a stamp written at its start, and a
+  [health](#health) probe repeats that until you restart it.
+  [`pkgs/audio-pending/`](pkgs/audio-pending/),
+  [`modules/roles/workstation/audio.nix`](modules/roles/workstation/audio.nix)
 - <a id="health"></a>**Probes for silent breakage.** A daily user timer, and
   every home-manager switch, runs each `custom.health.probes.<name>` script
   into `~/.local/state/health/findings`, notifying only for findings the last

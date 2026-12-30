@@ -258,6 +258,8 @@ in
 
   repeat = pkgs.callPackage ../pkgs/repeat/tests.nix { };
 
+  restart-app = pkgs.callPackage ../pkgs/restart-app/tests.nix { };
+
   health = pkgs.callPackage ../pkgs/health/tests.nix { };
 
   phone = pkgs.callPackage ../pkgs/phone/tests.nix { };

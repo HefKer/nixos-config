@@ -11,6 +11,7 @@ let
     name = "nixos-rebuild";
     runtimeInputs = [
       pkgs.libnotify
+      pkgs.systemd
       pkgs.util-linux
     ];
     text = ''
@@ -41,6 +42,15 @@ let
       elif [ -n "''${SUDO_UID:-}" ]; then
         runuser -u "$SUDO_USER" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$SUDO_UID/bus" \
           notify-send "''${args[@]}" || true
+      fi
+
+      if [ "$status" = 0 ] && [[ $action =~ ^(switch|test)$ ]]; then
+        checks=(systemctl --user restart --no-block stale-apps-notify.service health.service)
+        if [ "$(id -u)" != 0 ]; then
+          "''${checks[@]}" || true
+        elif [ -n "''${SUDO_UID:-}" ]; then
+          runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$SUDO_UID" "''${checks[@]}" || true
+        fi
       fi
       exit "$status"
     '';
