@@ -59,8 +59,8 @@ namespace CraftFromAnyFarm
             far.Clear();
             lookAgain = 0f;
             foreach (var farm in Farm.All)
-                use[farm] = Config.Bind("Crafting", farm.Name.Replace("'", "") + " chests", true, "Crafting anywhere takes from this farm's chests too, and so do repairs and shops. The switches in crafting and chest windows change this.");
-            pay = Config.Bind("Repairs and shops", "Take from chests", true, "Repairs, and shops that take items instead of gold, use the chests around you and of the farms above for what your bag lacks.");
+                use[farm] = Config.Bind("Crafting", farm.Name.Replace("'", "") + " chests", true, "Crafting anywhere takes from this farm's chests too, and so do repairs, shops and the griffon. The switches in crafting and chest windows change this.");
+            pay = Config.Bind("Repairs and shops", "Take from chests", true, "Repairs, shops that take items instead of gold, and the griffon's berries use the chests around you and of the farms above for what your bag lacks.");
             // It writes to the save, so it stands or falls as a whole.
             parts.Start(Far, () =>
             {

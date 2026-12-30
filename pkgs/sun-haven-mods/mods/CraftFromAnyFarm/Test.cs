@@ -251,8 +251,40 @@ static class Test
         Is(table.CanCraft(Needs(Iron, 3), 1), true, "tables go on");
     }
 
+    static void Flying()
+    {
+        const int Berry = 16500;
+        World();
+        var griffon = new Griffon();
+        var talk = DialogueController.Instance = new DialogueController();
+        griffon.Interact(0);
+        Is(talk.shown.responses[1].enabled, false, "no berry anywhere");
+        var far = Put(Rooftop, ChestId, "", Berry, 2);
+        griffon.Interact(0);
+        Is(talk.shown.responses[1].enabled, true, "one on another farm");
+        Is(Player.Instance.Inventory.GetAmount(Berry), 0, "the bag itself holds none");
+        talk.Pick(3);
+        Is(Slots(far), "16500x2,0x0", "never mind takes none");
+        griffon.Interact(0);
+        talk.Pick(1);
+        Is(griffon.flights + " " + Slots(far), "1 16500x1,0x0", "flying takes one");
+        Player.Instance.Inventory.held[Berry] = 1;
+        griffon.Interact(0);
+        talk.Pick(1);
+        Is(Slots(far) + " " + Player.Instance.Inventory.held[Berry], "16500x1,0x0 0", "the bag's first");
+        var node = new DialogueNode { responses = new Dictionary<int, Response> { { 1, new Response { responseText = () => "", action = () => Player.Instance.Inventory.RemoveItem(Berry, 1) } } } };
+        talk.PushDialogue(node);
+        talk.Pick(1);
+        Is(Slots(far), "16500x1,0x0", "other talks don't reach into chests");
+        World("[Repairs and shops]\nTake from chests = false\n");
+        Put(Rooftop, ChestId, "", Berry, 2);
+        griffon.Interact(0);
+        Is(talk.shown.responses[1].enabled, false, "turned off");
+    }
+
     static int Main()
     {
+        Flying();
         Crafting();
         Switching();
         Repairing();

@@ -250,10 +250,22 @@ namespace Wish
         {
             // Like the game, looks at the slots and not at GetAmount.
             int has;
-            held.TryGetValue(id, out has);
+            var removed = new List<ItemAmount>();
+            if (!held.TryGetValue(id, out has))
+            {
+                foreach (var full in (Items ?? new List<SlotItemData>()).FindAll(i => i.id == id && i.amount > 0))
+                {
+                    var part = System.Math.Min(amount, full.amount);
+                    if (part <= 0) break;
+                    amount -= part;
+                    removed.Add(new ItemAmount { item = full.item, amount = part });
+                    if ((full.amount -= part) == 0) full.item = new NormalItem(full.id = 0);
+                }
+                currentAmounts.Remove(id);
+                return removed;
+            }
             var n = System.Math.Min(amount, has);
             held[id] = has - n;
-            var removed = new List<ItemAmount>();
             if (n > 0) removed.Add(new ItemAmount { item = new NormalItem(id), amount = n });
             return removed;
         }
@@ -617,9 +629,14 @@ namespace Wish
                 return held >= recipe.ModifiedAmount(i.amount, i.id, 0, false) * amount;
             });
         }
+        private float CraftSpeedMultiplier { get { return 1f; } }
+        public bool breaksCrafting;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void Craft(Recipe recipe, int amount = 1)
         {
             if (!CanCraft(recipe, amount)) return;
+            if (breaksCrafting) throw new System.InvalidOperationException("craft");
+            for (var n = 0; n < amount && recipe.output2 != null; n++) craftingData.items.Add(new ItemCraftInfo { item = new NormalItem(recipe.output2.id), amount = recipe.output2.amount, craftTime = recipe.GetHoursToCraft(CraftSpeedMultiplier) * Settings.DaySpeedMultiplier });
             foreach (var i in recipe.Input)
             {
                 var left = i.amount * amount;
@@ -724,6 +741,30 @@ namespace Wish
         }
     }
 
+    public class Griffon : MonoBehaviour
+    {
+        const int Berry = 16500;
+        public int flights;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Interact(int interactType)
+        {
+            DialogueController.Instance.PushDialogue(new DialogueNode
+            {
+                dialogueText = new List<string> { "a friendly gaze" },
+                responses = new Dictionary<int, Response>
+                {
+                    { 1, new Response { responseText = () => "Fly", action = Fly, enabled = Player.Instance.Inventory.GetAmount(Berry) >= 1 } },
+                    { 3, new Response { responseText = () => "Never mind" } },
+                },
+            });
+        }
+        void Fly()
+        {
+            Player.Instance.Inventory.RemoveItem(Berry, 1);
+            flights++;
+        }
+    }
+
     public class ItemInfo { public ItemData item; public int amount = 1; }
 
     public class RepairSign : MonoBehaviour
@@ -812,6 +853,8 @@ namespace Wish
         public RecipeType recipeType;
         public virtual List<SerializedItemDataNamedAmount> Input { get { return input2; } }
         public int cheaper;
+        public float hoursToCraft = 1f;
+        public float GetHoursToCraft(float speedMultiplier) { return hoursToCraft * 60f / speedMultiplier; }
         public virtual int ModifiedAmount(int amount, int input, int output, bool isFood) { return amount - cheaper; }
     }
 
@@ -961,6 +1004,7 @@ namespace Wish
         public string name, keyName;
         public float sellPrice = 1f, orbSellPrice, ticketSellPrice;
         public int stackSize = 1;
+        public bool isPotion, isForageable, isGem, isAnimalProduct;
         public DecorationType decorationType;
         public ItemType itemType;
         public ItemRarity rarity;

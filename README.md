@@ -953,7 +953,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
 - <a id="sun-haven-craft-from-any-farm"></a>**A Sun Haven mod that crafts and repairs from the
-  chests of every farm.** A crafting table, a broken building's sign and a shop that wants items count and take what lies in your other houses, barns and farms too, with a
+  chests of every farm.** A crafting table, a broken building's sign and a shop that wants items, and the griffon that wants a berry, count and take what lies in your other houses, barns and farms too, with a
   switch per farm in the crafting and chest windows. Those chests exist only in the save, so each one is
   written, read back and compared before it replaces the old. Online, only chests nearby count:
   [`pkgs/sun-haven-mods/mods/CraftFromAnyFarm/`](pkgs/sun-haven-mods/mods/CraftFromAnyFarm/)
