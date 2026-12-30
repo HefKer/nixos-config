@@ -91,6 +91,11 @@ test('a 5 minute cache is refused', async ($, on) => {
 
 test('a step is ticked off in the panel, and brought back', async ($, on) => {
   const { seen } = world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
+  on('ui.render', { component: 'SessionMode' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+
+    return <Text>{e.props.modes.join(' & ')}</Text>
+  })
   await $.command.run({ command: 'steps', args: 'Run the rebuild', ...TYPED })
   const row = await $.ui.mount({ plugin: 'session-desk', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false } as never })
   expect(await row.find({ type: 'Button', text: /1 step open/ })).toBeDefined()
@@ -102,8 +107,11 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
   await row.press({ key: 'keep' })
   expect(await row.find({ type: 'Button', text: /Stop/ })).toBeDefined()
-  await row.press({ key: 'style' })
+  const foot = await $.ui.mount({ plugin: 'session-desk', component: 'SessionMode', surface: 'desktop', props: { modes: ['focus'] } })
+  expect(await foot.find({ type: 'Text', text: /focus/ })).toBeDefined()
+  await foot.press({ key: 'style' })
   await row.press({ key: 'style-Concise' })
   expect(JSON.stringify(seen.styles)).toMatch(/set_session_output_style.*Concise/)
-  expect(await row.find({ type: 'Button', text: /Style: default/ })).toBeDefined()
+  expect(await foot.find({ type: 'Button', text: /Style: default/ })).toBeDefined()
+  expect(await row.find({ type: 'Button', key: 'style-Concise' })).toBeUndefined()
 })

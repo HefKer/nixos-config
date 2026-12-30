@@ -80,6 +80,7 @@ const pickStyle = async ($: EngineInterface, style: string) => {
     const said = JSON.stringify(reply.content)
     $.ui.log(`style ${style}: ${said}`)
     $.ui.toast(reply.isError === true ? `Style not changed: ${said.slice(0, 160)}` : `${style} replies from your next message`)
+    $.ui.invalidate('ui.render')
   } catch (error) {
     $.ui.toast(`Style not changed: ${String(error).slice(0, 160)}`)
   }
@@ -163,6 +164,12 @@ const collect = async ($: EngineInterface, message: string, reply: string) => {
   }
 }
 
+const outputStyle = async ($: EngineInterface) => {
+  const row = (await $.config.list()).find(one => one.key === 'outputStyle')
+
+  return { style: String(row?.value ?? 'default'), styles: row !== undefined && 'options' in row ? (row.options as readonly string[]) : [] }
+}
+
 const isApp = async ($: EngineInterface) => (await $.session.surfaces()).some(s => s === 'desktop' || s === 'mobile')
 
 export const register: Register = on => {
@@ -242,16 +249,11 @@ export const register: Register = on => {
     const at = await $.clock.now()
     const ends = await expiry($)
 
-    const row = (await $.config.list()).find(one => one.key === 'outputStyle')
-    const styles = row !== undefined && 'options' in row ? (row.options as readonly string[]) : []
-
-    if (open === 0 && ends === null && styles.length === 0) {
-      return next(e)
-    }
     const { Box, Button, Text } = $.ui.resolve(e)
-    const style = String(row?.value ?? 'default')
 
     if (await read($, isPicking)) {
+      const { style, styles } = await outputStyle($)
+
       return (
         <Box gap="sm" alignItems="center" flexWrap="wrap">
           <Text dimColor>Reply style</Text>
@@ -262,6 +264,10 @@ export const register: Register = on => {
         </Box>
       )
     }
+
+    if (open === 0 && ends === null) {
+      return next(e)
+    }
     const cache = until !== null ? `Cache kept, ${showSpan(until - at)} left` : ends === null ? '' : ends > at ? `Cache warm for ${showSpan(ends - at)}` : 'Cache cold'
 
     return (
@@ -270,7 +276,6 @@ export const register: Register = on => {
           {open > 0 && (
             <Button key="steps" label={`${open} ${open === 1 ? 'step' : 'steps'} open`} onPress={() => $.ui.open({ id: PANE, title: 'Open steps' })} />
           )}
-          {styles.length > 0 && <Button key="style" label={`Style: ${style}`} onPress={() => update($, isPicking, () => true)} />}
         </Box>
         <Box gap="sm" alignItems="center">
           <Text dimColor>{cache}</Text>
@@ -280,6 +285,24 @@ export const register: Register = on => {
             ends !== null && ends > at && <Button key="keep" label="Keep 2h" onPress={async () => $.ui.toast(await start($, 2 * HOUR))} />
           )}
         </Box>
+      </Box>
+    )
+  })
+
+  // The line under the message box, at its right end; the styles themselves open in the row above it, which has the room.
+  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
+    const { style, styles } = await outputStyle($)
+
+    if (e.surface !== 'desktop' || styles.length === 0) {
+      return next(e)
+    }
+    await read($, now)
+    const { Box, Button } = $.ui.resolve(e)
+
+    return (
+      <Box gap="sm" alignItems="center">
+        {await next(e)}
+        <Button key="style" label={`Style: ${style}`} dimColor onPress={() => update($, isPicking, isOpen => !isOpen)} />
       </Box>
     )
   })
