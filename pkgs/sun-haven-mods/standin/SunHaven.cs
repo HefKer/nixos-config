@@ -49,6 +49,15 @@ namespace Wish
             transform.position = position;
             if (resetPlayerCamera) cameraResets++;
         }
+        public bool breaksArriving;
+        // The game runs this in every area it loads.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Initialize()
+        {
+            if (breaksArriving) throw new System.InvalidOperationException("arriving");
+            Inventory.RemoveAll(1250);
+            Inventory.RemoveAll(1259);
+        }
     }
 
     public class UseItem : MonoBehaviour
@@ -212,18 +221,23 @@ namespace Wish
         private Dictionary<int, int> currentAmounts = new Dictionary<int, int>();
         public virtual List<ItemAmount> RemoveItem(int id, int amount, int slot = 0)
         {
-            var n = System.Math.Min(amount, GetAmount(id));
-            held[id] = GetAmount(id) - n;
+            // Like the game, looks at the slots and not at GetAmount.
+            int has;
+            held.TryGetValue(id, out has);
+            var n = System.Math.Min(amount, has);
+            held[id] = has - n;
             var removed = new List<ItemAmount>();
             if (n > 0) removed.Add(new ItemAmount { item = new NormalItem(id), amount = n });
             return removed;
         }
+        public virtual void RemoveAll(int id) { held.Remove(id); }
         public List<SlotItemData> Items { get; protected set; }
         public int updates;
         public void SetSlots(params SlotItemData[] slots) { Items = new List<SlotItemData>(slots); }
         public void NeedToRecalculateAmounts(int id) { currentAmounts.Remove(id); }
         public void UpdateInventory() { updates++; }
         // Like the game, counts a slot once and remembers.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public int GetAmount(int id)
         {
             int n;
@@ -328,6 +342,7 @@ namespace Wish
         public static Dictionary<byte[], object> saved = new Dictionary<byte[], object>();
         public Vector3 center;
         public byte[] meta { get; set; }
+        public Vector3Int Position { get; set; }
         public virtual void SaveMeta() { }
         public virtual void SendNewMeta(byte[] newMeta) { }
         public Vector3 RealCenter { get { return center; } }
@@ -341,6 +356,30 @@ namespace Wish
     }
 
     public class Scarecrow : Decoration { public int range; }
+
+    public class SeedData : ItemData { }
+    public class CropSaveData
+    {
+        public virtual bool dead { get; set; }
+        public virtual bool frozen { get; set; }
+        public virtual bool onFire { get; set; }
+        public virtual bool entangled { get; set; }
+    }
+
+    public class Crop : Decoration
+    {
+        public SeedData _seedItem = new SeedData();
+        public CropSaveData data = new CropSaveData();
+        public bool grown;
+        // Like the game, breaks before the crop has its seed.
+        public bool CheckGrowth { get { return _seedItem.id >= 0 && grown; } }
+    }
+
+    public class TileManager : SingletonBehaviour<TileManager>
+    {
+        public HashSet<Vector2Int> dry = new HashSet<Vector2Int>();
+        public bool IsWaterable(Vector2Int position) { return dry.Contains(position); }
+    }
 
     public class Placeable : UseItem
     {
@@ -357,6 +396,8 @@ namespace Wish
         public Inventory sellingInventory;
         public string label = "Chest";
         public int saves;
+        protected ChestData data;
+        public void Title(string name) { data = new ChestData { name = name }; }
         private GameObject ui = new GameObject("UI");
         public GameObject Window { get { return ui; } }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -584,15 +625,63 @@ namespace Wish
         public void Interact(int interactType)
         {
             var node = new DialogueNode { dialogueText = new List<string> { text } };
+            var canRepair = CanRepair();
             if (!building) node.responses = new Dictionary<int, Response>
             {
-                { 1, new Response { responseText = () => "Repair for " + price } },
+                { 1, new Response { responseText = () => "Repair for " + price, action = UnlockBuilding, enabled = canRepair } },
                 { 2, new Response { responseText = () => "Not right now.", action = () => EndInteract(0) } },
             };
             DialogueController.Instance.PushDialogue(node);
         }
         public void EndInteract(int interactType) { ended++; }
+        public int repaired;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void UnlockBuilding()
+        {
+            if (CanRepair())
+            {
+                repaired++;
+                foreach (var i in requiredItems) Player.Instance.Inventory.RemoveItem(i.item.id, i.amount);
+            }
+            EndInteract(0);
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private bool CanRepair() { return requiredItems.TrueForAll(i => Player.Instance.Inventory.GetAmount(i.item.id) >= i.amount); }
     }
+
+    public class ShopItemInfo2 { public int id, price; public ItemData itemToUseAsCurrency; }
+    public class ShopLoot2 { }
+
+    public class Shop : MonoBehaviour
+    {
+        public int sold;
+        public void Buy(ShopItemInfo2 item, int amount) { BuyItem(item, amount); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void BuyItem(ShopItemInfo2 itemInfo, int amount = 1)
+        {
+            if (!Player.Instance.Inventory.HasEnough(itemInfo.itemToUseAsCurrency.id, itemInfo.price * amount)) return;
+            Player.Instance.Inventory.RemoveItem(itemInfo.itemToUseAsCurrency.id, itemInfo.price * amount);
+            sold += amount;
+        }
+        private void BuyItem(ShopLoot2 itemInfo) { }
+    }
+
+    public class BuyableItem : MonoBehaviour
+    {
+        public ItemData itemToUseAsCurrency;
+        public int shown;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void LateUpdate() { shown = Player.Instance.Inventory.GetAmount(itemToUseAsCurrency.id); }
+    }
+
+    public class CustomCurrencyMoneyUI : MonoBehaviour { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] private void LateUpdate() { } }
+    public class CommunityTokenMoneyUI : MonoBehaviour
+    {
+        public int shown;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void LateUpdate() { shown = Player.Instance.Inventory.GetAmount(18013); }
+    }
+    public class CarnivalShopMoneyUI : MonoBehaviour { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] private void LateUpdate() { } }
 
     public class SerializedItemDataNamedAmount : SerializedItemData { public int amount = 1; public string name; }
 
@@ -665,6 +754,14 @@ namespace Wish
         public static Inventory ExternalInventory { get; set; }
         public void Click(UIMoveType type) { ClickIcon(type); }
         private void ClickIcon(UIMoveType uiMoveType) { pickedUp++; }
+        private static ItemIcon _currentHoveredIcon;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void SetupTooltip(bool overrideCurrentIcon = false)
+        {
+            item.GetToolTip(Tooltip.Instance, amount, false);
+            _currentHoveredIcon = this;
+        }
+        public void Leave() { _currentHoveredIcon = null; }
     }
 
     public class MineGenerator2 : MonoBehaviour

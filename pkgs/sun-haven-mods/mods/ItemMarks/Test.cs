@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PSS;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
@@ -204,6 +205,71 @@ static class Test
         Is(Marked(wheat) && Marked(Icon(Corn)), true, "and only that part");
     }
 
+    static string seen;
+    static void Hiccups(ref string description)
+    {
+        seen = description;
+        description = "Crafted at " + description;
+    }
+
+    static string Read(ItemIcon icon)
+    {
+        icon.SetupTooltip();
+        icon.Leave();
+        return Wish.Tooltip.Instance.description;
+    }
+
+    static void Asks(string quest, params int[] itemAmount)
+    {
+        var asset = new QuestAsset { questName = quest };
+        var need = new ItemCollectionQuestRequirement();
+        for (var i = 0; i < itemAmount.Length; i += 2) need.items2.Add(new SerializedItemDataAmount { id = itemAmount[i], amount = itemAmount[i + 1] });
+        asset.itemRequirements.Add(need);
+        Player.Instance.QuestList.Add(quest, new Quest { questAsset = asset });
+    }
+
+    static void Why()
+    {
+        const string Before = "<align=center><line-height=100%>", After = "\n\n</line-height></align>";
+        Start();
+        Wish.Tooltip.Instance = new Wish.Tooltip();
+        Player.Instance.QuestList = new QuestList();
+        var rock = Icon(Rock);
+        Tick(1);
+        Is(Read(rock), "item 14", "nothing wants it");
+        Asks("Repair: Bench", Rock, 20);
+        Asks("Stone Soup", Rock, 2, Rock, 3);
+        Tick(1);
+        Is(Read(rock), Before + "<b>Needed for:</b> Repair: Bench (20)\nStone Soup (5)" + After + "item 14", "each quest and how many");
+        Is(Read(Icon(Corn)), "item 12", "another item");
+        var picture = new ItemImage();
+        picture.Initialize(new NormalItem(Rock));
+        picture.Select();
+        Is(Wish.Tooltip.Instance.description.Contains("Repair: Bench (20)"), true, "pictures in crafting and shop windows too");
+        Wish.Tooltip.Instance.SetText("", "again");
+        Is(Wish.Tooltip.Instance.description.Contains("Repair: Bench (20)"), true, "written again while hovered");
+        picture.Deselect();
+        Wish.Tooltip.Instance.SetText("", "a skill");
+        Is(Wish.Tooltip.Instance.description, "a skill", "not in other tooltips");
+
+        var other = new Harmony("hiccups");
+        other.Patch(AccessTools.Method(typeof(Wish.Tooltip), "SetText"), new HarmonyMethod(typeof(Test), "Hiccups"));
+        Read(rock);
+        other.UnpatchSelf();
+        Is(seen, "item 14", "the other mod keeps a text without ours, to write again");
+        Is(Wish.Tooltip.Instance.description.EndsWith(After + "Crafted at item 14"), true, "whose lines stand below");
+
+        GameSave.Instance.CurrentSave = new GameSaveData();
+        var stew = Plate(21, Raises(StatIncrease.Small));
+        Tick(1);
+        Is(Read(stew), Before + "<b>Not eaten yet:</b> the first one gives a lasting bonus" + After + "item 21", "the heart says why");
+        rock.item = null;
+        Player.Instance.QuestList.questLog.Clear();
+        Player.Instance.QuestList.Add("broken", new Quest());
+        Tick(1);
+        Is(Read(Icon(Rock)), "item 14", "no reason without marks");
+    }
+
     static ItemIcon Plate(int id, FoodData food)
     {
         food.id = id;
@@ -289,6 +355,7 @@ static class Test
         Donating();
         ForQuests();
         ForFood();
+        Why();
         Tooltip();
         Breaking();
         return Done();

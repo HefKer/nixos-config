@@ -7,6 +7,16 @@ using UnityEngine.UI;
 using Wish;
 using static Testing;
 
+namespace CraftFromAnyFarm
+{
+    // The other mod, as far as this one asks it.
+    static class Plugin
+    {
+        internal static int chests;
+        public static int Reach(int id) { return Player.Instance.Inventory.GetAmount(id) + (id == 2003 ? chests : 0); }
+    }
+}
+
 static class Test
 {
     const int Plank = 2003, Wheat = 11000, Potato = 11001, Bar = 1200, Gold = 60000;
@@ -84,6 +94,16 @@ static class Test
         log.Refresh();
         Is(First.complete, true, "enough");
         Is(First.quest.questAsset.overrideTurnInText, "80 Wood Plank\n - 6,000 Gold\n - Repair it, Sun Haven North", "the list stays once it is all in the bag");
+
+        Hold(Plank, 30);
+        CraftFromAnyFarm.Plugin.chests = 50;
+        log.Refresh();
+        Is(First.quest.questAsset.overrideTurnInText, "80 Wood Plank\n - 6,000 Gold\n - Repair it, Sun Haven North", "nothing to fetch when the repair takes from chests");
+        CraftFromAnyFarm.Plugin.chests = 40;
+        log.Refresh();
+        Is(First.quest.questAsset.overrideTurnInText.Contains("Get from your chests: 10 Wood Plank\n"), true, "only what is out of its reach");
+        CraftFromAnyFarm.Plugin.chests = 0;
+        Hold(Plank, 80);
 
         sign.Interact(0);
         Is(Talk.Options, "Repair for 6000|Take off my quests|Not right now.", "tracked ones come off the same way");

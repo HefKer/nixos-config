@@ -903,13 +903,15 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-mine-keys-anywhere"></a>**A Sun Haven mod that uses mine keys from the bag.**
   Right-click a key on a mine floor: it opens that floor's gate by the game's own rules and takes
   you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent.
-  A floor also goes on dropping rusty keys after its first, each as rare as that one:
+  A floor also goes on dropping rusty keys after its first, each as rare as that one, and they stay in
+  your bag where the game takes them away in every new area:
   [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
 
 - <a id="sun-haven-item-marks"></a>**A Sun Haven mod that marks the items worth keeping.** Small
   pictures sit on an item's icon in the bag, hotbar and chests: a temple while the museum still needs
   it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
-  bonus from. All of it is read from the game while it runs:
+  bonus from. The tooltip names each quest and how many it wants. All of it is read from the game while
+  it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
@@ -921,6 +923,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   Each placed scarecrow gets a thin outline around its ground, filled in while you hold a
   scarecrow, seeds or a hoe; the game shows it only for the one in your hand:
   [`pkgs/sun-haven-mods/mods/ScarecrowRange/`](pkgs/sun-haven-mods/mods/ScarecrowRange/)
+
+- <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows which crops need you.** With the
+  watering can in hand, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold:
+  [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were
@@ -934,10 +940,10 @@ together](#how-it-fits-together) for what that means when you copy one.
   like a quest, and goes away once done. The entries stay out of the save, so it loads without the mod:
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
-- <a id="sun-haven-craft-from-any-farm"></a>**A Sun Haven mod that crafts from the chests of every
-  farm.** A crafting table counts and takes what lies in your other houses, barns and farms too, with a
+- <a id="sun-haven-craft-from-any-farm"></a>**A Sun Haven mod that crafts and repairs from the
+  chests of every farm.** A crafting table, a broken building's sign and a shop that wants items count and take what lies in your other houses, barns and farms too, with a
   switch per farm in the crafting and chest windows. Those chests exist only in the save, so each one is
-  written, read back and compared before it replaces the old. Single player only:
+  written, read back and compared before it replaces the old. Online, only chests nearby count:
   [`pkgs/sun-haven-mods/mods/CraftFromAnyFarm/`](pkgs/sun-haven-mods/mods/CraftFromAnyFarm/)
 
 - <a id="sun-haven-quest-overview"></a>**A Sun Haven mod that says what your quests still need, at a

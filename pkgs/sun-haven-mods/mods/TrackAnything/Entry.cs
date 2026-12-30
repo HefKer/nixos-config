@@ -18,6 +18,8 @@ namespace TrackAnything
         public bool Followed = true;
         public Dictionary<int, int> Needs = new Dictionary<int, int>();
 
+        public bool IsRepair { get { return Title.StartsWith("Repair: ", System.StringComparison.Ordinal); } }
+
         public string Write()
         {
             var needs = string.Join(",", Needs.Select(n => n.Key + ":" + n.Value).ToArray());

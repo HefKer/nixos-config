@@ -18,11 +18,16 @@ namespace TrackAnything
         static readonly Dictionary<string, QuestAsset> assets = new Dictionary<string, QuestAsset>();
         static FieldInfo known;
         static Entries entries;
+        // Craft From Any Farm's count of what a repair can use, null without it.
+        static MethodInfo reach;
+        static bool looked;
 
         internal static void Start(Harmony harmony)
         {
             entries = null;
             assets.Clear();
+            reach = null;
+            looked = false;
             known = Parts.Need(AccessTools.DeclaredField(typeof(QuestManager), "questDictionary"));
             harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Quest), "SetProgress")), Parts.Patch(typeof(InLog), "BeforeProgress"));
             harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "AbandonQuest")), Parts.Patch(typeof(InLog), "BeforeAbandon"));
@@ -155,12 +160,23 @@ namespace TrackAnything
         static string Ready(Entry entry, List<SerializedItemDataAmount> needs, Dictionary<int, ItemSellInfo> items)
         {
             var lines = needs.Select(n => Amount(n.amount, items[n.id])).ToList();
-            // Quest Chest Delivery counts what is in chests. A repair or a Snaccoon takes it from the bag only.
-            var bag = Player.Instance.Inventory;
-            var away = entry.Progress == "" ? new List<string>() : needs.Where(n => bag.GetAmount(n.id) < n.amount).Select(n => Amount(n.amount - bag.GetAmount(n.id), items[n.id])).ToList();
+            // Quest Chest Delivery counts what is in chests. A Snaccoon takes it from the bag only, and so does a repair by itself.
+            var away = entry.Progress == "" ? new List<string>() : needs.Where(n => Usable(entry, n.id) < n.amount).Select(n => Amount(n.amount - Usable(entry, n.id), items[n.id])).ToList();
             if (away.Count > 0) lines.Add("Get from your chests: " + string.Join(", ", away.ToArray()));
             lines.Add(entry.Finish);
             return string.Join("\n - ", lines.ToArray());
+        }
+
+        static int Usable(Entry entry, int item)
+        {
+            // Looked up late, since it may load after this mod.
+            if (!looked)
+            {
+                looked = true;
+                var other = AccessTools.TypeByName("CraftFromAnyFarm.Plugin");
+                if (other != null) reach = AccessTools.DeclaredMethod(other, "Reach");
+            }
+            return entry.IsRepair && reach != null ? (int)reach.Invoke(null, new object[] { item }) : Player.Instance.Inventory.GetAmount(item);
         }
 
         static string Amount(int amount, ItemSellInfo item)

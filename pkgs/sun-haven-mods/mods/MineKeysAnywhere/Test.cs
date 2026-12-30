@@ -148,6 +148,29 @@ static class Test
         Is(Click(Rusty), false, "keys still open gates");
     }
 
+    static void KeepingKeys()
+    {
+        const int Orb = 1259;
+        Floor(12, "", Iron);
+        bag.held[Orb] = 1;
+        Player.Instance.Initialize();
+        Is(bag.GetAmount(Rusty), 2, "rusty keys come along to the next floor");
+        Is(bag.held.ContainsKey(Orb), false, "the game still takes its other passing item");
+        bag.RemoveAll(Rusty);
+        Is(bag.GetAmount(Rusty), 0, "only on arriving");
+        bag.held[Rusty] = 2;
+        Player.Instance.breaksArriving = true;
+        try { Player.Instance.Initialize(); }
+        catch (System.InvalidOperationException) { }
+        bag.RemoveAll(Rusty);
+        Is(bag.GetAmount(Rusty), 0, "even if arriving fails midway");
+        Player.Instance.breaksArriving = false;
+        bag.held[Rusty] = 2;
+        plugin = Launch<MineKeysAnywhere.Plugin>(MineKeysAnywhere.Plugin.Id, "[Rusty keys]\nKeep them = false\n");
+        Player.Instance.Initialize();
+        Is(bag.GetAmount(Rusty), 0, "taken when turned off");
+    }
+
     static void Breaking()
     {
         Floor(12, "", Iron, "11");
@@ -179,6 +202,7 @@ static class Test
         Refusing();
         LeftAlone();
         MoreKeys();
+        KeepingKeys();
         Breaking();
         return Done();
     }

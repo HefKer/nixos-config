@@ -22,6 +22,7 @@ static class Test
         GameManager.Multiplayer = false;
         ZeroFormatterSerializer.loses = false;
         ChestManager.inventories.Clear();
+        ChestManager.associatedChests.Clear();
         GameSave.Instance = new GameSave { CurrentWorld = new WorldData() };
         var scenes = SceneSettingsManager.Instance = new SceneSettingsManager();
         scenes.sceneDictionary[House] = new SceneSettings { sceneName = "Tier1House0" };
@@ -131,6 +132,106 @@ static class Test
         Is(Has(Iron), 0, "remembered");
     }
 
+    static Inventory Live(string name, int id, int amount)
+    {
+        var chest = new Chest { sellingInventory = new Inventory() };
+        chest.Title(name);
+        chest.sellingInventory.held[id] = amount;
+        ChestManager.inventories.Add(chest.sellingInventory);
+        ChestManager.associatedChests[chest.sellingInventory] = chest;
+        return chest.sellingInventory;
+    }
+
+    static RepairSign Bench(int wood)
+    {
+        var sign = new RepairSign();
+        sign.Set("Bench", 0, "", new ItemInfo { item = new ItemData { id = Wood }, amount = wood });
+        DialogueController.Instance = new DialogueController();
+        sign.Interact(0);
+        return sign;
+    }
+
+    static bool Offered { get { return DialogueController.Instance.shown.responses[1].enabled; } }
+    static Inventory Bag { get { return Player.Instance.Inventory; } }
+
+    static void Repairing()
+    {
+        World();
+        Bag.held[Wood] = 3;
+        var near = Live("", Wood, 4);
+        var kept = Live("mine\u2063\u2063\u2063", Wood, 50);
+        var house = Put(House, ChestId, "", Wood, 20);
+        var sign = Bench(28);
+        Is(Offered, false, "one short");
+        Is(Bag.GetAmount(Wood), 3, "the bag itself counts no more than before");
+        sign = Bench(20);
+        Is(Offered, true, "the bag, the chest near and the farm have enough");
+        DialogueController.Instance.Pick(1);
+        Is(sign.repaired + " " + sign.ended, "1 1", "repaired");
+        Is(Bag.held[Wood] + "," + near.held[Wood] + "," + Slots(house), "0,0,2003x7,0x0", "the bag first, then near, then far, exactly");
+        Is(kept.held[Wood], 50, "a chest kept out stays full");
+        Bag.held[Wood] = 9;
+        Bench(5);
+        DialogueController.Instance.Pick(1);
+        Is(Bag.held[Wood] + "," + Slots(house), "4,2003x7,0x0", "nothing from chests while the bag has it");
+        Is(CraftFromAnyFarm.Plugin.Reach(Wood), 11, "what Track Anything is told");
+
+        World("[Repairs and shops]\nTake from chests = false\n");
+        Put(House, ChestId, "", Wood, 20);
+        Bench(20);
+        Is(Offered, false, "turned off");
+        Is(CraftFromAnyFarm.Plugin.Reach(Wood), 0, "and told so");
+        World("[Crafting]\nSun Haven chests = false\n");
+        Put(House, ChestId, "", Wood, 20);
+        Bench(20);
+        Is(Offered, false, "a farm switched off");
+        World();
+        GameManager.Multiplayer = true;
+        Put(House, ChestId, "", Wood, 20);
+        near = Live("", Wood, 4);
+        Bench(5);
+        Is(Offered, false, "no far chests online");
+        Bench(4);
+        DialogueController.Instance.Pick(1);
+        Is(near.held[Wood] + "," + ChestManager.associatedChests[near].saves, "0,1", "a near one tells the others");
+    }
+
+    static void Shopping()
+    {
+        const int Token = 18013;
+        World();
+        Bag.held[Token] = 2;
+        var house = Put(House, ChestId, "", Token, 10);
+        var shop = new Shop();
+        var hat = new ShopItemInfo2 { price = 3, itemToUseAsCurrency = new ItemData { id = Token } };
+        var row = new BuyableItem { itemToUseAsCurrency = hat.itemToUseAsCurrency };
+        var purse = new CommunityTokenMoneyUI();
+        UnityEngine.Time.unscaledTime += 10f;
+        Call(row, "LateUpdate");
+        Call(purse, "LateUpdate");
+        Is(row.shown + " " + purse.shown, "12 12", "the shop shows and allows what chests hold");
+        shop.Buy(hat, 3);
+        Is(shop.sold + " " + Bag.held[Token] + " " + Slots(house), "3 0 18013x3,0x0", "bought");
+        Call(row, "LateUpdate");
+        Is(row.shown, 3, "counted down");
+        shop.Buy(hat, 5);
+        Is(shop.sold, 3, "not enough");
+    }
+
+    static void PayingBreaks()
+    {
+        World();
+        var house = Put(House, ChestId, "", Wood, 20);
+        var before = house.meta;
+        var sign = Bench(20);
+        ZeroFormatterSerializer.loses = true;
+        DialogueController.Instance.Pick(1);
+        Is(ReferenceEquals(house.meta, before), true, "a chest that wouldn't read back is left as it was");
+        Is(sign.ended, 1, "the sign lets go");
+        Bench(20);
+        Is(Offered, false, "and the mod is off");
+    }
+
     static void Breaking()
     {
         World();
@@ -153,6 +254,9 @@ static class Test
     {
         Crafting();
         Switching();
+        Repairing();
+        Shopping();
+        PayingBreaks();
         Breaking();
         return Done();
     }

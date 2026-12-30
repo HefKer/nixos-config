@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
@@ -24,23 +25,30 @@ namespace ItemMarks
         internal const string Quests = "marking what a quest needs";
         internal const string Food = "marking food you haven't eaten";
         const string Tooltip = "hiding Already donated";
+        const string Reasons = "saying what items are needed for";
         const float LookEvery = 2f;
 
         static Parts parts;
         static float nextLook;
-        static HashSet<int> museum, quests;
+        static HashSet<int> museum;
+        // By item, the quests that want it and how many.
+        static Dictionary<int, string> quests;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
         static int eatenCount;
         // Icons whose item data the game is still loading.
         static HashSet<ItemIcon> unknown;
+        static FieldInfo hoveredIcon, hoveredImage;
+        // The icon or picture whose tooltip the game is filling in right now.
+        static object filling;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             nextLook = 0f;
             museum = new HashSet<int>();
-            quests = new HashSet<int>();
+            quests = new Dictionary<int, string>();
+            filling = null;
             unknown = new HashSet<ItemIcon>();
             eaten = null;
             eatenCount = 0;
@@ -54,10 +62,24 @@ namespace ItemMarks
                     initialize = Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "Initialize", new[] { typeof(Item), typeof(int), typeof(Slot), typeof(int) }));
                     harmony.Patch(initialize, postfix: Parts.Patch(typeof(Plugin), "AfterInitialize"));
                 });
+            parts.Start(Reasons, () =>
+            {
+                hoveredIcon = Parts.Need(AccessTools.DeclaredField(typeof(ItemIcon), "_currentHoveredIcon"));
+                hoveredImage = Parts.Need(AccessTools.DeclaredField(typeof(ItemImage), "_currentHoveredIcon"));
+                var icon = Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "SetupTooltip"));
+                var image = Parts.Need(AccessTools.DeclaredMethod(typeof(ItemImage), "Select"));
+                var text = Parts.Need(AccessTools.DeclaredMethod(typeof(Tooltip), "SetText"));
+                foreach (var hover in new[] { icon, image })
+                    harmony.Patch(hover, Parts.Patch(typeof(Plugin), "BeforeHover"), finalizer: Parts.Patch(typeof(Plugin), "AfterHover"));
+                // After Hiccups QOL Fixes, which writes a tooltip again from the text it was given.
+                var last = Parts.Patch(typeof(Plugin), "BeforeText");
+                last.priority = Priority.Last;
+                harmony.Patch(text, last);
+            });
             var other = AccessTools.TypeByName("HiccupsQOLFixes.Features.MuseumTooltip");
             if (other != null)
                 parts.Start(Tooltip, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(other, "Status")), postfix: Parts.Patch(typeof(Plugin), "AfterStatus")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Tooltip, other != null));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Reasons) + ", " + parts.State(Tooltip, other != null));
         }
 
         static void AfterStatus(ref string __result)
@@ -65,7 +87,33 @@ namespace ItemMarks
             if (__result != null && __result.Contains("Already donated")) __result = "";
         }
 
-        static void AfterInitialize(ItemIcon __instance) 
+        static void BeforeHover(object __instance) { filling = __instance; }
+        static void AfterHover() { filling = null; }
+
+        static void BeforeText(ref string description)
+        {
+            var text = description;
+            Try(Reasons, () => text = Why() + text);
+            description = text;
+        }
+
+        // In the look of Hiccups QOL Fixes' own lines, which stand below it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static string Why()
+        {
+            var icon = filling as ItemIcon ?? (filling == null ? (ItemIcon)hoveredIcon.GetValue(null) : null);
+            var image = filling as ItemImage ?? (filling == null && !icon ? (ItemImage)hoveredImage.GetValue(null) : null);
+            var item = icon ? icon.item : image ? image.Item : null;
+            if (item == null) return "";
+            var lines = new List<string>();
+            string wanted;
+            if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
+            var heart = icon ? icon.transform.Find(FoodMark) : null;
+            if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> the first one gives a lasting bonus");
+            return lines.Count == 0 ? "" : "<align=center><line-height=100%>" + string.Join("\n\n", lines.ToArray()) + "\n\n</line-height></align>";
+        }
+
+        static void AfterInitialize(ItemIcon __instance)
         {
             try { Mark(__instance); }
             catch (Exception e)
@@ -86,7 +134,12 @@ namespace ItemMarks
             if (Time.unscaledTime >= nextLook)
             {
                 nextLook = Time.unscaledTime + LookEvery;
-                Try(Quests, () => changed |= Replace(ref quests, Wanted()));
+                Try(Quests, () =>
+                {
+                    var now = Wanted();
+                    changed |= !new HashSet<int>(now.Keys).SetEquals(quests.Keys);
+                    quests = now;
+                });
                 Try(Food, () => changed |= LookEaten());
             }
             if (changed) MarkAll();
@@ -119,14 +172,21 @@ namespace ItemMarks
 
         // Until it is handed in: held items count too, so they aren't sold by accident.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static HashSet<int> Wanted()
+        static Dictionary<int, string> Wanted()
         {
-            var wanted = new HashSet<int>();
+            var wanted = new Dictionary<int, string>();
             var log = Player.Instance ? Player.Instance.QuestList : null;
             if (!log || log.questLog == null) return wanted;
             foreach (var quest in log.questLog.Values)
-                foreach (var need in quest.quest.questAsset.itemRequirements)
-                    foreach (var item in need.items2) wanted.Add(item.id);
+            {
+                var asset = quest.quest.questAsset;
+                foreach (var item in asset.itemRequirements.SelectMany(n => n.items2).GroupBy(i => i.id))
+                {
+                    string others;
+                    wanted.TryGetValue(item.Key, out others);
+                    wanted[item.Key] = (others == null ? "" : others + "\n") + asset.LocalizedQuestName + " (" + item.Sum(i => i.amount) + ")";
+                }
+            }
             return wanted;
         }
 
@@ -180,7 +240,7 @@ namespace ItemMarks
             // Down the left edge: the amount is at the bottom right, the hotbar's number top right.
             var top = -1f;
             Show(icon, MuseumMark, museum.Contains(id), Badge.Temple, ref top);
-            Show(icon, QuestMark, quests.Contains(id), Badge.Exclamation, ref top);
+            Show(icon, QuestMark, quests.ContainsKey(id), Badge.Exclamation, ref top);
             var uneaten = false;
             if (!parts.Off(Food))
                 try { uneaten = Uneaten(icon); }

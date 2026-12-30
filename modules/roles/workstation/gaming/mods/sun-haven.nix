@@ -196,12 +196,24 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
-    # Crafting anywhere takes from the chests of every farm, with a switch per farm in crafting and chest windows; not online.
+    # Crafting, repairs and shops that take items use the chests of every farm, with a switch per farm in crafting and chest windows; far ones not online.
     craft-from-any-farm = {
       own = "CraftFromAnyFarm";
       side = "client";
       type = "qol";
       # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Dry crops stand on blue with the watering can in hand, ripe ones on gold with a scythe.
+    crop-marks = {
+      own = "CropMarks";
+      side = "client";
+      type = "qol";
+      # It finds the crops from an object the game destroys without Keep Alive.
       requires = [
         "bepinex"
         "keep-alive"
@@ -244,7 +256,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Small marks on item icons: needed by the museum, by a quest, or a food not eaten yet; no "Already donated" in tooltips.
+    # Small marks on item icons: needed by the museum, by a quest, or a food not eaten yet; tooltips name the quests, and no longer say "Already donated".
     item-marks = {
       own = "ItemMarks";
       side = "client";
@@ -256,7 +268,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Right-clicking a mine key in the bag opens the floor's gate and rides on to the next floor; a floor drops more than one rusty key.
+    # Right-clicking a mine key in the bag opens the floor's gate and rides on to the next floor; a floor drops more than one rusty key, and they stay in the bag.
     mine-keys-anywhere = {
       own = "MineKeysAnywhere";
       side = "client";

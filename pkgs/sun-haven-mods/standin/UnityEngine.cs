@@ -16,6 +16,21 @@ namespace UnityEngine
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
     }
 
+    public struct Vector2Int
+    {
+        public int x { get; set; }
+        public int y { get; set; }
+        public Vector2Int(int x, int y) : this() { this.x = x; this.y = y; }
+    }
+
+    public struct Vector3Int
+    {
+        public int x { get; set; }
+        public int y { get; set; }
+        public int z { get; set; }
+        public Vector3Int(int x, int y, int z) : this() { this.x = x; this.y = y; this.z = z; }
+    }
+
     public struct Vector4
     {
         public float x, y, z, w;

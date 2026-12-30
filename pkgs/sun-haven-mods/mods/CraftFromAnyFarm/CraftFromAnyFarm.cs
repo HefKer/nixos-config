@@ -48,15 +48,19 @@ namespace CraftFromAnyFarm
         static Parts parts;
         static readonly Dictionary<Farm, ConfigEntry<bool>> use = new Dictionary<Farm, ConfigEntry<bool>>();
         static readonly List<FarInventory> far = new List<FarInventory>();
+        static ConfigEntry<bool> pay;
         static FieldInfo tableUi, chestUi;
+        static float lookAgain;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             use.Clear();
             far.Clear();
+            lookAgain = 0f;
             foreach (var farm in Farm.All)
-                use[farm] = Config.Bind("Crafting", farm.Name.Replace("'", "") + " chests", true, "Crafting anywhere takes from this farm's chests too. The switches in crafting and chest windows change this.");
+                use[farm] = Config.Bind("Crafting", farm.Name.Replace("'", "") + " chests", true, "Crafting anywhere takes from this farm's chests too, and so do repairs and shops. The switches in crafting and chest windows change this.");
+            pay = Config.Bind("Repairs and shops", "Take from chests", true, "Repairs, and shops that take items instead of gold, use the chests around you and of the farms above for what your bag lacks.");
             // It writes to the save, so it stands or falls as a whole.
             parts.Start(Far, () =>
             {
@@ -68,17 +72,20 @@ namespace CraftFromAnyFarm
                 var open = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "OpenUI"));
                 var chest = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "Interact"));
                 var harmony = new Harmony(Id);
+                Paying.Start(harmony);
                 harmony.Patch(open, prefix: Parts.Patch(typeof(Plugin), "BeforeCraft"), postfix: Parts.Patch(typeof(Plugin), "AfterOpen"));
                 harmony.Patch(craft, prefix: Parts.Patch(typeof(Plugin), "BeforeCraft"));
                 harmony.Patch(chest, postfix: Parts.Patch(typeof(Plugin), "AfterChest"));
                 harmony.Patch(inventories, postfix: Parts.Patch(typeof(Plugin), "AfterInventories"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Far));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Far) + ", " + parts.State("repairs and shops from chests", pay.Value && !parts.Off(Far)));
         }
 
         void Update() { parts.Tell(); }
 
-        static void Try(Action action)
+        internal static bool Pays { get { return pay.Value && !parts.Off(Far); } }
+
+        internal static void Try(Action action)
         {
             if (parts.Off(Far)) return;
             try { action(); }
@@ -89,18 +96,30 @@ namespace CraftFromAnyFarm
             }
         }
 
-        static void AfterInventories(List<Inventory> __result)
+        internal static IEnumerable<Inventory> FarChests { get { return far.Where(f => f && use[f.Farm].Value).Cast<Inventory>(); } }
+
+        static void AfterInventories(List<Inventory> __result) { __result.AddRange(FarChests); }
+
+        // How many of an item a repair can use. For Track Anything, which looks it up by name.
+        public static int Reach(int id)
         {
-            foreach (var f in far)
-                if (f && use[f.Farm].Value) __result.Add(f);
+            Recount();
+            return Player.Instance.Inventory.GetAmount(id) + Paying.Elsewhere(id);
+        }
+
+        // For what asks all the time: far chests don't change while the player is elsewhere.
+        internal static void Recount()
+        {
+            if (Time.unscaledTime >= lookAgain) Try(Look);
         }
 
         static void BeforeCraft() { Try(Look); }
 
         // Counts every farm's chests anew.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Look()
+        internal static void Look()
         {
+            lookAgain = Time.unscaledTime + 5f;
             foreach (var old in far.Where(f => f)) UnityEngine.Object.Destroy(old.gameObject);
             far.Clear();
             // Online, others may be at those chests.

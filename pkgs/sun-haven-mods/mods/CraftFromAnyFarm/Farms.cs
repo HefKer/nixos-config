@@ -11,7 +11,7 @@ namespace CraftFromAnyFarm
     public class Farm
     {
         // Hiccups QOL Fixes ends a chest's name with this when "Use for crafting" is off.
-        const string Excluded = "\u2063\u2063\u2063";
+        internal const string Excluded = "\u2063\u2063\u2063";
 
         public static readonly Farm[] All = { new Farm("Sun Haven"), new Farm("Nel'Vari"), new Farm("Withergate"), new Farm("Great City") };
         static HashSet<int> chests = new HashSet<int>();
