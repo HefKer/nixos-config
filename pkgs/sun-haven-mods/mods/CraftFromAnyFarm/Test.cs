@@ -111,9 +111,10 @@ static class Test
         Is(Switch(Note, "Nel'Vari"), null, "no farm shows before it has a chest");
         Is(Switch(Note, "Sun Haven").isOn && Switch(Note, "Withergate").isOn, true, "on from the start");
         Near(Switch(Note, "Withergate").GetComponent<RectTransform>().anchoredPosition.y, -101f, "in the note's next free line");
+        var fills = table.fills;
         Switch(Note, "Withergate").isOn = false;
         Is(Has(Iron), 5, "without that farm");
-        Is(table.fills, 1, "the recipes catch up");
+        Is(table.fills, fills + 1, "the recipes catch up");
 
         var chest = new Chest();
         chest.Interact(0);

@@ -967,6 +967,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   The total stands beside the progress bar; hover an item for its own time and when it is ready:
   [`pkgs/sun-haven-mods/mods/QueueTimes/`](pkgs/sun-haven-mods/mods/QueueTimes/)
 
+- <a id="sun-haven-recipe-hider"></a>**A Sun Haven mod that shortens crafting lists.** Stations and
+  furniture you have, and tools you have as good or better, stay out of the list unless a quest asks for
+  one; a small button hides or brings back any other. Search still finds them all, one switch shows them,
+  and what you track or can make now comes first:
+  [`pkgs/sun-haven-mods/mods/RecipeHider/`](pkgs/sun-haven-mods/mods/RecipeHider/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting

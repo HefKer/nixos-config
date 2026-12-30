@@ -329,6 +329,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Crafting lists leave out stations, tools and furniture already owned and what is hidden by hand; what is tracked or makeable comes first.
+    recipe-hider = {
+      own = "RecipeHider";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # The ground each placed scarecrow covers, outlined, and filled in while planting.
     scarecrow-range = {
       own = "ScarecrowRange";

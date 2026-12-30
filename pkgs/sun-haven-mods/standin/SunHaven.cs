@@ -526,10 +526,36 @@ namespace Wish
         private CraftingUI craftingUI = new CraftingUI();
         public CraftingUI Ui { get { return craftingUI; } }
         public int fills;
-        public void Initialize(bool selectNavElement = true) { fills++; }
+        private List<Recipe> _craftingRecipes = new List<Recipe>();
+        private List<Recipe> _saveCraftingRecipes;
+        private Dictionary<Recipe, CraftingPanel> craftingPanels = new Dictionary<Recipe, CraftingPanel>();
+        public Dictionary<Recipe, CraftingPanel> Rows { get { return craftingPanels; } }
+        public List<Recipe> Known { get { return _craftingRecipes; } }
+        public void Knows(List<Recipe> recipes) { _craftingRecipes = _saveCraftingRecipes = recipes; }
+        public void Sort(List<Recipe> sorted) { _craftingRecipes = sorted; Initialize(false); }
+        // A frame per recipe in the game, all at once here.
+        public void Initialize(bool selectNavElement = true)
+        {
+            fills++;
+            craftingPanels.Clear();
+            for (var routine = InitializeCraftingPanelsRoutine(selectNavElement); routine.MoveNext();) { }
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private System.Collections.IEnumerator InitializeCraftingPanelsRoutine(bool selectNavElement)
+        {
+            for (var i = 0; i < _craftingRecipes.Count; i++)
+            {
+                var recipe = _craftingRecipes[i];
+                if (craftingUI.sortByInput.text != "" && recipe.name.IndexOf(craftingUI.sortByInput.text, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var panel = new CraftingPanel();
+                panel.Initialize(this, recipe);
+                yield return null;
+                craftingPanels.Add(recipe, panel);
+            }
+        }
         public void Open() { OpenUI(); }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        protected void OpenUI() { SetCraftingQueueImages(); }
+        protected void OpenUI() { SetCraftingQueueImages(); Initialize(); }
         // One picture for equal crafts in a row, as in the game.
         private void SetCraftingQueueImages()
         {
