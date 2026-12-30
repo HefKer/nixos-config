@@ -15,6 +15,7 @@ const steps = atom({ plugin: 'session-desk', key: 'steps' } as const, [] as Step
 const keep = atom({ plugin: 'session-desk', key: 'keep' } as const, { until: null, pingedAt: 0 } as Keep, { shape: 'keep-1' })
 // Moves once a minute, so what shows a time left is drawn again.
 const now = atom({ plugin: 'session-desk', key: 'now' } as const, 0)
+const isPicking = atom({ plugin: 'session-desk', key: 'isPicking' } as const, false)
 
 /** `2h`, `90m`, `1h30m` or `1.5h` in milliseconds; null for anything else. */
 export const parseSpan = (text: string): number | null => {
@@ -37,8 +38,56 @@ const expiry = async ($: EngineInterface) => {
   return cache?.expiresAt === undefined ? null : Math.max(cache.expiresAt, pingedAt === 0 ? 0 : pingedAt + HOUR)
 }
 
+// The app pauses a session left for 30 minutes, unless a background task runs in it: a sleep is the lightest one.
+const release = async ($: EngineInterface) => {
+  const { hold } = await read($, keep)
+
+  if (hold === undefined) {
+    return
+  }
+  await update($, keep, ({ until, pingedAt }) => ({ until, pingedAt }), { lasts: 'transcript' })
+  await $.tool.call({ tool: 'TaskStop', task_id: hold }).catch(error => $.ui.log(`hold already gone: ${String(error)}`))
+}
+
+const holdOpen = async ($: EngineInterface, span: number): Promise<boolean> => {
+  await release($)
+
+  try {
+    // Outlasts the keep, which stops it: one that ends by itself would wake Claude with a notice.
+    const seconds = Math.ceil((span + HOUR) / 1000)
+    const started = await $.tool.call({ tool: 'Bash', command: `sleep ${seconds}`, description: 'Keeps this session open for /keep', run_in_background: true })
+    const hold = /"backgroundTaskId":"([^"]+)"/.exec(JSON.stringify(started))?.[1]
+
+    if (hold === undefined) {
+      return false
+    }
+    await update($, keep, k => ({ ...k, hold }), { lasts: 'transcript' })
+
+    return true
+  } catch (error) {
+    $.ui.log(`no hold: ${String(error)}`)
+
+    return false
+  }
+}
+
+const pickStyle = async ($: EngineInterface, style: string) => {
+  await update($, isPicking, () => false)
+
+  try {
+    // The app's own switch, for this session alone: `$.config.set` would write the folder's settings, for every session there.
+    const reply = await $.mcp.call('ccd_session_mgmt', 'set_session_output_style', { session_id: 'self', style })
+    const said = JSON.stringify(reply.content)
+    $.ui.log(`style ${style}: ${said}`)
+    $.ui.toast(reply.isError === true ? `Style not changed: ${said.slice(0, 160)}` : `${style} replies from your next message`)
+  } catch (error) {
+    $.ui.toast(`Style not changed: ${String(error).slice(0, 160)}`)
+  }
+}
+
 const stop = async ($: EngineInterface, why?: string) => {
   await update($, keep, k => ({ ...k, until: null }), { lasts: 'transcript' })
+  await release($)
 
   if (why !== undefined) {
     $.ui.toast(why)
@@ -51,10 +100,13 @@ const start = async ($: EngineInterface, span: number): Promise<string> => {
   if (cache?.ttl === '5m') {
     return 'This session caches for 5 minutes only, so keeping it warm would cost more than it saves.'
   }
-  const until = (await $.clock.now()) + Math.min(span, LONGEST)
+  const kept = Math.min(span, LONGEST)
+  const until = (await $.clock.now()) + kept
   await update($, keep, k => ({ ...k, until }), { lasts: 'transcript' })
 
-  return `Cache kept warm for ${showSpan(Math.min(span, LONGEST))}. Leave this session on screen, or turn on Remote Control: the app pauses hidden sessions after 30 minutes.`
+  return (await holdOpen($, kept))
+    ? `Cache kept warm for ${showSpan(kept)}, also in the background. The computer has to stay awake.`
+    : `Cache kept warm for ${showSpan(kept)}, but only while this session is on screen: it couldn't be held open.`
 }
 
 let isRenewing = false
@@ -119,6 +171,13 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'keep', description: 'Keep the prompt cache warm: /keep 2h, or /keep off' })
     await $.command.register({ name: 'steps', description: 'Open steps panel; /steps <text> adds one' })
+    const { until } = await read($, keep)
+    const at = await $.clock.now()
+
+    // The process is new, so the task that held the last one open is gone.
+    if (until !== null && until > at) {
+      $.clock.after(0, () => holdOpen($, until - at))
+    }
     $.clock.every(MINUTE, async () => {
       const at = await $.clock.now()
       await update($, now, () => at)
@@ -183,10 +242,26 @@ export const register: Register = on => {
     const at = await $.clock.now()
     const ends = await expiry($)
 
-    if (open === 0 && ends === null) {
+    const row = (await $.config.list()).find(one => one.key === 'outputStyle')
+    const styles = row !== undefined && 'options' in row ? (row.options as readonly string[]) : []
+
+    if (open === 0 && ends === null && styles.length === 0) {
       return next(e)
     }
     const { Box, Button, Text } = $.ui.resolve(e)
+    const style = String(row?.value ?? 'default')
+
+    if (await read($, isPicking)) {
+      return (
+        <Box gap="sm" alignItems="center" flexWrap="wrap">
+          <Text dimColor>Reply style</Text>
+          {styles.map(one => (
+            <Button key={`style-${one}`} label={one === style ? `${one} ✓` : one} onPress={() => pickStyle($, one)} />
+          ))}
+          <Button key="style-close" label="Close" dimColor onPress={() => update($, isPicking, () => false)} />
+        </Box>
+      )
+    }
     const cache = until !== null ? `Cache kept, ${showSpan(until - at)} left` : ends === null ? '' : ends > at ? `Cache warm for ${showSpan(ends - at)}` : 'Cache cold'
 
     return (
@@ -195,6 +270,7 @@ export const register: Register = on => {
           {open > 0 && (
             <Button key="steps" label={`${open} ${open === 1 ? 'step' : 'steps'} open`} onPress={() => $.ui.open({ id: PANE, title: 'Open steps' })} />
           )}
+          {styles.length > 0 && <Button key="style" label={`Style: ${style}`} onPress={() => update($, isPicking, () => true)} />}
         </Box>
         <Box gap="sm" alignItems="center">
           <Text dimColor>{cache}</Text>

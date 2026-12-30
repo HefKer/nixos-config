@@ -10,12 +10,23 @@ const usage = (read: number, written: number) => ({ input_tokens: 1, output_toke
 const PANE_PROPS = { title: 'Open steps', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as const
 
 const world = (on: On, cache: { expiresAt: number; ttl: '5m' | '1h' }, read = 100) => {
-  const seen = { forks: 0, toasts: [] as string[] }
+  const seen = { forks: 0, toasts: [] as string[], tools: [] as string[], styles: [] as unknown[] }
   const clock = mock.clock(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.surfaces', () => ({ value: ['desktop'] }))
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100 }, rateLimits: [], promptCache: { isWarm: true, ...cache } } }))
+  on('config.list', () => ({ value: [{ key: 'outputStyle', label: 'Output style', kind: 'choice', value: 'default', options: ['default', 'Concise'], provider: { plugin: 'engine', tier: 'core' }, isLocked: false }] }) as never)
+  on('tool.call', (_, e) => {
+    seen.tools.push(e.tool === 'TaskStop' ? `TaskStop ${e.task_id}` : e.tool)
+
+    return { result: { backgroundTaskId: 'b1' }, text: '' } as never
+  })
+  on('mcp.call', (_, e) => {
+    seen.styles.push(e)
+
+    return { value: { content: [] } } as never
+  })
   on('ui.toast', (_, e) => {
     seen.toasts.push(e.text)
 
@@ -48,12 +59,14 @@ test('/keep 2h renews an hour cache once, then lets go', async ($, on) => {
   const { clock, seen } = world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await $.command.run({ command: 'keep', args: '1h30m', ...TYPED })
+  expect(seen.tools).toEqual(['Bash'])
   await clock.advance(50 * MINUTE)
   expect(seen.forks).toBe(0)
   await clock.advance(10 * MINUTE)
   expect(seen.forks).toBe(1)
   await clock.advance(180 * MINUTE)
   expect(seen.forks).toBe(1)
+  expect(seen.tools).toEqual(['Bash', 'TaskStop b1'])
   expect(seen.toasts).toEqual([])
 })
 
@@ -77,7 +90,7 @@ test('a 5 minute cache is refused', async ($, on) => {
 })
 
 test('a step is ticked off in the panel, and brought back', async ($, on) => {
-  world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
+  const { seen } = world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
   await $.command.run({ command: 'steps', args: 'Run the rebuild', ...TYPED })
   const row = await $.ui.mount({ plugin: 'session-desk', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false } as never })
   expect(await row.find({ type: 'Button', text: /1 step open/ })).toBeDefined()
@@ -89,4 +102,8 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
   await row.press({ key: 'keep' })
   expect(await row.find({ type: 'Button', text: /Stop/ })).toBeDefined()
+  await row.press({ key: 'style' })
+  await row.press({ key: 'style-Concise' })
+  expect(JSON.stringify(seen.styles)).toMatch(/set_session_output_style.*Concise/)
+  expect(await row.find({ type: 'Button', text: /Style: default/ })).toBeDefined()
 })

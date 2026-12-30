@@ -35,8 +35,8 @@ paint every palette.
 
 ## Open steps and /keep
 
-`session-desk` adds a row above the prompt: how many steps are open, and how
-long the prompt cache stays warm, with a button to keep it.
+`session-desk` adds a row above the prompt: how many steps are open, the reply
+style, and how long the prompt cache stays warm, with a button to keep it.
 
 - **Open steps:** after each reply Haiku reads it for what only you can do, or
   must decide, and ticks off what your message or the reply shows is finished.
@@ -44,8 +44,11 @@ long the prompt cache stays warm, with a button to keep it.
   conversation.
 - **`/keep 2h`** (`90m`, `off`, 8 hours at most) sends a one-word request
   shortly before the cache would expire, until the time is up. The app pauses a
-  session 30 minutes after you leave it, which ends this too, so leave it on
-  screen or turn on Remote Control, and the computer awake.
+  session 30 minutes after you leave it unless a background task runs in it, so
+  this starts a `sleep` there and stops it at the end. The computer has to stay
+  awake.
+- **Style:** the button lists the output styles and switches this session
+  through the app's own tool, from the next message on.
 
 ## Worth stealing
 
@@ -65,5 +68,6 @@ long the prompt cache stays warm, with a button to keep it.
 - <a id="keep-cache"></a>**`/keep 2h`: the prompt cache survives lunch.** The
   hour-long cache is renewed by a one-word request on the session's own
   prefix five minutes before it expires, which costs a cache read in place of
-  writing the whole conversation again; it stops by itself.
+  writing the whole conversation again; a background `sleep` stops the app
+  from pausing the session meanwhile, and both stop by themselves.
   [`register.tsx`](mods/session-desk/hooks/register.tsx)
