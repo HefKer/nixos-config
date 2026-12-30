@@ -36,6 +36,9 @@ let
         args=(-a NixOS -u critical "Rebuild failed" "$action · $took · exit $status")
       fi
 
+      # `nrs` and `nrb` log the run and report a failure themselves, with a button for Claude (dots/scripts/rebuild).
+      if [ "$status" != 0 ] && [ -n "''${NIXOS_REBUILD_LOG:-}" ]; then exit "$status"; fi
+
       # Under sudo the session bus belongs to the invoking user, not root.
       if [ "$(id -u)" != 0 ]; then
         notify-send "''${args[@]}" || true

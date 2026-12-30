@@ -137,6 +137,11 @@ finish() {
     case $result in
       passed*) [ "$count" = 0 ] || kind=warnWith ;;
       "no updates") ;;
+      failed*)
+        kind=errorWith
+        # A notification with a button that hands the report to Claude; through bash by path, as a unit's PATH has none.
+        "$BASH" "$repo/dots/scripts/build-failed" "The weekly flake update check" "$report/report.txt" && return
+        ;;
       *) kind=errorWith ;;
     esac
     dms ipc call toast "$kind" "Flake update: $result" "$report/report.txt" "" flake-update-check >/dev/null 2>&1 || true

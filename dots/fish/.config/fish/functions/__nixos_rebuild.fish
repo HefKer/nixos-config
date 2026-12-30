@@ -19,7 +19,6 @@ function __nixos_rebuild
 
     set -l cmd nixos-rebuild $action --sudo --flake $flake $argv
     echo (set_color --bold)(string escape -- $cmd | string join ' ')(set_color normal) >&2
-    # Asks now, not after the build; activation asks again only if sudo's memory ran out meanwhile.
-    sudo -v; or return
-    $cmd
+    # Asks for the password now, not after the build, and logs the run; a failure notifies with a button for Claude.
+    ~/nixos/dots/scripts/rebuild run $cmd
 end

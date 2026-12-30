@@ -359,11 +359,19 @@ together](#how-it-fits-together) for what that means when you copy one.
   notification with the action, duration and, on failure, the exit code,
   reaching the invoking user's session bus even under `sudo`.
   [`modules/roles/workstation/rebuild-notify.nix`](modules/roles/workstation/rebuild-notify.nix)
+- <a id="build-failed"></a>**Hand a failed build to Claude.** `nrs`, `nrb`,
+  `nfu` and the weekly flake check log what they print; a failure's
+  notification has an "Ask Claude" button that opens a new Claude Code session
+  in the desktop app through its `claude://code/new` link, the prompt filled in
+  with the first error and the log's path, for you to send.
+  [`dots/scripts/build-failed`](dots/scripts/build-failed),
+  [`dots/scripts/rebuild`](dots/scripts/rebuild)
 - <a id="prebuild"></a>**Build the system before you ask for it.** A commit
   or merge on `main` builds that commit in the background, as you, a newer one
   replacing it, so a rebuild finds its evaluation cached and its paths in the
   store. `nixos-rebuild --sudo` then needs root only to activate; a launcher
-  entry opens a terminal straight at the password.
+  entry opens a terminal straight at the password, then hides it on another
+  niri workspace until the rebuild is done.
   [`scripts/prebuild`](scripts/prebuild),
   [`.githooks/post-commit`](.githooks/post-commit),
   [`dots/scripts/rebuild`](dots/scripts/rebuild)

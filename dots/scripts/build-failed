@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Says a build failed, in a notification with a button that hands its log to Claude: a new Claude Code
+# session in the desktop app, on ~/nixos, with the prompt filled in and not sent.
+#
+#   build-failed WHAT LOG [APP-ID]   returns at once; APP-ID's window gets a "Show output" button
+#   build-failed prompt WHAT LOG     prints the prompt
+set -euo pipefail
+self=$(realpath "$0")
+
+# Terminal logs as text: no escapes, and none of the progress bar's redraws.
+clean() {
+	sed -E 's/\x1b\[[0-9;?]*[a-zA-Z]//g; s/\x1b\][^\x07]*\x07//g; s/\r+$//; s/\r/\n/g' "$1" |
+		grep -vE '^[[:space:]]*$|^\[[0-9]+(/[0-9]+)*.*(built|copied|DL|MiB)|^Script (started|done) on ' || true
+}
+
+# From the first error, as nix ends on a pile of "1 dependency failed"; with none, the end.
+excerpt() {
+	clean "$1" | awk '/(^|[[:space:]])error:/ { on = 1 } { all[NR] = $0 } on && n < 80 { out[++n] = $0 }
+		END { if (n) for (i = 1; i <= n; i++) print out[i]; else for (i = (NR > 80 ? NR - 79 : 1); i <= NR; i++) print all[i] }' |
+		cut -c1-300 | head -c 7000
+}
+
+prompt() {
+	# shellcheck disable=SC2016 # the backticks are Markdown
+	printf '%s failed. Find the cause and fix it.\n\nFull log: %s\nThe part that matters:\n\n```\n%s\n```\n' \
+		"$1" "$2" "$(excerpt "$2")"
+}
+
+case ${1:-} in
+prompt)
+	prompt "$2" "$3"
+	;;
+wait)
+	what=$2 log=$3 app=${4:-}
+	buttons=(-A claude="Ask Claude")
+	[[ -z $app ]] || buttons+=(-A show="Show output")
+	last=$(clean "$log" | grep -E '(^|[[:space:]])error:' | head -n 1 | cut -c1-200) || true
+	case $(notify-send -a NixOS -u critical "${buttons[@]}" "$what failed" "${last:-See $log}") in
+	claude) xdg-open "claude://code/new?folder=$(jq -rn --arg v "$HOME/nixos" '$v | @uri')&q=$(prompt "$what" "$log" | jq -Rrs @uri)" ;;
+	show) "${self%/*}/scratch" "$app" true ;;
+	esac
+	;;
+*)
+	[[ $# -ge 2 ]] || { sed -n '5,6s/^# *//p' "$0" >&2; exit 2; }
+	# A unit of its own outlives the terminal or service that failed; a day bounds one never clicked.
+	systemd-run --user --quiet --collect --property=RuntimeMaxSec=1d -- "$self" wait "$@"
+	;;
+esac

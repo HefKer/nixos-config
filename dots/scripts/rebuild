@@ -1,6 +1,58 @@
 #!/usr/bin/env bash
-# The launcher's "Rebuild System": a floating WezTerm running `nrs` on the main checkout,
-# which asks for the password at once. Closes when the rebuild succeeds; a failure leaves
-# its output above a fish prompt (fish ignores `exit` in -C, hence exec). Run again while it's open, it focuses that window.
-exec summon rebuild wezterm start --always-new-process --class rebuild --cwd "$HOME/nixos" -- \
-	fish -C 'nrs main; and exec true'
+# The launcher's "Rebuild System": a floating WezTerm running `nrs` on the main checkout, which asks for
+# the password at once, then hides on the "hidden" workspace. It closes when the rebuild succeeds; a
+# failure leaves its output above a fish prompt (fish ignores `exit` in -C, hence exec), and the
+# notification (scripts/build-failed) shows it or hands it to Claude. Run again, it shows or hides that window.
+#
+#   rebuild              the above
+#   rebuild run CMD...   what nrs and nrb run: asks for the password, then runs CMD, logged
+set -euo pipefail
+self=$(realpath "$0")
+dir=${self%/*}
+log=${XDG_STATE_HOME:-$HOME/.local/state}/nixos-logs/rebuild.log
+
+case ${1:-} in
+'')
+	exec "$dir/scratch" rebuild wezterm start --always-new-process --class rebuild --cwd "$HOME/nixos" -- \
+		env REBUILD_WINDOW=1 fish -C 'nrs main; and exec true'
+	;;
+run)
+	shift
+	mkdir -p "${log%/*}"
+	rm -f "$log.started"
+	# script(1) keeps the terminal a terminal, so nix's progress bar stays. sudo remembers a password per
+	# terminal, so it is asked for inside.
+	status=0
+	NIXOS_REBUILD_LOG=$log SHELL=$BASH script -qefc "$(printf '%q ' "$self" inner "$@")" "$log" || status=$?
+	# Not for a refused password or Ctrl+C.
+	if [[ $status != 0 && $status != 130 && -e $log.started ]]; then
+		"$dir/build-failed" "nixos-rebuild" "$log" ${REBUILD_WINDOW:+rebuild} || true
+	fi
+	exit "$status"
+	;;
+inner)
+	shift
+	sudo -v
+	touch "$NIXOS_REBUILD_LOG.started"
+	win() { niri msg -j windows | jq -r 'first(.[] | select(.app_id == "rebuild")) | .id // empty'; }
+	if [[ -n ${REBUILD_WINDOW:-} ]] && niri msg -j workspaces | jq -e 'any(.name == "hidden")' >/dev/null; then
+		niri msg action move-window-to-workspace --window-id "$(win)" --focus false hidden || true
+	fi
+	# Activation wants root after the build: sudo's memory is kept fresh so it doesn't ask in a hidden window.
+	# If it ran out anyway (a suspend), the window comes back for the password.
+	(
+		while sleep 60; do
+			sudo -n -v 2>/dev/null && continue
+			[[ -z ${REBUILD_WINDOW:-} ]] || "$dir/scratch" rebuild true
+			break
+		done
+	) &
+	keep=$!
+	trap 'kill "$keep" 2>/dev/null || true' EXIT
+	"$@"
+	;;
+*)
+	echo "Usage: rebuild [run CMD...]" >&2
+	exit 2
+	;;
+esac
