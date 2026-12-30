@@ -1,3 +1,4 @@
+// Compiled into each mod: the chests the player can't stand at, read from and written to the save.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -5,27 +6,28 @@ using System.Linq;
 using Wish;
 using ZeroFormatter;
 
-namespace CraftFromAnyFarm
+namespace Shared
 {
     // The chests of one farm as the save holds them. An area's chests exist only there while the player is elsewhere.
-    public class Farm
+    internal class Farm
     {
         // Hiccups QOL Fixes ends a chest's name with this when "Use for crafting" is off.
         internal const string Excluded = "\u2063\u2063\u2063";
 
-        public static readonly Farm[] All = { new Farm("Sun Haven"), new Farm("Nel'Vari"), new Farm("Withergate"), new Farm("Great City") };
+        internal static readonly Farm[] All = { new Farm("Sun Haven"), new Farm("Nel'Vari"), new Farm("Withergate"), new Farm("Great City") };
         static HashSet<int> chests = new HashSet<int>();
 
-        public readonly string Name;
+        internal readonly string Name;
         Farm(string name) { Name = name; }
 
         // Furniture ids of plain chests, by make-chests: other furniture saves something else in the same place.
-        public static void Read(TextReader ids)
+        internal static void Read(string resource)
         {
-            chests = new HashSet<int>(ids.ReadToEnd().Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != '#').Select(int.Parse));
+            using (var ids = new StreamReader(typeof(Farm).Assembly.GetManifestResourceStream(resource)))
+                chests = new HashSet<int>(ids.ReadToEnd().Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != '#').Select(int.Parse));
         }
 
-        public static Farm Of(string scene)
+        internal static Farm Of(string scene)
         {
             var name = (scene ?? "").Replace("'", "").ToLowerInvariant();
             if (name.Contains("nelvari")) return All[1];
@@ -50,20 +52,21 @@ namespace CraftFromAnyFarm
             }
         }
 
-        static ChestData Open(DecorationPositionData place)
+        // `all` opens the ones kept out of crafting too.
+        static ChestData Open(DecorationPositionData place, bool all)
         {
             ChestData data = null;
             if (!Decoration.DeserializeMeta(place.meta, ref data) || data.items == null) return null;
-            return data.name != null && data.name.EndsWith(Excluded, StringComparison.Ordinal) ? null : data;
+            return !all && data.name != null && data.name.EndsWith(Excluded, StringComparison.Ordinal) ? null : data;
         }
 
-        public bool HasChests { get { return Chests().Any(); } }
+        internal bool HasChests { get { return Chests().Any(); } }
 
         // What its chests hold, null without any.
-        public Dictionary<int, int> Count()
+        internal Dictionary<int, int> Count(bool all = false)
         {
             Dictionary<int, int> held = null;
-            foreach (var data in Chests().Select(Open))
+            foreach (var data in Chests().Select(p => Open(p, all)))
             {
                 held = held ?? new Dictionary<int, int>();
                 if (data == null) continue;
@@ -80,13 +83,13 @@ namespace CraftFromAnyFarm
         static bool Full(InventoryItemData slot) { return slot != null && slot.Item != null && slot.Item.ID() != 0 && slot.Amount > 0; }
 
         // Each chest is read again, changed, and put back whole before the next.
-        public List<ItemAmount> Take(int id, int amount)
+        internal List<ItemAmount> Take(int id, int amount, bool all = false)
         {
             var taken = new List<ItemAmount>();
             foreach (var place in Chests().ToList())
             {
                 if (amount <= 0) break;
-                var data = Open(place);
+                var data = Open(place, all);
                 if (data == null || !data.items.Values.Any(s => Full(s) && s.Item.ID() == id)) continue;
                 var here = new List<ItemAmount>();
                 var items = new Dictionary<short, InventoryItemData>();

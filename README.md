@@ -911,7 +911,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   pictures sit on an item's icon in the bag, hotbar and chests: a temple while the museum still needs
   it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
   bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
-  quest and how many it wants, and each person. All of it is read from the game while it runs:
+  quest and how many it wants, and each person, and how many your chests hold on each farm; an arrow
+  stands over the chests near you that have it. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a

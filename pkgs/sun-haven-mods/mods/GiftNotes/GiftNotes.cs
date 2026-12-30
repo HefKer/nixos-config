@@ -55,6 +55,8 @@ namespace GiftNotes
             lookedForGuide = false;
             birthdays = Config.Bind("Birthdays", "Show birthdays", true,
                 "On the birthday of someone you have met, a card among your tracked quests, until you gave them a gift.");
+            Stock.Forget();
+            parts.Start(Round, () => Farm.Read("chests.txt"));
             var harmony = new Harmony(Id);
             parts.Start(Noting, () =>
             {
@@ -229,7 +231,7 @@ namespace GiftNotes
 
         static int Held(int item)
         {
-            return Player.Instance.Inventory.GetAmount(item) + ChestManager.inventories.Where(c => c).Sum(c => c.GetAmount(item));
+            return Player.Instance.Inventory.GetAmount(item) + Stock.InChests(item).Sum(c => c.Value);
         }
 
         // What is in the bag and no gift or hint has told about yet.

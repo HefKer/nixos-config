@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -64,7 +63,7 @@ namespace CraftFromAnyFarm
             // It writes to the save, so it stands or falls as a whole.
             parts.Start(Far, () =>
             {
-                using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("chests.txt"))) Farm.Read(file);
+                Farm.Read("chests.txt");
                 tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
                 chestUi = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "ui"));
                 var inventories = Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(CraftingTable), "allInventories"));

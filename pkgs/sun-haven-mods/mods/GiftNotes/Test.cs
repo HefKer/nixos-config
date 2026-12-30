@@ -43,7 +43,8 @@ static class Test
         log = new QuestList();
         Player.Instance = new Player { QuestList = log };
         tab = new Relationships();
-        GameSave.Instance = new GameSave { CurrentSave = new GameSaveData { fileName = "Fire Boah.save" } };
+        GameSave.Instance = new GameSave { CurrentSave = new GameSaveData { fileName = "Fire Boah.save" }, CurrentWorld = new WorldData() };
+        SceneSettingsManager.Instance = new SceneSettingsManager();
         NPCManager.Instance = new NPCManager();
         lynn = Npc("Lynn", 10);
         wesley = Npc("Wesley", 18);
@@ -163,11 +164,13 @@ static class Test
         Is(Tip("Wesley"), "Nothing known yet. Give a gift, or look around their home.\nNot tried yet, in your bag: Tea, Coal", "someone new");
         ItemInfoDatabase.Instance.allItemSellInfos[Coal].itemType = ItemType.Tool;
         Is(Tip("Lynn").Contains("Coal"), false, "tools aren't gifts");
-        var chest = new Inventory();
-        chest.held[Pie] = 1;
-        ChestManager.inventories.Add(chest);
+        var chest = new Chest { sellingInventory = new Inventory() };
+        chest.sellingInventory.held[Pie] = 1;
+        UnityEngine.Object.scene.Add(chest);
+        Time.unscaledTime += 6f;
         Is(Tip("Lynn").StartsWith("You have for them: Pot Pie, Tea\n"), true, "chests around you too, best first");
-        ChestManager.inventories.Clear();
+        UnityEngine.Object.scene.Remove(chest);
+        Time.unscaledTime += 6f;
 
         var panel = tab.Open("Lynn");
         Is(Text(panel, "GiftNotesOwned"), "<color=#92FF86>Tea</color>", "shown on the panel");

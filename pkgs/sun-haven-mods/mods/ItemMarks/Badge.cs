@@ -51,6 +51,22 @@ namespace ItemMarks
             "ommmGmmmo",
             "ooooooooo");
 
+        public static readonly Badge Down = new Badge(
+            "....ooooooo....",
+            "....oLLGGSo....",
+            "....oLGGGSo....",
+            "....oLGGGSo....",
+            "....oLGGGSo....",
+            "ooooLLGGGGSoooo",
+            "oLLLLGGGGGGSSSo",
+            ".oLGGGGGGGGGSo.",
+            "..oLGGGGGGGSo..",
+            "...oLGGGGGSo...",
+            "....oLGGGSo....",
+            ".....oLGSo.....",
+            "......oSo......",
+            ".......o.......");
+
         readonly string[] picture;
         Sprite drawn;
 

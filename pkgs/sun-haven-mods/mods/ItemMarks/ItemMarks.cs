@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Shared;
 using UnityEngine;
@@ -27,9 +28,12 @@ namespace ItemMarks
         internal const string Gifts = "marking gifts";
         const string Tooltip = "hiding Already donated";
         const string Reasons = "saying what items are needed for";
+        const string Counts = "counting what the chests hold";
+        const string Lights = "pointing at chests";
         const float LookEvery = 2f, Slot = 28f;
 
         static Parts parts;
+        static ConfigEntry<bool> point;
         static float nextLook;
         static HashSet<int> museum;
         // By item, the quests that want it and how many.
@@ -60,6 +64,10 @@ namespace ItemMarks
             unknown = new HashSet<ItemIcon>();
             eaten = null;
             eatenCount = 0;
+            Stock.Forget();
+            Chests.Clear();
+            point = Config.Bind("Chests", "Point at chests", true, "Pointing at an item puts an arrow over each chest near you that holds it, for a few seconds.");
+            parts.Start(Counts, () => Farm.Read("chests.txt"));
             var harmony = new Harmony(Id);
             MethodInfo initialize = null;
             foreach (var part in new[] { Museum, Quests, Food, Gifts })
@@ -87,7 +95,7 @@ namespace ItemMarks
             var other = AccessTools.TypeByName("HiccupsQOLFixes.Features.MuseumTooltip");
             if (other != null)
                 parts.Start(Tooltip, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(other, "Status")), postfix: Parts.Patch(typeof(Plugin), "AfterStatus")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Reasons) + ", " + parts.State(Tooltip, other != null));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Tooltip, other != null));
         }
 
         static void AfterStatus(ref string __result)
@@ -112,7 +120,7 @@ namespace ItemMarks
             var icon = filling as ItemIcon ?? (filling == null ? (ItemIcon)hoveredIcon.GetValue(null) : null);
             var image = filling as ItemImage ?? (filling == null && !icon ? (ItemImage)hoveredImage.GetValue(null) : null);
             var item = icon ? icon.item : image ? image.Item : null;
-            if (item == null) return "";
+            if (item == null || item.ID() == 0) return "";
             var lines = new List<string>();
             string wanted;
             if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
@@ -120,6 +128,11 @@ namespace ItemMarks
             if (liked.TryGetValue(item.ID(), out likers)) lines.Add("<b>Gift for:</b> " + likers);
             var heart = icon ? icon.transform.Find(FoodMark) : null;
             if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> the first one gives a lasting bonus");
+            Try(Counts, () =>
+            {
+                var held = Chests.Line(item.ID());
+                if (held != null) lines.Add(held);
+            });
             return lines.Count == 0 ? "" : "<align=center><line-height=100%>" + string.Join("\n\n", lines.ToArray()) + "\n\n</line-height></align>";
         }
 
@@ -161,8 +174,19 @@ namespace ItemMarks
                     liked = now;
                 });
             }
+            if (point.Value && Player.Instance) Try(Lights, () => Chests.Look(Hovered()));
             if (changed) MarkAll();
             else if (unknown.Count > 0) Try(Food, MarkKnown);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static int Hovered()
+        {
+            if (hoveredIcon == null || hoveredImage == null) return 0;
+            var icon = (ItemIcon)hoveredIcon.GetValue(null);
+            var image = (ItemImage)hoveredImage.GetValue(null);
+            var item = icon ? icon.item : image ? image.Item : null;
+            return item == null ? 0 : item.ID();
         }
 
         static void Try(string part, Action work)
@@ -179,6 +203,7 @@ namespace ItemMarks
             if (part == Quests) quests.Clear();
             if (part == Food) eaten = null;
             if (part == Gifts) liked.Clear();
+            if (part == Lights) Chests.Clear();
             try { MarkAll(); }
             catch (Exception) { }
         }

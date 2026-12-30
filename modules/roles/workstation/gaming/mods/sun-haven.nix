@@ -256,7 +256,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Small marks on item icons: needed by the museum, by a quest, a food not eaten yet, or liked by someone; tooltips name the quests and people, and no longer say "Already donated".
+    # Small marks on item icons: needed by the museum, by a quest, a food not eaten yet, or liked by someone; tooltips name the quests, people and how many each farm's chests hold, and no longer say "Already donated"; an arrow points at chests holding the item.
     item-marks = {
       own = "ItemMarks";
       side = "client";

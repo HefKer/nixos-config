@@ -312,6 +312,78 @@ static class Test
         GiftNotes.Plugin.liked = new Dictionary<int, string>();
     }
 
+    static Chest Box(int item, int amount)
+    {
+        var chest = new Chest { sellingInventory = new Inventory() };
+        chest.sellingInventory.held[item] = amount;
+        Object.scene.Add(chest);
+        return chest;
+    }
+
+    static bool Pointed(Chest chest)
+    {
+        var arrow = chest.transform.Find("ItemMarksArrow");
+        return arrow && arrow.gameObject.activeSelf;
+    }
+
+    static void InChests()
+    {
+        const short Rooftop = 112;
+        Start();
+        Wish.Tooltip.Instance = new Wish.Tooltip();
+        SceneSettingsManager.Instance.sceneDictionary[Rooftop] = new SceneSettings { sceneName = "WithergateRooftopFarm" };
+        ScenePortalManager.ActiveSceneIndex = Farm;
+        ScenePortalManager.ActiveSceneName = "2playerfarm";
+        var rock = Icon(Rock);
+        Is(Read(rock), "item 14", "in no chest");
+        var near = Box(Rock, 30);
+        var other = Box(Corn, 1);
+        Object.scene.Add(new Hopper { sellingInventory = near.sellingInventory });
+        Tick(3);
+        Is(Read(rock), "<align=center><line-height=100%><b>In chests:</b> 30 (Sun Haven)\n\n</line-height></align>item 14", "in one here, a hopper is none");
+        var data = new ChestData { name = "kept out\u2063\u2063\u2063" };
+        data.items[0] = new InventoryItemData { Item = new NormalItem(Rock), Amount = 15 };
+        var meta = new byte[] { 7 };
+        Decoration.saved[meta] = data;
+        Put(Rooftop, 10110, meta);
+        Tick(3);
+        Is(Read(rock).Contains("<b>In chests:</b> 45 (Sun Haven 30, Withergate 15)"), true, "and on another farm, kept out of crafting or not");
+        GameManager.Multiplayer = true;
+        Tick(3);
+        Is(Read(rock).Contains("<b>In chests:</b> 30 (Sun Haven)"), true, "online only those around you");
+        GameManager.Multiplayer = false;
+
+        Tick(9);
+        Is(Pointed(near), false, "nothing looked at");
+        rock.SetupTooltip();
+        Tick(1);
+        Is(Pointed(near) + " " + Pointed(other), "True False", "an arrow over the one that has it");
+        rock.Leave();
+        Tick(1);
+        Is(Pointed(near), true, "for a few seconds more");
+        Tick(4);
+        Is(Pointed(near), false, "then gone");
+        near.sellingInventory = null;
+        rock.SetupTooltip();
+        Tick(3);
+        rock.Leave();
+        Is(Told(), "", "a chest without its slots is passed over");
+
+        Start();
+        near = Box(Rock, 30);
+        plugin = Launch<ItemMarks.Plugin>(ItemMarks.Plugin.Id, "[Chests]\nPoint at chests = false\n");
+        rock.SetupTooltip();
+        Tick(1);
+        rock.Leave();
+        Is(Pointed(near), false, "switched off");
+        SceneSettingsManager.Instance.sceneDictionary[Rooftop] = new SceneSettings { sceneName = "WithergateRooftopFarm" };
+        world.Decorations[Rooftop] = null;
+        Tick(3);
+        Is(Read(rock), "item 14", "a save that can't be read adds nothing");
+        Tick(1);
+        Is(Told().Contains("counting what the chests hold is off"), true, "told");
+    }
+
     static ItemIcon Plate(int id, FoodData food)
     {
         food.id = id;
@@ -398,6 +470,7 @@ static class Test
         ForQuests();
         ForFood();
         ForGifts();
+        InChests();
         Why();
         Tooltip();
         Breaking();
