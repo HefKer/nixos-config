@@ -36,13 +36,20 @@ paint every palette.
 ## Open steps and /keep
 
 `session-desk` adds a row above the prompt: how many steps are open, and how
-long the prompt cache stays warm, with a button to keep it. The reply style is
+long the prompt cache stays warm, with a menu to keep it for 1 to 8 hours. The reply style is
 at the right end of the line under the message box.
 
-- **Open steps:** after each reply Haiku reads it for what only you can do, or
-  must decide, and ticks off what your message or the reply shows is finished.
-  `/steps` opens the panel, `/steps <text>` adds one. The list is kept with the
-  conversation.
+- **Open steps:** after each reply Haiku reads it for what only you can do,
+  decide or test, and ticks off what your message or the reply shows is
+  finished. A step asked for again stays one step, and a rebuild ticks itself
+  off once the running system carries the commit. `/steps` opens the panel,
+  `/steps <text>` adds one. The list is kept with the conversation.
+- **Where the session stands:** the panel says when it looks finished, parked or
+  on hold, and why. **Archive** waits until you leave the session, since the app
+  keeps one on screen out of the archive.
+- **Filing:** with sidebar sections named `Waiting on me` and `Later`, a session
+  with open steps goes in the first, a parked or held one in the second, and any
+  other in none. One you pinned or moved by hand stays where you put it.
 - **`/keep 2h`** (`90m`, `off`, 8 hours at most) sends a one-word request
   shortly before the cache would expire, until the time is up. The app pauses a
   session 30 minutes after you leave it unless a background task runs in it, so
@@ -66,6 +73,10 @@ at the right end of the line under the message box.
   leaves out offers and tips, and strikes what later messages settle, so a
   manual step buried mid-reply stays in sight until it's done.
   [`steps.ts`](mods/session-desk/hooks/steps.ts)
+- <a id="self-filing"></a>**Sessions that file themselves in the sidebar.** A
+  session with a step open for you moves to `Waiting on me`, a parked one to
+  `Later`, through the desktop app's own tools; what you move by hand stays put.
+  [`desk.ts`](mods/session-desk/hooks/desk.ts)
 - <a id="keep-cache"></a>**`/keep 2h`: the prompt cache survives lunch.** The
   hour-long cache is renewed by a one-word request on the session's own
   prefix five minutes before it expires, which costs a cache read in place of

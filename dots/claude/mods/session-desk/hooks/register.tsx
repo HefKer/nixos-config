@@ -1,17 +1,20 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Keep, Step } from '../types'
-import { applyFound, findSteps } from './steps'
+import type { Desk, Keep, Step } from '../types'
+import { archiveSession, fileSession, isBuilt, isPinned, readBuild } from './desk'
+import { applyFound, findSteps, isRebuild, sectionFor } from './steps'
 
 const PANE = 'session-desk'
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const LONGEST = 8 * HOUR
+const SPANS = [1, 2, 4, 8].map(hours => hours * HOUR)
 // How long before the cache expires a request renews it: room for a few failed tries.
 const MARGIN = 5 * MINUTE
 
 const steps = atom({ plugin: 'session-desk', key: 'steps' } as const, [] as Step[], { shape: 'steps-1' })
+const desk = atom({ plugin: 'session-desk', key: 'desk' } as const, { status: 'active', note: '', filed: null, declined: null, isLeaving: false } as Desk, { shape: 'desk-1' })
 const keep = atom({ plugin: 'session-desk', key: 'keep' } as const, { until: null, pingedAt: 0 } as Keep, { shape: 'keep-1' })
 // Moves once a minute, so what shows a time left is drawn again.
 const now = atom({ plugin: 'session-desk', key: 'now' } as const, 0)
@@ -46,7 +49,7 @@ const release = async ($: EngineInterface) => {
   if (hold === undefined) {
     return
   }
-  await update($, keep, ({ until, pingedAt }) => ({ until, pingedAt }), { lasts: 'transcript' })
+  await update($, keep, ({ hold: _, ...k }) => k, { lasts: 'transcript' })
   await $.tool.call({ tool: 'TaskStop', task_id: hold }).catch(error => $.ui.log(`hold already gone: ${String(error)}`))
 }
 
@@ -104,7 +107,7 @@ const start = async ($: EngineInterface, span: number): Promise<string> => {
   }
   const kept = Math.min(span, LONGEST)
   const until = (await $.clock.now()) + kept
-  await update($, keep, k => ({ ...k, until }), { lasts: 'transcript' })
+  await update($, keep, k => ({ ...k, until, span: kept }), { lasts: 'transcript' })
 
   return (await holdOpen($, kept))
     ? `Cache kept warm for ${showSpan(kept)}, also in the background. The computer has to stay awake.`
@@ -152,17 +155,54 @@ const renew = async ($: EngineInterface) => {
   }
 }
 
+const refile = async ($: EngineInterface) => {
+  try {
+    const at = await read($, desk)
+    const filed = await fileSession($, at, sectionFor(await read($, steps), at.status))
+    await update($, desk, d => ({ ...d, ...filed }), { lasts: 'transcript' })
+  } catch (error) {
+    $.ui.log(`not filed: ${String(error)}`)
+  }
+}
+
+const tickBuilt = async ($: EngineInterface) => {
+  const waiting = (await read($, steps)).find(step => !step.isDone && step.build !== undefined)
+
+  if (waiting?.build === undefined || !(await isBuilt($, waiting.build))) {
+    return
+  }
+  await update($, steps, list => applyFound(list, { add: [], done: [waiting.id] }), { lasts: 'transcript' })
+  await refile($)
+}
+
 const collect = async ($: EngineInterface, message: string, reply: string) => {
   try {
+    await tickBuilt($)
     const open = (await read($, steps)).filter(step => !step.isDone)
-    const found = await findSteps($, open, message, reply)
+    const found = await findSteps($, open, await read($, desk), message, reply)
+    await update($, steps, list => applyFound(list, found), { lasts: 'transcript' })
+    await update($, desk, d => ({ ...d, status: found.status, note: found.note }), { lasts: 'transcript' })
 
-    if (found.add.length + found.done.length > 0) {
-      await update($, steps, list => applyFound(list, found), { lasts: 'transcript' })
+    // Asked for again, so there is newer work for it to carry.
+    if ((await read($, steps)).some(step => !step.isDone && isRebuild(step)) && /\b(nrs|rebuild)/i.test(reply)) {
+      const build = await readBuild($)
+      await update($, steps, list => list.map(step => (build !== undefined && !step.isDone && isRebuild(step) ? { ...step, build } : step)), { lasts: 'transcript' })
     }
   } catch (error) {
     $.ui.log(`no steps read: ${String(error)}`)
   }
+  await refile($)
+}
+
+const leave = async ($: EngineInterface) => {
+  if (await isPinned($).catch(() => false)) {
+    $.ui.toast('Unpin this session first: the app keeps pinned ones out of the archive')
+
+    return
+  }
+  await update($, desk, d => ({ ...d, isLeaving: true }), { lasts: 'transcript' })
+  await stop($)
+  $.ui.toast('Archives within a minute of you leaving this session')
 }
 
 const outputStyle = async ($: EngineInterface) => {
@@ -190,6 +230,11 @@ export const register: Register = on => {
       const at = await $.clock.now()
       await update($, now, () => at)
       await renew($)
+      await tickBuilt($).catch(error => $.ui.log(`rebuild not checked: ${String(error)}`))
+
+      if ((await read($, desk)).isLeaving) {
+        await archiveSession($).catch(error => $.ui.log(`not archived: ${String(error)}`))
+      }
     })
 
     return next(e)
@@ -212,7 +257,8 @@ export const register: Register = on => {
     const text = e.args.trim()
 
     if (text !== '') {
-      await update($, steps, list => applyFound(list, { add: [text], done: [] }), { lasts: 'transcript' })
+      await update($, steps, list => applyFound(list, { add: [{ kind: 'do', text }], done: [] }), { lasts: 'transcript' })
+      $.clock.after(0, () => refile($))
 
       return { text: `Added: ${text}` }
     }
@@ -221,16 +267,20 @@ export const register: Register = on => {
     return { text: 'Open steps panel opened.' }
   })
 
-  on('prompt.submit', ($, e, next) => {
+  on('prompt.submit', async ($, e, next) => {
     if (e.isMeta !== true) {
       message = e.text
+
+      if ((await read($, desk)).isLeaving) {
+        await update($, desk, d => ({ ...d, isLeaving: false }), { lasts: 'transcript' })
+      }
     }
 
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
-    if (e.agentId === undefined && e.reason === 'answer' && e.answer.length > 80 && (await isApp($))) {
+    if (e.agentId === undefined && e.reason === 'answer' && e.answer.length > 20 && (await isApp($))) {
       const said = message
       message = ''
       // On a timer, so the turn ends without waiting for it.
@@ -246,11 +296,13 @@ export const register: Register = on => {
     }
     await read($, now)
     const open = (await read($, steps)).filter(step => !step.isDone).length
-    const { until } = await read($, keep)
+    const { status } = await read($, desk)
+    const stands = open > 0 ? `${open} ${open === 1 ? 'step' : 'steps'} open` : { active: '', waiting: 'On hold', parked: 'Parked', finished: 'Looks finished' }[status]
+    const { until, span = 0 } = await read($, keep)
     const at = await $.clock.now()
     const ends = await expiry($)
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Select, Text } = $.ui.resolve(e)
 
     if (await read($, isPicking)) {
       const { style, styles } = await outputStyle($)
@@ -266,7 +318,7 @@ export const register: Register = on => {
       )
     }
 
-    if (open === 0 && ends === null) {
+    if (stands === '' && ends === null) {
       return next(e)
     }
     const cache = until !== null ? `Cache kept, ${showSpan(until - at)} left` : ends === null ? '' : ends > at ? `Cache warm for ${showSpan(ends - at)}` : 'Cache cold'
@@ -274,16 +326,23 @@ export const register: Register = on => {
     return (
       <Box gap="sm" alignItems="center" justifyContent="space-between">
         <Box gap="sm" alignItems="center">
-          {open > 0 && (
-            <Button key="steps" label={`${open} ${open === 1 ? 'step' : 'steps'} open`} onPress={() => $.ui.open({ id: PANE, title: 'Open steps' })} />
+          {stands !== '' && (
+            <Button key="steps" label={stands} onPress={() => $.ui.open({ id: PANE, title: 'Open steps' })} />
           )}
         </Box>
         <Box gap="sm" alignItems="center">
           <Text dimColor>{cache}</Text>
-          {until !== null ? (
-            <Button key="stop" label="Stop" onPress={() => stop($)} />
-          ) : (
-            ends !== null && ends > at && <Button key="keep" label="Keep 2h" onPress={async () => $.ui.toast(await start($, 2 * HOUR))} />
+          {(until !== null || (ends !== null && ends > at)) && (
+            <Select
+              key="keep"
+              label="Keep"
+              value={until === null ? 'off' : String(span)}
+              options={[
+                { value: 'off', label: 'Off' },
+                ...[...new Set(until === null ? SPANS : [...SPANS, span])].sort((a, b) => a - b).map(ms => ({ value: String(ms), label: showSpan(ms) })),
+              ]}
+              onSelect={async value => (value === 'off' ? stop($) : $.ui.toast(await start($, Number(value))))}
+            />
           )}
         </Box>
       </Box>
@@ -314,22 +373,58 @@ export const register: Register = on => {
     const open = list.filter(step => !step.isDone)
     const done = list.filter(step => step.isDone)
     const isShown = await read($, isDoneShown)
-    const mark = (id: number, isDone: boolean) => update($, steps, all => all.map(step => (step.id === id ? { ...step, isDone } : step)), { lasts: 'transcript' })
+    const { status, note, isLeaving } = await read($, desk)
+    const mark = async (id: number, isDone: boolean) => {
+      // Brought back by hand, a rebuild is no longer ticked off from the running system.
+      await update($, steps, all => all.map(({ build, ...step }) => (step.id === id ? { ...step, isDone } : build === undefined ? step : { ...step, build })), { lasts: 'transcript' })
+      await refile($)
+    }
+    const groups = [
+      { title: 'Do', of: open.filter(step => (step.kind ?? 'do') === 'do') },
+      { title: 'Decide', of: open.filter(step => step.kind === 'decide') },
+      { title: 'Test', of: open.filter(step => step.kind === 'test') },
+    ].filter(group => group.of.length > 0)
 
     return (
       <Box flexDirection="column" gap="lg">
-        <Box flexDirection="column" gap="sm">
-          <Text bold>To do</Text>
-          {open.length === 0 && <Text dimColor>Nothing left for you here</Text>}
-          {open.map(step => (
-            <Box justifyContent="space-between" alignItems="center" gap="sm">
-              <Box flexShrink={1}>
-                <Text>{step.text}</Text>
-              </Box>
-              <Button key={`done-${step.id}`} label="Done" onPress={() => mark(step.id, true)} />
+        {(status !== 'active' || isLeaving) && (
+          <Box flexDirection="column" gap="sm">
+            <Text bold>{isLeaving ? 'Archives when you leave' : { active: '', waiting: 'On hold', parked: 'Parked', finished: 'Looks finished' }[status]}</Text>
+            {note !== '' && <Text dimColor>{note}</Text>}
+            <Box gap="sm">
+              {isLeaving ? (
+                <Button key="stay" label="Cancel" onPress={() => update($, desk, d => ({ ...d, isLeaving: false }), { lasts: 'transcript' })} />
+              ) : (
+                [
+                  status !== 'waiting' && <Button key="archive" label="Archive" onPress={() => leave($)} />,
+                  <Button
+                    key="active"
+                    label="Still going"
+                    dimColor
+                    onPress={async () => {
+                      await update($, desk, d => ({ ...d, status: 'active' as const, note: '' }), { lasts: 'transcript' })
+                      await refile($)
+                    }}
+                  />,
+                ]
+              )}
             </Box>
-          ))}
-        </Box>
+          </Box>
+        )}
+        {open.length === 0 && <Text dimColor>Nothing left for you here</Text>}
+        {groups.map(group => (
+          <Box flexDirection="column" gap="sm">
+            <Text bold>{group.title}</Text>
+            {group.of.map(step => (
+              <Box justifyContent="space-between" alignItems="center" gap="sm">
+                <Box flexShrink={1}>
+                  <Text>{step.text}</Text>
+                </Box>
+                <Button key={`done-${step.id}`} label="Done" onPress={() => mark(step.id, true)} />
+              </Box>
+            ))}
+          </Box>
+        ))}
         {done.length > 0 && (
           <Box flexDirection="column" gap="sm">
             <Box>

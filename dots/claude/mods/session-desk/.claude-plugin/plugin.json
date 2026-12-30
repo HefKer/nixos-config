@@ -1,1 +1,1 @@
-{ "name": "session-desk", "version": "0.1.0", "description": "Open steps: what a reply leaves for you to do, with a tick each. /keep: the prompt cache kept warm for a set time", "types": "./types/index.d.ts" }
+{ "name": "session-desk", "version": "0.1.0", "description": "Open steps: what a reply leaves for you to do, with a tick each, and where the session stands, filed in the sidebar to match. /keep: the prompt cache kept warm for a set time", "types": "./types/index.d.ts" }

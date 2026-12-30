@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { parseSpan, showSpan } from './register'
-import { applyFound, parseFound } from './steps'
+import { applyFound, isRebuild, parseFound, sectionFor } from './steps'
 
 const MINUTE = 60_000
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
@@ -10,7 +10,7 @@ const usage = (read: number, written: number) => ({ input_tokens: 1, output_toke
 const PANE_PROPS = { title: 'Open steps', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as const
 
 const world = (on: On, cache: { expiresAt: number; ttl: '5m' | '1h' }, read = 100) => {
-  const seen = { forks: 0, toasts: [] as string[], tools: [] as string[], styles: [] as unknown[] }
+  const seen = { forks: 0, toasts: [] as string[], tools: [] as string[], styles: [] as unknown[], moves: [] as unknown[], archives: 0, group: null as { name: string } | null, isOnScreen: true, isBuilt: false }
   const clock = mock.clock(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -23,14 +23,42 @@ const world = (on: On, cache: { expiresAt: number; ttl: '5m' | '1h' }, read = 10
     return { result: { backgroundTaskId: 'b1' }, text: '' } as never
   })
   on('mcp.call', (_, e) => {
+    const reply = (value: unknown, isError = false) => ({ value: { content: [{ type: 'text', text: JSON.stringify(value) }], isError } }) as never
+    const args = (e.args ?? {}) as { section_id?: string }
+
+    if (e.tool === 'get_session') {
+      return reply({ group: seen.group, pinned: false })
+    }
+
+    if (e.tool === 'list_sections') {
+      return reply([{ id: 'w', name: 'Waiting on me' }, { id: 'l', name: 'Later' }])
+    }
+
+    if (e.tool === 'move_sessions') {
+      seen.moves.push(args.section_id)
+      seen.group = args.section_id === 'w' ? { name: 'Waiting on me' } : args.section_id === 'l' ? { name: 'Later' } : null
+
+      return reply('ok')
+    }
+
+    if (e.tool === 'archive_session') {
+      seen.archives += 1
+
+      return reply('on screen', seen.isOnScreen)
+    }
     seen.styles.push(e)
 
-    return { value: { content: [] } } as never
+    return reply('ok')
   })
   on('ui.toast', (_, e) => {
     seen.toasts.push(e.text)
 
     return { value: undefined }
+  })
+  on('process.run', (_, e) => {
+    const isCheck = e.argv.length > 3
+
+    return { value: { exitCode: isCheck && !seen.isBuilt ? 1 : 0, stdout: isCheck ? '' : '/nix/store/old\nabc123\n', stderr: '' } } as never
   })
   on('model.fork', () => {
     seen.forks += 1
@@ -48,11 +76,18 @@ test('spans', () => {
 })
 
 test('found steps join the list once, and finished ones leave it', () => {
-  const list = applyFound([{ id: 1, text: 'Rebuild', isDone: false }], { add: ['rebuild', 'Restart Claude'], done: [] })
-  expect(list.map(s => s.text)).toEqual(['Rebuild', 'Restart Claude'])
+  const rebuild = { id: 1, text: 'Rebuild', isDone: false }
+  const list = applyFound([rebuild], { add: [{ kind: 'do', text: 'Run `nrs` again' }, { kind: 'test', text: 'Open the chest' }], done: [] })
+  expect(list.map(s => s.text)).toEqual(['Rebuild', 'Open the chest'])
   expect(applyFound(list, { add: [], done: [1] }).filter(s => !s.isDone).map(s => s.id)).toEqual([2])
-  expect(parseFound('{"add": ["Decide: none", "Restart"], "done": []}').add).toEqual(['Restart'])
-  expect(parseFound('no json')).toEqual({ add: [], done: [] })
+  expect(isRebuild({ text: 'Rebuild the lenovo' })).toBe(false)
+  expect(parseFound('{"add": [{"kind": "decide", "text": "none"}, {"kind": "odd", "text": "Restart"}], "done": [], "status": "parked", "note": "#5"}')).toEqual({ add: [{ kind: 'do', text: 'Restart' }], done: [], status: 'parked', note: '#5' })
+  expect(parseFound('no json').add).toEqual([])
+})
+
+test('the section follows the open steps and the status', () => {
+  const open = [{ id: 1, text: 'x', isDone: false }]
+  expect([sectionFor(open, 'active'), sectionFor(open, 'parked'), sectionFor([], 'waiting'), sectionFor([], 'finished'), sectionFor([], 'active')]).toEqual(['Waiting on me', 'Later', 'Later', null, null])
 })
 
 test('/keep 2h renews an hour cache once, then lets go', async ($, on) => {
@@ -99,7 +134,7 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   await $.command.run({ command: 'steps', args: 'Run the rebuild', ...TYPED })
   const row = await $.ui.mount({ plugin: 'session-desk', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false } as never })
   expect(await row.find({ type: 'Button', text: /1 step open/ })).toBeDefined()
-  expect(await row.find({ type: 'Button', text: /Keep 2h/ })).toBeDefined()
+  expect(await row.find({ type: 'Select', key: 'keep' })).toBeDefined()
   const pane = await $.ui.mount({ plugin: 'session-desk', component: 'Pane', requestId: 'session-desk', surface: 'desktop', props: PANE_PROPS })
   await pane.press({ key: 'done-1' })
   expect(await pane.find({ type: 'Text', text: /Nothing left/ })).toBeDefined()
@@ -107,8 +142,10 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   await pane.press({ key: 'done' })
   await pane.press({ key: 'undo-1' })
   expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
-  await row.press({ key: 'keep' })
-  expect(await row.find({ type: 'Button', text: /Stop/ })).toBeDefined()
+  await row.select({ key: 'keep', value: String(240 * MINUTE) })
+  expect(await row.find({ type: 'Text', text: /Cache kept, 4h left/ })).toBeDefined()
+  await row.select({ key: 'keep', value: 'off' })
+  expect(await row.find({ type: 'Text', text: /Cache warm for 1h/ })).toBeDefined()
   const foot = await $.ui.mount({ plugin: 'session-desk', component: 'SessionMode', surface: 'desktop', props: { modes: ['focus'] } })
   expect(await foot.find({ type: 'Text', text: /focus/ })).toBeDefined()
   await foot.press({ key: 'style' })
@@ -116,4 +153,46 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   expect(JSON.stringify(seen.styles)).toMatch(/set_session_output_style.*Concise/)
   expect(await foot.find({ type: 'Button', text: /Style: default/ })).toBeDefined()
   expect(await row.find({ type: 'Button', key: 'style-Concise' })).toBeUndefined()
+})
+
+const FOUND = { add: [{ kind: 'do', text: 'Run `nrs`' }, { kind: 'test', text: 'Open the chest' }], done: [], status: 'active', note: '' }
+const endTurn = { answer: 'Built it. Run `nrs` to rebuild, then open the chest.', reason: 'answer', isAborted: false, durationMs: 1, turnId: 't' } as never
+
+test('a reply files the session, a rebuild ticks itself off, and one moved by hand stays put', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 600 * MINUTE, ttl: '1h' })
+  on('turn.complete', () => ({ text: '' }) as never)
+  on('model.complete', () => ({ value: { isAnswered: true, text: JSON.stringify(FOUND), usage: usage(0, 0) } }) as never)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.turn.complete(endTurn)
+  await clock.advance(1)
+  expect(seen.moves).toEqual(['w'])
+  const pane = await $.ui.mount({ plugin: 'session-desk', component: 'Pane', requestId: 'session-desk', surface: 'desktop', props: PANE_PROPS })
+  await clock.advance(2 * MINUTE)
+  expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
+  seen.isBuilt = true
+  await clock.advance(2 * MINUTE)
+  expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeUndefined()
+  seen.group = { name: 'Jarvis' }
+  await pane.press({ key: 'done-2' })
+  expect(seen.moves).toEqual(['w'])
+})
+
+test('Archive waits until the session is off screen', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 600 * MINUTE, ttl: '1h' })
+  on('turn.complete', () => ({ text: '' }) as never)
+  on('model.complete', () => ({ value: { isAnswered: true, text: JSON.stringify({ ...FOUND, add: [], status: 'parked', note: 'Logged in #533' }), usage: usage(0, 0) } }) as never)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.turn.complete(endTurn)
+  await clock.advance(1)
+  expect(seen.moves).toEqual(['l'])
+  await clock.advance(3 * MINUTE)
+  expect(seen.archives).toBe(0)
+  const pane = await $.ui.mount({ plugin: 'session-desk', component: 'Pane', requestId: 'session-desk', surface: 'desktop', props: PANE_PROPS })
+  expect(await pane.find({ type: 'Text', text: /#533/ })).toBeDefined()
+  await pane.press({ key: 'archive' })
+  await clock.advance(2 * MINUTE)
+  expect(seen.archives).toBe(2)
+  await pane.press({ key: 'stay' })
+  await clock.advance(2 * MINUTE)
+  expect(seen.archives).toBe(2)
 })
