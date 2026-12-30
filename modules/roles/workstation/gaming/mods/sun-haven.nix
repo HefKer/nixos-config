@@ -378,6 +378,17 @@
       to = "BepInEx/plugins";
     };
     # Repairs, sleeping Snaccoons and recipes as entries in the quest log, with what they take; never in the save.
+    split-crafts = {
+      own = "SplitCrafts";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     track-anything = {
       own = "TrackAnything";
       side = "client";

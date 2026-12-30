@@ -980,6 +980,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   so nothing later in the game is given away. A station's own search that finds nothing says who makes it:
   [`pkgs/sun-haven-mods/mods/CraftingBook/`](pkgs/sun-haven-mods/mods/CraftingBook/)
 
+- <a id="sun-haven-split-crafts"></a>**A Sun Haven mod that shares a big craft between your stations.**
+  Craft twenty bars at one furnace and every furnace around you gets its part, each bar going where it
+  is done first, so a busy one gets fewer:
+  [`pkgs/sun-haven-mods/mods/SplitCrafts/`](pkgs/sun-haven-mods/mods/SplitCrafts/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting
