@@ -108,6 +108,12 @@ static class Test
         GameSave.Instance.CurrentSave.characterData.FoodStats[Bar] = 1;
         Is(Keeps(Bar), bars - 1, "one of a food never eaten");
         Is(Line(Table), null, "a table is no goods");
+        foreach (var supply in new[] { 13201, 4501, 4509 })
+        {
+            ItemInfoDatabase.Instance.allItemSellInfos[supply] = new ItemSellInfo { name = "supply", stackSize = 100 };
+            Player.Instance.Inventory.held[supply] = 999;
+            Is(Line(supply), null, "feed, fertilizer and bait are to use, not to sell");
+        }
         var taken = Asks("taken", 5);
         taken.removeItemsOnComplete2.Add(new SerializedItemDataAmount { id = Wood, amount = 8 });
         Is(Keeps(Wood), before + 525, "a quest that takes more than it shows");

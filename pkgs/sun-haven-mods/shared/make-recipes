@@ -131,9 +131,17 @@ def kind(item):
     return "farm" if d["name"].endswith("Upgrade") else "other"
 
 
+def supply(d):
+    """What is there to be used up: feed, fertilizer, bait, tomes, potions and elixirs that strengthen."""
+    # Bait has no words on how to use it, and neither have the gems that teleport.
+    return bool(d["useDescription"] or d["name"].endswith((" Bait", " Teleportation Gem")) or d.get("maxStats") or " Potion" in d["name"] and d.get("statBuff", {}).get("buffName"))
+
+
 def loose(item):
-    """What piles up and may be sold: goods, food, fish, crops and loot, nothing worn, placed, planted or needed to open something."""
+    """What piles up and may be sold: goods, food, fish, crops and loot, nothing worn, placed, planted, used up or needed to open something."""
     cls, d = items[item]
+    if supply(d):
+        return False
     if d["stackSize"] <= 1 or not d["canSell"] or max(d["sellPrice"], d["orbsSellPrice"], d["ticketSellPrice"]) <= 0:
         return False
     return cls in ("FoodData", "FishData", "CropData") or cls == "ItemData" and d["category"] in (2, 3) and use(d)[0] in (None, "UseItem")
