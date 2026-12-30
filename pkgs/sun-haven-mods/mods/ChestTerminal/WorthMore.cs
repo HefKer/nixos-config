@@ -78,7 +78,7 @@ namespace ChestTerminal
             if (left.Count == 0) return;
             var stations = Farm.Placed();
             // The best first, each from what the ones before it leave.
-            foreach (var make in Recipes.All.Where(c => c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney && left.ContainsKey(n.Key)) && Keep.CanSell(c.Output) && c.Stations.Any(stations.Contains) && c.Unlocked)
+            foreach (var make in Recipes.All.Where(c => !c.Drains && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney && left.ContainsKey(n.Key)) && Keep.CanSell(c.Output) && c.Stations.Any(stations.Contains) && c.Unlocked)
                 .Select(c => new Make { Craft = c, Gain = Gain(c) }).Where(m => m.Gain > 1f).OrderByDescending(m => m.Gain).ToList())
             {
                 make.Times = make.Craft.Needs.Min(n => left[n.Key] / Math.Max(1, make.Craft.Takes(n)));

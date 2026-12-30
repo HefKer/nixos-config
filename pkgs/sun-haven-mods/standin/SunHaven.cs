@@ -101,6 +101,7 @@ namespace Wish
 
     public class Tool : Weapon { }
     public class Pickaxe : Tool { }
+    public class Axe : Tool { }
     public class Hoe : Tool { }
     public class Seeds : UseItem { }
     public class FishingRod : Tool { }
@@ -194,6 +195,7 @@ namespace Wish
         public QuestType questType;
         public bool repeatable;
         public List<SerializedItemDataAmount> removeItemsOnComplete2 = new List<SerializedItemDataAmount>();
+        public int daysToDo;
         public string questName = "";
         public string npcToTurnInTo = "Kitty";
         public string keyOverrideTurnInText = "", overrideTurnInText = "";
@@ -253,7 +255,7 @@ namespace Wish
             var removed = new List<ItemAmount>();
             if (!held.TryGetValue(id, out has))
             {
-                foreach (var full in (Items ?? new List<SlotItemData>()).FindAll(i => i.id == id && i.amount > 0))
+                foreach (var full in Items.FindAll(i => i.id == id && i.amount > 0))
                 {
                     var part = System.Math.Min(amount, full.amount);
                     if (part <= 0) break;
@@ -271,6 +273,13 @@ namespace Wish
         }
         public virtual void RemoveAll(int id) { held.Remove(id); }
         public List<SlotItemData> Items { get; protected set; }
+        public Inventory() { Items = new List<SlotItemData>(); }
+        // Before its first load it has no slots at all.
+        public Inventory Fresh()
+        {
+            Items = null;
+            return this;
+        }
         public int updates;
         public void SetSlots(params SlotItemData[] slots) { Items = new List<SlotItemData>(slots); }
         public void NeedToRecalculateAmounts(int id) { currentAmounts.Remove(id); }
@@ -281,7 +290,7 @@ namespace Wish
         {
             int n;
             if (held.TryGetValue(id, out n) || currentAmounts.TryGetValue(id, out n)) return n;
-            for (var i = 0; Items != null && i < System.Math.Min(maxSlots, Items.Count); i++) if (Items[i].id == id) n += Items[i].amount;
+            for (var i = 0; i < System.Math.Min(maxSlots, Items.Count); i++) if (Items[i].id == id) n += Items[i].amount;
             return currentAmounts[id] = n;
         }
     }
@@ -290,6 +299,7 @@ namespace Wish
     {
         public int id;
         public int hearts;
+        public bool isGem;
         public UseItem useItem;
         public virtual Item GetItem() { return new NormalItem(id); }
     }
@@ -398,6 +408,9 @@ namespace Wish
         public virtual void SaveMeta() { }
         public virtual void SendNewMeta(byte[] newMeta) { }
         public Vector3 RealCenter { get { return center; } }
+        public virtual Vector2Int Size { get { return new Vector2Int(6, 6); } }
+        public bool axeable = true;
+        public virtual bool Axeable { get { return axeable; } }
         public static bool DeserializeMeta<T>(byte[] meta, ref T data) where T : new()
         {
             object found = null;
@@ -405,6 +418,22 @@ namespace Wish
             data = known ? (T)found : new T();
             return known;
         }
+    }
+
+    public class TreeSaveData { public virtual int stage { get; set; } public virtual bool fallen { get; set; } }
+
+    public class Tree : Decoration
+    {
+        public TreeSaveData data = new TreeSaveData();
+        public bool Dying { get; set; }
+        protected bool FullyGrown { get { return data.stage == 6; } }
+    }
+
+    public class Rock : Decoration
+    {
+        protected ItemData _itemData;
+        public bool Dying { get; set; }
+        public void Holds(ItemData drop) { _itemData = drop; }
     }
 
     public class Scarecrow : Decoration { public int range; }
@@ -1240,7 +1269,14 @@ namespace Wish
         public bool HasQuest(string quest) { return questLog.ContainsKey(quest); }
         public Quest GetQuest(string quest) { return questLog[quest].quest; }
 
-        public void Refresh() { UpdateQuestVisualsAndText(); }
+        public void Refresh()
+        {
+            SetSiblingIndexesForQuestsPanel();
+            UpdateQuestVisualsAndText();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SetSiblingIndexesForQuestsPanel() { yPosition = 0f; }
 
         private void UpdateQuestVisualsAndText(bool updateNPCQuestIcons = true)
         {

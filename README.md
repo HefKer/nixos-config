@@ -936,8 +936,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   scarecrow, seeds or a hoe; the game shows it only for the one in your hand:
   [`pkgs/sun-haven-mods/mods/ScarecrowRange/`](pkgs/sun-haven-mods/mods/ScarecrowRange/)
 
-- <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows which crops need you.** With the
-  watering can in hand, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold:
+- <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows what the tool in your hand is for.**
+  With the watering can, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold,
+  with an axe, grown trees, and with a pickaxe, rocks that hold ore, gems or coal:
   [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
@@ -962,7 +963,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-quest-overview"></a>**A Sun Haven mod that says what your quests still need, at a
   glance.** Each name in the quest list gets a small second line with what is missing, and turns green
-  with where to go once you have it all:
+  with where to go once you have it all. Ready quests come first, then those about to run out:
   [`pkgs/sun-haven-mods/mods/QuestOverview/`](pkgs/sun-haven-mods/mods/QuestOverview/)
 
 - <a id="sun-haven-queue-times"></a>**A Sun Haven mod that says how long the crafting queue takes.**

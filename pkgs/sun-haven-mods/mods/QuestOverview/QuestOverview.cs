@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Shared;
 using TMPro;
@@ -20,9 +21,15 @@ namespace QuestOverview
         public const string LineName = "QuestOverview";
 
         const string Overview = "the quest list's overview";
+        const string Sorting = "sorting the quests";
+        // With this many days left or fewer, a quest goes before the main story.
+        const int Soon = 3;
+        // Track Anything's repairs and recipes.
+        const string Tracked = "TrackAnything ";
         static readonly Color green = new Color(0x92 / 255f, 1f, 0x86 / 255f);
 
         static Parts parts;
+        static ConfigEntry<bool> sort;
         // The list's own colours, from a quest not yet painted.
         static Color nameColor, countColor;
 
@@ -32,10 +39,39 @@ namespace QuestOverview
             parts.Start(Overview, () => new Harmony(Id).Patch(
                 Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "UpdateQuestVisualsAndText")),
                 postfix: Parts.Patch(typeof(Plugin), "AfterLogUpdate")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Overview));
+            sort = Config.Bind("Quests", "Sort", true, "In the quest list and at the side of the screen: ready quests first, then those with 3 days left or fewer, then the game's own order, with tracked repairs and recipes last.");
+            parts.Start(Sorting, () => new Harmony(Id).Patch(
+                Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "SetSiblingIndexesForQuestsPanel")),
+                prefix: Parts.Patch(typeof(Plugin), "BeforePlacing")));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Overview) + ", " + parts.State(Sorting, sort.Value));
         }
 
         void Update() { parts.Tell(); }
+
+        // Both lists are laid out from this order right after.
+        static void BeforePlacing(QuestList __instance)
+        {
+            if (parts.Off(Sorting) || !sort.Value) return;
+            try { Sort(__instance.quests); }
+            catch (Exception e) { parts.TurnOff(Sorting, e); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Sort(List<QuestBundle> quests)
+        {
+            var sorted = quests.OrderBy(Place).ToList();
+            quests.Clear();
+            quests.AddRange(sorted);
+        }
+
+        static int Place(QuestBundle bundle)
+        {
+            if (bundle.complete) return -1;
+            var asset = bundle.quest.questAsset;
+            var left = asset.daysToDo - (int)bundle.quest.GetProgress("Days");
+            if (asset.daysToDo > 0 && left <= Soon) return Math.Max(0, left);
+            return bundle.quest.name.StartsWith(Tracked, StringComparison.Ordinal) ? Soon + 2 : Soon + 1;
+        }
 
         // The game refreshes its quest log here twice a second or so.
         static void AfterLogUpdate(QuestList __instance)

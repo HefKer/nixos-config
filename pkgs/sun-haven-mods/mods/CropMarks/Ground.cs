@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CropMarks
@@ -6,26 +7,38 @@ namespace CropMarks
     // One tile of ground in the game's pixel size: a soft fill, a light line, and a dark rim with its corners cut.
     public static class Ground
     {
-        const int Size = 24;
+        public const int Tile = 24;
+        // A rock or trunk fills its own tile, so its mark reaches out this far.
+        const int Reach = 4;
         static Sprite blue, gold;
+        static readonly Dictionary<int, Sprite> around = new Dictionary<int, Sprite>();
 
-        public static Sprite Blue { get { return blue ? blue : blue = Draw(new Color(0.05f, 0.2f, 0.45f), new Color(0.55f, 0.85f, 1f), new Color(0.2f, 0.55f, 0.95f)); } }
-        public static Sprite Gold { get { return gold ? gold : gold = Draw(new Color(0.45f, 0.25f, 0.02f), new Color(1f, 0.93f, 0.5f), new Color(1f, 0.75f, 0.15f)); } }
+        public static Sprite Blue { get { return blue ? blue : blue = Draw(Tile, Tile, new Color(0.05f, 0.2f, 0.45f), new Color(0.55f, 0.85f, 1f), new Color(0.2f, 0.55f, 0.95f)); } }
+        public static Sprite Gold { get { return gold ? gold : gold = Golden(Tile, Tile); } }
 
-        static Sprite Draw(Color rim, Color line, Color fill)
+        public static Sprite Around(int wide, int high)
         {
-            var texture = new Texture2D(Size, Size) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            for (var y = 0; y < Size; y++)
-                for (var x = 0; x < Size; x++)
+            Sprite known;
+            if (!around.TryGetValue(wide * 1000 + high, out known) || !known) around[wide * 1000 + high] = known = Golden(wide + 2 * Reach, high + 2 * Reach);
+            return known;
+        }
+
+        static Sprite Golden(int wide, int high) { return Draw(wide, high, new Color(0.45f, 0.25f, 0.02f), new Color(1f, 0.93f, 0.5f), new Color(1f, 0.75f, 0.15f)); }
+
+        static Sprite Draw(int wide, int high, Color rim, Color line, Color fill)
+        {
+            var texture = new Texture2D(wide, high) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (var y = 0; y < high; y++)
+                for (var x = 0; x < wide; x++)
                 {
-                    var side = Math.Min(x, Size - 1 - x);
-                    var end = Math.Min(y, Size - 1 - y);
+                    var side = Math.Min(x, wide - 1 - x);
+                    var end = Math.Min(y, high - 1 - y);
                     var inside = Math.Min(side, end);
                     var cut = side + end;
                     texture.SetPixel(x, y, cut < 2 ? new Color(0f, 0f, 0f, 0f) : inside == 0 || cut == 2 ? Faded(rim, 0.7f) : inside == 1 || cut == 3 ? Faded(line, 0.9f) : Faded(fill, 0.4f));
                 }
             texture.Apply();
-            return Sprite.Create(texture, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 24f);
+            return Sprite.Create(texture, new Rect(0f, 0f, wide, high), new Vector2(0.5f, 0.5f), 24f);
         }
 
         static Color Faded(Color color, float alpha) { return new Color(color.r, color.g, color.b, alpha); }

@@ -751,6 +751,27 @@ static class Test
         Is(Object.searches < 5, true, "counting looks through the scene a few times, not once per dish: " + Object.searches);
     }
 
+    // Alchemy makes bars from stone for mana, which no price shows.
+    static void NoMana()
+    {
+        const int Copper = 1200, Stone = 2001, Alchemy = 10537;
+        Yards();
+        foreach (var id in new[] { Copper, Stone })
+        {
+            ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = "item", stackSize = 999, sellPrice = id == Copper ? 1000f : 1f };
+            PSS.Database.items[id] = new ItemData { id = id };
+        }
+        GameSave.Instance.CurrentWorld.Decorations[Yard] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey { X = 900 }, new DecorationPositionData { id = Alchemy } } };
+        var terminal = Near("Terminal");
+        Near("Stone", 0, Stone, 900);
+        // Placed this moment, the game hasn't filled it.
+        Object.scene.Add(new Chest { sellingInventory = new Inventory().Fresh() });
+        var root = Open(terminal);
+        Press(root, "Craft");
+        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "nothing that costs mana, and an empty new chest breaks nothing");
+        Is(NotificationStack.Instance.shown.Any(s => s.Contains("is off")), false, "still on");
+    }
+
     static void Kinds()
     {
         Yards();
@@ -936,6 +957,7 @@ static class Test
         Giving();
         Dishes();
         Kinds();
+        NoMana();
         Speed();
         NothingLost();
         return Done();

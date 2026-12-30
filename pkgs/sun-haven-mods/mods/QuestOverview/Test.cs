@@ -26,8 +26,38 @@ static class Test
     static TextMeshProUGUI Line { get { return quest.questNavigation.transform.Find(QuestOverview.Plugin.LineName).GetComponent<TextMeshProUGUI>(); } }
     static bool Green(TextMeshProUGUI text) { return text.color.r < 0.6f && text.color.g == 1f; }
 
+    static void Order()
+    {
+        Log("", false);
+        log.questLog.Clear();
+        log.quests.Clear();
+        System.Action<string, bool, int, float> add = (name, done, days, gone) =>
+        {
+            var b = log.Add(name, new Quest { questAsset = new QuestAsset { daysToDo = days }, done = done });
+            b.complete = done;
+            b.quest.progress["Days"] = System.BitConverter.GetBytes(gone);
+        };
+        add("Main", false, 0, 0f);
+        add("TrackAnything recipe Jam", false, 0, 0f);
+        add("Side", false, 0, 0f);
+        add("Far", false, 7, 1f);
+        add("Soon", false, 4, 1f);
+        add("Today", false, 4, 4f);
+        add("Ready", true, 0, 0f);
+        add("TrackAnything recipe Done", true, 0, 0f);
+        log.Refresh();
+        System.Func<string> order = () => string.Join(",", log.quests.ConvertAll(b => b.quest.name.Replace("TrackAnything recipe ", "")).ToArray());
+        Is(order(), "Ready,Done,Today,Soon,Main,Side,Far,Jam", "ready, then short of time, then the game's order, tracked ones last");
+        plugin.Config.Bind("Quests", "Sort", true).Value = false;
+        log.quests.Reverse();
+        log.Refresh();
+        Is(order(), "Jam,Far,Side,Main,Soon,Today,Done,Ready", "left alone when off");
+        plugin.Config.Bind("Quests", "Sort", true).Value = true;
+    }
+
     static int Main()
     {
+        Order();
         Log("<color=#FFFFFF> - Mithril Bar 1/15</color>\n<color=#92FF86> - Coal 5/5</color>\n<color=#FFFFFF> - Gold 20/6000</color>\n", false);
         Is(Line.text, "Mithril Bar 1/15, Gold 20/6000", "only what is missing");
         Is(Green(quest.questNavigation.questName) || Green(quest.questNavigation.questCompletionCount), false, "in the game's colours");

@@ -242,7 +242,7 @@ namespace ChestTerminal
             dishes = new Dictionary<int, List<int>>();
             var stations = Farm.Placed();
             var works = Moves.InTheWorks();
-            uneaten = Recipes.All.Where(c => Recipes.Uneaten(c.Output) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(c.Output) && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney) && c.Stations.Any(stations.Contains) && c.Unlocked)
+            uneaten = Recipes.All.Where(c => !c.Drains && Recipes.Uneaten(c.Output) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(c.Output) && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney) && c.Stations.Any(stations.Contains) && c.Unlocked)
                 .GroupBy(c => c.Output).Select(g => g.First()).Where(c => Owned(c.Output) == 0 && !works.Contains(c.Output)).ToList();
             foreach (var dish in uneaten)
                 foreach (var need in dish.Needs)

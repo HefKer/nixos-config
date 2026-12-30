@@ -22,7 +22,8 @@ namespace Shared
             get
             {
                 Look();
-                return live.Where(c => c && c.sellingInventory);
+                // One just placed or loaded has no slots yet.
+                return live.Where(c => c && c.sellingInventory && c.sellingInventory.Items != null);
             }
         }
 

@@ -109,6 +109,66 @@ static class Test
         Is(With(scythe), "plain", "ripe ones turned off");
     }
 
+    static void Chopping()
+    {
+        Field();
+        var axe = new Axe();
+        var tree = Stand(new Wish.Tree(), 14);
+        Is(With(axe) + Under(tree), "plainplain", "a young tree");
+        tree.data.stage = 6;
+        Is(With(axe) + Under(tree), "plainmarked", "grown, and no crop");
+        Is(tree.transform.Find(CropMarks.Plugin.MarkName).GetComponent<SpriteRenderer>().sprite == CropMarks.Ground.Gold, false, "wider than the trunk");
+        tree.data.fallen = true;
+        With(axe);
+        Is(Under(tree), "plain", "a stump");
+        tree.data.fallen = false;
+        tree.axeable = false;
+        With(axe);
+        Is(Under(tree), "plain", "one that can't be felled");
+        tree.axeable = true;
+        With(new Hoe());
+        Is(Under(tree), "plain", "another tool");
+        Field("[Trees]\nMark grown ones = false\n");
+        tree = Stand(new Wish.Tree(), 14);
+        tree.data.stage = 6;
+        With(axe);
+        Is(Under(tree), "plain", "turned off");
+    }
+
+    static void Mining()
+    {
+        Field();
+        var pick = new Pickaxe();
+        var ore = Stand(new Rock(), 14);
+        var stone = Stand(new Rock(), 15);
+        var gem = Stand(new Rock(), 16);
+        var coal = Stand(new Rock(), 17);
+        var bare = Stand(new Rock(), 18);
+        ore.Holds(new ItemData { id = 1100, name = "Copper Ore" });
+        stone.Holds(new ItemData { id = 2001, name = "Stone" });
+        gem.Holds(new ItemData { id = 1001, name = "Ruby", isGem = true });
+        coal.Holds(new ItemData { id = 1106, name = "Coal" });
+        With(pick);
+        Is(Under(ore) + Under(stone) + Under(gem) + Under(coal) + Under(bare), "markedplainmarkedmarkedplain", "ore, gems and coal, not stone");
+        ore.Dying = true;
+        With(pick);
+        Is(Under(ore), "plain", "broken");
+    }
+
+    static T Stand<T>(T thing, int x) where T : Decoration
+    {
+        thing.center = new Vector3(x + 0.5f, 20.7f, 1f);
+        thing.transform.position = new Vector3(x, 20, 1f);
+        UnityEngine.Object.scene.Add(thing);
+        return thing;
+    }
+
+    static string Under(Decoration thing)
+    {
+        var mark = thing.transform.Find(CropMarks.Plugin.MarkName);
+        return mark && mark.gameObject.activeSelf ? "marked" : "plain";
+    }
+
     static void Breaking()
     {
         Field();
@@ -132,6 +192,8 @@ static class Test
     {
         Watering();
         Harvesting();
+        Chopping();
+        Mining();
         Breaking();
         return Done();
     }

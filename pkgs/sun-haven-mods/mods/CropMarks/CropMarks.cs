@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
+using HarmonyLib;
 using Shared;
 using UnityEngine;
 using Wish;
+using Tree = Wish.Tree;
 
 namespace CropMarks
 {
@@ -19,28 +22,37 @@ namespace CropMarks
 
         const string Dry = "marking dry crops";
         const string Ripe = "marking ripe crops";
+        const string Trees = "marking grown trees";
+        const string Ores = "marking ores";
         const float LookEvery = 0.5f;
+        const int Coal = 1106;
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
         // Positions count sixths of a tile.
         const int Tile = 6;
 
         static Parts parts;
-        static ConfigEntry<bool> showDry, showRipe;
-        static Dictionary<Crop, SpriteRenderer> marks;
+        static ConfigEntry<bool> showDry, showRipe, showTrees, showOres;
+        static Func<Tree, bool> grown;
+        static FieldInfo drops;
+        static Dictionary<Decoration, SpriteRenderer> marks;
         static string showing;
         static float nextLook;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
-            marks = new Dictionary<Crop, SpriteRenderer>();
+            marks = new Dictionary<Decoration, SpriteRenderer>();
             showing = null;
             nextLook = 0f;
             showDry = Config.Bind("Crops", "Mark dry ones", true, "With the watering can in hand, crops that still need water stand on blue.");
             showRipe = Config.Bind("Crops", "Mark ripe ones", true, "With a scythe in hand, crops ready to harvest stand on gold.");
+            showTrees = Config.Bind("Trees", "Mark grown ones", true, "With an axe in hand, trees that are fully grown stand on gold.");
+            showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems or coal stand on gold.");
             parts.Start(Ripe, Field.Start);
-            Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value));
+            parts.Start(Trees, () => grown = (Func<Tree, bool>)Delegate.CreateDelegate(typeof(Func<Tree, bool>), Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(Tree), "FullyGrown"))));
+            parts.Start(Ores, () => drops = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData")));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value) + ", " + parts.State(Trees, showTrees.Value) + ", " + parts.State(Ores, showOres.Value));
         }
 
         void Update()
@@ -54,7 +66,7 @@ namespace CropMarks
                 nextLook = 0f;
             }
             if (part == null) return;
-            try { Look(part == Dry); }
+            try { Look(part); }
             catch (Exception e)
             {
                 parts.TurnOff(part, e);
@@ -73,30 +85,45 @@ namespace CropMarks
             if (Cutscene.Active || UIHandler.Instance && UIHandler.Instance.IsUIHidden) return null;
             var held = Player.Instance.UseItem;
             if (held is WateringCan) return showDry.Value && !parts.Off(Dry) ? Dry : null;
+            if (held is Axe) return showTrees.Value && !parts.Off(Trees) ? Trees : null;
+            if (held is Pickaxe) return showOres.Value && !parts.Off(Ores) ? Ores : null;
             var weapon = held as Weapon;
             return weapon && showRipe.Value && !parts.Off(Ripe) && Field.IsScythe(weapon) ? Ripe : null;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Look(bool dry)
+        static void Look(string part)
         {
             if (Time.unscaledTime >= nextLook)
             {
                 nextLook = Time.unscaledTime + LookEvery;
                 foreach (var gone in marks.Keys.Where(c => !c).ToList()) marks.Remove(gone);
-                foreach (var crop in UnityEngine.Object.FindObjectsOfType<Crop>())
-                    if (!marks.ContainsKey(crop)) marks[crop] = null;
+                foreach (var thing in part == Trees ? UnityEngine.Object.FindObjectsOfType<Tree>() : part == Ores ? UnityEngine.Object.FindObjectsOfType<Rock>() : (Decoration[])UnityEngine.Object.FindObjectsOfType<Crop>())
+                    if (!marks.ContainsKey(thing)) marks[thing] = null;
             }
-            foreach (var crop in marks.Keys.ToList())
+            foreach (var thing in marks.Keys.ToList())
             {
-                var on = crop && crop.data != null && crop._seedItem && !crop.data.dead && (dry ? Thirsty(crop) : Ready(crop));
-                var mark = marks[crop];
-                if (!mark && on) marks[crop] = mark = Draw(crop);
+                var on = thing && Wants(part, thing);
+                var mark = marks[thing];
+                if (!mark && on) marks[thing] = mark = Draw(thing);
                 if (!mark) continue;
                 if (mark.gameObject.activeSelf != on) mark.gameObject.SetActive(on);
-                if (on) mark.sprite = dry ? Ground.Blue : Ground.Gold;
+                if (on) mark.sprite = part == Dry ? Ground.Blue : thing is Crop ? Ground.Gold : Ground.Around(thing.Size.x * Ground.Tile / Tile, thing.Size.y * Ground.Tile / Tile);
             }
         }
+
+        static bool Wants(string part, Decoration thing)
+        {
+            var tree = thing as Tree;
+            if (tree) return part == Trees && tree.Axeable && !tree.Dying && tree.data != null && !tree.data.fallen && grown(tree);
+            var rock = thing as Rock;
+            if (rock) return part == Ores && !rock.Dying && Precious((ItemData)drops.GetValue(rock));
+            var crop = thing as Crop;
+            return crop && (part == Dry || part == Ripe) && crop.data != null && crop._seedItem && !crop.data.dead && (part == Dry ? Thirsty(crop) : Ready(crop));
+        }
+
+        // An item's `name` stays English in every language.
+        static bool Precious(ItemData drop) { return drop && (drop.isGem || drop.id == Coal || drop.name.EndsWith(" Ore", StringComparison.Ordinal)); }
 
         static bool Thirsty(Crop crop)
         {
@@ -109,14 +136,14 @@ namespace CropMarks
             return crop.CheckGrowth && !crop.data.frozen && !crop.data.onFire && !crop.data.entangled;
         }
 
-        static SpriteRenderer Draw(Crop crop)
+        static SpriteRenderer Draw(Decoration on)
         {
             var mark = new GameObject(MarkName).AddComponent<SpriteRenderer>();
             var place = mark.transform;
-            place.SetParent(crop.transform, false);
+            place.SetParent(on.transform, false);
             // Flat on the ground below plants, where the game draws its own placement grid.
-            var center = crop.RealCenter;
-            var corner = crop.transform.position;
+            var center = on.RealCenter;
+            var corner = on.transform.position;
             place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - Field.Above, center.z - corner.z - Field.Above);
             place.localScale = new Vector3(1f, Tilt, 1f);
             mark.sortingOrder = -1;
