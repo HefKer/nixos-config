@@ -1,0 +1,350 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Wish;
+using ZeroFormatter;
+using static Testing;
+using Object = UnityEngine.Object;
+
+namespace QuestGuide
+{
+    static class Plugin
+    {
+        internal static string led;
+        internal static bool can = true;
+        public static bool Lead(string heading, string what, string npc, string scene, float x, float y)
+        {
+            led = string.Join("|", new[] { heading, what, npc ?? "-", scene, x.ToString("0.##"), y.ToString("0.##") });
+            return can;
+        }
+    }
+}
+
+namespace RecipeHider
+{
+    static class Plugin
+    {
+        internal static HashSet<string> hidden = new HashSet<string>();
+        public static bool Hides(string recipe) { return hidden.Contains(recipe); }
+        public static void Recount() { }
+    }
+}
+
+static class Test
+{
+    const int CopperBar = 1200, IronBar = 1201, CopperOre = 1100, Log = 2002, Gold = 60000, TableId = 10684, FurnaceId = 10690, AnvilId = 10689, OldAnvil = 9352, LynnAnvil = 9357, Tree = 2003, ChestId = 10002;
+    static CraftingBook.Plugin plugin;
+    static ushort spot;
+
+    static void World(bool keep = false, string settings = "")
+    {
+        var data = Path.Combine(Directory.GetCurrentDirectory(), "data");
+        if (!keep && Directory.Exists(data)) Directory.Delete(data, true);
+        Application.persistentDataPath = data;
+        plugin = Launch<CraftingBook.Plugin>(CraftingBook.Plugin.Id, settings);
+        Object.scene.Clear();
+        Time.unscaledTime += 100f;
+        Player.Instance = new Player { QuestList = new QuestList() };
+        NotificationStack.Instance = new NotificationStack();
+        UIHandler.Instance = new UIHandler();
+        UIHandler.InventoryOpen = false;
+        var row = new GameObject("UtilityButtons").transform;
+        row.SetParent(UIHandler.Instance._inventoryUI.transform, false);
+        new TextMeshProUGUI { font = new TMP_FontAsset() }.transform.SetParent(UIHandler.Instance._inventoryUI.transform, false);
+        GameSave.Instance = new GameSave { CurrentSave = new GameSaveData { fileName = "Fire Boah.save" }, CurrentWorld = new WorldData() };
+        GameSave.Coins = 0;
+        ItemInfoDatabase.Instance = new ItemInfoDatabase();
+        PSS.Database.items.Clear();
+        Item(CopperBar, "Copper Bar");
+        Item(IronBar, "Iron Bar");
+        Item(CopperOre, "Copper Ore");
+        Item(Log, "Wood Log");
+        Item(AnvilId, "Anvil");
+        Item(FurnaceId, "Furnace");
+        Item(Tree, "Wood Plank");
+        PSS.Database.items[TableId] = new ItemData { useItem = new Placeable { _decoration = new CraftingTable { id = TableId } } };
+        SceneSettingsManager.Instance = new SceneSettingsManager();
+        SceneSettingsManager.Instance.sceneDictionary[1] = new SceneSettings { sceneName = "2playerfarm" };
+        SceneSettingsManager.Instance.sceneDictionary[2] = new SceneSettings { sceneName = "NelvariFarm" };
+        SceneSettingsManager.Instance.sceneDictionary[3] = new SceneSettings { sceneName = "NorthTownCenter" };
+        ScenePortalManager.ActiveSceneName = "2playerfarm";
+        ScenePortalManager.ActiveSceneIndex = 1;
+        RecipeHider.Plugin.hidden.Clear();
+        QuestGuide.Plugin.led = null;
+        QuestGuide.Plugin.can = true;
+    }
+
+    static void Item(int id, string name)
+    {
+        ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = name };
+        PSS.Database.items[id] = new ItemData { id = id };
+    }
+
+    static CraftingTable Live(int id)
+    {
+        var table = new CraftingTable { id = id };
+        table.Ui.titleText.font = new TMP_FontAsset();
+        Object.scene.Add(table);
+        return table;
+    }
+
+    static void Place(short scene, int id, ushort x = 0, ushort y = 0, byte[] meta = null)
+    {
+        var world = GameSave.Instance.CurrentWorld.Decorations;
+        if (!world.ContainsKey(scene)) world[scene] = new Dictionary<DecorationKey, DecorationPositionData>();
+        world[scene][new DecorationKey { X = spot++ }] = new DecorationPositionData { id = id, x = x, y = y, meta = meta };
+    }
+
+    static void Hold(int id, int amount) { Player.Instance.Inventory.held[id] = amount; }
+
+    static void FromBag()
+    {
+        UIHandler.Instance.OpenInventory();
+        UIHandler.Instance._inventoryUI.transform.Find("UtilityButtons/" + CraftingBook.Plugin.ButtonName).GetComponent<Button>().onClick.Invoke();
+    }
+
+    static Transform Window { get { return UIHandler.Instance.external == null ? null : UIHandler.Instance.external.transform; } }
+    static bool BookOpen { get { return Window != null && Window.gameObject.name == "CraftingBook"; } }
+    static Transform Pane { get { return Window.Find("Offset/ScrollPanel/Scroll View/Content"); } }
+    static List<Transform> Lines { get { return Enumerable.Range(0, Pane.childCount).Select(Pane.GetChild).Where(l => l.gameObject.activeSelf).ToList(); } }
+    static List<CraftingPanel> Rows { get { return Lines.Select(l => l.GetComponent<CraftingPanel>()).Where(p => p != null).ToList(); } }
+    static List<Transform> Bars { get { return Lines.Where(l => l.gameObject.name == "Bar").ToList(); } }
+    static string Label(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>().text; }
+    static string Heads { get { return string.Join("|", Bars.Select(Label).ToArray()); } }
+    static CraftingPanel Row(string recipe) { return Rows.FirstOrDefault(r => r.name.EndsWith(" - " + recipe)); }
+    static Transform Body(string recipe) { return Row(recipe).buyButton.transform.parent; }
+    static void Press(Transform button) { button.GetComponent<Button>().onClick.Invoke(); }
+    static void Go(string recipe) { Press(Body(recipe).Find("Go")); }
+    static Toggle Switch(string name) { return Window.Find("Offset/Filter/" + name).GetComponent<Toggle>(); }
+    static void Search(string words)
+    {
+        Window.Find("Offset/Filter/Filter/SearchInput").GetComponent<SunHavenInputField>().text = words;
+        Time.unscaledTime += 1f;
+        Call(plugin, "Update");
+    }
+    static string Said { get { return NotificationStack.Instance.shown.LastOrDefault(); } }
+
+    static void NoSpoilers()
+    {
+        World();
+        FromBag();
+        Is(BookOpen, true, "opens from the bag");
+        Is(UIHandler.InventoryOpen, false, "in its place");
+        Is(Heads, "Nothing here. Search finds every recipe you know.", "no station, no recipes");
+        Search("bar");
+        Is(Rows.Count, 0, "not by search either");
+
+        World();
+        Live(FurnaceId);
+        FromBag();
+        Search("copper bar");
+        Is(Row("Copper Bar") != null, true, "a station around the player");
+        Is(Row("Copper Bar (Alchemy)"), null, "but not what one never seen makes");
+        Search("gold");
+        Is(Rows.Count, 0, "nor names it doesn't know");
+        Search("");
+        Is(Rows.Any(r => r.name.Contains("Adamant")), false, "nor locked recipes");
+        Is(Heads.Contains("Stations"), true, "it makes a station");
+        Search("iron pickaxe");
+        Item(3102, "Iron Pickaxe");
+        Search("iron pickaxe");
+        Is(Label(Body("Iron Pickaxe").Find("Go")) + ", " + Body("Iron Pickaxe").Find("Where").GetComponent<TextMeshProUGUI>().text, "Anvil, not made yet", "whose recipes show too");
+        Go("Iron Pickaxe");
+        Is(Row("Anvil") != null, true, "and which leads to how to make it");
+
+        World();
+        Place(3, FurnaceId);
+        FromBag();
+        Is(Rows.Count, 0, "a town's own furnace");
+        var town = Live(FurnaceId);
+        town.Interact(0);
+        UIHandler.Instance.CloseExternalUI();
+        Object.scene.Clear();
+        World(true);
+        FromBag();
+        Search("copper bar");
+        Is(Row("Copper Bar") != null, true, "is known once used, after a restart too");
+        Go("Copper Bar");
+        Is(Said, "You used the Furnace somewhere else, not on a farm of yours", "said");
+    }
+
+    static void ARow()
+    {
+        World();
+        Live(FurnaceId);
+        Hold(CopperOre, 2);
+        Hold(Log, 1200);
+        Place(2, ChestId, 0, 0, ZeroFormatterSerializer.Serialize(new ChestData { items = new Dictionary<short, InventoryItemData> { { 0, new InventoryItemData { Item = new NormalItem(CopperOre), Amount = 9 } } } }));
+        FromBag();
+        Search("bar");
+        var row = Row("Copper Bar");
+        Is(row.outputTMP.text + row.outputImage.Item.ID(), "Copper Bar" + CopperBar, "what it makes");
+        Is(row.input1Image.Item.ID() + " " + row.input1Image.disabled + row.input1Image.Amount, CopperOre + " False3", "what it takes, far chests counted");
+        Is(row.input3Image.Item.ID() + row.input3Image.CanHover.ToString(), "0False", "nothing where it takes no more");
+        Is(row.buyButton.gameObject.activeSelf || row.buy20Button.gameObject.activeSelf || row.craftTimeTMP.gameObject.activeSelf, false, "nothing to buy here");
+        Is(Row("Iron Bar").input1Image.disabled, true, "what is missing");
+        Hold(CopperOre, 0);
+        GameSave.Instance.CurrentWorld.Decorations.Clear();
+        FromBag();
+        Search("Copper Bar");
+        Is(Row("Copper Bar").input1Image.disabled, true, "counted anew on opening");
+    }
+
+    static void Filters()
+    {
+        World(false, "[List]\nGroup = None\n");
+        Place(2, TableId);
+        Live(FurnaceId);
+        Hold(CopperOre, 50);
+        Hold(Log, 1);
+        FromBag();
+        Is(Rows.First().name, "Recipe 1200 - Copper Bar", "makeable first");
+        Is(Rows.Count, 30, "a batch at a time");
+        Is(Bars.Select(Label).Last().StartsWith("Show more ("), true, "with the rest a click away");
+        Press(Bars.Last());
+        Is(Rows.Count > 30, true, "more");
+        Switch("Can make now").isOn = true;
+        Is(string.Join(",", Rows.Select(r => r.name).ToArray()), "Recipe 1200 - Copper Bar", "only what can be made");
+        Switch("Can make now").isOn = false;
+        Player.Instance.QuestList.Add("TrackAnything recipe Recipe 9352 - Anvil", new Quest());
+        Switch("Tracked").isOn = true;
+        Is(string.Join(",", Rows.Select(r => r.name).ToArray()), "Recipe 9352 - Anvil", "only what is tracked");
+        Switch("Tracked").isOn = false;
+        RecipeHider.Plugin.hidden.Add("Recipe 1200 - Copper Bar");
+        FromBag();
+        Is(Row("Copper Bar"), null, "what stations hide");
+        Search("copper bar");
+        Is(Row("Copper Bar") != null, true, "but not from a search");
+        Search("");
+        Switch("Show hidden").isOn = true;
+        Is(Row("Copper Bar") != null, true, "or with the switch");
+
+        Press(Window.Find("Offset/Group"));
+        Is(Heads.Contains("Furniture"), false, "furniture is off at first");
+        Is(Rows.Count(r => r.name.EndsWith("Pickaxe") || r.name.EndsWith("Axe") || r.name.EndsWith("Hoe") || r.name.EndsWith("Can")) <= 5, true, "a few of each kind");
+        Is(Row("Copper Bar") != null, true, "so none is buried");
+        var first = Label(Bars[0]);
+        Press(Bars[0]);
+        Is(Label(Bars[0]), "+" + first.Substring(1), "a section folds");
+        FromBag();
+        Is(Label(Bars[0])[0], '+', "and stays so");
+        Press(Bars[0]);
+        Is(Label(Bars[0]), first, "and unfolds");
+        Switch("Materials").isOn = false;
+        Is(Heads.Contains("Materials"), false, "a kind less");
+        Switch("Materials").isOn = true;
+
+        Press(Window.Find("Offset/Group"));
+        Is(Bars.Select(Label).Any(l => l.StartsWith("- Furnace (")), true, "by station");
+        Press(Window.Find("Offset/Group"));
+        Is(Bars.Count, 1, "one list");
+        Press(Window.Find("Offset/Sort"));
+        Is(Label(Window.Find("Offset/Sort")), "Sort: name", "another order");
+        var names = Rows.Select(r => r.outputTMP.text).ToList();
+        Is(names.SequenceEqual(names.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)), true, "by name");
+        for (var i = 0; i < 4; i++) Press(Window.Find("Offset/Sort"));
+        Is(Label(Window.Find("Offset/Sort")), "Sort: makeable first", "all the way round");
+        var kept = File.ReadAllText(Path.Combine(Path.Combine(Directory.GetCurrentDirectory(), "config"), CraftingBook.Plugin.Id + ".cfg"));
+        Is(kept.Contains("Group = None"), true, "remembered");
+
+        Search("copper ore");
+        Is(Row("Copper Bar") != null, true, "search by what it takes");
+    }
+
+    static void Going()
+    {
+        World();
+        var furnace = Live(FurnaceId);
+        FromBag();
+        Search("copper bar");
+        var book = Window;
+        Go("Copper Bar");
+        Is(ReferenceEquals(UIHandler.Instance.external, furnace.Ui.window), true, "the station opens right there");
+        Is(furnace.Ui.sortByInput.text, "Copper Bar", "at the recipe");
+        Is(book.gameObject.activeSelf, false, "the book is closed");
+        UIHandler.Instance.CloseExternalUI();
+        furnace.Ui.sortByInput.SetTextWithoutNotify("");
+        furnace.Interact(0);
+        Is(furnace.Ui.sortByInput.text, "", "only that once");
+
+        World();
+        Place(2, FurnaceId, 60, 120);
+        Place(1, FurnaceId, 6, 6);
+        FromBag();
+        Search("copper bar");
+        Is(Body("Copper Bar").Find("Where").GetComponent<TextMeshProUGUI>().text, "Nel'Vari", "on another farm");
+        Go("Copper Bar");
+        Is(QuestGuide.Plugin.led, "Make Copper Bar|Use the Furnace|-|NelvariFarm|10|28.28", "an arrow leads there");
+        Is(BookOpen, false, "closed");
+        QuestGuide.Plugin.can = false;
+        FromBag();
+        Search("copper bar");
+        Go("Copper Bar");
+        Is(Said, "The Furnace is on your farm in Nel'Vari", "or it is said");
+
+        World();
+        Hold(FurnaceId, 1);
+        FromBag();
+        Search("copper bar");
+        Go("Copper Bar");
+        Is(Said, "Your Furnace isn't placed: it is in your bag or a chest", "not placed");
+        Press(Window.Find("Offset/ExitButton (1)"));
+        Is(Window, null, "its X closes it");
+    }
+
+    static void FromStation()
+    {
+        World();
+        var furnace = Live(FurnaceId);
+        var table = Live(TableId);
+        table.Interact(0);
+        Press(table.Ui.sortByInput.transform.parent.Find(CraftingBook.Plugin.ButtonName));
+        Is(BookOpen, true, "the book opens from a station");
+        UIHandler.Instance.CloseExternalUI();
+        table.Interact(0);
+        table.Ui.sortByInput.SetTextWithoutNotify("Copper Bar");
+        table.Initialize(false);
+        var found = table.Ui.craftingPane.Find(CraftingBook.Plugin.ElsewhereName);
+        Is(Label(found), "Copper Bar: made at Furnace", "a search says which station has it");
+        Press(found);
+        Is(ReferenceEquals(UIHandler.Instance.external, furnace.Ui.window), true, "and opens it");
+        Is(furnace.Ui.sortByInput.text, "Copper Bar", "at the recipe");
+    }
+
+    static void Breaking()
+    {
+        World();
+        Live(FurnaceId);
+        PSS.Database.items[TableId] = new ItemData();
+        FromBag();
+        Is(Window, null, "no window to copy");
+        Call(plugin, "Update");
+        Is(Said, "Crafting Book: the crafting book is off, the game changed", "told once");
+        World();
+        Live(FurnaceId);
+        FromBag();
+        SceneSettingsManager.Instance = null;
+        FromBag();
+        Is(Window, null, "one that breaks while open closes");
+        World();
+        UIHandler.Instance = new UIHandler();
+        new TextMeshProUGUI { font = new TMP_FontAsset() }.transform.SetParent(UIHandler.Instance._inventoryUI.transform, false);
+        UIHandler.Instance.OpenInventory();
+        Is(UIHandler.InventoryOpen, true, "the bag opens whatever happens");
+    }
+
+    static int Main()
+    {
+        NoSpoilers();
+        ARow();
+        Filters();
+        Going();
+        FromStation();
+        Breaking();
+        return Done();
+    }
+}

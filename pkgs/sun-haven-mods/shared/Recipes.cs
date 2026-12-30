@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using UnityEngine;
 using Wish;
 
 namespace Shared
@@ -15,6 +16,17 @@ namespace Shared
         internal List<KeyValuePair<int, int>> Needs;
         internal List<string> Tokens;
         internal List<int> Stations;
+        internal int Type;
+        internal bool IsFood;
+        static Recipe game;
+
+        // How many of one of its needs the player's skills leave.
+        internal int Takes(KeyValuePair<int, int> need)
+        {
+            if (!game) game = ScriptableObject.CreateInstance<Recipe>();
+            game.recipeType = (RecipeType)Type;
+            return game.ModifiedAmount(need.Value, need.Key, Output, IsFood);
+        }
 
         // As the game's own window decides what to list.
         internal bool Unlocked
@@ -66,7 +78,7 @@ namespace Shared
                 {
                     Name = f[1], Output = Number(f[2]), Amount = Number(f[3]), Kind = f[4],
                     Needs = List(f[5]).Select(n => n.Split(':')).Where(n => char.IsDigit(n[0][0])).Select(n => new KeyValuePair<int, int>(Number(n[0]), Number(n[1]))).ToList(),
-                    Tokens = List(f[6]).ToList(), Stations = List(f[7]).Select(Number).ToList(),
+                    Tokens = List(f[6]).ToList(), Stations = List(f[7]).Select(Number).ToList(), Type = f[8][0] - '0', IsFood = f[8].EndsWith("f"),
                 });
         }
 

@@ -369,6 +369,7 @@ namespace Wish
     {
         // What a saved display holds. Bytes not in here can't be read.
         public static Dictionary<byte[], object> saved = new Dictionary<byte[], object>();
+        public int id { get; set; }
         public Vector3 center;
         public byte[] meta { get; set; }
         public Vector3Int Position { get; set; }
@@ -492,9 +493,32 @@ namespace Wish
         public Button cancelButton = new Button();
         public List<ItemImage> craftingQueueImages = new List<ItemImage> { new ItemImage(), new ItemImage() };
         public Toggle sortUseNearbyChests = new Toggle { targetGraphic = new Image(), graphic = new Image() };
+        public Transform craftingPane;
+        // Beside this list, as in the game.
+        public GameObject window;
         public float value;
+        static Transform Part(string name, Transform parent, Component of = null)
+        {
+            var part = of == null ? new GameObject(name).transform : of.transform;
+            part.gameObject.name = name;
+            part.SetParent(parent, false);
+            return part;
+        }
         public CraftingUI()
         {
+            window = new GameObject("UI");
+            window.SetActive(false);
+            var frame = Part("Offset", window.transform);
+            Part("Background", frame);
+            var note = Part("Filter", frame);
+            Part("SearchInput", Part("Filter", note), sortByInput);
+            Part("SortTitleTMP", note, new TextMeshProUGUI());
+            Part("Tabs", frame);
+            var panel = Part("ScrollPanel", frame);
+            craftingPane = Part("Content", Part("Scroll View", panel, new ScrollRect()));
+            Part("Title_Text", Part("Title", panel), titleText);
+            Part("ExitButton (1)", frame, new Button());
+            Part("ProgressStack", frame);
             screenProgressSlider.gameObject.name = "Bar";
             Vector2 at = new Vector2(0f, -35.5f);
             screenProgressSlider.transform.SetParent(new RectTransform(), false);
@@ -524,6 +548,10 @@ namespace Wish
             }
         }
         private CraftingUI craftingUI = new CraftingUI();
+        private GameObject ui;
+        private CraftingPanel _craftingPanelPrefab = new CraftingPanel();
+        public CraftingTable() { ui = craftingUI.window; }
+        public void Interact(int interactType) { UIHandler.Instance.OpenUI(ui, transform); OpenUI(); }
         public CraftingUI Ui { get { return craftingUI; } }
         public int fills;
         private List<Recipe> _craftingRecipes = new List<Recipe>();
@@ -771,18 +799,27 @@ namespace Wish
         public List<SerializedItemDataNamedAmount> input2 = new List<SerializedItemDataNamedAmount>();
         public SerializedItemDataNamedAmount output2;
         public bool isFood;
+        public RecipeType recipeType;
         public virtual List<SerializedItemDataNamedAmount> Input { get { return input2; } }
         public int cheaper;
         public virtual int ModifiedAmount(int amount, int input, int output, bool isFood) { return amount - cheaper; }
     }
 
+    public enum RecipeType { Normal, Anvil, Furnace, AdvancedFurnitureCrafter }
     public class SkillTomeRecipe : Recipe { }
 
     public class CraftingPanel : MonoBehaviour
     {
-        public Button buy20Button = new Button();
-        public TextMeshProUGUI buyButtonTMP = new TextMeshProUGUI { font = new TMP_FontAsset() };
-        public CraftingPanel() { buy20Button.transform.SetParent(new RectTransform(), false); }
+        public ItemImage input1Image = new ItemImage(), input2Image = new ItemImage(), input3Image = new ItemImage(), outputImage = new ItemImage();
+        public Button buyButton = new Button(), buy5Button = new Button(), buy20Button = new Button();
+        public TextMeshProUGUI buyButtonTMP = new TextMeshProUGUI { font = new TMP_FontAsset() }, outputTMP = new TextMeshProUGUI(), craftTimeTMP = new TextMeshProUGUI();
+        public CraftingPanel()
+        {
+            var body = new RectTransform();
+            body.gameObject.name = "Panel";
+            body.SetParent(transform, false);
+            foreach (var button in new[] { buyButton, buy5Button, buy20Button }) button.transform.SetParent(body, false);
+        }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void Initialize(CraftingTable craftingTable, Recipe recipe, float speedMultiplier = 1f, System.Action onFinishedInitializing = null) { }
     }
@@ -807,6 +844,8 @@ namespace Wish
 
     public class DecorationPositionData
     {
+        public virtual ushort x { get; set; }
+        public virtual ushort y { get; set; }
         public virtual int id { get; set; }
         public virtual byte[] meta { get; set; }
     }
@@ -982,6 +1021,9 @@ namespace Wish
 
     public class GameSave : SingletonBehaviour<GameSave>
     {
+        public static int Coins { get; set; }
+        public static int Orbs { get; set; }
+        public static int Tickets { get; set; }
         public WorldData CurrentWorld { get; set; }
         public GameSaveData CurrentSave { get; set; }
         public HashSet<string> progress = new HashSet<string>();
@@ -1071,12 +1113,35 @@ namespace Wish
         public bool AcceptingRewards;
     }
 
+    public interface IExternalUIHandler { }
     public class UIHandler : MonoBehaviour
     {
         public static UIHandler Instance;
         public static bool InventoryOpen { get; set; }
         public bool IsUIHidden { get; set; }
+        public GameObject _inventoryUI = new GameObject("Inventory");
         public void CloseInventory() { InventoryOpen = false; }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void OpenInventory(int majorPanel = 0, bool playAudio = true, bool forStableMode = false) { InventoryOpen = true; }
+        public GameObject external;
+        Transform home;
+        // Nothing opens over an open window, and one put away goes back where it came from.
+        public void OpenUI(GameObject ui, Transform parent, bool playAudio = true, bool animate = true, IExternalUIHandler externalUIHandler = null)
+        {
+            if (external != null) return;
+            external = ui;
+            home = parent;
+            ui.transform.SetParent(null, false);
+            ui.SetActive(true);
+        }
+        public void CloseExternalUI() { CloseExternalUI(external); }
+        public void CloseExternalUI(GameObject ui, bool playAudio = true)
+        {
+            if (external == null || ui != external) return;
+            external.transform.SetParent(home, false);
+            external.SetActive(false);
+            external = null;
+        }
     }
 
     public class QuestList : MonoBehaviour

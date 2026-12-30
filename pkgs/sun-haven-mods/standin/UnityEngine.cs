@@ -8,6 +8,8 @@ namespace UnityEngine
     {
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
+        public static implicit operator Vector2(Vector3 v) { return new Vector2(v.x, v.y); }
+        public static float Distance(Vector2 a, Vector2 b) { return (float)Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
     }
 
     public struct Vector3
@@ -47,15 +49,26 @@ namespace UnityEngine
     public class Object
     {
         public static List<Object> scene = new List<Object>();
-        public string name { get; set; }
+        public virtual string name { get; set; }
         public HideFlags hideFlags { get; set; }
         public bool destroyed;
         public static implicit operator bool(Object o) { return !ReferenceEquals(o, null) && !o.destroyed; }
         public static void Destroy(Object o) { o.destroyed = true; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object
         {
+            if (original is GameObject) return (T)(Object)Copy((GameObject)(Object)original, parent);
             var copy = (T)System.Activator.CreateInstance(original.GetType());
             ((Component)(Object)copy).transform.SetParent(parent, false);
+            return copy;
+        }
+        // Everything in it anew, which is enough for windows that are only looked at.
+        static GameObject Copy(GameObject original, Transform parent)
+        {
+            var copy = new GameObject(original.name + "(Clone)");
+            foreach (var c in new HashSet<object>(original.components.Values)) if (!(c is Transform)) copy.Add(c.GetType());
+            copy.SetActive(original.activeSelf);
+            foreach (var child in original.transform.children) Copy(child.gameObject, copy.transform).name = child.gameObject.name;
+            copy.transform.SetParent(parent, false);
             return copy;
         }
         public static T[] FindObjectsOfType<T>() where T : Object { return scene.FindAll(o => o is T && o).ConvertAll(o => (T)o).ToArray(); }
@@ -79,7 +92,7 @@ namespace UnityEngine
             foreach (var t in types) if (t != typeof(RectTransform)) Add(t);
         }
 
-        object Add(Type type)
+        internal object Add(Type type)
         {
             var c = (Component)Activator.CreateInstance(type);
             c.gameObject = this;
@@ -96,6 +109,7 @@ namespace UnityEngine
     public class Component : Object
     {
         GameObject owner;
+        public override string name { get { return gameObject.name; } set { gameObject.name = value; } }
         public GameObject gameObject
         {
             get
@@ -110,6 +124,11 @@ namespace UnityEngine
         public Transform transform { get { return gameObject.transform; } }
         public Dictionary<Type, object> components { get { return gameObject.components; } }
         public T GetComponent<T>() { return gameObject.GetComponent<T>(); }
+        public T GetComponentInParent<T>()
+        {
+            for (var at = transform; at != null; at = at.parent) if (at.GetComponent<T>() != null) return at.GetComponent<T>();
+            return default(T);
+        }
         public T[] GetComponentsInChildren<T>(bool includeInactive)
         {
             var found = new List<T>();
@@ -122,6 +141,9 @@ namespace UnityEngine
 
     public class Transform : Component
     {
+        public int childCount { get { return children.Count; } }
+        public Transform GetChild(int index) { return children[index]; }
+        public int GetSiblingIndex() { return parent == null ? 0 : parent.children.IndexOf(this); }
         internal readonly List<Transform> children = new List<Transform>();
         public Vector3 position { get; set; }
         public Vector3 localPosition { get; set; }

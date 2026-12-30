@@ -1,0 +1,315 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using PSS;
+using Shared;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Wish;
+
+namespace CraftingBook
+{
+    // The window: a copy of a station's own, with every known recipe in it.
+    static class Book
+    {
+        internal const string WindowName = "CraftingBook";
+        // Any table will do, they share their window.
+        const int SomeTable = 10684;
+        const int Batch = 30, StartOf = 5;
+        static readonly Vector2 middle = new Vector2(0.5f, 0.5f);
+
+        static FieldInfo tableUi, tableWindow, tablePanel;
+        static GameObject window;
+        static CraftingUI like;
+        static CraftingPanel rowLike;
+        static Transform pane;
+        static SunHavenInputField search;
+        static Dictionary<string, Toggle> switches;
+        static Transform sortButton, groupButton;
+        // How many more than the first few each section shows.
+        static readonly Dictionary<string, int> more = new Dictionary<string, int>();
+        static float refillAt;
+        static bool makeable, tracked, hidden;
+        static readonly HashSet<string> folded = new HashSet<string>();
+        static Func<string, bool> hides;
+        static Action recount;
+        static bool lookedForHider;
+
+        internal static void Start()
+        {
+            tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
+            tableWindow = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "ui"));
+            tablePanel = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_craftingPanelPrefab"));
+            window = null;
+            refillAt = 0f;
+            makeable = tracked = hidden = lookedForHider = false;
+            folded.Clear();
+        }
+
+        internal static bool IsOpen { get { return window && window.activeInHierarchy; } }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Open(string words = "")
+        {
+            if (window && rowLike)
+            {
+                Show(words);
+                return;
+            }
+            Drop();
+            Database.GetData(SomeTable, (ItemData item) => Plugin.Try(() =>
+            {
+                var table = item.useItem is Placeable ? ((Placeable)item.useItem).Decoration as CraftingTable : null;
+                if (!table) throw new MissingMemberException("no crafting table to copy the window of");
+                // The answer may come twice after two clicks.
+                if (!window) Build(table);
+                Show(words);
+            }), () => { });
+        }
+
+        static void Show(string words)
+        {
+            if (UIHandler.InventoryOpen) UIHandler.Instance.CloseInventory();
+            UIHandler.Instance.CloseExternalUI();
+            UIHandler.Instance.OpenUI(window, window.transform.parent);
+            search.SetTextWithoutNotify(words);
+            Known.Look();
+            if (!lookedForHider)
+            {
+                hides = Others.Find<Func<string, bool>>("RecipeHider.Plugin", "Hides");
+                recount = Others.Find<Action>("RecipeHider.Plugin", "Recount");
+            }
+            lookedForHider = true;
+            switches["Show hidden"].gameObject.SetActive(hides != null);
+            if (recount != null) recount();
+            Refill();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Close()
+        {
+            if (IsOpen) UIHandler.Instance.CloseExternalUI(window);
+        }
+
+        // The mod broke.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Drop()
+        {
+            Close();
+            if (window) UnityEngine.Object.Destroy(window.transform.parent.gameObject);
+            window = null;
+        }
+
+        // The same part in the copy: a station keeps the list of its window's parts outside of it.
+        static T Twin<T>(T part, Transform from, Transform to) where T : Component
+        {
+            var path = new Stack<int>();
+            for (var at = part.transform; at != from; at = at.parent)
+            {
+                if (!at) throw new MissingMemberException("a station's window lost " + part.name);
+                path.Push(at.GetSiblingIndex());
+            }
+            while (path.Count > 0) to = to.GetChild(path.Pop());
+            return to.GetComponent<T>();
+        }
+
+        static bool Under(Transform part, Transform top)
+        {
+            for (; part; part = part.parent) if (part == top) return true;
+            return false;
+        }
+
+        static void Build(CraftingTable table)
+        {
+            like = (CraftingUI)tableUi.GetValue(table);
+            rowLike = (CraftingPanel)tablePanel.GetValue(table);
+            var from = ((GameObject)tableWindow.GetValue(table)).transform;
+            // Where the game puts the window back on closing. Off with the window, not with the copy still in the works.
+            var home = new GameObject(WindowName);
+            home.transform.SetParent(UIHandler.Instance.transform, false);
+            var copy = UnityEngine.Object.Instantiate(from.gameObject, home.transform);
+            copy.SetActive(false);
+            copy.name = WindowName;
+            pane = Twin(like.craftingPane, from, copy.transform);
+            search = Twin(like.sortByInput, from, copy.transform);
+            var title = Twin(like.titleText, from, copy.transform);
+            title.text = "All Recipes";
+            var note = search.transform.parent.parent;
+            var frame = note.parent;
+            for (var i = 0; i < frame.childCount; i++)
+            {
+                var part = frame.GetChild(i);
+                var exit = part.name.StartsWith("ExitButton", StringComparison.Ordinal);
+                part.gameObject.SetActive(exit || part.name.StartsWith("Background", StringComparison.Ordinal) || part == note || Under(pane, part) || Under(title.transform, part));
+                if (!exit) continue;
+                // The copied one closes the table it came from.
+                var button = part.GetComponent<Button>();
+                button.onClick = new Button.ButtonClickedEvent();
+                button.onClick.AddListener(() => Plugin.Try(Close));
+            }
+            for (var i = 0; i < note.childCount; i++) note.GetChild(i).gameObject.SetActive(Under(search.transform, note.GetChild(i)));
+            search.onValueChanged = new SunHavenInputField.OnChangeEvent();
+            search.onValueChanged.AddListener(words => refillAt = Time.unscaledTime + 0.2f);
+
+            var words13 = like.sortUseNearbyChests.GetComponentsInChildren<TextMeshProUGUI>(true).First();
+            switches = new Dictionary<string, Toggle>();
+            Heading("Show", note, 120f, words13);
+            Switch("Can make now", note, 98f, on => makeable = on);
+            Switch("Tracked", note, 83f, on => tracked = on);
+            Switch("Show hidden", note, 68f, on => hidden = on);
+            Heading("Kinds", note, 42f, words13);
+            for (var i = 0; i < Listing.Kinds.Length; i++)
+            {
+                var kind = Listing.Kinds[i];
+                Switch(kind, note, 20f - 15f * i, on => Plugin.Kinds[kind].Value = on).SetIsOnWithoutNotify(Plugin.Kinds[kind].Value);
+            }
+            // The strip under the list, empty in a station's window too.
+            sortButton = Vanilla.Button("Sort", frame, middle, new Vector2(-56f, -174f), new Vector2(170f, 20f), rowLike.buyButtonTMP, 12f, () => Plugin.Try(() =>
+            {
+                Plugin.Sort.Value = (Sorting)(((int)Plugin.Sort.Value + 1) % 5);
+                Refill();
+            }));
+            groupButton = Vanilla.Button("Group", frame, middle, new Vector2(120f, -174f), new Vector2(170f, 20f), rowLike.buyButtonTMP, 12f, () => Plugin.Try(() =>
+            {
+                Plugin.Group.Value = (Grouping)(((int)Plugin.Group.Value + 1) % 3);
+                Refill();
+            }));
+            window = copy;
+        }
+
+        static void Heading(string text, Transform note, float y, TMP_Text font)
+        {
+            var label = Vanilla.Label(text + " heading", note, middle, new Vector2(0f, y), new Vector2(140f, 20f), font, 16f);
+            label.alignment = TextAlignmentOptions.Center;
+            label.text = text;
+        }
+
+        static Toggle Switch(string name, Transform note, float y, Action<bool> change)
+        {
+            var toggle = Switches.Add(name, name, like.sortUseNearbyChests, note, 13f, on => Plugin.Try(() =>
+            {
+                change(on);
+                Refill();
+            }));
+            toggle.GetComponent<RectTransform>().anchoredPosition = new Vector2(-49.5f, y);
+            return switches[name] = toggle;
+        }
+
+        internal static void Tick()
+        {
+            if (refillAt == 0f || Time.unscaledTime < refillAt) return;
+            refillAt = 0f;
+            if (IsOpen) Refill();
+        }
+
+        static void Refill()
+        {
+            more.Clear();
+            Fill();
+            var scroll = pane.GetComponentInParent<ScrollRect>();
+            if (scroll) scroll.verticalNormalizedPosition = 1f;
+        }
+
+        static bool Also(Craft craft)
+        {
+            if (tracked && !Player.Instance.QuestList.questLog.ContainsKey("TrackAnything recipe " + craft.Name)) return false;
+            // Search finds what is hidden, as in a station.
+            return hides == null || hidden || search.text.Trim() != "" || !hides(craft.Name);
+        }
+
+        static void Fill()
+        {
+            for (var i = pane.childCount - 1; i >= 0; i--)
+            {
+                var old = pane.GetChild(i).gameObject;
+                // Gone at the end of the frame, and out of the layout at once.
+                old.SetActive(false);
+                UnityEngine.Object.Destroy(old);
+            }
+            Text(sortButton).text = "Sort: " + new[] { "makeable first", "name", "price", "rarity", "game's order" }[(int)Plugin.Sort.Value];
+            Text(groupButton).text = "Group: " + new[] { "kind", "station", "none" }[(int)Plugin.Group.Value];
+            var any = false;
+            foreach (var section in Listing.Of(Known.Crafts, search.text, k => Plugin.Kinds[k].Value, makeable, Also, Plugin.Sort.Value, Plugin.Group.Value))
+            {
+                any |= section.Crafts.Count > 0;
+                var name = section.Name;
+                var closed = name != "" && folded.Contains(name);
+                if (name != "") Bar((closed ? "+ " : "- ") + name + " (" + section.Crafts.Count + ")", () =>
+                {
+                    if (!folded.Remove(name)) folded.Add(name);
+                    Fill();
+                });
+                if (closed) continue;
+                int extra;
+                more.TryGetValue(name, out extra);
+                // Only the first few of a section, so a long one doesn't bury the next.
+                var room = extra + (name == "" ? Batch : StartOf);
+                foreach (var craft in section.Crafts.Take(room)) Row(craft);
+                if (section.Crafts.Count > room) Bar("Show more (" + (section.Crafts.Count - room) + ")", () =>
+                {
+                    more[name] = extra + Batch;
+                    Fill();
+                });
+            }
+            if (!any) Bar("Nothing here. Search finds every recipe you know.", () => { });
+        }
+
+        static TextMeshProUGUI Text(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>(); }
+
+        static void Bar(string text, Action click)
+        {
+            var bar = Vanilla.Button("Bar", pane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 20f), rowLike.buyButtonTMP, 13f, () => Plugin.Try(click));
+            Text(bar).text = text;
+        }
+
+        static void Row(Craft craft)
+        {
+            var row = UnityEngine.Object.Instantiate(rowLike, pane);
+            row.name = craft.Name;
+            foreach (var button in new[] { row.buyButton, row.buy5Button, row.buy20Button }) button.gameObject.SetActive(false);
+            row.craftTimeTMP.gameObject.SetActive(false);
+            var body = row.buyButton.transform.parent;
+            var clock = body.Find("TimerImage");
+            if (clock) clock.gameObject.SetActive(false);
+            row.outputTMP.text = Known.Name(craft.Output);
+            Picture(row.outputImage, craft.Output, craft.Amount > 1 ? craft.Amount.ToString() : "", craft.Amount, false);
+            var inputs = new[] { row.input1Image, row.input2Image, row.input3Image };
+            for (var i = 0; i < inputs.Length; i++)
+            {
+                if (i >= craft.Needs.Count)
+                {
+                    inputs[i].Initialize(new NormalItem(0));
+                    inputs[i].SetAmount("", 1);
+                    inputs[i].CanHover = false;
+                    continue;
+                }
+                var takes = craft.Takes(craft.Needs[i]);
+                var have = Known.Have(craft.Needs[i].Key);
+                Picture(inputs[i], craft.Needs[i].Key, have.ToString("N0") + "/" + takes.ToString("N0"), takes, have < takes);
+            }
+            var station = Known.At(craft);
+            Text(Vanilla.Button("Go", body, middle, new Vector2(126f, 5f), new Vector2(88f, 18f), row.buyButtonTMP, 10f, () => Plugin.Try(() => Plugin.Go(craft)))).text = station.Name;
+            var where = Vanilla.Label("Where", body, middle, new Vector2(126f, -12f), new Vector2(88f, 12f), row.buyButtonTMP, 9f);
+            where.alignment = TextAlignmentOptions.Center;
+            where.color = Color.white;
+            where.text = station.Reach == Reach.Here ? "<color=" + Vanilla.Green + ">right here</color>"
+                : station.Reach == Reach.Placed ? station.Farm.Name : station.Reach == Reach.Held ? "not placed" : station.Reach == Reach.Seen ? "elsewhere" : "not made yet";
+        }
+
+        static void Picture(ItemImage image, int id, string text, int amount, bool lacking)
+        {
+            image.SetAmount(text, amount);
+            image.SetDisabled(lacking);
+            Database.GetData(id, (ItemData item) => Plugin.Try(() =>
+            {
+                if (!image) return;
+                image.Initialize(item.GetItem());
+                image.SetAmount(text, amount);
+            }), () => { });
+        }
+    }
+}

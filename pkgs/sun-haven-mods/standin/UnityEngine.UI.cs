@@ -20,6 +20,8 @@ namespace UnityEngine.UI
     }
     public class Selectable : MonoBehaviour { public Graphic targetGraphic { get; set; } public bool interactable { get; set; } }
 
+    public class ScrollRect : MonoBehaviour { public float verticalNormalizedPosition { get; set; } }
+
     public class Toggle : Selectable
     {
         public class ToggleEvent : UnityEvent<bool> { }

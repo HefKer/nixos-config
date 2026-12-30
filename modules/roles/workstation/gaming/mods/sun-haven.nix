@@ -233,6 +233,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # One window with every recipe the player can know of, by kind or station, which opens the station or leads to it.
+    crafting-book = {
+      own = "CraftingBook";
+      side = "client";
+      type = "qol";
+      # Its search waits for a pause in typing on an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Finished crafts go into a chest that already holds that item, bonuses included.
     crafts-to-chest = {
       own = "CraftsToChest";

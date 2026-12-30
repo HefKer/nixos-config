@@ -1,0 +1,172 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using Shared;
+using TMPro;
+using UnityEngine;
+using Wish;
+
+namespace CraftingBook
+{
+    [BepInPlugin(Id, Name, "1.0.0")]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Id = "hefker.sunhaven.craftingbook";
+        public const string Name = "Crafting Book";
+        public const string ButtonName = "CraftingBookButton", ElsewhereName = "CraftingBookElsewhere";
+
+        const string Whole = "the crafting book";
+        const int MostElsewhere = 5;
+
+        static Parts parts;
+        internal static Dictionary<string, ConfigEntry<bool>> Kinds;
+        internal static ConfigEntry<Sorting> Sort;
+        internal static ConfigEntry<Grouping> Group;
+        static FieldInfo tableUi, tablePanels;
+        // What to search for in the station about to open, and until when.
+        static string wanted;
+        static float wantedUntil;
+
+        void Awake()
+        {
+            parts = new Parts(Name, Logger);
+            wanted = null;
+            Kinds = new Dictionary<string, ConfigEntry<bool>>();
+            foreach (var kind in Listing.Kinds) Kinds[kind] = Config.Bind("Kinds", kind, kind != "Furniture", "The book lists these. Its own switches change this, and search finds every kind.");
+            Sort = Config.Bind("List", "Sort", Sorting.Makeable, "What comes first. The button under the list changes this.");
+            Group = Config.Bind("List", "Group", Grouping.Kind, "How the list is divided. The button under the list changes this.");
+            parts.Start(Whole, () =>
+            {
+                Known.Start();
+                Book.Start();
+                tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
+                tablePanels = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingPanels"));
+                var open = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "OpenUI"));
+                var fill = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "InitializeCraftingPanelsRoutine"));
+                var bag = Parts.Need(AccessTools.DeclaredMethod(typeof(UIHandler), "OpenInventory"));
+                var harmony = new Harmony(Id);
+                harmony.Patch(open, postfix: Parts.Patch(typeof(Plugin), "AfterOpen"));
+                harmony.Patch(fill, postfix: Parts.Patch(typeof(Plugin), "AfterFill"));
+                harmony.Patch(bag, postfix: Parts.Patch(typeof(Plugin), "AfterBag"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Whole));
+        }
+
+        void Update()
+        {
+            parts.Tell();
+            Try(Book.Tick);
+        }
+
+        internal static void Try(Action action)
+        {
+            if (parts.Off(Whole)) return;
+            try { action(); }
+            catch (Exception e)
+            {
+                parts.TurnOff(Whole, e);
+                try { Book.Drop(); }
+                catch (Exception) { }
+            }
+        }
+
+        static void AfterBag(UIHandler __instance) { Try(() => AddToBag(__instance)); }
+
+        // Between the bag's sorting and its trash can.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void AddToBag(UIHandler ui)
+        {
+            var row = ui._inventoryUI.transform.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "UtilityButtons");
+            if (!row) throw new MissingMemberException("the bag has no row of buttons");
+            if (row.Find(ButtonName)) return;
+            var font = ui._inventoryUI.transform.GetComponentsInChildren<TextMeshProUGUI>(true).First();
+            AddButton(row, new Vector2(-13f, -63f), new Vector2(92f, 20f), font);
+        }
+
+        static void AddButton(Transform row, Vector2 at, Vector2 size, TMP_Text font)
+        {
+            var button = Vanilla.Button(ButtonName, row, new Vector2(0.5f, 0.5f), at, size, font, 12f, () => Try(() => Book.Open()));
+            button.Find("Label").GetComponent<TextMeshProUGUI>().text = "All recipes";
+        }
+
+        static void AfterOpen(CraftingTable __instance) { Try(() => InStation(__instance)); }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void InStation(CraftingTable table)
+        {
+            Known.Opened(table.id);
+            var ui = (CraftingUI)tableUi.GetValue(table);
+            var box = ui.sortByInput.transform.parent;
+            // Left of the search box, past the tabs some stations have.
+            if (!box.Find(ButtonName)) AddButton(box, new Vector2(-108f, 0f), new Vector2(66f, 18f), ui.titleText);
+            if (wanted != null && Time.unscaledTime < wantedUntil) ui.sortByInput.text = wanted;
+            wanted = null;
+        }
+
+        // To where it is made.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void Go(Craft craft)
+        {
+            var station = Known.At(craft);
+            var item = Known.Name(craft.Output);
+            if (station.Reach == Reach.Here && station.Table)
+            {
+                CloseWindows();
+                wanted = item;
+                // Finished crafts drop out first, which takes a moment.
+                wantedUntil = Time.unscaledTime + 10f;
+                station.Table.Interact(0);
+                return;
+            }
+            if (station.Reach == Reach.Placed)
+            {
+                var lead = Others.Find<Func<string, string, string, string, float, float, bool>>("QuestGuide.Plugin", "Lead");
+                CloseWindows();
+                if (lead == null || !lead("Make " + item, "Use the " + station.Name, null, station.Scene, station.X, station.Y)) Say("The " + station.Name + " is on your farm in " + station.Farm.Name);
+                return;
+            }
+            if (station.Reach == Reach.Held) Say("Your " + station.Name + " isn't placed: it is in your bag or a chest");
+            else if (station.Reach == Reach.Seen) Say("You used the " + station.Name + " somewhere else, not on a farm of yours");
+            else Book.Open(station.Name);
+        }
+
+        static void CloseWindows()
+        {
+            Book.Close();
+            UIHandler.Instance.CloseExternalUI();
+        }
+
+        static void Say(string text) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(text); }
+
+        static void AfterFill(CraftingTable __instance, ref IEnumerator __result) { __result = Fill(__instance, __result); }
+
+        static IEnumerator Fill(CraftingTable table, IEnumerator game)
+        {
+            while (game.MoveNext()) yield return game.Current;
+            Try(() => Elsewhere(table));
+        }
+
+        // A search that finds nothing here says which station has it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Elsewhere(CraftingTable table)
+        {
+            var ui = (CraftingUI)tableUi.GetValue(table);
+            var words = (ui.sortByInput.text ?? "").Trim();
+            if (words.Length < 3 || ((ICollection)tablePanels.GetValue(table)).Count > 0) return;
+            Known.Look();
+            var found = Known.Crafts.Where(c => Known.Name(c.Output).IndexOf(words, StringComparison.CurrentCultureIgnoreCase) >= 0 && !c.Stations.Contains(table.id)).Take(MostElsewhere);
+            foreach (var craft in found)
+            {
+                var one = craft;
+                var button = Vanilla.Button(ElsewhereName, ui.craftingPane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 22f), ui.titleText, 12f, () => Try(() => Go(one)));
+                button.Find("Label").GetComponent<TextMeshProUGUI>().text = Known.Name(craft.Output) + ": made at " + Known.At(craft).Name;
+            }
+        }
+    }
+}

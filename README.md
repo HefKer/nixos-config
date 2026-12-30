@@ -973,6 +973,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   and what you track or can make now comes first:
   [`pkgs/sun-haven-mods/mods/RecipeHider/`](pkgs/sun-haven-mods/mods/RecipeHider/)
 
+- <a id="sun-haven-crafting-book"></a>**A Sun Haven mod with every recipe in one window.** From the bag
+  or any station: search, filter by kind, sort, and group by kind or station. A row shows what you have
+  of what it takes and where it is made; a click opens that station right there, or
+  [leads you to it](#sun-haven-quest-guide). It lists only stations you have, have used or could make,
+  so nothing later in the game is given away. A station's own search that finds nothing says who makes it:
+  [`pkgs/sun-haven-mods/mods/CraftingBook/`](pkgs/sun-haven-mods/mods/CraftingBook/)
+
 - <a id="own-mods-skill"></a>**Rules an agent follows when it writes your mods.** A
   bundled `own-mods` skill covers any program that loads others' code, with a short
   file each for Palworld, Sun Haven, Vesktop and Minecraft. A bind is the last resort after acting
