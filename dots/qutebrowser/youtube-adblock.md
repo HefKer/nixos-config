@@ -42,6 +42,15 @@ YouTube enforces mainly on signed-in sessions. A private window playing
 therefore says "signed out", not "the scripts are innocent": greasemonkey
 scripts run in private windows too.
 
+## Not ad blocking: videos that stop after about a minute
+
+"Something went wrong. Refresh or try again later" at 45-60 s, with
+`playabilityStatus` still `OK`, is YouTube's browser attestation failing, not
+this page's subject (since December 2026). It happens with no userscripts, no
+adblock and no proxy, in a bare QtWebEngine window and in stock Chromium, so
+don't bisect the scripts for it. mpv (`emm`) plays past it. What was tried, what
+wasn't and the probe scripts: HefKer/nixos-issues#533.
+
 ## Finding a new trigger
 
 Bisect in a throwaway qutebrowser instance on a copy of the profile, so the
