@@ -82,10 +82,20 @@ namespace Wish
         public void SetPlayer(Player p) { player = p; }
     }
 
+    public enum HitType { Normal, Projectile, Scythe }
+
+    public class DamageSource : MonoBehaviour
+    {
+        protected HitType _hitType;
+        public DamageSource(HitType hit) { _hitType = hit; }
+    }
+
     public class Weapon : UseItem
     {
-        protected WeaponType _weaponType;
-        public void SetType(WeaponType t) { _weaponType = t; }
+        // The game's scythe is a sword here too: only what it hits with tells them apart.
+        protected WeaponType _weaponType = WeaponType.Sword;
+        protected System.Collections.Generic.List<DamageSource> _damageSources = new System.Collections.Generic.List<DamageSource>();
+        public void Hits(HitType hit) { _damageSources.Add(new DamageSource(hit)); }
         public virtual float AttackSpeed() { return 1.2f; }
     }
 

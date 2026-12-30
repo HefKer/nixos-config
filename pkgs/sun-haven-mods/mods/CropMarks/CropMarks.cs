@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Shared;
 using UnityEngine;
 using Wish;
@@ -29,7 +27,6 @@ namespace CropMarks
 
         static Parts parts;
         static ConfigEntry<bool> showDry, showRipe;
-        static FieldInfo weaponType;
         static Dictionary<Crop, SpriteRenderer> marks;
         static string showing;
         static float nextLook;
@@ -42,7 +39,7 @@ namespace CropMarks
             nextLook = 0f;
             showDry = Config.Bind("Crops", "Mark dry ones", true, "With the watering can in hand, crops that still need water stand on blue.");
             showRipe = Config.Bind("Crops", "Mark ripe ones", true, "With a scythe in hand, crops ready to harvest stand on gold.");
-            parts.Start(Ripe, () => weaponType = Parts.Need(AccessTools.DeclaredField(typeof(Weapon), "_weaponType")));
+            parts.Start(Ripe, Field.Start);
             Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value));
         }
 
@@ -76,7 +73,8 @@ namespace CropMarks
             if (Cutscene.Active || UIHandler.Instance && UIHandler.Instance.IsUIHidden) return null;
             var held = Player.Instance.UseItem;
             if (held is WateringCan) return showDry.Value && !parts.Off(Dry) ? Dry : null;
-            return held is Weapon && showRipe.Value && !parts.Off(Ripe) && (WeaponType)weaponType.GetValue(held) == WeaponType.Scythe ? Ripe : null;
+            var weapon = held as Weapon;
+            return weapon && showRipe.Value && !parts.Off(Ripe) && Field.IsScythe(weapon) ? Ripe : null;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -100,7 +98,6 @@ namespace CropMarks
             }
         }
 
-        // Soil never dries, so this is a crop not watered since it was planted.
         static bool Thirsty(Crop crop)
         {
             return !crop.CheckGrowth && SingletonBehaviour<TileManager>.Instance.IsWaterable(new Vector2Int(crop.Position.x / Tile, crop.Position.y / Tile));
@@ -120,7 +117,7 @@ namespace CropMarks
             // Flat on the ground below plants, where the game draws its own placement grid.
             var center = crop.RealCenter;
             var corner = crop.transform.position;
-            place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - 0.015f, center.z - corner.z - 0.015f);
+            place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - Field.Above, center.z - corner.z - Field.Above);
             place.localScale = new Vector3(1f, Tilt, 1f);
             mark.sortingOrder = -1;
             return mark;

@@ -55,7 +55,7 @@ static class Test
         Near(area.size.x, 11f, "five tiles each way and its own");
         Near(area.size.y, 11f, "as deep as wide");
         Near(area.transform.localPosition.x, 0.5f, "around its middle");
-        Near(area.transform.localPosition.y, 0.685f, "on the ground");
+        Is(area.transform.localPosition.z < -0.021f && area.transform.localPosition.z > -0.042f, true, "over every layer of soil, under the plants");
         Near(area.transform.localScale.y, 1.4142135f, "tilted like the ground");
         Is(area.sortingOrder, -1, "under the plants");
         Is(area.drawMode, SpriteDrawMode.Sliced, "its edge stays thin");

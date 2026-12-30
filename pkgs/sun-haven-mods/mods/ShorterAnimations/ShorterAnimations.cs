@@ -36,6 +36,7 @@ namespace ShorterAnimations
             var harmony = new Harmony(Id);
             parts.Start(Tools, () =>
             {
+                Field.Start();
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Weapon), "AttackSpeed")), postfix: Parts.Patch(typeof(Plugin), "AfterWeaponSpeed"));
                 // Filling the can answers a fixed speed without asking Weapon.
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(WateringCan), "AttackSpeed")), postfix: Parts.Patch(typeof(Plugin), "AfterCanSpeed"));
@@ -50,10 +51,10 @@ namespace ShorterAnimations
 
         void Update() { parts.Tell(); }
 
-        static void AfterWeaponSpeed(Weapon __instance, WeaponType ____weaponType, ref float __result)
+        static void AfterWeaponSpeed(Weapon __instance, ref float __result)
         {
             if (parts.Off(Tools) || __instance is WateringCan || __instance is FishingRod) return;
-            if (__instance is Tool || ____weaponType == WeaponType.Scythe) Speed(__instance, ref __result);
+            if (__instance is Tool || Field.IsScythe(__instance)) Speed(__instance, ref __result);
         }
 
         static void AfterCanSpeed(WateringCan __instance, ref float __result)

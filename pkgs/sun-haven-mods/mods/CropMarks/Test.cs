@@ -45,15 +45,15 @@ static class Test
         return Look();
     }
 
-    static Sword Blade(WeaponType type)
+    static Sword Blade(HitType hit)
     {
         var blade = new Sword();
-        blade.SetType(type);
+        blade.Hits(hit);
         return blade;
     }
 
     static readonly WateringCan can = new WateringCan();
-    static readonly Sword scythe = Blade(WeaponType.Scythe);
+    static readonly Sword scythe = Blade(HitType.Scythe);
 
     static void Watering()
     {
@@ -62,7 +62,9 @@ static class Test
         Is(With(can), "blue", "dry, at once");
         var mark = crop.transform.Find(CropMarks.Plugin.MarkName);
         Near(mark.localPosition.x, 0.5f, "in the middle of its tile");
-        Near(mark.localPosition.y, 0.685f, "on the ground");
+        // The game's highest soil layer, water, lies 0.02 up; a plant's first pixel is 0.042.
+        Is(mark.localPosition.z < -0.021f && mark.localPosition.z > -0.042f, true, "over every layer of soil, under the plant");
+        Near(mark.localPosition.y, 0.7f + mark.localPosition.z, "where the camera sees it in place");
         Is(mark.GetComponent<SpriteRenderer>().sortingOrder, -1, "under the plant");
         TileManager.Instance.dry.Clear();
         Is(With(can), "plain", "gone as soon as it is watered");
@@ -89,7 +91,7 @@ static class Test
         crop.grown = true;
         Is(With(scythe), "gold", "ripe");
         Is(With(can), "plain", "the can shows only dry ones");
-        Is(With(Blade(WeaponType.Sword)), "plain", "a sword is no scythe");
+        Is(With(Blade(HitType.Normal)), "plain", "a sword is no scythe");
         crop.data.frozen = true;
         Is(With(scythe), "plain", "frozen");
         crop.data.frozen = false;

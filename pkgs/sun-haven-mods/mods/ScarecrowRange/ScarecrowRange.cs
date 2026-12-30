@@ -87,7 +87,7 @@ namespace ScarecrowRange
             // Flat on the ground below plants, where the game draws its own placement grid.
             var center = scarecrow.RealCenter;
             var corner = scarecrow.transform.position;
-            place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - 0.015f, center.z - corner.z - 0.015f);
+            place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - Field.Above, center.z - corner.z - Field.Above);
             place.localScale = new Vector3(1f, Tilt, 1f);
             area.sortingOrder = -1;
             area.sprite = Square.Outline;

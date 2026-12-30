@@ -9,11 +9,11 @@ static class Test
         return Launch<ShorterAnimations.Plugin>(ShorterAnimations.Plugin.Id, settings);
     }
 
-    static T Held<T>(Player by, WeaponType type = WeaponType.None) where T : Weapon, new()
+    static T Held<T>(Player by, HitType hit = HitType.Normal) where T : Weapon, new()
     {
         var w = new T();
         w.SetPlayer(by);
-        w.SetType(type);
+        w.Hits(hit);
         return w;
     }
 
@@ -38,8 +38,8 @@ static class Test
         Launch("");
         var me = Player.Instance = new Player();
         Near(Held<Pickaxe>(me).AttackSpeed(), 2.4f, "pickaxe doubles, on top of the player's own bonuses");
-        Near(Held<Sword>(me, WeaponType.Scythe).AttackSpeed(), 2.4f, "scythe doubles");
-        Near(Held<Sword>(me, WeaponType.Sword).AttackSpeed(), 1.2f, "sword keeps its speed");
+        Near(Held<Sword>(me, HitType.Scythe).AttackSpeed(), 2.4f, "scythe doubles");
+        Near(Held<Sword>(me).AttackSpeed(), 1.2f, "sword keeps its speed");
         Near(Held<FishingRod>(me).AttackSpeed(), 1.2f, "rod keeps its speed");
         Near(Held<Pickaxe>(new Player()).AttackSpeed(), 1.2f, "another player's pickaxe keeps its speed");
         Near(Held<Pickaxe>(null).AttackSpeed(), 1.2f, "a tool nobody holds keeps its speed");
