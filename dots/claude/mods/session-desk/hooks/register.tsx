@@ -16,6 +16,7 @@ const keep = atom({ plugin: 'session-desk', key: 'keep' } as const, { until: nul
 // Moves once a minute, so what shows a time left is drawn again.
 const now = atom({ plugin: 'session-desk', key: 'now' } as const, 0)
 const isPicking = atom({ plugin: 'session-desk', key: 'isPicking' } as const, false)
+const isDoneShown = atom({ plugin: 'session-desk', key: 'isDoneShown' } as const, false)
 
 /** `2h`, `90m`, `1h30m` or `1.5h` in milliseconds; null for anything else. */
 export const parseSpan = (text: string): number | null => {
@@ -312,6 +313,7 @@ export const register: Register = on => {
     const list = await read($, steps)
     const open = list.filter(step => !step.isDone)
     const done = list.filter(step => step.isDone)
+    const isShown = await read($, isDoneShown)
     const mark = (id: number, isDone: boolean) => update($, steps, all => all.map(step => (step.id === id ? { ...step, isDone } : step)), { lasts: 'transcript' })
 
     return (
@@ -330,8 +332,10 @@ export const register: Register = on => {
         </Box>
         {done.length > 0 && (
           <Box flexDirection="column" gap="sm">
-            <Text bold>Done</Text>
-            {done.map(step => (
+            <Box>
+              <Button key="done" label={`${isShown ? 'Hide' : 'Show'} ${done.length} done`} dimColor onPress={() => update($, isDoneShown, shown => !shown)} />
+            </Box>
+            {isShown && done.map(step => (
               <Box justifyContent="space-between" alignItems="center" gap="sm">
                 <Box flexShrink={1}>
                   <Text dimColor>{step.text}</Text>

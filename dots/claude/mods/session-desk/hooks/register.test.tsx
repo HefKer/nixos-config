@@ -103,6 +103,8 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   const pane = await $.ui.mount({ plugin: 'session-desk', component: 'Pane', requestId: 'session-desk', surface: 'desktop', props: PANE_PROPS })
   await pane.press({ key: 'done-1' })
   expect(await pane.find({ type: 'Text', text: /Nothing left/ })).toBeDefined()
+  expect(await pane.find({ type: 'Button', key: 'undo-1' })).toBeUndefined()
+  await pane.press({ key: 'done' })
   await pane.press({ key: 'undo-1' })
   expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
   await row.press({ key: 'keep' })
