@@ -167,6 +167,8 @@ namespace Wish
     public class QuestAsset : ScriptableObject
     {
         public QuestType questType;
+        public bool repeatable;
+        public List<SerializedItemDataAmount> removeItemsOnComplete2 = new List<SerializedItemDataAmount>();
         public string questName = "";
         public string npcToTurnInTo = "Kitty";
         public string keyOverrideTurnInText = "", overrideTurnInText = "";
@@ -752,6 +754,7 @@ namespace Wish
         public bool droppedItemThisFrame;
         public int pickedUp;
         public static Inventory ExternalInventory { get; set; }
+        public static Inventory PrimaryInventory { get; set; }
         public void Click(UIMoveType type) { ClickIcon(type); }
         private void ClickIcon(UIMoveType uiMoveType) { pickedUp++; }
         private static ItemIcon _currentHoveredIcon;
@@ -966,6 +969,7 @@ namespace Wish
     public class QuestManager : SingletonBehaviour<QuestManager>
     {
         private Dictionary<string, QuestAsset> questDictionary = new Dictionary<string, QuestAsset>();
+        public void Add(QuestAsset quest) { questDictionary[quest.name] = quest; }
         public QuestAsset GetQuest(string name) { QuestAsset q; return questDictionary.TryGetValue(name, out q) ? q : null; }
     }
 
@@ -1026,6 +1030,7 @@ namespace Wish
             abandoned++;
         }
         public void ReloadQuestList() { quests = new List<QuestBundle>(questLog.Values); }
+        public bool QuestComplete(string quest) { return questLog.ContainsKey(quest) ? questLog[quest].complete : GameSave.Instance.GetProgressBoolCharacter(quest); }
         public bool HasQuest(string quest) { return questLog.ContainsKey(quest); }
         public Quest GetQuest(string quest) { return questLog[quest].quest; }
 

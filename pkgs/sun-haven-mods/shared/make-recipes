@@ -1,0 +1,165 @@
+#!/usr/bin/env -S uv run --quiet --no-project --script
+# /// script
+# dependencies = ["UnityPy", "TypeTreeGeneratorAPI"]
+# ///
+"""make-recipes DECOMPILED [GAME]: writes recipes.txt, what every crafting station makes, from the installed game.
+
+DECOMPILED is `ilspycmd -p -o DECOMPILED "<Managed>/SunHaven.Core.dll"`; it says which class is a kind of which.
+"""
+import collections
+import glob
+import multiprocessing
+import os
+import re
+import sys
+
+import UnityPy
+from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
+
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+data = (sys.argv[2] if len(sys.argv) > 2 else "/games/steam/steamapps/common/Sun Haven") + "/Sun Haven_Data"
+parent = {}
+for path in glob.glob(sys.argv[1] + "/Wish/*.cs"):
+    cls = os.path.basename(path)[:-3]
+    if m := re.search(rf"class {cls} : (\w+)", open(path, errors="replace").read()):
+        parent[cls] = m[1]
+
+
+def is_a(cls, bases):
+    while cls not in bases and cls in parent:
+        cls = parent[cls]
+    return cls in bases
+
+
+READ = {"ItemData", "UseItem", "CraftingTable", "RecipeList", "Recipe", "Progress", "QuestAsset"}
+
+
+def script_names(files):
+    """Scripts keep one id across files, but only some files hold the script itself."""
+    names = {}
+    for o in UnityPy.load(*files).objects:
+        if o.type.name == "MonoBehaviour":
+            script = o.parse_monobehaviour_head().m_Script
+            if script.m_PathID not in names:
+                try:
+                    names[script.m_PathID] = script.read().m_ClassName
+                except Exception:
+                    pass
+    return names
+
+
+def resolve(file, v):
+    if isinstance(v, dict):
+        if set(v) == {"m_FileID", "m_PathID"}:
+            i = v["m_FileID"]
+            if not v["m_PathID"] or i > len(file.externals):
+                return None
+            return f"{file.name if i == 0 else os.path.basename(file.externals[i - 1].path)}:{v['m_PathID']}"
+        return {k: resolve(file, x) for k, x in v.items()}
+    return [resolve(file, x) for x in v] if isinstance(v, list) else v
+
+
+def read(files, names):
+    generator = TypeTreeGenerator("2022.3.62f2")
+    generator.load_local_dll_folder(data + "/Managed")
+    found, nodes = [], {}
+    for o in UnityPy.load(*files).objects:
+        if o.type.name != "MonoBehaviour":
+            continue
+        cls = names.get(o.parse_monobehaviour_head().m_Script.m_PathID)
+        ref = f"{o.assets_file.name}:{o.path_id}"
+        if is_a(cls, READ):
+            if cls not in nodes:
+                nodes[cls] = generator.get_nodes_up("SunHaven.Core.dll", "Wish." + cls)
+            found.append((cls, ref, resolve(o.assets_file, o.read_typetree(nodes[cls]))))
+        elif is_a(cls, {"Decoration"}):
+            found.append((cls, ref, {}))
+    return found
+
+
+bundles = data + "/StreamingAssets/aa/StandaloneWindows64/"
+files = sorted(glob.glob(bundles + "items_*.bundle") + glob.glob(bundles + "otherassets_*.bundle"))
+chunks = [files[i : i + 100] for i in range(0, len(files), 100)]
+with multiprocessing.get_context("fork").Pool(4) as pool:
+    names = {}
+    for some in pool.map(script_names, chunks, 1):
+        names |= some
+    found = [i for some in pool.starmap(read, [(c, names) for c in chunks], 1) for i in some]
+
+by_ref = {ref: (cls, d) for cls, ref, d in found}
+items = {d["id"]: (cls, d) for cls, _, d in found if is_a(cls, {"ItemData"})}
+
+
+def use(d):
+    return by_ref.get(d["useItem"], (None, {}))
+
+
+def decoration(d):
+    return by_ref.get(use(d)[1].get("_decoration"), (None, {}))[0]
+
+
+TOOLS = ("Pickaxe", "Axe", "Hoe", "WateringCan", "FishingRod")
+# Furniture that only stands there: one of a kind is mostly enough.
+STILL = {"Decoration", "RotatableDecoration", "Bed", "Table", "Candle"}
+
+
+def kind(item):
+    # Doors, walls and roofs of a house are no items.
+    if item not in items:
+        return "paper"
+    cls, d = items[item]
+    used, placed = use(d)[0], decoration(d)
+    if placed == "CraftingTable":
+        return "station"
+    if used in TOOLS:
+        return "tool"
+    if cls == "ArmorData":
+        return "ring" if "Ring" in d["name"] else "gear"
+    if cls in ("ToolData", "WateringCanData"):
+        return "gear"
+    if is_a(cls, {"FoodData"}):
+        return "food"
+    if cls == "SeedData" or used in ("ForageTreePlaceable", "TreePlaceable", "RandomSeeds"):
+        return "seed"
+    if used == "TilePlaceable" or placed in ("Fence", "FenceGate") or cls in ("WallpaperData", "FloorpaperData"):
+        return "paper"
+    if is_a(used, {"Placeable"}):
+        return "furniture" if placed in STILL else "farm"
+    if cls == "ItemData" and d["category"] == 2 and used in (None, "UseItem"):
+        return "material"
+    return "farm" if d["name"].endswith("Upgrade") else "other"
+
+
+def loose(item):
+    """What piles up and may be sold: goods, food, fish, crops and loot, nothing worn, placed, planted or needed to open something."""
+    cls, d = items[item]
+    if d["stackSize"] <= 1 or not d["canSell"] or max(d["sellPrice"], d["orbsSellPrice"], d["ticketSellPrice"]) <= 0:
+        return False
+    return cls in ("FoodData", "FishData", "CropData") or cls == "ItemData" and d["category"] in (2, 3) and use(d)[0] in (None, "UseItem")
+
+
+lines = []
+stations = collections.defaultdict(list)
+for item, (cls, d) in sorted(items.items()):
+    if decoration(d) == "CraftingTable":
+        table = by_ref[use(d)[1]["_decoration"]][1]
+        made = by_ref.get(table["recipeList"], (None, {"craftingRecipes": table["_craftingRecipes"]}))[1]["craftingRecipes"]
+        lines.append(f"station\t{item}\t{d['name'].replace(' (Old)', '')}")
+        for r in made:
+            if r in by_ref and by_ref[r][0] == "Recipe":
+                stations[r].append(item)
+    if (tool := use(d))[0] in TOOLS:
+        t = tool[1]
+        # Hoes, cans and rods come in rising order.
+        lines.append("\t".join(map(str, ("tool", item, tool[0], round(t.get("_power", item), 2), t.get("_breakingPower", 0), t.get("pickaxeType", t.get("axeType", 0))))))
+lines.append("loose\t" + ",".join(str(i) for i in sorted(items) if loose(i)))
+for ref, at in sorted(stations.items(), key=lambda s: (by_ref[s[0]][1]["m_Name"], s[0])):
+    r = by_ref[ref][1]
+    tokens = [f"{mark}{by_ref[t][1].get('progressID') or by_ref[t][1]['m_Name']}" for mark, field in (("c", "characterProgressTokens"), ("w", "worldProgressTokens"), ("q", "questProgressTokens")) for t in r[field] if t]
+    makes = r["output2"]
+    needs = ",".join(f"{'mana' if i['name'] == 'Mana' else 'health' if i['name'] == 'Health' else i['id']}:{i['amount']}" for i in r["input2"])
+    lines.append("\t".join(("recipe", r["m_Name"].strip(), str(makes["id"]), str(makes["amount"]), kind(makes["id"]), needs, ",".join(tokens), ",".join(map(str, at)))))
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "recipes.txt"), "w") as out:
+    out.write("# Made by make-recipes from the game's files.\n" + "\n".join(lines) + "\n")
+print(collections.Counter(l.split("\t")[0] for l in lines), collections.Counter(l.split("\t")[4] for l in lines if l.startswith("recipe")))

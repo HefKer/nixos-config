@@ -31,6 +31,21 @@ namespace GiftNotes
     }
 }
 
+namespace ChestTerminal
+{
+    // As our own Chest Terminal offers it.
+    public static class Plugin
+    {
+        internal static HashSet<int> spare = new HashSet<int>();
+        public static HashSet<int> Overstocked()
+        {
+            if (spare == null) throw new System.InvalidOperationException("spare");
+            return new HashSet<int>(spare);
+        }
+        public static string KeepLine(int id) { return spare.Contains(id) ? "<b>Keep:</b> 30" : null; }
+    }
+}
+
 static class Test
 {
     const int Wheat = 11, Corn = 12, Fish = 13, Rock = 14;
@@ -312,6 +327,26 @@ static class Test
         GiftNotes.Plugin.liked = new Dictionary<int, string>();
     }
 
+    static void ToSell()
+    {
+        Start();
+        Wish.Tooltip.Instance = new Wish.Tooltip();
+        Is(ItemMarks.Plugin.MuseumWants(), null, "the museum isn't read yet");
+        Give(Museum, Crops, 1, Wheat, 7);
+        var rock = Icon(Rock);
+        ChestTerminal.Plugin.spare.Add(Rock);
+        Tick();
+        var wants = ItemMarks.Plugin.MuseumWants();
+        Is(wants[Wheat] + " " + wants[Corn] + " " + wants.ContainsKey(Rock), "3 1 False", "what the museum lacks");
+        Is(Shows(rock, ItemMarks.Plugin.SpareMark) && !Shows(Icon(Corn), ItemMarks.Plugin.SpareMark), true, "a coin on what can go");
+        Is(Read(rock).Contains("<b>Keep:</b> 30"), true, "and how many to keep");
+        ChestTerminal.Plugin.spare = null;
+        Tick(2);
+        Is(Shows(rock, ItemMarks.Plugin.SpareMark), false, "Chest Terminal broke");
+        Is(Told(), "Item Marks: marking what is safe to sell is off, the game changed", "told");
+        ChestTerminal.Plugin.spare = new HashSet<int>();
+    }
+
     static Chest Box(int item, int amount)
     {
         var chest = new Chest { sellingInventory = new Inventory() };
@@ -471,6 +506,7 @@ static class Test
         ForFood();
         ForGifts();
         InChests();
+        ToSell();
         Why();
         Tooltip();
         Breaking();

@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using Shared;
+using UnityEngine;
+using Wish;
+
+namespace ChestTerminal
+{
+    // How many of an item to hold on to, from everything that may still ask for it. What asks is never told: it would be a spoiler.
+    public static class Keep
+    {
+        public const int Never = -1;
+        const int Gift = 5, Spare = 20, FirstMoney = 60000;
+        const float LookEvery = 5f;
+        // Track Anything's quests, which stay known to the game after they are dropped.
+        const string Tracked = "TrackAnything ";
+
+        static FieldInfo known;
+        static Func<Dictionary<int, int>> museumWants;
+        static Func<Dictionary<int, string>> likedBy;
+        static bool lookedForOthers;
+        static float nextLook;
+        // What accepted quests ask, which no hand-set amount goes below, and what else may.
+        static Dictionary<int, int> accepted, later;
+        static HashSet<int> used;
+        static string file;
+        static Dictionary<int, int> byHand = new Dictionary<int, int>();
+
+        // The museum's list takes a while after the world loads. Until then nothing counts as overstock.
+        internal static bool Ready { get; private set; }
+
+        internal static void Start()
+        {
+            known = Parts.Need(AccessTools.DeclaredField(typeof(QuestManager), "questDictionary"));
+            Recipes.Read("recipes.txt");
+            Farm.Read("chests.txt");
+            Stock.Forget();
+            museumWants = null;
+            likedBy = null;
+            lookedForOthers = false;
+            file = null;
+            Forget();
+        }
+
+        internal static void Forget()
+        {
+            nextLook = 0f;
+            Ready = false;
+        }
+
+        // An open chest has the bag's items in slots of its own.
+        internal static Inventory Bag { get { return ItemIcon.PrimaryInventory ? ItemIcon.PrimaryInventory : Player.Instance.Inventory; } }
+
+        internal static int Owned(int id) { return Bag.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value); }
+
+        internal static bool CanSell(int id) { return Recipes.Loose.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id); }
+
+        public static int Amount(int id)
+        {
+            Look();
+            int hand;
+            if (!byHand.TryGetValue(id, out hand)) return Of(accepted, id) + Of(later, id);
+            return hand == Never ? Never : Math.Max(hand, Of(accepted, id));
+        }
+
+        internal static bool ByHand(int id)
+        {
+            Look();
+            return byHand.ContainsKey(id);
+        }
+
+        internal static int Overstock(int id)
+        {
+            var keep = Amount(id);
+            return !Ready || keep == Never || !CanSell(id) ? 0 : Math.Max(0, Owned(id) - keep);
+        }
+
+        // Null for the amount worked out here.
+        public static void Set(int id, int? amount)
+        {
+            Look();
+            if (amount == null) byHand.Remove(id);
+            else byHand[id] = Math.Max(Never, amount.Value);
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            // Whole and beside the old one first, so a crash leaves one of the two.
+            File.WriteAllLines(file + ".new", byHand.OrderBy(h => h.Key).Select(h => h.Key.ToString(CultureInfo.InvariantCulture) + "\t" + (h.Value == Never ? "never" : h.Value.ToString(CultureInfo.InvariantCulture))).ToArray());
+            if (File.Exists(file)) File.Delete(file);
+            File.Move(file + ".new", file);
+        }
+
+        static void Load()
+        {
+            var now = Parts.Beside("ChestTerminal");
+            if (now == file) return;
+            byHand = new Dictionary<int, int>();
+            var from = File.Exists(now) ? now : now + ".new";
+            foreach (var f in (File.Exists(from) ? File.ReadAllLines(from) : new string[0]).Select(l => l.Split('\t')))
+            {
+                int id, amount;
+                if (f.Length != 2 || !int.TryParse(f[0], out id)) continue;
+                if (f[1] == "never") byHand[id] = Never;
+                else if (int.TryParse(f[1], out amount) && amount >= 0) byHand[id] = amount;
+            }
+            file = now;
+        }
+
+        static int Of(Dictionary<int, int> amounts, int id)
+        {
+            int n;
+            return amounts.TryGetValue(id, out n) ? n : 0;
+        }
+
+        static void Add(Dictionary<int, int> to, int id, int amount) { to[id] = Of(to, id) + amount; }
+
+        static void Look()
+        {
+            Load();
+            if (Time.unscaledTime < nextLook) return;
+            nextLook = Time.unscaledTime + LookEvery;
+            if (!lookedForOthers)
+            {
+                museumWants = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
+                likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
+            }
+            lookedForOthers = true;
+            accepted = new Dictionary<int, int>();
+            later = new Dictionary<int, int>();
+            used = new HashSet<int>();
+            ForQuests();
+            ForRecipes();
+            var museum = museumWants == null ? null : museumWants();
+            Ready = museum != null;
+            foreach (var want in museum ?? new Dictionary<int, int>()) Add(later, want.Key, want.Value);
+            foreach (var liked in likedBy == null ? new List<int>() : likedBy().Keys.ToList()) Add(later, liked, Gift);
+            var eaten = SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.FoodStats;
+            foreach (var item in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos)
+                if ((item.Value.itemType == ItemType.Food || item.Value.itemType == ItemType.Fish) && !eaten.ContainsKey(item.Key)) Add(later, item.Key, 1);
+            foreach (var id in used) Add(later, id, Spare);
+        }
+
+        static void ForQuests()
+        {
+            var log = Player.Instance.QuestList;
+            // Quests that come again ask one at a time.
+            var again = new Dictionary<int, int>();
+            var quests = ((Dictionary<string, QuestAsset>)known.GetValue(SingletonBehaviour<QuestManager>.Instance)).Values.Where(q => q && !log.questLog.ContainsKey(q.name));
+            foreach (var quest in log.questLog.Values)
+                foreach (var want in Wants(quest.quest.questAsset)) Add(accepted, want.Key, want.Value);
+            foreach (var quest in quests)
+            {
+                if (quest.name.StartsWith(Tracked, StringComparison.Ordinal)) continue;
+                var repeats = quest.repeatable || quest.questType == QuestType.BulletinBoard;
+                if (!repeats && log.QuestComplete(quest.name)) continue;
+                foreach (var want in Wants(quest))
+                    if (repeats) again[want.Key] = Math.Max(Of(again, want.Key), want.Value);
+                    else Add(later, want.Key, want.Value);
+            }
+            foreach (var want in again) Add(later, want.Key, want.Value);
+        }
+
+        static Dictionary<int, int> Wants(QuestAsset quest)
+        {
+            var shown = new Dictionary<int, int>();
+            var taken = new Dictionary<int, int>();
+            foreach (var item in (quest.itemRequirements ?? new List<ItemCollectionQuestRequirement>()).Where(r => r != null && r.items2 != null).SelectMany(r => r.items2)) Add(shown, item.id, item.amount);
+            foreach (var item in quest.removeItemsOnComplete2 ?? new List<SerializedItemDataAmount>()) Add(taken, item.id, item.amount);
+            foreach (var item in taken) shown[item.Key] = Math.Max(Of(shown, item.Key), item.Value);
+            foreach (var money in shown.Keys.Where(i => i <= 0 || i >= FirstMoney).ToList()) shown.Remove(money);
+            used.UnionWith(shown.Keys);
+            return shown;
+        }
+
+        // Enough for the hungriest one known, once.
+        static void ForRecipes()
+        {
+            var most = new Dictionary<int, int>();
+            foreach (var recipe in Recipes.All)
+            {
+                var unlocked = recipe.Unlocked;
+                foreach (var need in recipe.Needs.Where(n => n.Key < FirstMoney))
+                {
+                    used.Add(need.Key);
+                    if (unlocked) most[need.Key] = Math.Max(Of(most, need.Key), need.Value);
+                }
+            }
+            foreach (var need in most) Add(later, need.Key, need.Value);
+        }
+    }
+}

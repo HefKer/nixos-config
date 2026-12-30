@@ -20,12 +20,13 @@ namespace ItemMarks
     {
         public const string Id = "hefker.sunhaven.itemmarks";
         public const string Name = "Item Marks";
-        public const string MuseumMark = "MuseumMark", QuestMark = "QuestMark", FoodMark = "FoodMark", GiftMark = "GiftMark";
+        public const string MuseumMark = "MuseumMark", QuestMark = "QuestMark", FoodMark = "FoodMark", GiftMark = "GiftMark", SpareMark = "SpareMark";
 
         internal const string Museum = "marking what the museum needs";
         internal const string Quests = "marking what a quest needs";
         internal const string Food = "marking food you haven't eaten";
         internal const string Gifts = "marking gifts";
+        internal const string Spares = "marking what is safe to sell";
         const string Tooltip = "hiding Already donated";
         const string Reasons = "saying what items are needed for";
         const string Counts = "counting what the chests hold";
@@ -36,12 +37,18 @@ namespace ItemMarks
         static ConfigEntry<bool> point;
         static float nextLook;
         static HashSet<int> museum;
+        // The same with amounts, null until the museum has been read.
+        static Dictionary<int, int> museumWants;
         // By item, the quests that want it and how many.
         static Dictionary<int, string> quests;
         // By item, who likes it: empty without Gift Notes.
         static Dictionary<int, string> liked;
         static Func<Dictionary<int, string>> likedBy;
-        static bool lookedForGifts;
+        static bool lookedForOthers;
+        // More than to keep: empty without Chest Terminal.
+        static HashSet<int> spare;
+        static Func<HashSet<int>> overstocked;
+        static Func<int, string> keepLine;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
         static int eatenCount;
@@ -56,10 +63,14 @@ namespace ItemMarks
             parts = new Parts(Name, Logger);
             nextLook = 0f;
             museum = new HashSet<int>();
+            museumWants = null;
+            spare = new HashSet<int>();
+            overstocked = null;
+            keepLine = null;
             quests = new Dictionary<int, string>();
             liked = new Dictionary<int, string>();
             likedBy = null;
-            lookedForGifts = false;
+            lookedForOthers = false;
             filling = null;
             unknown = new HashSet<ItemIcon>();
             eaten = null;
@@ -70,7 +81,7 @@ namespace ItemMarks
             parts.Start(Counts, () => Farm.Read("chests.txt"));
             var harmony = new Harmony(Id);
             MethodInfo initialize = null;
-            foreach (var part in new[] { Museum, Quests, Food, Gifts })
+            foreach (var part in new[] { Museum, Quests, Food, Gifts, Spares })
                 parts.Start(part, () =>
                 {
                     if (part == Museum) ItemMarks.Museum.Start();
@@ -95,8 +106,11 @@ namespace ItemMarks
             var other = AccessTools.TypeByName("HiccupsQOLFixes.Features.MuseumTooltip");
             if (other != null)
                 parts.Start(Tooltip, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(other, "Status")), postfix: Parts.Patch(typeof(Plugin), "AfterStatus")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Tooltip, other != null));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Spares) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Tooltip, other != null));
         }
+
+        // What the museum still needs and how many, null while that is unknown. For Chest Terminal, which looks it up by name.
+        public static Dictionary<int, int> MuseumWants() { return museumWants; }
 
         static void AfterStatus(ref string __result)
         {
@@ -133,6 +147,11 @@ namespace ItemMarks
                 var held = Chests.Line(item.ID());
                 if (held != null) lines.Add(held);
             });
+            Try(Spares, () =>
+            {
+                var keep = keepLine == null ? null : keepLine(item.ID());
+                if (keep != null) lines.Add(keep);
+            });
             return lines.Count == 0 ? "" : "<align=center><line-height=100%>" + string.Join("\n\n", lines.ToArray()) + "\n\n</line-height></align>";
         }
 
@@ -141,7 +160,7 @@ namespace ItemMarks
             try { Mark(__instance); }
             catch (Exception e)
             {
-                foreach (var part in new[] { Museum, Quests, Food, Gifts }) Fail(part, e);
+                foreach (var part in new[] { Museum, Quests, Food, Gifts, Spares }) Fail(part, e);
             }
         }
 
@@ -152,11 +171,20 @@ namespace ItemMarks
             Try(Museum, () =>
             {
                 var now = ItemMarks.Museum.Look();
-                if (now != null) changed |= Replace(ref museum, now);
+                if (now == null) return;
+                museumWants = now;
+                changed |= Replace(ref museum, new HashSet<int>(now.Keys));
             });
             if (Time.unscaledTime >= nextLook)
             {
                 nextLook = Time.unscaledTime + LookEvery;
+                if (!lookedForOthers)
+                {
+                    likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
+                    overstocked = Others.Find<Func<HashSet<int>>>("ChestTerminal.Plugin", "Overstocked");
+                    keepLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KeepLine");
+                    lookedForOthers = true;
+                }
                 Try(Quests, () =>
                 {
                     var now = Wanted();
@@ -166,12 +194,14 @@ namespace ItemMarks
                 Try(Food, () => changed |= LookEaten());
                 Try(Gifts, () =>
                 {
-                    if (!lookedForGifts) likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
-                    lookedForGifts = true;
                     if (likedBy == null || !Player.Instance) return;
                     var now = likedBy();
                     changed |= !new HashSet<int>(now.Keys).SetEquals(liked.Keys);
                     liked = now;
+                });
+                Try(Spares, () =>
+                {
+                    if (overstocked != null && Player.Instance) changed |= Replace(ref spare, overstocked());
                 });
             }
             if (point.Value && Player.Instance) Try(Lights, () => Chests.Look(Hovered()));
@@ -203,6 +233,8 @@ namespace ItemMarks
             if (part == Quests) quests.Clear();
             if (part == Food) eaten = null;
             if (part == Gifts) liked.Clear();
+            if (part == Museum) museumWants = null;
+            if (part == Spares) spare.Clear();
             if (part == Lights) Chests.Clear();
             try { MarkAll(); }
             catch (Exception) { }
@@ -296,6 +328,7 @@ namespace ItemMarks
                 }
             Show(icon, FoodMark, uneaten, Badge.Heart, ref at);
             Show(icon, GiftMark, liked.ContainsKey(id), Badge.Present, ref at);
+            Show(icon, SpareMark, spare.Contains(id), Badge.Coin, ref at);
         }
 
         static void Show(ItemIcon icon, string name, bool on, Badge badge, ref Vector2 at)

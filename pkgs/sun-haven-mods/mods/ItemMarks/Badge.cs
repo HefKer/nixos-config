@@ -51,6 +51,18 @@ namespace ItemMarks
             "ommmGmmmo",
             "ooooooooo");
 
+        public static readonly Badge Coin = new Badge(
+            "..ooooo..",
+            ".oLLLGGo.",
+            "oLLGGGGSo",
+            "oLGSSLGSo",
+            "oLGSGLGSo",
+            "oLGSGLGSo",
+            "oGGLLLGSo",
+            "oGGGGGSSo",
+            ".oGGSSSo.",
+            "..ooooo..");
+
         public static readonly Badge Down = new Badge(
             "....ooooooo....",
             "....oLLGGSo....",

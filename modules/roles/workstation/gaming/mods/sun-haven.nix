@@ -196,6 +196,19 @@
       requires = [ "quest-chest-delivery" ];
       to = "BepInEx/config";
     };
+    # Works out how many of each item to keep from everything that may still ask for it; Item Marks shows it. An amount changed by hand is remembered beside the saves.
+    chest-terminal = {
+      own = "ChestTerminal";
+      side = "client";
+      type = "qol";
+      # What the museum still needs comes from Item Marks: without it nothing counts as safe to sell.
+      requires = [
+        "bepinex"
+        "item-marks"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Crafting, repairs and shops that take items use the chests of every farm, with a switch per farm in crafting and chest windows; far ones not online.
     craft-from-any-farm = {
       own = "CraftFromAnyFarm";
@@ -256,7 +269,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Small marks on item icons: needed by the museum, by a quest, a food not eaten yet, or liked by someone; tooltips name the quests, people and how many each farm's chests hold, and no longer say "Already donated"; an arrow points at chests holding the item.
+    # Small marks on item icons: needed by the museum, by a quest, a food not eaten yet, or liked by someone; tooltips name the quests, people and how many each farm's chests hold, and no longer say "Already donated"; an arrow points at chests holding the item. A coin marks what is safe to sell, by Chest Terminal.
     item-marks = {
       own = "ItemMarks";
       side = "client";

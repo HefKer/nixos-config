@@ -41,7 +41,7 @@ namespace ItemMarks
 
         // What the museum still needs, null while that is unknown or was just looked up.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static HashSet<int> Look()
+        internal static Dictionary<int, int> Look()
         {
             var save = SingletonBehaviour<GameSave>.Instance;
             var world = save ? save.CurrentWorld : null;
@@ -111,7 +111,8 @@ namespace ItemMarks
             displays[id] = display;
         }
 
-        static HashSet<int> Needed(GameSave save, WorldData world)
+        // By item, how many are still to give.
+        static Dictionary<int, int> Needed(GameSave save, WorldData world)
         {
             var given = new Dictionary<int, ChestData>();
             foreach (var scene in world.Decorations)
@@ -125,14 +126,19 @@ namespace ItemMarks
                         given[placed.id] = Decoration.DeserializeMeta(placed.meta, ref chest) || !saved ? chest : null;
                     }
 
-            var wanted = new HashSet<int>();
+            var wanted = new Dictionary<int, int>();
             foreach (var display in displays)
             {
                 if (save.GetProgressBoolWorld(display.Value.Progress)) continue;
                 ChestData chest;
                 if (given.TryGetValue(display.Key, out chest) && chest == null) continue;
                 foreach (var want in display.Value.Wants)
-                    if (Given(chest, want) < want.Count) wanted.Add(want.Item);
+                {
+                    var lacks = want.Count - Given(chest, want);
+                    int others;
+                    wanted.TryGetValue(want.Item, out others);
+                    if (lacks > 0) wanted[want.Item] = others + lacks;
+                }
             }
             return wanted;
         }

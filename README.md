@@ -915,6 +915,12 @@ together](#how-it-fits-together) for what that means when you copy one.
   stands over the chests near you that have it. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
+- <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that knows how much of an item to keep.** It
+  adds up what every unfinished quest, the museum, the people who like it and the hungriest recipe you
+  know may still ask for, and a few to spare. [Item Marks](#sun-haven-item-marks) puts the number in the
+  tooltip and a coin on what you have more of. It never says what asks, which would be a spoiler:
+  [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
+
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
   crafting table finishes goes into a chest nearby that already holds that item. It runs the game's own
   collecting, so gold per craft and the skills' bonus copies still count:
