@@ -220,6 +220,14 @@ static class Test
         Search("copper bar");
         Is(Row("Copper Bar") != null, true, "but not from a search");
         Search("");
+        var all = Rows.Count;
+        Switch("Not eaten yet").isOn = true;
+        Is(Rows.Count > 0 && !Rows.Any(r => r.name.Contains("Anvil") || r.name.Contains("Bar")), true, "food with a bonus alone");
+        for (var id = 0; id < 40000; id++) GameSave.Instance.CurrentSave.characterData.FoodStats[id] = 1;
+        FromBag();
+        Is(Rows.Count, 0, "gone once eaten");
+        Switch("Not eaten yet").isOn = false;
+        Is(Rows.Count, all, "back");
         Switch("Show hidden").isOn = true;
         Is(Row("Copper Bar") != null, true, "or with the switch");
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -109,6 +110,11 @@ namespace ItemMarks
                 display.Wants.Add(new Display.Want { Slot = i, Item = slot.serializedItemToAccept.id, Count = slot.onlyAcceptSingleItem ? 1 : slot.numberOfItemToAccept });
             }
             displays[id] = display;
+        }
+
+        internal static List<KeyValuePair<string, int[]>> Slots()
+        {
+            return displays.SelectMany(d => d.Value.Wants.Select(w => new KeyValuePair<string, int[]>(d.Value.Progress, new[] { d.Key, w.Slot, w.Item, w.Count }))).ToList();
         }
 
         // By item, how many are still to give.

@@ -33,7 +33,8 @@ namespace CraftingBook
         // How many more than the first few each section shows.
         static readonly Dictionary<string, int> more = new Dictionary<string, int>();
         static float refillAt;
-        static bool makeable, tracked, hidden;
+        static bool makeable, tracked, uneaten, hidden;
+        static Action<Transform, bool> heart;
         static readonly HashSet<string> folded = new HashSet<string>();
         static Func<string, bool> hides;
         static Action recount;
@@ -46,7 +47,7 @@ namespace CraftingBook
             tablePanel = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_craftingPanelPrefab"));
             window = null;
             refillAt = 0f;
-            makeable = tracked = hidden = lookedForHider = false;
+            makeable = tracked = uneaten = hidden = lookedForHider = false;
             folded.Clear();
         }
 
@@ -81,6 +82,7 @@ namespace CraftingBook
             if (!lookedForHider)
             {
                 hides = Others.Find<Func<string, bool>>("RecipeHider.Plugin", "Hides");
+                heart = Others.Find<Action<Transform, bool>>("ItemMarks.Plugin", "Heart");
                 recount = Others.Find<Action>("RecipeHider.Plugin", "Recount");
             }
             lookedForHider = true;
@@ -158,14 +160,15 @@ namespace CraftingBook
             var words13 = like.sortUseNearbyChests.GetComponentsInChildren<TextMeshProUGUI>(true).First();
             switches = new Dictionary<string, Toggle>();
             Heading("Show", note, 120f, words13);
-            Switch("Can make now", note, 98f, on => makeable = on);
-            Switch("Tracked", note, 83f, on => tracked = on);
-            Switch("Show hidden", note, 68f, on => hidden = on);
-            Heading("Kinds", note, 42f, words13);
+            Switch("Can make now", note, 100f, on => makeable = on);
+            Switch("Tracked", note, 86f, on => tracked = on);
+            Switch("Not eaten yet", note, 72f, on => uneaten = on);
+            Switch("Show hidden", note, 58f, on => hidden = on);
+            Heading("Kinds", note, 36f, words13);
             for (var i = 0; i < Listing.Kinds.Length; i++)
             {
                 var kind = Listing.Kinds[i];
-                Switch(kind, note, 20f - 15f * i, on => Plugin.Kinds[kind].Value = on).SetIsOnWithoutNotify(Plugin.Kinds[kind].Value);
+                Switch(kind, note, 15f - 14f * i, on => Plugin.Kinds[kind].Value = on).SetIsOnWithoutNotify(Plugin.Kinds[kind].Value);
             }
             // The strip under the list, empty in a station's window too.
             sortButton = Vanilla.Button("Sort", frame, middle, new Vector2(-56f, -174f), new Vector2(170f, 20f), rowLike.buyButtonTMP, 12f, () => Plugin.Try(() =>
@@ -217,6 +220,7 @@ namespace CraftingBook
         static bool Also(Craft craft)
         {
             if (tracked && !Player.Instance.QuestList.questLog.ContainsKey("TrackAnything recipe " + craft.Name)) return false;
+            if (uneaten && !Recipes.Uneaten(craft.Output)) return false;
             // Search finds what is hidden, as in a station.
             return hides == null || hidden || search.text.Trim() != "" || !hides(craft.Name);
         }
@@ -277,6 +281,7 @@ namespace CraftingBook
             if (clock) clock.gameObject.SetActive(false);
             row.outputTMP.text = Known.Name(craft.Output);
             Picture(row.outputImage, craft.Output, craft.Amount > 1 ? craft.Amount.ToString() : "", craft.Amount, false);
+            if (heart != null) heart(row.outputImage.transform, Recipes.Uneaten(craft.Output));
             var inputs = new[] { row.input1Image, row.input2Image, row.input3Image };
             for (var i = 0; i < inputs.Length; i++)
             {

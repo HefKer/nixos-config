@@ -27,10 +27,17 @@ namespace ChestTerminal
         static float nextLook;
         // What accepted quests ask, which no hand-set amount goes below, and what else may.
         static Dictionary<int, int> accepted, later;
+        // What accepted quests and the museum ask.
+        static Dictionary<int, int> promised;
         static HashSet<int> used;
         static string file;
         static Dictionary<int, int> byHand = new Dictionary<int, int>();
         static HashSet<int> inBag = new HashSet<int>();
+
+        // Food for the bag, and what a dish not eaten yet takes: by ingredient, the dishes.
+        static Dictionary<int, int> supplies = new Dictionary<int, int>();
+        static Dictionary<int, List<int>> dishes = new Dictionary<int, List<int>>();
+        static List<Craft> uneaten = new List<Craft>();
 
         // Goes up with every new count.
         internal static int Counts { get; private set; }
@@ -176,11 +183,15 @@ namespace ChestTerminal
             ForRecipes();
             var museum = museumWants == null ? null : museumWants();
             Ready = museum != null;
-            foreach (var want in museum ?? new Dictionary<int, int>()) Add(later, want.Key, want.Value);
+            museum = museum ?? new Dictionary<int, int>();
+            promised = new Dictionary<int, int>(accepted);
+            foreach (var want in museum) Add(promised, want.Key, want.Value);
+            foreach (var want in museum) Add(later, want.Key, want.Value);
             foreach (var liked in likedBy == null ? new List<int>() : likedBy().Keys.ToList()) Add(later, liked, Gift);
-            var eaten = SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.FoodStats;
-            foreach (var item in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos)
-                if ((item.Value.itemType == ItemType.Food || item.Value.itemType == ItemType.Fish) && !eaten.ContainsKey(item.Key)) Add(later, item.Key, 1);
+            foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(Recipes.Uneaten)) Add(later, id, 1);
+            ForDishes();
+            supplies = Supplies.Pick(id => Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
+            foreach (var supply in supplies) Add(later, supply.Key, supply.Value);
             foreach (var id in used) Add(later, id, Spare);
         }
 
@@ -214,6 +225,72 @@ namespace ChestTerminal
             foreach (var money in shown.Keys.Where(i => i <= 0 || i >= FirstMoney).ToList()) shown.Remove(money);
             used.UnionWith(shown.Keys);
             return shown;
+        }
+
+        // Recipes at the player's stations for a food whose first bite gives a bonus, while there is none of it.
+        static void ForDishes()
+        {
+            dishes = new Dictionary<int, List<int>>();
+            var stations = Farm.Placed();
+            uneaten = Recipes.All.Where(c => Recipes.Uneaten(c.Output) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(c.Output) && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney) && c.Stations.Any(stations.Contains) && c.Unlocked)
+                .GroupBy(c => c.Output).Select(g => g.First()).Where(c => Owned(c.Output) == 0 && !Moves.InTheWorks(c.Output)).ToList();
+            foreach (var dish in uneaten)
+                foreach (var need in dish.Needs)
+                {
+                    Add(later, need.Key, dish.Takes(need));
+                    List<int> makes;
+                    if (!dishes.TryGetValue(need.Key, out makes)) dishes[need.Key] = makes = new List<int>();
+                    makes.Add(dish.Output);
+                }
+        }
+
+        internal static List<Craft> Dishes
+        {
+            get
+            {
+                Look();
+                return uneaten;
+            }
+        }
+
+        // How many of an item no accepted quest asks for, nor the museum.
+        internal static int Free(int id)
+        {
+            Look();
+            return Math.Max(0, Owned(id) - Of(promised, id));
+        }
+
+        internal static int Accepted(int id)
+        {
+            Look();
+            return Of(accepted, id);
+        }
+
+        internal static Dictionary<int, int> ForBag
+        {
+            get
+            {
+                Look();
+                return new Dictionary<int, int>(supplies);
+            }
+        }
+
+        // "1 to eat, 20 for your bag", empty when it is only for what may still come.
+        internal static string Why(int id)
+        {
+            Look();
+            var why = new List<string>();
+            if (Recipes.Uneaten(id)) why.Add("1 to eat");
+            if (supplies.ContainsKey(id)) why.Add(supplies[id] + " for your bag");
+            return string.Join(", ", why.ToArray());
+        }
+
+        // "Tomato Soup and 2 more", null when it makes nothing new.
+        internal static string Dish(int id)
+        {
+            Look();
+            List<int> makes;
+            return dishes.TryGetValue(id, out makes) ? Moves.Name(makes[0]) + (makes.Count > 1 ? " and " + (makes.Count - 1) + " more" : "") : null;
         }
 
         // Enough for the hungriest one known, once.

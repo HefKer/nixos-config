@@ -17,6 +17,14 @@ namespace ItemMarks
     {
         internal static Dictionary<int, int> wants;
         public static Dictionary<int, int> MuseumWants() { return wants; }
+        internal static List<KeyValuePair<string, int[]>> slots;
+        public static List<KeyValuePair<string, int[]>> MuseumSlots() { return slots; }
+        internal static HashSet<Transform> hearts = new HashSet<Transform>();
+        public static void Heart(Transform picture, bool on)
+        {
+            if (on) hearts.Add(picture);
+            else hearts.Remove(picture);
+        }
     }
 }
 
@@ -103,10 +111,11 @@ static class Test
         ItemMarks.Plugin.wants[Wood] = 3;
         GiftNotes.Plugin.liked[Wood] = "Lynn";
         Is(Keeps(Wood), before + 517, "the museum and gifts");
-        ItemInfoDatabase.Instance.allItemSellInfos[Bar].itemType = ItemType.Food;
-        var bars = Keeps(Bar);
-        GameSave.Instance.CurrentSave.characterData.FoodStats[Bar] = 1;
-        Is(Keeps(Bar), bars - 1, "one of a food never eaten");
+        ItemInfoDatabase.Instance.allItemSellInfos[Soup] = new ItemSellInfo { name = "Tomato Soup", stackSize = 999, sellPrice = 9f, itemType = ItemType.Food };
+        var soups = Keeps(Soup);
+        Is(Line(Soup), "<b>Keep:</b> " + soups + " (1 to eat)", "with why");
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 1;
+        Is(Keeps(Soup), soups - 1, "one of a food never eaten");
         Is(Line(Table), null, "a table is no goods");
         foreach (var supply in new[] { 13201, 4501, 4509 })
         {
@@ -536,6 +545,7 @@ static class Test
         known[Ore] = new ItemSellInfo { name = "Copper Ore", stackSize = 999 };
         known[Soup] = new ItemSellInfo { name = "Tomato Soup", stackSize = 999, itemType = ItemType.Food };
         foreach (var id in new[] { Ore, Soup, Coal, Wood, Bar }) ChestTerminal.Keep.Set(id, ChestTerminal.Keep.Never);
+        plugin.Config.Bind("Stash", "Food to carry", 20).Value = 0;
         var terminal = Near("Terminal");
         var all = Near("Storage");
         var ores = Near("storage: Ores, Coal\u2063\u2063\u2063");
@@ -579,6 +589,150 @@ static class Test
         root = Open(terminal);
         Press(root, "Stash");
         Is(bag.Items.Where(i => i.amount > 0).Sum(i => i.amount), 9, "a full one takes nothing");
+    }
+
+    static void Carrying()
+    {
+        const int Cake = 3838, Pizza = 3024, Brew = 30110;
+        Action world = () =>
+        {
+            Yards();
+            var known = ItemInfoDatabase.Instance.allItemSellInfos;
+            known[Cake] = new ItemSellInfo { name = "Cake", stackSize = 999, sellPrice = 1700f, itemType = ItemType.Food };
+            known[Pizza] = new ItemSellInfo { name = "Pizza", stackSize = 999, sellPrice = 70f, itemType = ItemType.Food };
+            known[Brew] = new ItemSellInfo { name = "Brew", stackSize = 999, sellPrice = 100f, itemType = ItemType.Food };
+            foreach (var id in new[] { Cake, Pizza, Brew })
+            {
+                PSS.Database.items[id] = new ItemData { id = id };
+                GameSave.Instance.CurrentSave.characterData.FoodStats[id] = 1;
+            }
+        };
+        world();
+        var terminal = Near("Terminal");
+        var chest = Near("Food", 0, Pizza, 100, 1, Cake, 50, 2, Brew, 8);
+        var carried = Player.Instance.Inventory = Bag(0, Pizza, 5, 10, Cake, 3, 11, Brew, 1);
+        var root = Open(terminal);
+        Press(root, "Stash");
+        Is(carried.Items.Where(i => i.id == Pizza).Sum(i => i.amount), 20, "a stack of the food that gives most for its price, the hotbar's counted");
+        Is(carried.Items.Where(i => i.id == Cake).Sum(i => i.amount), 0, "the dear one is put away");
+        Is(chest.sellingInventory.Items.Where(i => i.id == Pizza).Sum(i => i.amount), 85, "taken from the chest");
+        Is(Line(Pizza).Contains("20 for your bag"), true, "said on the item");
+        Press(root, "Stash");
+        Is(Text(root, "Info"), "Nothing to put away", "once");
+
+        world();
+        terminal = Near("Terminal");
+        chest = Near("Food", 0, Brew, 8, 1, Pizza, 6, 2, Cake, 50);
+        foreach (var slot in chest.sellingInventory.Items.Where(s => s.id == Cake)) slot.amount = 4;
+        carried = Player.Instance.Inventory = Bag();
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(carried.Items.Where(i => i.amount > 0).Sum(i => i.amount), 18, "the best ones together when none is enough");
+        world();
+        plugin.Config.Bind("Stash", "Food to carry", 20).Value = 0;
+        terminal = Near("Terminal");
+        Near("Food", 0, Pizza, 100);
+        carried = Player.Instance.Inventory = Bag(10, Pizza, 5);
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(carried), "", "turned off");
+    }
+
+    static void Giving()
+    {
+        const short Hall = 50;
+        const int Case = 700, Tank = 701;
+        Yards();
+        SceneSettingsManager.Instance.sceneDictionary[Hall] = new SceneSettings { sceneName = "CulturalMuseum" };
+        Func<string, int, int, int, int, KeyValuePair<string, int[]>> slot = (progress, one, at, id, count) => new KeyValuePair<string, int[]>(progress, new[] { one, at, id, count });
+        ItemMarks.Plugin.slots = null;
+        var terminal = Near("Terminal");
+        var chest = Near("Ores", 0, Coal, 30, 1, Wood, 4);
+        var bag = Player.Instance.Inventory = Bag(0, Bar, 5, 10, Bar, 2, 11, Wood, 3);
+        var root = Open(terminal);
+        Press(root, "Donate");
+        Is(Text(root, "Info"), "Visit the museum first", "not known yet");
+        ItemMarks.Plugin.slots = new List<KeyValuePair<string, int[]>> { slot("A", Case, 0, Coal, 10), slot("A", Case, 1, Wood, 6), slot("A", Case, 2, Bar, 3), slot("B", Tank, 0, Coal, 10), slot("B", Tank, 1, Coal, 10) };
+        Press(root, "Donate");
+        Is(Text(root, "Info"), "Visit the museum first", "never entered");
+        var display = new DecorationPositionData { id = Case, meta = ZeroFormatterSerializer.Serialize(Saved(3)) };
+        var tank = new DecorationPositionData { id = Tank, meta = ZeroFormatterSerializer.Serialize(Saved(2)) };
+        GameSave.Instance.CurrentWorld.Decorations[Hall] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey { X = 1 }, display }, { new DecorationKey { X = 2 }, tank } };
+        Press(root, "Donate");
+        Is(Shown(root), "2001x20,2003x6", "what fills a slot whole, not the bars");
+        Is(List(display), "", "nothing given yet");
+        Press(root, "Go");
+        Is(List(display) + " " + List(tank), "0:2001x10,1:2003x6 0:2001x10", "all but the last slot of each");
+        Is(List(chest.sellingInventory) + " " + List(bag), "0:2001x10 0:1205x5,10:1205x2,11:2003x1", "chests first, then the bag");
+        Is(GameSave.Instance.counts["Acomplete"] + " " + GameSave.Instance.counts["Bcomplete"], "2 1", "the curator counts them");
+        Is(Told(), "Donated: 20 Coal, 6 Wood. 2 displays need only the last item", "told");
+        Press(root, "Donate");
+        Is(Text(root, "Info"), "Only last items are left: place those yourself", "the rest is the player's");
+
+        ZeroFormatterSerializer.loses = true;
+        display.meta = ZeroFormatterSerializer.Serialize(Saved(3));
+        Press(root, "Donate");
+        Press(root, "Go");
+        Is(bag.Items.Concat(chest.sellingInventory.Items).Where(i => i.id == Coal).Sum(i => i.amount), 10, "nothing lost when a display can't be written");
+        ZeroFormatterSerializer.loses = false;
+
+        Yards();
+        SceneSettingsManager.Instance.sceneDictionary[Hall] = new SceneSettings { sceneName = "CulturalMuseum" };
+        terminal = Near("Terminal");
+        Near("Ores", 0, Coal, 12);
+        log.Add("now", new Quest { questAsset = Asks("now", 1) });
+        log.questLog["now"].quest.questAsset.itemRequirements[0].items2[0].id = Coal;
+        log.questLog["now"].quest.questAsset.itemRequirements[0].items2[0].amount = 5;
+        display.meta = ZeroFormatterSerializer.Serialize(Saved(3));
+        GameSave.Instance.CurrentWorld.Decorations[Hall] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey { X = 1 }, display } };
+        root = Open(terminal);
+        Press(root, "Donate");
+        Is(Text(root, "Info"), "Nothing the museum still needs", "what an accepted quest asks stays");
+    }
+
+    static void Dishes()
+    {
+        const int Tomato = 11003, Water = 11001, Stove = 10683;
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        known[Soup] = new ItemSellInfo { name = "Tomato Soup", stackSize = 999, sellPrice = 9f };
+        known[Tomato] = new ItemSellInfo { name = "Tomato", stackSize = 999, sellPrice = 900f };
+        known[Water] = new ItemSellInfo { name = "Potato", stackSize = 999, sellPrice = 900f };
+        foreach (var id in new[] { Soup, Tomato, Water }) PSS.Database.items[id] = new ItemData { id = id };
+        var terminal = Near("Terminal");
+        var chest = Near("Crops", 0, Tomato, 5, 1, Water, 5);
+        var before = Keeps(Tomato);
+        GameSave.Instance.CurrentWorld.Decorations[Yard] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey { X = 900 }, new DecorationPositionData { id = Stove } } };
+        Is(Keeps(Tomato) > before, true, "held for a dish not eaten yet");
+        Is(Line(Tomato).Contains("<b>Makes</b> ") && Line(Tomato).EndsWith(", not eaten yet"), true, "said on the item");
+        var stove = new CraftingTable { id = Stove };
+        var recipe = new Recipe { name = "Recipe 3019 - Tomato Soup", output2 = new SerializedItemDataNamedAmount { id = Soup, amount = 1, name = "Tomato Soup" } };
+        recipe.input2.Add(new SerializedItemDataNamedAmount { id = Tomato, amount = 1, name = "" });
+        recipe.input2.Add(new SerializedItemDataNamedAmount { id = Water, amount = 1, name = "" });
+        stove.Knows(new List<Recipe> { recipe });
+        Object.scene.Add(stove);
+        var root = Open(terminal);
+        Press(root, "Craft");
+        Is(Shown(root), "3019x1", "one, whatever it sells for");
+        Is(ItemMarks.Plugin.hearts.Contains(Cell(root, Soup).transform), true, "with a heart");
+        Press(root, "Go");
+        Is(stove.Data.items.Count, 1, "made");
+        Press(root, "Craft");
+        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "not again while it cooks");
+        stove.Data.items.Clear();
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 1;
+        Press(root, "Craft");
+        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "nor once eaten");
+    }
+
+    static void Kinds()
+    {
+        Yards();
+        Is(ChestTerminal.Plugin.KindLine(Ore), "<b>Storage:</b> Ores", "ore");
+        Is(ChestTerminal.Plugin.KindLine(Soup), "<b>Storage:</b> Food", "soup");
+        Is(ChestTerminal.Plugin.KindLine(13201), "<b>Storage:</b> Supplies", "animal food is no food");
+        Is(ChestTerminal.Plugin.KindLine(Table), "<b>Storage:</b> Furniture", "a table");
+        Is(ChestTerminal.Plugin.KindLine(3000), null, "a tool has none");
     }
 
     static ChestData Named(string name)
@@ -632,7 +786,7 @@ static class Test
         Is(ChestTerminal.Keep.Owned(Ore) + " " + ChestTerminal.Keep.Owned(Log), "11 90", "never what is to keep");
         Is(Told(), "Crafting: 10 Copper Bar", "told");
         Press(root, "Craft");
-        Is(Text(root, "Info"), "Nothing over sells for more crafted", "done");
+        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "done");
 
         furnace = Smelter(41, 100, out terminal, out chest);
         root = Open(terminal);
@@ -645,7 +799,7 @@ static class Test
         Is(Text(root, "Info"), "Not here, but at: Furnace", "a station on another farm");
         GameSave.Instance.CurrentWorld.Decorations[Yard].Clear();
         Press(root, "Craft");
-        Is(Text(root, "Info"), "Nothing over sells for more crafted", "no station at all");
+        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "no station at all");
         Is(Line(Ore).Contains("Worth"), false, "so it may be sold");
 
         furnace = Smelter(41, 100, out terminal, out chest);
@@ -680,6 +834,7 @@ static class Test
     static void NothingLost()
     {
         var broke = 0;
+        var given = 0;
         for (var seed = 0; seed < 400; seed++)
         {
             Yards();
@@ -696,6 +851,10 @@ static class Test
             for (var i = dice.Next(4); i > 0; i--) FarChest(some(0, dice.Next(31)));
             if (dice.Next(2) == 0) Far(ChestId, ZeroFormatterSerializer.Serialize(Named("Storage: Coal")));
             if (dice.Next(3) > 0) Far(PortalId, dice.Next(2) == 0 ? null : ZeroFormatterSerializer.Serialize(new PortalData()));
+            var hall = new DecorationPositionData { id = 700, meta = ZeroFormatterSerializer.Serialize(Saved(4)) };
+            far.Add(hall);
+            GameSave.Instance.CurrentWorld.Decorations[50] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey(), hall } };
+            ItemMarks.Plugin.slots = Enumerable.Range(0, 4).Select(i => new KeyValuePair<string, int[]>("A", new[] { 700, i, goods[dice.Next(goods.Length)], dice.Next(1, 40) })).ToList();
             FarmSellingCrate portal = null;
             if (dice.Next(3) == 0)
             {
@@ -711,10 +870,16 @@ static class Test
             {
                 if (dice.Next(12) == 0) ZeroFormatterSerializer.loses = true;
                 if (dice.Next(20) == 0) Object.FindObjectsOfType<Chest>()[dice.Next(3)].breaksSaving = true;
-                var what = dice.Next(6);
+                var what = dice.Next(7);
                 if (what < 2) Press(root, "Stash");
                 else if (what == 2) Press(root, "Sell");
                 else if (what == 3) root.Find("Always").GetComponent<Toggle>().isOn = dice.Next(2) == 0;
+                else if (what == 6)
+                {
+                    Press(root, "Donate");
+                    Press(root, "Go");
+                    given += List(hall) == "" ? 0 : 1;
+                }
                 else Cells(root)[dice.Next(4)].onPointerDown();
                 var now = Line(Count(portal));
                 if (now == before) continue;
@@ -725,6 +890,7 @@ static class Test
             broke++;
             if (!Own(terminal)) Is(false, true, "a broken terminal is a chest again, seed " + seed);
         }
+        Is(given > 50, true, "the museum got some: " + given);
         Is(broke > 50 && broke < 350, true, "some broke and some didn't: " + broke);
     }
 
@@ -740,6 +906,10 @@ static class Test
         QuickMoving();
         Storing();
         CraftingOverstock();
+        Carrying();
+        Giving();
+        Dishes();
+        Kinds();
         NothingLost();
         return Done();
     }

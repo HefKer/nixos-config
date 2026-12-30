@@ -51,6 +51,8 @@ namespace Shared
         internal int Breaking, Type;
     }
 
+    internal struct Restores { internal int Health, Mana; }
+
     internal static class Recipes
     {
         internal static List<Craft> All = new List<Craft>();
@@ -59,8 +61,20 @@ namespace Shared
         // Goods that may be sold without asking: stackable, worth something, and no tool, gear, seed, furniture or key.
         internal static HashSet<int> Loose = new HashSet<int>();
 
+        // The words for a storage chest that fit an item.
+        internal static Dictionary<int, List<string>> Kinds = new Dictionary<int, List<string>>();
+        internal static Dictionary<int, Restores> Foods = new Dictionary<int, Restores>();
+        static HashSet<int> bonus = new HashSet<int>();
+
+        // A food whose first bite still gives a lasting bonus.
+        internal static bool Uneaten(int id)
+        {
+            return bonus.Contains(id) && !SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.FoodStats.ContainsKey(id);
+        }
+
         internal static void Read(string resource)
         {
+            Kinds = new Dictionary<int, List<string>>();
             All = new List<Craft>();
             Stations = new Dictionary<int, string>();
             Tools = new Dictionary<int, ToolRank>();
@@ -73,6 +87,15 @@ namespace Shared
             if (f[0] == "station") Stations[Number(f[1])] = f[2];
             else if (f[0] == "tool") Tools[Number(f[1])] = new ToolRank { Class = f[2], Power = float.Parse(f[3], CultureInfo.InvariantCulture), Breaking = Number(f[4]), Type = Number(f[5]) };
             else if (f[0] == "loose") Loose = new HashSet<int>(List(f[1]).Select(Number));
+            else if (f[0] == "bonus") bonus = new HashSet<int>(List(f[1]).Select(Number));
+            else if (f[0] == "food") Foods = List(f[1]).Select(n => n.Split(':')).ToDictionary(n => Number(n[0]), n => new Restores { Health = Number(n[1]), Mana = Number(n[2]) });
+            else if (f[0] == "kind")
+                foreach (var id in List(f[2]).Select(Number))
+                {
+                    List<string> kinds;
+                    if (!Kinds.TryGetValue(id, out kinds)) Kinds[id] = kinds = new List<string>();
+                    kinds.Add(f[1]);
+                }
             else if (f[0] == "recipe")
                 All.Add(new Craft
                 {

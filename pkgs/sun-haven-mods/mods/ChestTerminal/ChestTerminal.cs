@@ -22,6 +22,7 @@ namespace ChestTerminal
 
         static Parts parts;
         internal static ConfigEntry<bool> SellToo;
+        internal static ConfigEntry<int> Supplies;
         static HashSet<int> over = new HashSet<int>();
         static float nextOver;
 
@@ -31,11 +32,13 @@ namespace ChestTerminal
             parts = new Parts(Name, Logger);
             SellToo = Config.Bind("Stash", "Sell overstock when I stash", false,
                 "The terminal's Stash button also sends what your chests hold more of than to keep to the shipping portal. Off: only what is over in your bag. The switch in the terminal changes this.");
+            Supplies = Config.Bind("Stash", "Food to carry", 20, "The terminal's Stash button leaves this many of your best mana food and of your best health food in your bag, and fills up from your chests. 0: none.");
             parts.Start(Whole, () =>
             {
                 Keep.Start();
                 Portal.Start();
                 Moves.Start();
+                Museum.Start();
                 Window.Start();
                 var open = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "Interact"));
                 var rename = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "SetChestNameAndUpdate"));
@@ -81,6 +84,13 @@ namespace ChestTerminal
             return line;
         }
 
+        // The kinds a storage chest can be named after that take it.
+        public static string KindLine(int id)
+        {
+            var kinds = parts.Off(Whole) ? new List<string>() : Storage.Of(id);
+            return kinds.Count == 0 ? null : "<b>Storage:</b> " + string.Join(", ", kinds.ToArray());
+        }
+
         // The items there are more of than to keep.
         public static HashSet<int> Overstocked()
         {
@@ -97,7 +107,9 @@ namespace ChestTerminal
             if (keep == Keep.Never) return "<b>Never sell</b>";
             var over = Keep.Over(id);
             var better = over > 0 ? WorthMore.Better(id) : null;
-            return "<b>Keep:</b> " + keep + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (better == null ? "" : "\n<b>Worth more as</b> " + better);
+            var why = Keep.ByHand(id) ? "" : Keep.Why(id);
+            var dish = Keep.Dish(id);
+            return "<b>Keep:</b> " + keep + (why == "" ? "" : " (" + why + ")") + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (better == null ? "" : "\n<b>Worth more as</b> " + better) + (dish == null ? "" : "\n<b>Makes</b> " + dish + ", not eaten yet");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

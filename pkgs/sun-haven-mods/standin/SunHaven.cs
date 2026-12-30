@@ -1092,6 +1092,9 @@ namespace Wish
         public HashSet<string> world = new HashSet<string>();
         public System.Action<string> onWorld;
         public bool GetProgressBoolWorld(string progressID) { return world.Contains(progressID); }
+        public Dictionary<string, int> counts = new Dictionary<string, int>();
+        public int GetProgressIntWorld(string progressID) { int n; return counts.TryGetValue(progressID, out n) ? n : 0; }
+        public void SetProgressIntWorld(string progressID, int value, bool fromLocal = true) { counts[progressID] = value; }
         public void SetProgressBoolWorld(string progressID, bool value)
         {
             world.Add(progressID);

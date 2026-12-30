@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using Shared;
 using Wish;
 
 namespace ChestTerminal
@@ -36,23 +38,26 @@ namespace ChestTerminal
 
         static bool Is(string kind, int id)
         {
+            var word = One(kind);
+            if (Of(id).Any(k => One(k.ToLowerInvariant()) == word || word == "animal" && k == "Animal products")) return true;
+            // A word that is a kind finds only that: "food" isn't Animal Food.
+            if (Recipes.Kinds.Values.Any(l => l.Any(k => One(k.ToLowerInvariant()) == word))) return false;
+            // Else words of its name.
             var item = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
-            switch (One(kind))
-            {
-                case "food": return item.itemType == ItemType.Food;
-                case "fish": return item.itemType == ItemType.Fish;
-                case "crop": return item.itemType == ItemType.Crop;
-                case "gem": return item.isGem;
-                case "potion": return item.isPotion;
-                case "forage": return item.isForageable;
-                case "animal": case "animal product": return item.isAnimalProduct;
-                case "furniture": return item.decorationType != DecorationType.None;
-            }
-            // Else words of its name: "ores" is every "… Ore".
             var name = (item.name ?? "").ToLowerInvariant().Split(between).Concat(Moves.Name(id).ToLowerInvariant().Split(between)).Select(One).ToList();
             return One(kind).Split(between).Select(One).All(name.Contains);
         }
 
-        static string One(string word) { return word.Length > 3 && word.EndsWith("s", StringComparison.Ordinal) && !word.EndsWith("ss", StringComparison.Ordinal) ? word.Substring(0, word.Length - 1) : word; }
+        internal static List<string> Of(int id)
+        {
+            List<string> kinds;
+            return Recipes.Kinds.TryGetValue(id, out kinds) ? kinds : new List<string>();
+        }
+
+        static string One(string word)
+        {
+            if (word.EndsWith("ies", StringComparison.Ordinal)) return word.Substring(0, word.Length - 3) + "y";
+            return word.Length > 3 && word.EndsWith("s", StringComparison.Ordinal) && !word.EndsWith("ss", StringComparison.Ordinal) ? word.Substring(0, word.Length - 1) : word;
+        }
     }
 }

@@ -6,8 +6,8 @@ using Wish;
 
 namespace ChestTerminal
 {
-    // One recipe and how often what is over is enough for it.
-    class Make { internal Craft Craft; internal int Times; internal float Gain; }
+    // One recipe, for its price or as a dish not eaten yet, and how often what is over is enough for it.
+    class Make { internal Craft Craft; internal int Times; internal float Gain; internal bool Dish; }
 
     // What is over but sells for more once crafted, by recipes the player knows at stations they have.
     static class WorthMore
@@ -58,6 +58,23 @@ namespace ChestTerminal
             better = new Dictionary<int, Make>();
             worth = new Dictionary<int, float[]>();
             var left = Recipes.Loose.ToDictionary(i => i, i => Keep.Over(i)).Where(i => i.Value > 0).ToDictionary(i => i.Key, i => i.Value);
+            // Dishes not eaten yet first, one of each, from all that isn't promised.
+            var free = new Dictionary<int, int>();
+            foreach (var dish in Keep.Dishes)
+            {
+                foreach (var need in dish.Needs.Where(n => !free.ContainsKey(n.Key))) free[need.Key] = Keep.Free(need.Key);
+                if (!dish.Needs.All(n => free[n.Key] >= dish.Takes(n))) continue;
+                foreach (var need in dish.Needs) free[need.Key] -= dish.Takes(need);
+                makes.Add(new Make { Craft = dish, Times = 1, Dish = true });
+            }
+            // Where little is kept by hand, they cut into what is over.
+            foreach (var rest in free)
+            {
+                int over;
+                if (!left.TryGetValue(rest.Key, out over) || over <= rest.Value) continue;
+                held[rest.Key] = over - rest.Value;
+                left[rest.Key] = rest.Value;
+            }
             if (left.Count == 0) return;
             var stations = Farm.Placed();
             // The best first, each from what the ones before it leave.

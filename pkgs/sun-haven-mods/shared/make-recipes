@@ -147,6 +147,38 @@ def loose(item):
     return cls in ("FoodData", "FishData", "CropData") or cls == "ItemData" and d["category"] in (2, 3) and use(d)[0] in (None, "UseItem")
 
 
+def kinds(item):
+    """The words a storage chest's name can pick it by."""
+    cls, d = items[item]
+    used = use(d)[0]
+    found = [
+        name
+        for name, fits in (
+            ("Ores", cls == "ItemData" and d["name"].endswith(" Ore")),
+            ("Bars", cls == "ItemData" and d["name"].endswith(" Bar")),
+            ("Gems", d["isGem"]),
+            ("Crops", cls == "CropData"),
+            ("Seeds", cls == "SeedData" or used in ("ForageTreePlaceable", "TreePlaceable", "RandomSeeds")),
+            ("Fish", cls == "FishData"),
+            ("Potions", cls == "FoodData" and any(w in d["name"] for w in ("Potion", "Elixir"))),
+            # Furniture says how to place it too.
+            ("Supplies", supply(d) and not d.get("health") and not d.get("mana") and (cls == "FoodData" or cls == "ItemData" and d["category"] == 2 and not is_a(used, {"Placeable"}) and used not in ("TilePlaceable", "RandomSeeds", "Costume", "FishingPermit", "Book"))),
+            ("Forage", d["isForageable"]),
+            ("Animal products", d["isAnimalProduct"]),
+        )
+        if fits
+    ]
+    if cls == "FoodData" and "Potions" not in found and "Supplies" not in found:
+        found.insert(0, "Food")
+    if cls == "ItemData" and used in (None, "UseItem") and d["category"] == 2 and set(found) <= {"Forage", "Animal products"}:
+        found.append("Materials")
+    if found:
+        return found
+    if cls in ("WallpaperData", "FloorpaperData") or used == "TilePlaceable" or is_a(used, {"Placeable"}):
+        return ["Furniture"]
+    return ["Loot"] if cls == "ItemData" and used in (None, "UseItem") and d["category"] == 3 else []
+
+
 lines = []
 stations = collections.defaultdict(list)
 for item, (cls, d) in sorted(items.items()):
@@ -162,6 +194,15 @@ for item, (cls, d) in sorted(items.items()):
         # Hoes, cans and rods come in rising order.
         lines.append("\t".join(map(str, ("tool", item, tool[0], round(t.get("_power", item), 2), t.get("_breakingPower", 0), t.get("pickaxeType", t.get("axeType", 0))))))
 lines.append("loose\t" + ",".join(str(i) for i in sorted(items) if loose(i)))
+by_kind = collections.defaultdict(list)
+for item in sorted(items):
+    for name in kinds(item) if items[item][1]["stackSize"] > 1 else ():
+        by_kind[name].append(item)
+lines += [f"kind\t{name}\t{','.join(map(str, ids))}" for name, ids in sorted(by_kind.items())]
+foods = [(i, d) for i, (cls, d) in sorted(items.items()) if cls == "FoodData"]
+lines.append("food\t" + ",".join(f"{i}:{d['health']}:{d['mana']}" for i, d in foods if loose(i) and max(d["health"], d["mana"]) > 0))
+# 999 stands for none.
+lines.append("bonus\t" + ",".join(str(i) for i, d in foods if d["foodStat"]["increase"] != 999))
 for ref, at in sorted(stations.items(), key=lambda s: (by_ref[s[0]][1]["m_Name"], s[0])):
     r = by_ref[ref][1]
     tokens = [f"{mark}{by_ref[t][1].get('progressID') or by_ref[t][1]['m_Name']}" for mark, field in (("c", "characterProgressTokens"), ("w", "worldProgressTokens"), ("q", "questProgressTokens")) for t in r[field] if t]

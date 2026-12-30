@@ -48,7 +48,7 @@ namespace ItemMarks
         // More than to keep: empty without Chest Terminal.
         static HashSet<int> spare;
         static Func<HashSet<int>> overstocked;
-        static Func<int, string> keepLine;
+        static Func<int, string> keepLine, kindLine;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
         static int eatenCount;
@@ -67,6 +67,7 @@ namespace ItemMarks
             spare = new HashSet<int>();
             overstocked = null;
             keepLine = null;
+            kindLine = null;
             quests = new Dictionary<int, string>();
             liked = new Dictionary<int, string>();
             likedBy = null;
@@ -112,6 +113,17 @@ namespace ItemMarks
         // What the museum still needs and how many, null while that is unknown. For Chest Terminal, which looks it up by name.
         public static Dictionary<int, int> MuseumWants() { return museumWants; }
 
+        // By display: its progress, then its id, a slot, the item that goes there and how many. Null until all are known. For Chest Terminal.
+        public static List<KeyValuePair<string, int[]>> MuseumSlots() { return museumWants == null ? null : ItemMarks.Museum.Slots(); }
+
+        // A heart on a picture in another mod's list, or off it.
+        public static void Heart(Transform picture, bool on)
+        {
+            var mark = picture.Find(FoodMark);
+            if (mark) mark.gameObject.SetActive(on);
+            else if (on) Draw(picture, FoodMark, Badge.Heart).anchoredPosition = new Vector2(1f, -1f);
+        }
+
         static void AfterStatus(ref string __result)
         {
             if (__result != null && __result.Contains("Already donated")) __result = "";
@@ -136,6 +148,11 @@ namespace ItemMarks
             var item = icon ? icon.item : image ? image.Item : null;
             if (item == null || item.ID() == 0) return "";
             var lines = new List<string>();
+            Try(Spares, () =>
+            {
+                var kinds = kindLine == null ? null : kindLine(item.ID());
+                if (kinds != null) lines.Add(kinds);
+            });
             string wanted;
             if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
             string likers;
@@ -183,6 +200,7 @@ namespace ItemMarks
                     likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
                     overstocked = Others.Find<Func<HashSet<int>>>("ChestTerminal.Plugin", "Overstocked");
                     keepLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KeepLine");
+                    kindLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KindLine");
                     lookedForOthers = true;
                 }
                 Try(Quests, () =>
@@ -336,18 +354,18 @@ namespace ItemMarks
             var mark = icon.transform.Find(name);
             if (mark) mark.gameObject.SetActive(on);
             if (!on) return;
-            var place = mark ? mark.GetComponent<RectTransform>() : Draw(icon, name, badge);
+            var place = mark ? mark.GetComponent<RectTransform>() : Draw(icon.transform, name, badge);
             // Two fit above each other in a slot, the rest stand in a second column.
             if (at.y - badge.Height < -Slot) at = new Vector2(at.x + 12f, -1f);
             place.anchoredPosition = at;
             at.y -= badge.Height + 1f;
         }
 
-        static RectTransform Draw(ItemIcon icon, string name, Badge badge)
+        static RectTransform Draw(Transform on, string name, Badge badge)
         {
             var mark = new GameObject(name, typeof(RectTransform), typeof(Image));
             var place = mark.GetComponent<RectTransform>();
-            place.SetParent(icon.transform, false);
+            place.SetParent(on, false);
             place.anchorMin = place.anchorMax = place.pivot = new Vector2(0f, 1f);
             place.sizeDelta = new Vector2(badge.Width, badge.Height);
             var image = mark.GetComponent<Image>();

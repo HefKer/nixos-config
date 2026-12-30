@@ -13,8 +13,8 @@ namespace ChestTerminal
     // What one press of a button moved.
     class Moved
     {
-        internal readonly Dictionary<int, int> Stashed = new Dictionary<int, int>(), Sold = new Dictionary<int, int>(), Crafting = new Dictionary<int, int>();
-        internal int Gold, Tickets, Orbs;
+        internal readonly Dictionary<int, int> Stashed = new Dictionary<int, int>(), Sold = new Dictionary<int, int>(), Crafting = new Dictionary<int, int>(), Donated = new Dictionary<int, int>(), Packed = new Dictionary<int, int>();
+        internal int Gold, Tickets, Orbs, Last;
 
         internal static void Count(Dictionary<int, int> to, int id, int amount)
         {
@@ -32,7 +32,7 @@ namespace ChestTerminal
         // The hotbar stays as it is; from 50 on are clothes.
         const int Bag = 10, BagEnd = 50;
 
-        static FieldInfo chestData, recipes;
+        static FieldInfo chestData, recipes, crafting;
 
         internal static string Name(int id)
         {
@@ -50,6 +50,7 @@ namespace ChestTerminal
         {
             chestData = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "data"));
             recipes = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_saveCraftingRecipes"));
+            crafting = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingData"));
         }
 
         static string Title(Chest chest)
@@ -203,12 +204,21 @@ namespace ChestTerminal
             var bag = Keep.Bag;
             var portals = GameManager.Multiplayer ? new List<Portal>() : Portal.All();
             var ids = bag.Items.Skip(Bag).Take(BagEnd - Bag).Where(s => s.amount > 0 && s.item.ID() > 0).Select(s => s.item.ID()).Distinct().Where(Stacks).Where(i => !Keep.InBag.Contains(i)).ToList();
-            var over = ids.ToDictionary(i => i, i => Math.Min(Keep.Overstock(i), InBag(bag, i)));
+            var carry = Keep.ForBag;
+            // What of the food to carry the hotbar doesn't hold yet.
+            var stay = carry.ToDictionary(c => c.Key, c => Math.Max(0, c.Value - bag.Items.Take(Bag).Where(s => s.item.ID() == c.Key).Sum(s => s.amount)));
+            Func<int, int> spare = i => Math.Max(0, InBag(bag, i) - (stay.ContainsKey(i) ? stay[i] : 0));
+            var over = ids.ToDictionary(i => i, i => Math.Min(Keep.Overstock(i), spare(i)));
             foreach (var id in ids)
             {
                 var sell = Math.Min(over[id], portals.Sum(p => p.Room(id)));
                 if (sell > 0) ToPortals(portals, FromBag(bag, id, sell), moved);
-                Stash(terminal, bag, id, moved);
+                Stash(terminal, bag, id, moved, spare(id));
+            }
+            foreach (var food in stay)
+            {
+                var lacks = food.Value - InBag(bag, food.Key);
+                if (lacks > 0) Moved.Count(moved.Packed, food.Key, Take(terminal, food.Key, lacks));
             }
             Forget();
             return moved;
@@ -222,13 +232,13 @@ namespace ChestTerminal
         // By a quick move, from the hotbar too, and all there is of it.
         internal static void StashAll(Chest terminal, int id, Moved moved)
         {
-            if (Stacks(id)) Stash(terminal, Keep.Bag, id, moved, 0);
+            if (Stacks(id)) Stash(terminal, Keep.Bag, id, moved, int.MaxValue, 0);
         }
 
-        static void Stash(Chest terminal, Inventory bag, int id, Moved moved, int from = Bag)
+        static void Stash(Chest terminal, Inventory bag, int id, Moved moved, int amount, int from = Bag)
         {
-            if (!HasHome(terminal, id)) return;
-            Moved.Count(moved.Stashed, id, ToChests(terminal, FromBag(bag, id, int.MaxValue, from)));
+            if (amount <= 0 || !HasHome(terminal, id)) return;
+            Moved.Count(moved.Stashed, id, ToChests(terminal, FromBag(bag, id, amount, from)));
         }
 
         static List<ItemAmount> FromBag(Inventory bag, int id, int amount, int from = Bag)
@@ -251,6 +261,43 @@ namespace ChestTerminal
             return ids.Union(Keep.InBag.Where(Stacks)).ToDictionary(i => i, i => InBag(bag, i));
         }
 
+        // What accepted quests leave of it. From the bag, only what the stash would take too.
+        internal static int ToGive(int id)
+        {
+            var bag = Keep.InBag.Contains(id) ? 0 : InBag(Keep.Bag, id);
+            return Math.Min(Stock.InChests(id).Sum(c => c.Value) + bag, Keep.Owned(id) - Keep.Accepted(id));
+        }
+
+        // Takes exactly so many out and hands over one of them; `place` writes the amount. False when there are fewer after all.
+        internal static bool Give(Chest terminal, int id, int amount, Action<Item> place)
+        {
+            var taken = FromChests(terminal, id, amount);
+            try
+            {
+                var lacks = amount - Sum(taken);
+                if (lacks > 0 && !Keep.InBag.Contains(id)) taken.AddRange(FromBag(Keep.Bag, id, lacks));
+                if (Sum(taken) == amount)
+                {
+                    place(taken[0].item);
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                foreach (var item in taken) Land(item.item, item.amount);
+                throw;
+            }
+            foreach (var item in taken) Land(item.item, item.amount);
+            return false;
+        }
+
+        // Being made, or done and waiting, at a station around the player.
+        internal static bool InTheWorks(int id)
+        {
+            return UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Where(d => d != null)
+                .Any(d => d.items != null && d.items.Any(i => i.item != null && i.item.ID() == id) || d.completeItems != null && d.completeItems.Any(i => i.item != null && i.item.ID() == id));
+        }
+
         // Stations around the player that make it.
         static KeyValuePair<CraftingTable, Recipe> Maker(Craft craft)
         {
@@ -263,7 +310,7 @@ namespace ChestTerminal
             return new KeyValuePair<CraftingTable, Recipe>();
         }
 
-        // What is over and sells for more once crafted, by what it becomes. `elsewhere` names stations that aren't around.
+        // Dishes not eaten yet, and what is over and sells for more once crafted, by what it becomes. `elsewhere` names stations that aren't around.
         internal static Dictionary<int, int> Craftable(out List<string> elsewhere)
         {
             Forget();
@@ -342,6 +389,8 @@ namespace ChestTerminal
         {
             var lines = new List<string>();
             if (moved.Stashed.Count > 0) lines.Add("Put in chests: " + List(moved.Stashed));
+            if (moved.Packed.Count > 0) lines.Add("Packed for you: " + List(moved.Packed));
+            if (moved.Donated.Count > 0) lines.Add("Donated: " + List(moved.Donated) + (moved.Last == 0 ? "" : ". " + (moved.Last == 1 ? "1 display needs" : moved.Last + " displays need") + " only the last item"));
             if (moved.Crafting.Count > 0) lines.Add("Crafting: " + List(moved.Crafting));
             if (moved.Sold.Count > 0) lines.Add("Sent to the portal: " + List(moved.Sold) + " (" + Price(moved.Gold, moved.Tickets, moved.Orbs) + ")");
             foreach (var line in lines) SingletonBehaviour<NotificationStack>.Instance.SendNotification(line);

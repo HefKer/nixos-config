@@ -336,6 +336,12 @@ static class Test
         var rock = Icon(Rock);
         ChestTerminal.Plugin.spare.Add(Rock);
         Tick();
+        var takes = ItemMarks.Plugin.MuseumSlots().ConvertAll(s => s.Key + ":" + string.Join("/", System.Array.ConvertAll(s.Value, v => v.ToString())));
+        Is(takes.Contains("CropsBundle:" + Crops + "/1/" + Wheat + "/10"), true, "each slot of a display: " + string.Join(" ", takes.ToArray()));
+        var picture = new GameObject("picture").transform;
+        ItemMarks.Plugin.Heart(picture, true);
+        ItemMarks.Plugin.Heart(picture, false);
+        Is(picture.Find(ItemMarks.Plugin.FoodMark).gameObject.activeSelf, false, "a heart on another list, and off");
         var wants = ItemMarks.Plugin.MuseumWants();
         Is(wants[Wheat] + " " + wants[Corn] + " " + wants.ContainsKey(Rock), "3 1 False", "what the museum lacks");
         Is(Shows(rock, ItemMarks.Plugin.SpareMark) && !Shows(Icon(Corn), ItemMarks.Plugin.SpareMark), true, "a coin on what can go");

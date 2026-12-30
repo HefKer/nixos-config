@@ -165,7 +165,7 @@ namespace Shared
             return amount;
         }
 
-        static void Write(DecorationPositionData place, ChestData data, Dictionary<short, InventoryItemData> items)
+        internal static void Write(DecorationPositionData place, ChestData data, Dictionary<short, InventoryItemData> items)
         {
             var written = ZeroFormatterSerializer.Serialize(new ChestData { x = data.x, y = data.y, items = items, inUse = data.inUse, color = data.color, name = data.name });
             // The chest is only replaced by what reads back the same.
