@@ -33,6 +33,9 @@ namespace ChestTerminal
         const int Bag = Supply.Hotbar, BagEnd = Supply.BagEnd;
 
         static FieldInfo chestData, recipes;
+        // What went to the portal since the day began, for whoever wonders where it went.
+        static Dictionary<int, int> sold = new Dictionary<int, int>();
+        static int soldOn;
 
         internal static string Name(int id)
         {
@@ -48,6 +51,7 @@ namespace ChestTerminal
 
         internal static void Start()
         {
+            sold = new Dictionary<int, int>();
             chestData = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "data"));
             recipes = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_saveCraftingRecipes"));
             Works.Start();
@@ -107,6 +111,19 @@ namespace ChestTerminal
             return opened;
         }
 
+        internal static Dictionary<int, int> SoldToday()
+        {
+            if (soldOn != DayCycle.Day) sold = new Dictionary<int, int>();
+            soldOn = DayCycle.Day;
+            return sold;
+        }
+
+        internal static int SoldToday(int id)
+        {
+            int n;
+            return SoldToday().TryGetValue(id, out n) ? n : 0;
+        }
+
         static int ToPortals(List<Portal> portals, List<ItemAmount> items, Moved moved)
         {
             return Put(items, (Item item, ref int amount) =>
@@ -117,11 +134,12 @@ namespace ChestTerminal
                     portal.Add(item, ref amount);
                     if (amount == 0) break;
                 }
-                var sold = before - amount;
-                Moved.Count(moved.Sold, item.ID(), sold);
-                moved.Gold += item.SellPrice(sold);
-                moved.Tickets += item.TicketSellPrice(sold);
-                moved.Orbs += item.OrbSellPrice(sold);
+                var gone = before - amount;
+                Moved.Count(moved.Sold, item.ID(), gone);
+                Moved.Count(SoldToday(), item.ID(), gone);
+                moved.Gold += item.SellPrice(gone);
+                moved.Tickets += item.TicketSellPrice(gone);
+                moved.Orbs += item.OrbSellPrice(gone);
             });
         }
 

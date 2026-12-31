@@ -18,6 +18,8 @@ static class Test
         Cutscene.Active = false;
         Time.unscaledTime = 100f;
         UnityEngine.Object.scene.Clear();
+        Camera.main = new Camera();
+        Camera.main.transform.position = new Vector3(0f, 0f, -29f);
         crop = Plant(10, 20);
         TileManager.Instance.dry.Add(new Vector2Int(10, 20));
     }
@@ -35,6 +37,13 @@ static class Test
         var mark = (of ?? crop).transform.Find(CropMarks.Plugin.MarkName);
         if (!mark || !mark.gameObject.activeSelf) return "plain";
         return mark.GetComponent<SpriteRenderer>().sprite == CropMarks.Ground.Blue ? "blue" : "gold";
+    }
+
+    static float Edge(Crop of)
+    {
+        TileManager.Instance.dry.Add(new Vector2Int(12, 20));
+        With(can, 1f);
+        return of.transform.Find(CropMarks.Plugin.MarkName).Find(CropMarks.Plugin.EdgeName).localPosition.z;
     }
 
     static string With(UseItem held, float seconds = 0f)
@@ -66,6 +75,14 @@ static class Test
         Is(mark.localPosition.z < -0.021f && mark.localPosition.z > -0.042f, true, "over every layer of soil, under the plant");
         Near(mark.localPosition.y, 0.7f + mark.localPosition.z, "where the camera sees it in place");
         Is(mark.GetComponent<SpriteRenderer>().sortingOrder, -1, "under the plant");
+        var edge = mark.Find(CropMarks.Plugin.EdgeName);
+        Is(edge.GetComponent<SpriteRenderer>().sortingOrder, 100, "its outline shows through what stands in front");
+        Is(edge.GetComponent<SpriteRenderer>().sprite == CropMarks.Ground.Edge(CropMarks.Ground.Blue), true, "in the same colour");
+        Near(edge.localPosition.y * mark.localScale.y, edge.localPosition.z, "at the same place on screen");
+        Near(edge.localPosition.z, -10f, "in front of trees");
+        Camera.main.transform.position = new Vector3(0f, 0f, -9f);
+        With(can, 1f);
+        Near(Edge(Plant(12, 20)), -5f, "but never behind a near camera");
         TileManager.Instance.dry.Clear();
         Is(With(can), "plain", "gone as soon as it is watered");
         var second = Plant(11, 20);
@@ -79,6 +96,9 @@ static class Test
         second.grown = true;
         With(can);
         Is(Look(second), "plain", "nor a ripe one");
+        second.data.onFire = true;
+        With(can);
+        Is(Look(second), "blue", "unless it burns");
         second.destroyed = true;
         Is(With(can, 1f), "plain", "one taken away");
         Is(With(new Hoe()), "plain", "another tool");

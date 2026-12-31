@@ -99,7 +99,7 @@ static class Test
         Is(before > 20, true, "enough for a recipe, and some to spare");
         Asks("later", 30);
         Is(Keeps(Wood), before + 30, "a quest not met yet");
-        Is(Line(Wood), "<b>Keep:</b> " + (before + 30), "whose name isn't told");
+        Is(Line(Wood), "<b>Keep:</b> " + (before + 30) + " (crafting " + before + ", later quests 30)", "whose name isn't told");
         GameSave.Instance.progress.Add("later");
         Is(Keeps(Wood), before, "done");
         Asks("again", 7, true);
@@ -114,7 +114,7 @@ static class Test
         Is(Keeps(Wood), before + 517, "the museum and gifts");
         ItemInfoDatabase.Instance.allItemSellInfos[Soup] = new ItemSellInfo { name = "Tomato Soup", stackSize = 999, sellPrice = 9f, itemType = ItemType.Food };
         var soups = Keeps(Soup);
-        Is(Line(Soup), "<b>Keep:</b> " + soups + " (1 to eat)", "with why");
+        Is(Line(Soup), "<b>Keep:</b> " + soups + " (to eat 1)", "with why");
         GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 1;
         Is(Keeps(Soup), soups - 1, "one of a food never eaten");
         Is(Line(Table), null, "a table is no goods");
@@ -141,14 +141,14 @@ static class Test
         var far = new ChestData();
         far.items[0] = new InventoryItemData { Item = new NormalItem(Wood), Amount = 6 };
         GameSave.Instance.CurrentWorld.Decorations[Rooftop] = new Dictionary<DecorationKey, DecorationPositionData> { { new DecorationKey(), new DecorationPositionData { id = ChestId, meta = ZeroFormatterSerializer.Serialize(far) } } };
-        Is(Line(Wood), "<b>Keep:</b> " + keep + ", <color=#92FF86>10 to spare</color>", "chests everywhere");
+        Is(Line(Wood), "<b>Keep:</b> " + keep + " (crafting " + keep + "), <color=#92FF86>10 to spare</color>", "chests everywhere");
         Is(string.Join(",", new List<int>(ChestTerminal.Plugin.Overstocked()).ConvertAll(i => i.ToString()).ToArray()), Wood.ToString(), "marked");
         ItemMarks.Plugin.wants = null;
-        Is(Line(Wood), "<b>Keep:</b> " + keep, "nothing is spare before the museum's list is known");
+        Is(Line(Wood), "<b>Keep:</b> " + keep + " (crafting " + keep + ")", "nothing is spare before the museum's list is known");
         ItemMarks.Plugin.wants = new Dictionary<int, int>();
 
         ChestTerminal.Keep.Set(Wood, 5);
-        Is(Line(Wood), "<b>Keep:</b> 5, <color=#92FF86>" + (keep + 5) + " to spare</color>", "set by hand");
+        Is(Line(Wood), "<b>Keep:</b> 5 (set by you), <color=#92FF86>" + (keep + 5) + " to spare</color>", "set by hand");
         log.Add("now", new Quest { questAsset = Asks("now", 8) });
         Is(Keeps(Wood), 8, "never below what an accepted quest asks");
         ChestTerminal.Keep.Set(Wood, ChestTerminal.Keep.Never);
@@ -634,6 +634,12 @@ static class Test
         Is(List(portal), "0:2001x999,1:2001x246", "sold in stacks");
         Is(List(terminal.sellingInventory), "0:1205x100", "but not what was to stay");
         Is(Told(), "Sent to the portal: 1,245 Coal (2,490 gold)", "told");
+        Press(root, "Sold");
+        Is(Shown(root), "2001x1245", "what went today");
+        Cell(root, Coal).onPointerDown();
+        Is(Text(root, "Info"), "Coal: 1245 over the 255 to keep", "and why");
+        Is(ChestTerminal.Plugin.KeepLine(Coal).EndsWith("<b>Sold today:</b> 1245, over the amount to keep"), true, "on the item too");
+        Press(root, "Stash");
         Press(root, "Sell");
         Press(root, "Sell");
         Is(List(portal), "0:2001x999,1:2001x246,2:1205x60", "next time the other");
@@ -765,7 +771,7 @@ static class Test
         Is(carried.Items.Where(i => i.id == Pizza).Sum(i => i.amount), 20, "a stack of the food that gives most for its price, the hotbar's counted");
         Is(carried.Items.Where(i => i.id == Cake).Sum(i => i.amount), 0, "the dear one is put away");
         Is(chest.sellingInventory.Items.Where(i => i.id == Pizza).Sum(i => i.amount), 85, "taken from the chest");
-        Is(Line(Pizza).Contains("20 for your bag"), true, "said on the item");
+        Is(Line(Pizza).Contains("your bag 20"), true, "said on the item");
         Press(root, "Stash");
         Is(Text(root, "Info"), "Nothing to put away", "once");
 
@@ -972,7 +978,7 @@ static class Test
     {
         Chest terminal, chest;
         var furnace = Smelter(41, 100, out terminal, out chest);
-        Is(Line(Ore), "<b>Keep:</b> 10, <color=#92FF86>31 to spare</color>\n<b>Worth more as</b> Copper Bar (+36%)", "said on the item");
+        Is(Line(Ore), "<b>Keep:</b> 10 (set by you), <color=#92FF86>31 to spare</color>\n<b>Worth more as</b> Copper Bar (+36%)", "said on the item");
         Is(ChestTerminal.Plugin.Overstocked().OrderBy(i => i).First() + " " + ChestTerminal.Plugin.Overstocked().Count, Ore + " 2", "one ore and the logs too many are for sale");
         var portal = Far(PortalId, null);
         var root = Open(terminal);

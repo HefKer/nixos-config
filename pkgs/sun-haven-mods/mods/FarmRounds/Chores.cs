@@ -33,8 +33,8 @@ namespace FarmRounds
     {
         const int BeeBox = 9360, FullGrown = 6;
 
-        // Fills `jobs`, stopping after each area.
-        internal static IEnumerable<bool> Count(List<Job> jobs)
+        // Fills `jobs`, and by crop how many are in the ground and the days until the first is ripe. Stops after each area.
+        internal static IEnumerable<bool> Count(List<Job> jobs, Dictionary<int, int[]> growing)
         {
             var world = SingletonBehaviour<GameSave>.Instance.CurrentWorld;
             // The area around the player first, so the way there is the short one.
@@ -45,7 +45,7 @@ namespace FarmRounds
                 if (!SceneSettingsManager.Instance.sceneDictionary.TryGetValue(index, out scene) || !scene || !world.Decorations.TryGetValue(index, out places)) continue;
                 var farm = Farm.Of(scene.sceneName);
                 if (farm == null) continue;
-                Area(jobs, farm, scene.sceneName, index, places.Values);
+                Area(jobs, growing, farm, scene.sceneName, index, places.Values);
                 yield return true;
             }
             foreach (var animal in SingletonBehaviour<NPCManager>.Instance.animals.Values)
@@ -59,7 +59,7 @@ namespace FarmRounds
             }
         }
 
-        static void Area(List<Job> jobs, Farm farm, string scene, short index, IEnumerable<DecorationPositionData> places)
+        static void Area(List<Job> jobs, Dictionary<int, int[]> growing, Farm farm, string scene, short index, IEnumerable<DecorationPositionData> places)
         {
             var known = SingletonBehaviour<ItemInfoDatabase>.Instance;
             var flowers = new List<DecorationPositionData>();
@@ -74,6 +74,7 @@ namespace FarmRounds
                 if (known.cropInfos.TryGetValue(place.id, out crop))
                 {
                     kind = Look(place, crop, index);
+                    Grows(growing, place, crop);
                     if (kind == Kind.Ripe && crop.isFlower)
                     {
                         flowers.Add(place);
@@ -119,6 +120,19 @@ namespace FarmRounds
             if (read && Grown(data, crop)) return Kind.Ripe;
             if (crop.alwaysWatered || crop.neverWatered) return null;
             return SingletonBehaviour<GameSave>.Instance.GetFarmingInfo(new Vector2Int(place.x / 6, place.y / 6), index) == FarmingTileInfo.Hoed ? Kind.Dry : (Kind?)null;
+        }
+
+        static void Grows(Dictionary<int, int[]> growing, DecorationPositionData place, CropInfo crop)
+        {
+            CropSaveData data = null;
+            Seed seed;
+            var last = crop.cropStages.Length - 1;
+            if (last < 1 || !Recipes.Seeds.TryGetValue(place.id, out seed) || !Decoration.DeserializeMeta(place.meta, ref data) || data.dead || data.stolen) return;
+            var days = Grown(data, crop) ? 0 : (int)Math.Ceiling(crop.cropStages[last] / Speed(data)) - (DayCycle.Day - data.dayPlanted);
+            int[] known;
+            if (!growing.TryGetValue(seed.Crop, out known)) growing[seed.Crop] = known = new[] { 0, days };
+            known[0]++;
+            known[1] = Math.Min(known[1], days);
         }
 
         // The saved stage is from when the player was last there.

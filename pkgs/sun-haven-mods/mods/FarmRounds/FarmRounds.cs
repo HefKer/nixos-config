@@ -28,6 +28,7 @@ namespace FarmRounds
         static FieldInfo trackingPanel;
         static Card farms, season;
         static List<Job> jobs;
+        static Dictionary<int, int[]> growing, planted;
         static IEnumerator<bool> counting;
         static List<Job> counted;
         static List<string> leaving;
@@ -45,6 +46,7 @@ namespace FarmRounds
         {
             parts = new Parts(Name, Logger);
             jobs = new List<Job>();
+            growing = new Dictionary<int, int[]>();
             leaving = new List<string>();
             farms = new Card("Farm Rounds");
             season = new Card("Farm Rounds Season");
@@ -117,12 +119,14 @@ namespace FarmRounds
                 countedIn = ScenePortalManager.ActiveSceneIndex;
                 countedOn = DayCycle.Day;
                 counted = new List<Job>();
-                counting = Chores.Count(counted).GetEnumerator();
+                planted = new Dictionary<int, int[]>();
+                counting = Chores.Count(counted, planted).GetEnumerator();
                 Try(Last, () => leaving = last.Value ? LastChance.Look() : new List<string>());
             }
             if (counting.MoveNext()) return;
             counting = null;
             known = true;
+            growing = planted;
             var here = Farm.Of(ScenePortalManager.ActiveSceneName);
             jobs = counted.OrderBy(j => j.Farm == here ? 0 : 1).ThenBy(j => Array.IndexOf(Farm.All, j.Farm)).ThenBy(j => j.Kind).ToList();
         }
@@ -176,6 +180,9 @@ namespace FarmRounds
             return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString(), j.Kind.ToString() }).ToList();
         }
 
+        // For Quest Overview: by crop, how many are in the ground and the days until the first is ripe.
+        public static Dictionary<int, int[]> Growing() { return parts.Off(Rounds) ? new Dictionary<int, int[]>() : growing; }
+
         public static List<string> Leaving() { return parts.Off(Last) ? new List<string>() : new List<string>(leaving); }
 
         static List<string> Cut(List<string> lines, int most)
@@ -215,7 +222,7 @@ namespace FarmRounds
             {
                 // What was done since the last count is off the list.
                 var now = new List<Job>();
-                foreach (var _ in Chores.Count(now)) { }
+                foreach (var _ in Chores.Count(now, new Dictionary<int, int[]>())) { }
                 foreach (var kind in new[] { Kind.Dry, Kind.Hungry })
                 {
                     var some = now.Where(j => j.Kind == kind).ToList();

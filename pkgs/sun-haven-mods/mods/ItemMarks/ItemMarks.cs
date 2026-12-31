@@ -175,7 +175,7 @@ namespace ItemMarks
                 lines.Add(held + (kind == null ? "" : ", " + kind));
                 kind = null;
             });
-            if (kind != null) lines.Add("<b>Kind:</b> " + kind);
+            if (kind != null) lines.Add("<b>Storage:</b> " + kind);
             Try(Spares, () =>
             {
                 var keep = keepLine == null ? null : keepLine(item.ID());

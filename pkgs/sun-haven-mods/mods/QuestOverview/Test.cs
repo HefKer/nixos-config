@@ -3,6 +3,15 @@ using UnityEngine;
 using Wish;
 using static Testing;
 
+namespace FarmRounds
+{
+    public static class Plugin
+    {
+        public static System.Collections.Generic.Dictionary<int, int[]> growing = new System.Collections.Generic.Dictionary<int, int[]>();
+        public static System.Collections.Generic.Dictionary<int, int[]> Growing() { return growing; }
+    }
+}
+
 static class Test
 {
     static QuestOverview.Plugin plugin;
@@ -55,8 +64,46 @@ static class Test
         plugin.Config.Bind("Quests", "Sort", true).Value = true;
     }
 
+    static string Asks(int days, int gone, params int[] items)
+    {
+        var wants = new ItemCollectionQuestRequirement();
+        foreach (var item in items) wants.items2.Add(new SerializedItemDataAmount { id = item, amount = 5 });
+        var text = new GameObject("text").AddComponent<TextMeshProUGUI>();
+        text.text = "";
+        var asked = new Quest { questAsset = new QuestAsset { daysToDo = days } };
+        asked.progress["Days"] = System.BitConverter.GetBytes((float)gone);
+        wants.CheckForCompletion(asked, text);
+        wants.CheckForCompletion(asked, null);
+        return text.text.Replace("<color=#FFFFFF>   ", "").Replace("<color=#FFB0A0>   ", "!").Replace("</color>\n", "|");
+    }
+
+    static void Growing()
+    {
+        const int Wheat = 11000, Seed = 12000, Stone = 2001;
+        FarmRounds.Plugin.growing.Clear();
+        Log("", false);
+        DayCycle.Instance = new DayCycle();
+        ItemInfoDatabase.Instance = new ItemInfoDatabase();
+        ItemInfoDatabase.Instance.allItemSellInfos[Wheat] = new ItemSellInfo { name = "Wheat" };
+        ItemInfoDatabase.Instance.cropInfos[Seed] = new CropInfo { cropStages = new[] { 0, 1, 4 }, seasons = new System.Collections.Generic.List<Season> { Season.Spring } };
+        Is(Asks(0, 0, Wheat), "4 days to grow|", "from today");
+        Is(Asks(0, 0, Stone), "", "a stone doesn't");
+        Is(Asks(0, 0, Stone, Wheat), "Wheat: 4 days to grow|", "named among others");
+        Is(Asks(6, 2, Wheat), "4 days to grow|", "just in time");
+        Is(Asks(6, 3, Wheat), "!4 days to grow, too late|", "too late");
+        DayCycle.Instance.Season = Season.Winter;
+        Is(Asks(0, 0, Wheat), "4 days to grow, only in Spring|", "out of season");
+        FarmRounds.Plugin.growing[Wheat] = new[] { 8, 1 };
+        Is(Asks(6, 3, Wheat), "8 planted, ripe in 1 day|", "those in the ground");
+        FarmRounds.Plugin.growing[Wheat] = new[] { 3, 0 };
+        Is(Asks(6, 6, Wheat), "3 planted, ripe now|", "ready");
+        Player.Instance.Inventory.held[Wheat] = 5;
+        Is(Asks(0, 0, Wheat), "", "enough of it");
+    }
+
     static int Main()
     {
+        Growing();
         Order();
         Log("<color=#FFFFFF> - Mithril Bar 1/15</color>\n<color=#92FF86> - Coal 5/5</color>\n<color=#FFFFFF> - Gold 20/6000</color>\n", false);
         Is(Line.text, "Mithril Bar 1/15, Gold 20/6000", "only what is missing");

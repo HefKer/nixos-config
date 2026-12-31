@@ -21,6 +21,7 @@ namespace QuestOverview
         public const string LineName = "QuestOverview";
 
         const string Overview = "the quest list's overview";
+        const string Growing = "days a crop takes";
         const string Sorting = "sorting the quests";
         // With this many days left or fewer, a quest goes before the main story.
         const int Soon = 3;
@@ -43,10 +44,31 @@ namespace QuestOverview
             parts.Start(Sorting, () => new Harmony(Id).Patch(
                 Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "SetSiblingIndexesForQuestsPanel")),
                 prefix: Parts.Patch(typeof(Plugin), "BeforePlacing")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Overview) + ", " + parts.State(Sorting, sort.Value));
+            parts.Start(Growing, () =>
+            {
+                Crops.Start();
+                new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(ItemCollectionQuestRequirement), "CheckForCompletion")), postfix: Parts.Patch(typeof(Plugin), "AfterItems"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Overview) + ", " + parts.State(Growing) + ", " + parts.State(Sorting, sort.Value));
         }
 
         void Update() { parts.Tell(); }
+
+        // The text the game just wrote is copied to the side of the screen too.
+        static void AfterItems(ItemCollectionQuestRequirement __instance, Quest quest, TextMeshProUGUI questProgressTMP)
+        {
+            if (parts.Off(Growing) || !questProgressTMP) return;
+            try { AddDays(__instance, quest, questProgressTMP); }
+            catch (Exception e) { parts.TurnOff(Growing, e); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void AddDays(ItemCollectionQuestRequirement wants, Quest quest, TextMeshProUGUI text)
+        {
+            var asset = quest.questAsset;
+            var lines = Crops.Lines(wants, asset.daysToDo > 0 ? asset.daysToDo - (int)quest.GetProgress("Days") : (int?)null);
+            if (lines != "") text.text += lines;
+        }
 
         // Both lists are laid out from this order right after.
         static void BeforePlacing(QuestList __instance)

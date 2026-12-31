@@ -341,8 +341,23 @@ static class Test
         Is(Bed(), "Sleep?", "and sleeping still works");
     }
 
+    static void Growing()
+    {
+        Start();
+        Put(1, Wheat, Planted(9));
+        Put(2, Wheat, Planted(7));
+        Put(2, Wheat, new CropSaveData { dayPlanted = 1, dead = true });
+        Pass();
+        var wheat = FarmRounds.Plugin.Growing()[11000];
+        Is(wheat[0] + " " + wheat[1], "2 1", "how many on all farms, and when the first is ripe");
+        DayCycle.Day = 30;
+        Pass();
+        Is(FarmRounds.Plugin.Growing()[11000][1], 0, "ripe");
+    }
+
     static int Main()
     {
+        Growing();
         Crops();
         Flowers();
         Machines();

@@ -186,6 +186,11 @@ namespace UnityEngine
 
     public enum KeyCode { RightShift = 303, LeftShift = 304 }
 
+    public class Camera : MonoBehaviour
+    {
+        public static Camera main;
+    }
+
     public static class Input
     {
         public static bool shift, right;

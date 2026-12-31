@@ -39,7 +39,7 @@ namespace ChestTerminal
         static int page, chosen;
         // Null while browsing, else what would be sold or crafted, or what the bag holds.
         static Dictionary<int, int> offer;
-        enum Doing { Selling, Crafting, Donating, Bag }
+        enum Doing { Selling, Crafting, Donating, Bag, Sold }
         static Doing doing;
         static System.Action<Transform, bool> heart;
         static HashSet<int> unticked;
@@ -157,7 +157,8 @@ namespace ChestTerminal
             // In place of the last three while a list waits for an answer.
             Add("Go", "", new Vector2(28f, -78f), 164f, font, () => { if (doing == Doing.Selling) Sell(); else if (doing == Doing.Donating) Donate(); else Craft(); });
             Add("Bag", "Keep in bag", new Vector2(80f, -99f), 64f, font, Bag);
-            always = Switches.Add("Always", "Stash sells overstock", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
+            Add("Sold", "Sold", new Vector2(27f, -99f), 36f, font, Sold);
+            always = Switches.Add("Always", "Sell from chests too", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
             always.GetComponent<RectTransform>().anchoredPosition = new Vector2(-104f, -99f);
             always.GetComponentsInChildren<TextMeshProUGUI>(true).First().color = ink;
             always.SetIsOnWithoutNotify(Plugin.SellToo.Value);
@@ -218,7 +219,8 @@ namespace ChestTerminal
             Label("Stash", asking ? "Back" : "Stash");
             foreach (var name in new[] { "Donate", "Craft", "Sell" }) buttons[name].gameObject.SetActive(!asking && !GameManager.Multiplayer);
             buttons["Bag"].gameObject.SetActive(!asking);
-            buttons["Go"].gameObject.SetActive(asking && doing != Doing.Bag);
+            buttons["Sold"].gameObject.SetActive(!asking && !GameManager.Multiplayer);
+            buttons["Go"].gameObject.SetActive(asking && doing != Doing.Bag && doing != Doing.Sold);
             if (asking && doing == Doing.Selling) Label("Go", "Sell (" + Worth() + ")");
             if (asking && doing == Doing.Crafting) Label("Go", "Craft these");
             if (asking && doing == Doing.Donating) Label("Go", "Give these to the museum");
@@ -271,7 +273,7 @@ namespace ChestTerminal
             info.GetComponent<RectTransform>().sizeDelta = new Vector2(news == null && sellable ? 118f : 222f, 16f);
             info.GetComponent<RectTransform>().anchoredPosition = new Vector2(news == null && sellable ? -52f : 0f, -56f);
             if (news != null) info.text = news;
-            else if (chosen == 0) info.text = offer == null ? (listed.Skip(page * PageSize).Take(PageSize).Any(boxes.ContainsKey) ? BoxHint : Hint) : doing == Doing.Bag ? "Click what Stash should leave in your bag" : doing == Doing.Crafting ? "Click what not to craft" : doing == Doing.Donating ? "Click what not to give" : "Click what should stay";
+            else if (chosen == 0) info.text = offer == null ? (listed.Skip(page * PageSize).Take(PageSize).Any(boxes.ContainsKey) ? BoxHint : Hint) : doing == Doing.Sold ? "Sold today. Point at one to see why" : doing == Doing.Bag ? "Click what Stash should leave in your bag" : doing == Doing.Crafting ? "Click what not to craft" : doing == Doing.Donating ? "Click what not to give" : "Click what should stay";
             else if (!sellable) info.text = Moves.Name(chosen) + ": never sold from here";
             else
             {
@@ -301,6 +303,11 @@ namespace ChestTerminal
                 return;
             }
             chosen = 0;
+            if (offer != null && doing == Doing.Sold)
+            {
+                Tell(Moves.Name(id) + ": " + offer[id] + " over the " + Keep.Amount(id) + " to keep");
+                return;
+            }
             if (offer != null)
             {
                 if (!unticked.Remove(id)) unticked.Add(id);
@@ -322,7 +329,7 @@ namespace ChestTerminal
         static void Set(int? amount)
         {
             Keep.Set(chosen, amount);
-            if (offer == null) Tell(null);
+            if (offer == null || doing == Doing.Sold) Tell(null);
             else if (doing == Doing.Selling) Offer();
             else if (doing == Doing.Donating) OfferGifts();
             else OfferCrafts();
@@ -442,6 +449,22 @@ namespace ChestTerminal
             Moves.Craft(offer.Keys.Where(o => !unticked.Contains(o)).ToList(), moved);
             offer = null;
             Done(moved, "Nothing crafted: not enough mana, or its chest is closed to crafting");
+        }
+
+        // What went to the portal today; right click keeps more of it from now on.
+        static void Sold()
+        {
+            chosen = 0;
+            var sold = Moves.SoldToday();
+            if (sold.Count == 0)
+            {
+                Tell("Nothing sold today");
+                return;
+            }
+            doing = Doing.Sold;
+            unticked = new HashSet<int>();
+            offer = new Dictionary<int, int>(sold);
+            List(0);
         }
 
         static void Bag()

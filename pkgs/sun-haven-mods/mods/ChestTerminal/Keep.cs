@@ -27,6 +27,8 @@ namespace ChestTerminal
         static float nextLook;
         // What accepted quests ask, which no hand-set amount goes below, and what else may.
         static Dictionary<int, int> accepted, later;
+        // What `later` is made of.
+        static Dictionary<int, Dictionary<string, int>> why;
         // What accepted quests and the museum ask.
         static Dictionary<int, int> promised;
         static HashSet<int> used;
@@ -191,6 +193,17 @@ namespace ChestTerminal
 
         static void Add(Dictionary<int, int> to, int id, int amount) { to[id] = Of(to, id) + amount; }
 
+        static void Later(int id, int amount, string reason)
+        {
+            if (amount <= 0) return;
+            Add(later, id, amount);
+            Dictionary<string, int> parts;
+            if (!why.TryGetValue(id, out parts)) why[id] = parts = new Dictionary<string, int>();
+            int n;
+            parts.TryGetValue(reason, out n);
+            parts[reason] = n + amount;
+        }
+
         static void Look()
         {
             Load();
@@ -206,6 +219,7 @@ namespace ChestTerminal
             Making = Works.Items();
             accepted = new Dictionary<int, int>();
             later = new Dictionary<int, int>();
+            why = new Dictionary<int, Dictionary<string, int>>();
             used = new HashSet<int>();
             crafted = new HashSet<int>();
             ForQuests();
@@ -215,16 +229,16 @@ namespace ChestTerminal
             museum = museum ?? new Dictionary<int, int>();
             promised = new Dictionary<int, int>(accepted);
             foreach (var want in museum) Add(promised, want.Key, want.Value);
-            foreach (var want in museum) Add(later, want.Key, want.Value);
-            foreach (var liked in likedBy == null ? new List<int>() : likedBy().Keys.ToList()) Add(later, liked, Gift);
-            foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(Recipes.Uneaten)) Add(later, id, 1);
+            foreach (var want in museum) Later(want.Key, want.Value, "museum");
+            foreach (var liked in likedBy == null ? new List<int>() : likedBy().Keys.ToList()) Later(liked, Gift, "gifts");
+            foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(Recipes.Uneaten)) Later(id, 1, "to eat");
             ForDishes();
             var held = Held();
             Plans.Look(accepted, held);
-            foreach (var need in Plans.Needs) Add(later, need.Key, need.Value);
+            foreach (var need in Plans.Needs) Later(need.Key, need.Value, "better gear");
             supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
-            foreach (var supply in supplies) Add(later, supply.Key, supply.Value);
-            foreach (var id in used.Union(crafted)) Add(later, id, crafted.Contains(id) ? Math.Max(0, Plugin.ForCrafting.Value) : Spare);
+            foreach (var supply in supplies) Later(supply.Key, supply.Value, "your bag");
+            foreach (var id in used.Union(crafted)) Later(id, crafted.Contains(id) ? Math.Max(0, Plugin.ForCrafting.Value) : Spare, crafted.Contains(id) ? "crafting" : "spare");
         }
 
         static void ForQuests()
@@ -242,9 +256,9 @@ namespace ChestTerminal
                 if (!repeats && log.QuestComplete(quest.name)) continue;
                 foreach (var want in Wants(quest))
                     if (repeats) again[want.Key] = Math.Max(Of(again, want.Key), want.Value);
-                    else Add(later, want.Key, want.Value);
+                    else Later(want.Key, want.Value, "later quests");
             }
-            foreach (var want in again) Add(later, want.Key, want.Value);
+            foreach (var want in again) Later(want.Key, want.Value, "later quests");
         }
 
         static Dictionary<int, int> Wants(QuestAsset quest)
@@ -269,7 +283,7 @@ namespace ChestTerminal
             foreach (var dish in uneaten)
                 foreach (var need in dish.Needs)
                 {
-                    Add(later, need.Key, dish.Takes(need));
+                    Later(need.Key, dish.Takes(need), "new dishes");
                     List<int> makes;
                     if (!dishes.TryGetValue(need.Key, out makes)) dishes[need.Key] = makes = new List<int>();
                     makes.Add(dish.Output);
@@ -315,14 +329,15 @@ namespace ChestTerminal
             }
         }
 
-        // "1 to eat, 20 for your bag", empty when it is only for what may still come.
+        // "crafting 53, later quests 12, your bag 10": what for, never which quest or whose gift, as that would be a spoiler.
         internal static string Why(int id)
         {
             Look();
-            var why = new List<string>();
-            if (Recipes.Uneaten(id)) why.Add("1 to eat");
-            if (supplies.ContainsKey(id)) why.Add(supplies[id] + " for your bag");
-            return string.Join(", ", why.ToArray());
+            if (byHand.ContainsKey(id)) return "set by you";
+            Dictionary<string, int> parts;
+            var all = why.TryGetValue(id, out parts) ? new Dictionary<string, int>(parts) : new Dictionary<string, int>();
+            if (Of(accepted, id) > 0) all["your quests"] = Of(accepted, id);
+            return string.Join(", ", all.OrderByDescending(p => p.Value).Select(p => p.Key + " " + p.Value).ToArray());
         }
 
         // "Tomato Soup and 2 more", null when it makes nothing new.
@@ -346,7 +361,7 @@ namespace ChestTerminal
                     if (unlocked) most[need.Key] = Math.Max(Of(most, need.Key), need.Value);
                 }
             }
-            foreach (var need in most) Add(later, need.Key, need.Value);
+            foreach (var need in most) Later(need.Key, need.Value, "crafting");
         }
     }
 }

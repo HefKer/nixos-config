@@ -132,10 +132,11 @@ namespace ChestTerminal
             if (keep == Keep.Never) return "<b>Never sell</b>";
             var over = Keep.Over(id);
             var better = over > 0 ? WorthMore.Better(id) : null;
-            var why = Keep.ByHand(id) ? "" : Keep.Why(id);
+            var why = Keep.Why(id);
+            var sold = Moves.SoldToday(id);
             var dish = Keep.Dish(id);
             var plan = Keep.ByHand(id) ? null : Plans.For(id);
-            return "<b>Keep:</b> " + keep + (why == "" ? "" : " (" + why + ")") + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (plan == null ? "" : "\n<b>To craft:</b> " + plan) + (better == null ? "" : "\n<b>Worth more as</b> " + better) + (dish == null ? "" : "\n<b>Makes</b> " + dish + ", not eaten yet");
+            return "<b>Keep:</b> " + keep + (why == "" ? "" : " (" + why + ")") + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (plan == null ? "" : "\n<b>To craft:</b> " + plan) + (better == null ? "" : "\n<b>Worth more as</b> " + better) + (dish == null ? "" : "\n<b>Makes</b> " + dish + ", not eaten yet") + (sold == 0 ? "" : "\n<b>Sold today:</b> " + sold + ", over the amount to keep");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

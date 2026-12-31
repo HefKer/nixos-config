@@ -949,7 +949,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   sells for more crafted: a button crafts that at your stations, dishes you never ate first. Boxes you found open right from the list. It packs the
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
-  better tools and gear, stations and farm buildings you can craft and lack would take, down to the ore. It can be set by
+  better tools and gear, stations and farm buildings you can craft and lack would take, down to the ore. Each item's
+  tooltip adds that up, and a list shows what was sold today. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
   presses buttons at random while things break, counting that no item is lost or doubled:
   [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
@@ -968,7 +969,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows what the tool in your hand is for.**
   With the watering can, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold,
   with an axe, grown trees, and with a pickaxe, rocks that hold ore, gems, coal or
-  mana shards:
+  mana shards. The outline shows through trees and houses standing in front:
   [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
 
 - <a id="sun-haven-animal-care"></a>**A Sun Haven mod that cares for all your animals at once.** Pet or
@@ -1013,7 +1014,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-quest-overview"></a>**A Sun Haven mod that says what your quests still need, at a
   glance.** Each name in the quest list gets a small second line with what is missing, and turns green
-  with where to go once you have it all. Ready quests come first, then those about to run out:
+  with where to go once you have it all. A crop still wanted says how many days it takes, or when those
+  you planted are ripe, in red when that is past the quest's last day. Ready quests come first, then those about to run out:
   [`pkgs/sun-haven-mods/mods/QuestOverview/`](pkgs/sun-haven-mods/mods/QuestOverview/)
 
 - <a id="sun-haven-queue-times"></a>**A Sun Haven mod that says how long the crafting queue takes.**

@@ -18,7 +18,7 @@ namespace CropMarks
     {
         public const string Id = "hefker.sunhaven.cropmarks";
         public const string Name = "Crop Marks";
-        public const string MarkName = "CropMark";
+        public const string MarkName = "CropMark", EdgeName = "CropMarkEdge";
 
         const string Dry = "marking dry crops";
         const string Ripe = "marking ripe crops";
@@ -28,6 +28,8 @@ namespace CropMarks
         const int Coal = 1106, ManaShard = 18015;
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
+        // How far towards the camera the edge stands, past trees and houses in front.
+        const float Before = 10f;
         // Positions count sixths of a tile.
         const int Tile = 6;
 
@@ -108,7 +110,9 @@ namespace CropMarks
                 if (!mark && on) marks[thing] = mark = Draw(thing);
                 if (!mark) continue;
                 if (mark.gameObject.activeSelf != on) mark.gameObject.SetActive(on);
-                if (on) mark.sprite = part == Dry ? Ground.Blue : thing is Crop ? Ground.Gold : Ground.Around(thing.Size.x * Ground.Tile / Tile, thing.Size.y * Ground.Tile / Tile);
+                if (!on) continue;
+                mark.sprite = part == Dry ? Ground.Blue : thing is Crop ? Ground.Gold : Ground.Around(thing.Size.x * Ground.Tile / Tile, thing.Size.y * Ground.Tile / Tile);
+                mark.transform.GetChild(0).GetComponent<SpriteRenderer>().sprite = Ground.Edge(mark.sprite);
             }
         }
 
@@ -127,7 +131,8 @@ namespace CropMarks
 
         static bool Thirsty(Crop crop)
         {
-            return !crop.CheckGrowth && SingletonBehaviour<TileManager>.Instance.IsWaterable(new Vector2Int(crop.Position.x / Tile, crop.Position.y / Tile));
+            // Fire takes water too, ripe or not.
+            return crop.data.onFire || !crop.CheckGrowth && SingletonBehaviour<TileManager>.Instance.IsWaterable(new Vector2Int(crop.Position.x / Tile, crop.Position.y / Tile));
         }
 
         // Ice, fire and vines have to go before it can be cut.
@@ -147,6 +152,13 @@ namespace CropMarks
             place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - Field.Above, center.z - corner.z - Field.Above);
             place.localScale = new Vector3(1f, Tilt, 1f);
             mark.sortingOrder = -1;
+            // Its outline again over everything, moved along the camera's view so that it stays in place on screen.
+            var edge = new GameObject(EdgeName).AddComponent<SpriteRenderer>();
+            edge.transform.SetParent(place, false);
+            var camera = Camera.main;
+            var before = camera ? Math.Min(Before, (corner.z - camera.transform.position.z) / 2f) : 0f;
+            edge.transform.localPosition = new Vector3(0f, -before / Tilt, -before);
+            edge.sortingOrder = 100;
             return mark;
         }
     }
