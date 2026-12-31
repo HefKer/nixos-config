@@ -188,7 +188,7 @@ namespace UnityEngine
 
     public class Camera : MonoBehaviour
     {
-        public static Camera main;
+        public static Camera main { get; set; }
     }
 
     public static class Input
