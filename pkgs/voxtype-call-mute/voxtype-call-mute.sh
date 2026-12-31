@@ -1,5 +1,5 @@
 # Usage: voxtype-call-mute watch [LIMIT_SECS] | mute | restore
-# Mutes NODE (the mic's way into the soundboard mic) while voxtype records or transcribes, and unmutes it only if this script muted it.
+# Mutes NODE (the mic's way into the soundboard mic) while voxtype records or transcribes or the Claude app records, and unmutes it only if this script muted it.
 node=${VOXTYPE_CALL_MUTE_NODE:-soundboard-pass.out}
 # In the runtime dir: the node doesn't save its mute (state.restore-props false, audio.nix), so no mute outlives the session.
 marker=${XDG_RUNTIME_DIR:?}/voxtype-call-mute/muted
@@ -41,40 +41,88 @@ restore() {
   rm -f "$marker"
 }
 
-# Driven by voxtype's state rather than its hooks: post_output_command skips some endings (a model that fails to load) and no hook runs when the daemon stops or crashes, while status --follow reports every return to idle and prints stopped once the daemon is gone.
-watch() {
-  local limit=${1:-660} phase=idle since=0 state last="" status
-  restore
-  exec 3< <(voxtype status --follow)
-  while :; do
-    if read -r -t 1 -u 3 state; then
-      last=$state
+# Prints "claude on" when the Claude app opens a capture stream and "claude off" once its last one is gone. Matched on the stream existing, ahead of any sound flowing through it.
+claude_streams() {
+  pw-dump --monitor --no-colors | jq -n --unbuffered -r '
+    foreach inputs as $dump ({ids: {}, was: false, now: false};
+      .was = .now
+      | reduce $dump[] as $o (.;
+          if $o.info == null then del(.ids[$o.id | tostring])
+          elif $o.type == "PipeWire:Interface:Node"
+            and $o.info.props."media.class" == "Stream/Input/Audio"
+            and $o.info.props."application.name" == "Claude"
+          then .ids[$o.id | tostring] = true
+          else . end)
+      | .now = (.ids | length > 0);
+      select(.was != .now) | if .now then "claude on" else "claude off" end)'
+}
+
+# Both recorders' events on one stream, "end NAME" when one stops reporting.
+# voxtype is followed by state rather than its hooks: post_output_command skips some endings (a model that fails to load) and no hook runs when the daemon stops or crashes, while status --follow reports every return to idle and prints stopped once the daemon is gone.
+events() {
+  {
+    voxtype status --follow | while read -r state; do
       case $state in
-        recording | streaming | transcribing)
-          if [ "$phase" = idle ]; then
-            mute
-            phase=muted
-            since=$SECONDS
-          fi
+        recording | streaming | transcribing) echo "voxtype on" ;;
+        *) echo "voxtype off" ;;
+      esac
+    done || true
+    echo "end voxtype"
+  } &
+  {
+    claude_streams || true
+    echo "end pw-dump"
+  } &
+  wait
+}
+
+watch() {
+  local limit=${1:-660} hold_us=500000 who what status now off_at="" muted=""
+  # A recorder is in since while it records, until its limit or its end takes it out.
+  local -A since=()
+  restore
+  exec 3< <(events)
+  while :; do
+    if read -r -t 0.2 -u 3 who what; then
+      now=${EPOCHREALTIME/[.,]/}
+      case "$who $what" in
+        end\ *) break ;;
+        # A hung recorder's further "on"s must not restart its limit, so since is set by the first and "expired" stays until "off".
+        *\ on)
+          since[$who]=${since[$who]:-$now}
+          if [ "$who" = claude ]; then off_at=""; fi
           ;;
-        *)
-          restore
-          phase=idle
-          ;;
+        # The filter chain still carries the last words when Claude lets go of the mic.
+        claude\ off) off_at=$((now + hold_us)) ;;
+        *\ off) unset "since[$who]" ;;
       esac
     else
       status=$?
       if ((status <= 128)); then break; fi
-      # A daemon hung mid-dictation would otherwise keep the call from hearing the user.
-      if [ "$phase" = muted ] && ((SECONDS - since >= limit)); then
-        echo "voxtype-call-mute: still $last after ${limit}s, unmuting" >&2
-        restore
-        phase=expired
+      now=${EPOCHREALTIME/[.,]/}
+    fi
+    if [ -n "$off_at" ] && ((now >= off_at)); then
+      unset "since[claude]"
+      off_at=""
+    fi
+    local want=""
+    for who in "${!since[@]}"; do
+      if [ "${since[$who]}" = expired ]; then continue; fi
+      # Something hung mid-dictation would otherwise keep the call from hearing the user.
+      if ((now - since[$who] >= limit * 1000000)); then
+        echo "voxtype-call-mute: $who still recording after ${limit}s, unmuting" >&2
+        since[$who]=expired
+      else
+        want=1
       fi
+    done
+    if [ "$want" != "$muted" ]; then
+      if [ -n "$want" ]; then mute; else restore; fi
+      muted=$want
     fi
   done
   restore
-  # status --follow ends only if voxtype goes away; failing lets systemd restart the watch.
+  # Either follower ends only if voxtype or PipeWire goes away; failing lets systemd restart the watch.
   exit 1
 }
 

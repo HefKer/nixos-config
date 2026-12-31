@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import qs.Common
 import qs.Services
 import qs.Widgets
@@ -10,6 +11,8 @@ import qs.Modules.Plugins
 // Default source's mute state, live from PipeWire through AudioService, and the soundboard mic's
 // active mic voice by name (from `mic-voice current`). Left click toggles mute, middle click
 // toggles the voice, right click opens the voice picker. The daemon's flash IPC blinks the icon.
+// "Calls can't hear you" shows while the mic's way into the soundboard mic is muted (voxtype-call-mute,
+// during dictation), read from PipeWire's own state so it never shows for a mute that didn't happen.
 PluginComponent {
     id: root
 
@@ -19,6 +22,14 @@ PluginComponent {
     property string voice: "normal"
     property real flashOpacity: 1
     readonly property bool voiceOn: voice !== "normal" && voice !== ""
+
+    readonly property PwNode callPath: Pipewire.nodes.values.find(n => n.name === "soundboard-pass.out") ?? null
+    readonly property bool hiddenFromCalls: callPath?.audio?.muted ?? false
+
+    // A node's mute is only live while something tracks it.
+    PwObjectTracker {
+        objects: root.callPath ? [root.callPath] : []
+    }
 
     onMutedChanged: if (!muted) {
         flashAnim.stop();
@@ -120,6 +131,22 @@ PluginComponent {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
+                DIcon {
+                    visible: root.hiddenFromCalls
+                    name: "voice_over_off"
+                    color: Theme.success
+                    size: root.iconSize
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                StyledText {
+                    visible: root.hiddenFromCalls
+                    text: "Calls can't hear you"
+                    color: Theme.success
+                    font.pixelSize: root.textSize
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
                 StyledText {
                     visible: root.voiceOn
                     text: root.voice
@@ -142,6 +169,14 @@ PluginComponent {
                     name: root.icon
                     color: root.tint
                     opacity: root.flashOpacity
+                    size: root.iconSize
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+
+                DIcon {
+                    visible: root.hiddenFromCalls
+                    name: "voice_over_off"
+                    color: Theme.success
                     size: root.iconSize
                     anchors.horizontalCenter: parent.horizontalCenter
                 }

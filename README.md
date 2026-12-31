@@ -659,16 +659,19 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/voxtype-clean/voxtype-clean.py`](pkgs/voxtype-clean/voxtype-clean.py)
 - <a id="voxtype-call-mute"></a>**Dictate during a call without the call
   hearing it.** Calls take a soundboard mic fed by a filter chain off the real
-  mic, while voxtype records the real mic directly. A user service follows
-  `voxtype status --follow` and mutes that filter chain's output stream from
-  recording until voxtype is idle again, so soundboard sounds still reach the
-  call. Following state rather than voxtype's hooks covers every ending:
-  typed, cancelled, no speech, errors, a model that fails to load, and the
-  daemon stopping or crashing. It unmutes only a mute it made, gives up after
-  660 s if the daemon hangs, and the stream's mute isn't saved by WirePlumber,
+  mic, while voxtype and the Claude desktop app record the real mic directly. A
+  user service follows `voxtype status --follow`, and `pw-dump --monitor` for
+  Claude's capture stream, and mutes that filter chain's output stream from
+  recording until voxtype is idle again or 0.5 s after Claude lets go of the
+  mic, so soundboard sounds still reach the call. The bar shows "Calls can't
+  hear you" while PipeWire reports that stream muted. Following state rather
+  than voxtype's hooks covers every ending: typed, cancelled, no speech, errors,
+  a model that fails to load, and the daemon stopping or crashing. It unmutes only a mute it made, gives up after
+  660 s if a recorder hangs, and the stream's mute isn't saved by WirePlumber,
   so a crash can't leave it muted past the session.
   [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
-  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
+  [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix),
+  [`dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/`](dots/DankMaterialShell/.config/DankMaterialShell/plugins/micStatus/)
 - <a id="voxtype-command"></a>**Spoken commands on their own bind.**
   `Mod+Ctrl+'` records a voxtype take with `--file`, so its text is never
   typed; the second press runs `voxtype record stop --wait`, which blocks on

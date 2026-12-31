@@ -179,7 +179,7 @@ in
       "d %S/voxtype/samples 0700 - - m:30d"
     ];
 
-    # Calls take the soundboard mic, voxtype the real mic, so muting the mic's path into the soundboard keeps dictation out of a call.
+    # Calls take the soundboard mic, voxtype and the Claude app the real mic, so muting the mic's path into the soundboard keeps dictation out of a call.
     systemd.user.services.voxtype-call-mute = {
       description = "Mute the mic into the soundboard mic while dictating";
       wantedBy = [ "graphical-session.target" ];
@@ -190,9 +190,9 @@ in
         "voxtype.service"
       ];
       serviceConfig = {
-        # 660s: max_duration_secs (600, dots/voxtype config.toml) plus a minute to transcribe, after which a hung daemon stops muting the call.
+        # 660s: max_duration_secs (600, dots/voxtype config.toml) plus a minute to transcribe, after which a hung daemon, or Claude still holding the mic, stops muting the call.
         ExecStart = "${lib.getExe voxtypeCallMute} watch 660";
-        # The script restores on its own only when status --follow ends; a stop or kill skips that.
+        # The script restores on its own only when a follower ends; a stop or kill skips that.
         ExecStopPost = "-${lib.getExe voxtypeCallMute} restore";
         Restart = "always";
         RestartSec = 2;
