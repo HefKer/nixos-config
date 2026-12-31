@@ -68,13 +68,7 @@ in
 
       # Python
       python313
-      # Its docs look for tools/ outside Doc/ since sphinx 9.2; drop the doc override once nixos-unstable has the fix for NixOS/nixpkgs#607229
-      (
-        python314
-        // {
-          doc = python314.doc.overrideAttrs { preBuildSphinx = "ln -s Doc/tools tools"; };
-        }
-      )
+      python314
       pyright
       ruff
       python313Packages.debugpy
