@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TMPro;
@@ -279,6 +280,53 @@ static class Test
         Is(TrackAnything.Plugin.Tracks("Recipe 1200 - Potato") + Logged, "False", "and off");
     }
 
+    // As What To Do puts them there.
+    static void Todo()
+    {
+        World();
+        Action<string> put = title => TrackAnything.Plugin.Put("todo gift Lynn", title, "They like your Tea", "Give it", "Lynn", null, 0f, 0f, new Dictionary<int, int>());
+        put("A gift for Lynn");
+        Is(Logged + " " + Saved, "A gift for Lynn 0", "in the log, not in the save");
+        var quest = First.quest;
+        Is(quest.questAsset.questProgressRequirements.Single().progressName, "Give it", "with what is left to do");
+        Is(TrackAnything.Plugin.Whom(quest.name), "Lynn", "and with whom");
+        Is(TrackAnything.Plugin.Whom("another"), null, "nobody for a quest of the game");
+        put("A gift for Lynn!");
+        Is(Logged, "A gift for Lynn!", "brought up to date, not doubled");
+        World(true);
+        Call(plugin, "Update");
+        Is(string.Join(",", TrackAnything.Plugin.Chosen().ToArray()), "todo gift Lynn", "there after a restart");
+        TrackAnything.Plugin.Drop("todo gift Lynn");
+        TrackAnything.Plugin.Drop("todo gift Lynn");
+        Is(Logged + TrackAnything.Plugin.Chosen().Count, "0", "off");
+    }
+
+    static void Signs()
+    {
+        World();
+        UnityEngine.Object.scene.Clear();
+        ScenePortalManager.ActiveSceneIndex = 7;
+        var soon = Sign("Later");
+        soon.Usable(false);
+        UnityEngine.Object.scene.AddRange(new UnityEngine.Object[] { Sign(), Sign(null), soon });
+        Call(plugin, "Update");
+        Is(TrackAnything.Plugin.Broken().Count, 0, "none seen yet");
+        Time.unscaledTime += 3f;
+        Call(plugin, "Update");
+        var searches = UnityEngine.Object.searches;
+        Time.unscaledTime += 30f;
+        Call(plugin, "Update");
+        Is(UnityEngine.Object.searches, searches, "looked for once");
+        World(true);
+        UnityEngine.Object.scene.Clear();
+        var one = TrackAnything.Plugin.Broken().Single();
+        Is(one[3] + " " + one[6].Contains(Plank + ":80") + " " + one[6].Contains(Gold + ":6000"), "NorthTownCenter True True", "remembered, but not one that can't be repaired yet");
+        TrackAnything.Plugin.ToggleRepair(one[0]);
+        Is(TrackAnything.Plugin.Chosen().Single(), one[0], "tracked from afar");
+        GameSave.Instance.world.Add("RestoringCafe");
+        Is(TrackAnything.Plugin.Broken().Count, 0, "gone once repaired");
+    }
+
     static void Recipes()
     {
         World();
@@ -357,6 +405,8 @@ static class Test
         LogButtons();
         Snaccoons();
         Recipes();
+        Todo();
+        Signs();
         FromElsewhere();
         Breaking();
         return Done();

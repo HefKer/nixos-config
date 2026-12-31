@@ -22,6 +22,7 @@ namespace QuestGuide
     }
 }
 
+namespace TrackAnything { public static class Plugin { public static List<string> ids = new List<string>(); public static List<string> Chosen() { return ids; } } }
 namespace GiftNotes { public static class Plugin { public static List<string> today = new List<string>(); public static List<string> Birthdays() { return today; } } }
 
 namespace ItemMarks
@@ -212,6 +213,28 @@ static class Test
         Is(QuestGuide.Plugin.to, null, "a second one stops");
     }
 
+    // As What To Do asks for them.
+    static void ForThePage()
+    {
+        const int Oak = 701;
+        Start();
+        Is(FarmRounds.Plugin.Jobs(), null, "not counted yet");
+        ItemInfoDatabase.Instance.allItemSellInfos[Oak] = new ItemSellInfo { name = "Oak", decorationType = DecorationType.Trees };
+        Put(1, Oak, new TreeSaveData { stage = 6 });
+        Put(1, Oak, new TreeSaveData { stage = 5 });
+        Put(1, Oak, new TreeSaveData { stage = 6, fallen = true });
+        Pass();
+        Is(string.Join("|", FarmRounds.Plugin.Jobs().Single()), "Sun Haven: full-grown trees|1 full-grown tree|Sun Haven|2PlayerFarm|1|7.071068|701", "a tree to fell");
+        Is(Shown(), null, "but it can wait, so not on the card");
+        Put(1, Wheat, Planted(6));
+        Pass();
+        Is(Shown(), "Farm rounds: - 1 ripe crop", "the crop is");
+        TrackAnything.Plugin.ids.Add("todo farm " + FarmRounds.Plugin.Jobs().First(j => j[1].Contains("crop"))[0]);
+        Pass();
+        Is(Shown(), null, "until it is among the quests");
+        TrackAnything.Plugin.ids.Clear();
+    }
+
     static void Click(int line) { Card("Farm Rounds").transform.Find("Line " + line).GetComponent<Button>().onClick.Invoke(); }
 
     static void Clicks()
@@ -324,6 +347,7 @@ static class Test
         Flowers();
         Machines();
         Animals();
+        ForThePage();
         Clicks();
         LastDays();
         Sleeping();

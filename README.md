@@ -996,6 +996,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   like a quest, and goes away once done. The entries stay out of the save, so it loads without the mod:
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
+- <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
+  lists what waits: quests to hand in or accept, mail, farm chores, trees to fell, gifts, repairs, better
+  gear, things for the museum. Add any of them to your quests, and each leaves the log by itself once it
+  is done. Only people, boards and broken buildings you have come across are listed. Most lines come from
+  the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
+  [`pkgs/sun-haven-mods/mods/WhatToDo/`](pkgs/sun-haven-mods/mods/WhatToDo/)
+
 - <a id="sun-haven-craft-from-any-farm"></a>**A Sun Haven mod that crafts and repairs from the
   chests of every farm.** A crafting table, a broken building's sign and a shop that wants items, and the griffon that wants a berry, count and take what lies in your other houses, barns and farms too, with a
   switch per farm in the crafting and chest windows. Those chests exist only in the save, so each one is

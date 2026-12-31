@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using BepInEx;
 using HarmonyLib;
@@ -76,6 +78,18 @@ namespace HandInAnywhere
                 ? null
                 : SingletonBehaviour<NPCManager>.Instance.GetRealNPCForQuest(quest.npcToTurnInTo);
         }
+
+        // For What To Do: what can be handed in from here, and doing so.
+        public static List<string> Ready()
+        {
+            var ready = new List<string>();
+            if (parts.Off(HandIn) || !Player.Instance || !Player.Instance.QuestList) return ready;
+            try { ready = Player.Instance.QuestList.questLog.Values.Where(b => b.questPanel && ByTalking(b.quest.questAsset) && b.quest.CheckForCompletion(null)).Select(b => b.quest.name).ToList(); }
+            catch (Exception e) { parts.TurnOff(HandIn, e); }
+            return ready;
+        }
+
+        public static void HandInQuest(string quest) { Click(quest); }
 
         static void AddButton(QuestPanel panel, string quest)
         {

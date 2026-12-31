@@ -77,6 +77,11 @@ namespace CraftingBook
             }
         }
 
+        // For What To Do: what the stations are making and what is done there.
+        public static void ShowWorks() { Try(() => Book.Open("", true)); }
+
+        public static void ShowRecipe(string item) { Try(() => Book.Open(item)); }
+
         static void AfterBag(UIHandler __instance) { Try(() => AddToBag(__instance)); }
 
         // Between the bag's sorting and its trash can.
@@ -87,13 +92,14 @@ namespace CraftingBook
             if (!row) throw new MissingMemberException("the bag has no row of buttons");
             if (row.Find(ButtonName)) return;
             var font = ui._inventoryUI.transform.GetComponentsInChildren<TextMeshProUGUI>(true).First();
-            AddButton(row, new Vector2(-13f, -63f), new Vector2(92f, 20f), font);
+            // Half of it, beside What To Do's button.
+            AddButton(row, new Vector2(-36.5f, -63f), new Vector2(45f, 20f), font, "Recipes");
         }
 
-        static void AddButton(Transform row, Vector2 at, Vector2 size, TMP_Text font)
+        static void AddButton(Transform row, Vector2 at, Vector2 size, TMP_Text font, string text)
         {
             var button = Vanilla.Button(ButtonName, row, new Vector2(0.5f, 0.5f), at, size, font, 12f, () => Try(() => Book.Open()));
-            button.Find("Label").GetComponent<TextMeshProUGUI>().text = "All recipes";
+            button.Find("Label").GetComponent<TextMeshProUGUI>().text = text;
         }
 
         static void AfterOpen(CraftingTable __instance) { Try(() => InStation(__instance)); }
@@ -105,7 +111,7 @@ namespace CraftingBook
             var ui = (CraftingUI)tableUi.GetValue(table);
             var box = ui.sortByInput.transform.parent;
             // Left of the search box, past the tabs some stations have.
-            if (!box.Find(ButtonName)) AddButton(box, new Vector2(-108f, 0f), new Vector2(66f, 18f), ui.titleText);
+            if (!box.Find(ButtonName)) AddButton(box, new Vector2(-108f, 0f), new Vector2(66f, 18f), ui.titleText, "All recipes");
             if (wanted != null && Time.unscaledTime < wantedUntil) ui.sortByInput.text = wanted;
             wanted = null;
         }

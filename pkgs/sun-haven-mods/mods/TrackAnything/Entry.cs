@@ -16,6 +16,8 @@ namespace TrackAnything
         public int Season = -1;
         // Its card is among the tracked quests, not only in the log.
         public bool Followed = true;
+        // Whom to go to in place of a spot, and the one thing left to do that no item says. Both empty for most.
+        public string Npc = "", Step = "";
         public Dictionary<int, int> Needs = new Dictionary<int, int>();
 
         public bool IsRepair { get { return Title.StartsWith("Repair: ", System.StringComparison.Ordinal); } }
@@ -23,7 +25,7 @@ namespace TrackAnything
         public string Write()
         {
             var needs = string.Join(",", Needs.Select(n => n.Key + ":" + n.Value).ToArray());
-            return string.Join("\t", new[] { Id, Title, About, Finish, Scene, Text(X), Text(Y), Progress, Season.ToString(), Followed ? "1" : "0", needs }.Select(Clean).ToArray());
+            return string.Join("\t", new[] { Id, Title, About, Finish, Scene, Text(X), Text(Y), Progress, Season.ToString(), Followed ? "1" : "0", needs, Npc, Step }.Select(Clean).ToArray());
         }
 
         // Null for a line that can't be read.
@@ -32,8 +34,13 @@ namespace TrackAnything
             var f = line.Split('\t');
             float x, y;
             int season;
-            if (f.Length != 11 || f[0] == "" || !Number(f[5], out x) || !Number(f[6], out y) || !int.TryParse(f[8], out season)) return null;
+            if (f.Length != 11 && f.Length != 13 || f[0] == "" || !Number(f[5], out x) || !Number(f[6], out y) || !int.TryParse(f[8], out season)) return null;
             var entry = new Entry { Id = f[0], Title = f[1], About = f[2], Finish = f[3], Scene = f[4], X = x, Y = y, Progress = f[7], Season = season, Followed = f[9] == "1" };
+            if (f.Length == 13)
+            {
+                entry.Npc = f[11];
+                entry.Step = f[12];
+            }
             foreach (var need in f[10].Split(','))
             {
                 var n = need.Split(':');

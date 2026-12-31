@@ -21,6 +21,8 @@
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/Settings/*"
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/GiftNotes/*"
     "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/TrackAnything/*"
+    "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/TrackAnythingSigns/*"
+    "drive_c/users/steamuser/AppData/LocalLow/Pixel Sprout Studios/Sun Haven/WhatToDo/*"
   ];
   loadTest = {
     log = "BepInEx/LogOutput.log";
@@ -401,7 +403,6 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Repairs, sleeping Snaccoons and recipes as entries in the quest log, with what they take; never in the save.
     split-crafts = {
       own = "SplitCrafts";
       side = "client";
@@ -413,8 +414,21 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Repairs, sleeping Snaccoons and recipes as entries in the quest log, with what they take; never in the save.
     track-anything = {
       own = "TrackAnything";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # A page with everything worth doing now, each addable to the quest log. Its lines come from the mods above.
+    what-to-do = {
+      own = "WhatToDo";
       side = "client";
       type = "qol";
       # Without Keep Alive only its on-screen failure message is lost.

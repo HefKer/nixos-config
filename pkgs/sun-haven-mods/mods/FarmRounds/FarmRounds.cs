@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -37,7 +38,8 @@ namespace FarmRounds
         static Func<string, string, string, string, float, float, bool> lead;
         static Func<string> leading;
         static Func<List<string>> birthdays, regrets;
-        static bool lookedForOthers;
+        static bool lookedForOthers, known;
+        static Func<List<string>> chosen;
 
         void Awake()
         {
@@ -51,7 +53,7 @@ namespace FarmRounds
             countedIn = countedOn = -1;
             trackingPanel = null;
             LastChance.Forget();
-            asking = lookedForOthers = false;
+            asking = lookedForOthers = known = false;
             rounds = Config.Bind("Card", "Show what the farms need", true,
                 "A card among your tracked quests lists ripe and dry crops, fruit, full machines and animals on every farm. Click a line to be led there.");
             last = Config.Bind("Card", "Show what goes out of season", true,
@@ -120,6 +122,7 @@ namespace FarmRounds
             }
             if (counting.MoveNext()) return;
             counting = null;
+            known = true;
             var here = Farm.Of(ScenePortalManager.ActiveSceneName);
             jobs = counted.OrderBy(j => j.Farm == here ? 0 : 1).ThenBy(j => Array.IndexOf(Farm.All, j.Farm)).ThenBy(j => j.Kind).ToList();
         }
@@ -131,6 +134,7 @@ namespace FarmRounds
             leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
             birthdays = Others.Find<Func<List<string>>>("GiftNotes.Plugin", "Birthdays");
             regrets = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Regrets");
+            chosen = Others.Find<Func<List<string>>>("TrackAnything.Plugin", "Chosen");
             lookedForOthers = true;
         }
 
@@ -149,7 +153,9 @@ namespace FarmRounds
             LookForOthers();
             var here = Farm.Of(ScenePortalManager.ActiveSceneName);
             var now = leading == null ? null : leading();
-            var shown = rounds.Value ? jobs : new List<Job>();
+            // What the player put among the quests has a card there, and trees can wait.
+            var quests = chosen == null ? new List<string>() : chosen();
+            var shown = rounds.Value ? jobs.Where(j => j.Kind != Kind.Tree && !quests.Contains("todo farm " + j.Heading)).ToList() : new List<Job>();
             var lines = Cut(shown.Select(j =>
             {
                 var line = j.Text + (j.Farm == here ? "" : ", " + j.Farm.Name);
@@ -162,6 +168,15 @@ namespace FarmRounds
                 Try(Rounds, () => lead(job.Heading, job.Text, null, job.Scene, job.X, job.Y));
             });
         }
+
+        // For What To Do: heading, text, farm, area, x, y and an item to show, null before the first count. And what goes out of season.
+        public static List<string[]> Jobs()
+        {
+            if (parts.Off(Rounds) || !known) return null;
+            return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString() }).ToList();
+        }
+
+        public static List<string> Leaving() { return parts.Off(Last) ? new List<string>() : new List<string>(leaving); }
 
         static List<string> Cut(List<string> lines, int most)
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -36,14 +37,21 @@ namespace TrackAnything
         };
 
         static Parts parts;
-        static FieldInfo signProgress, signPrice, signItems, signText, signKey, tableText, tableKey;
+        static FieldInfo signUsable, signProgress, signPrice, signItems, signText, signKey, tableText, tableKey;
         // The sign or Snaccoon about to speak.
         static object speaker;
+        // The signs of every area the player has been in.
+        static Entries signs;
+        static int lookedIn;
+        static float lookAt;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             speaker = null;
+            signs = null;
+            lookedIn = -1;
+            lookAt = 0f;
             var harmony = new Harmony(Id);
             parts.Start(Tracking, () =>
             {
@@ -53,6 +61,7 @@ namespace TrackAnything
             });
             parts.Start(Repairs, () =>
             {
+                signUsable = Parts.Need(AccessTools.DeclaredField(typeof(RepairSign), "canUse"));
                 signProgress = Parts.Need(AccessTools.DeclaredField(typeof(RepairSign), "progressToken"));
                 signPrice = Parts.Need(AccessTools.DeclaredField(typeof(RepairSign), "price"));
                 signItems = Parts.Need(AccessTools.DeclaredField(typeof(RepairSign), "requiredItems"));
@@ -75,11 +84,96 @@ namespace TrackAnything
             Logger.LogInfo(Name + " loaded: " + parts.State(Tracking) + ", " + parts.State(Repairs) + ", " + parts.State(Snaccoons) + ", " + parts.State(Recipes));
         }
 
-        void Update() { parts.Tell(); }
+        void Update()
+        {
+            parts.Tell();
+            Try(Repairs, LookAround);
+        }
+
+        // Once in each area, when it has settled.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void LookAround()
+        {
+            if (!Player.Instance || GameManager.SceneTransitioning || ScenePortalManager.ActiveSceneIndex < 0) return;
+            if (ScenePortalManager.ActiveSceneIndex != lookedIn)
+            {
+                lookedIn = ScenePortalManager.ActiveSceneIndex;
+                lookAt = Time.unscaledTime + 2f;
+            }
+            if (lookAt == 0f || Time.unscaledTime < lookAt) return;
+            lookAt = 0f;
+            foreach (var sign in UnityEngine.Object.FindObjectsOfType<RepairSign>())
+            {
+                var entry = Repair(sign);
+                if (entry != null && (bool)signUsable.GetValue(sign)) Signs().Keep(entry);
+            }
+        }
+
+        static Entries Signs()
+        {
+            var file = Parts.Beside("TrackAnythingSigns");
+            if (signs == null || signs.File != file) signs = new Entries(file);
+            return signs;
+        }
 
         static void Speaks(Harmony harmony, Type who)
         {
             harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(who, "Interact")), Parts.Patch(typeof(Plugin), "BeforeSpeaking"), finalizer: Parts.Patch(typeof(Plugin), "AfterSpeaking"));
+        }
+
+        // What To Do looks these up by name. What is broken in the areas the player has been in: id, title, where, area, x, y and what it takes as "item:amount,...".
+        public static List<string[]> Broken()
+        {
+            var broken = new List<string[]>();
+            Try(Repairs, () => broken = Signs().All.Where(e => !SingletonBehaviour<GameSave>.Instance.GetProgressBoolWorld(e.Progress)).Select(e => new[]
+            {
+                e.Id, e.Title, e.Finish, e.Scene, e.X.ToString(CultureInfo.InvariantCulture), e.Y.ToString(CultureInfo.InvariantCulture), string.Join(",", e.Needs.Select(n => n.Key + ":" + n.Value).ToArray()),
+            }).ToList());
+            return broken;
+        }
+
+        public static void ToggleRepair(string id)
+        {
+            Try(Repairs, () =>
+            {
+                var entry = Signs().Find(id);
+                if (entry != null) InLog.Toggle(entry);
+            });
+        }
+
+        // The ids of everything tracked, and one of the caller's own: put there or brought up to date, and taken off when it is done. `step` says what is left when no item does.
+        public static List<string> Chosen()
+        {
+            var ids = new List<string>();
+            Try(Tracking, () => ids = InLog.All.Select(e => e.Id).ToList());
+            return ids;
+        }
+
+        public static void Put(string id, string title, string about, string step, string npc, string scene, float x, float y, Dictionary<int, int> needs)
+        {
+            Try(Tracking, () =>
+            {
+                var entry = new Entry { Id = Entry.Clean(id), Title = title, About = about, Finish = step, Step = step, Npc = npc ?? "", Scene = scene ?? "", X = x, Y = y, Needs = new Dictionary<int, int>(needs) };
+                if (InLog.Has(entry.Id)) InLog.Update(entry);
+                else InLog.Toggle(entry);
+            });
+        }
+
+        public static void Drop(string id)
+        {
+            Try(Tracking, () => { if (InLog.Has(id)) InLog.Forget(id); });
+        }
+
+        // For Quest Guide: the person a quest of ours leads to, null for none.
+        public static string Whom(string quest)
+        {
+            string npc = null;
+            Try(Tracking, () =>
+            {
+                var entry = InLog.Of(quest);
+                if (entry != null && entry.Npc != "") npc = entry.Npc;
+            });
+            return npc;
         }
 
         internal static void Try(string part, Action work)
@@ -152,15 +246,24 @@ namespace TrackAnything
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void OfferRepair(RepairSign sign, DialogueNode dialogue)
         {
+            // A sign under construction has no answers.
+            if (dialogue.responses == null || !dialogue.responses.ContainsKey(2)) return;
+            var entry = Repair(sign);
+            if (entry == null) return;
+            dialogue.responses[3] = dialogue.responses[2];
+            dialogue.responses[2] = Offer(entry, () => sign.EndInteract(0));
+        }
+
+        // Null for the farm's bridge, which has no progress.
+        static Entry Repair(RepairSign sign)
+        {
             var progress = (Progress)signProgress.GetValue(sign);
-            // The farm's bridge has none, and a sign under construction no answers.
-            if (!progress || dialogue.responses == null || !dialogue.responses.ContainsKey(2)) return;
+            if (!progress) return null;
             var about = LocalizeText.TranslateText((string)signKey.GetValue(sign), (string)signText.GetValue(sign));
             var entry = Place(sign.transform, progress.progressID, "Repair: " + What(progress.progressID), Regex.Replace(about, "<.*?>", "").Replace("[]", " "), "Repair it");
             foreach (var item in (List<ItemInfo>)signItems.GetValue(sign)) Need(entry, item.item.id, item.amount);
             Need(entry, Gold, (int)signPrice.GetValue(sign));
-            dialogue.responses[3] = dialogue.responses[2];
-            dialogue.responses[2] = Offer(entry, () => sign.EndInteract(0));
+            return entry;
         }
 
         // "RestoringSaleStandOne" to "Sale Stand One". The benches are named after their maps.

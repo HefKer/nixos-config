@@ -14,6 +14,7 @@ namespace ChestTerminal
 
         // By item, the amount and what for.
         internal static Dictionary<int, int> Needs = new Dictionary<int, int>();
+        internal static List<string> Better = new List<string>();
         static Dictionary<int, List<int>> what = new Dictionary<int, List<int>>();
         static Dictionary<int, Craft> makes;
         static Dictionary<int, int> left;
@@ -29,9 +30,11 @@ namespace ChestTerminal
             var can = Recipes.All.Where(c => c.Stations.Any(placed.Contains) && c.Unlocked).ToList();
             makes = can.Where(c => c.Kind == "material" && !c.Drains && c.Amount > 0).GroupBy(c => c.Output).ToDictionary(g => g.Key, g => g.First());
             foreach (var want in accepted) Reserve(want.Key, want.Value, 0, 0);
+            var upgrades = Upgrades(can, have).ToList();
+            Better = upgrades.Select(u => u.Craft.Name).ToList();
             // A tracked one is accepted.
             var tracked = Wish.Player.Instance.QuestList.questLog;
-            foreach (var plan in Upgrades(can, have).Concat(Missing(can, have)).Where(p => !tracked.ContainsKey("TrackAnything recipe " + p.Craft.Name)))
+            foreach (var plan in upgrades.Concat(Missing(can, have)).Where(p => !tracked.ContainsKey("TrackAnything recipe " + p.Craft.Name)))
                 foreach (var need in plan.Craft.Needs) Reserve(need.Key, plan.Times * plan.Craft.Takes(need), plan.Craft.Output, 0);
         }
 

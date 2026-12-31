@@ -82,9 +82,14 @@ namespace TrackAnything
             var old = Known().Find(entry.Id);
             if (old == null) return;
             entry.Followed = old.Followed;
+            if (entry.Write() == old.Write()) return;
             Known().Keep(entry);
             Refresh();
         }
+
+        internal static List<Entry> All { get { return Known().All; } }
+
+        internal static Entry Of(string quest) { return Ours(quest) ? Known().Find(quest.Substring(Mark.Length)) : null; }
 
         internal static void Forget(string id)
         {
@@ -140,7 +145,6 @@ namespace TrackAnything
                 asset.hideFlags = HideFlags.HideAndDontSave;
                 asset.questType = QuestType.SunHavenNorml;
                 asset.npcToTurnInTo = "";
-                asset.questProgressRequirements = new List<QuestProgressRequirement>();
                 asset.killRequirements = new List<QuestKillRequirement>();
                 assets[asset.name] = asset;
             }
@@ -149,6 +153,9 @@ namespace TrackAnything
             // Where Quest Guide leads.
             asset.turnInMap = entry.Scene;
             asset.turnInLocation = new Vector2(entry.X, entry.Y);
+            // Never ticked: whoever put it there takes it off once it is done.
+            asset.questProgressRequirements = new List<QuestProgressRequirement>();
+            if (entry.Step != "") asset.questProgressRequirements.Add(new QuestProgressRequirement { progressName = entry.Step, keyProgressName = "", questProgress = new List<QuestProgress> { new QuestProgress { progress = "todo", amount = 1f } } });
             // The game's log breaks on an item it doesn't know.
             var items = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos;
             var needs = entry.Needs.Where(n => items.ContainsKey(n.Key)).Select(n => new SerializedItemDataAmount { id = n.Key, amount = n.Value }).ToList();

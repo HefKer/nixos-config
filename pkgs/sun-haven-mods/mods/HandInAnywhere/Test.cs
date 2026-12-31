@@ -56,6 +56,7 @@ static class Test
         b.quest.done = true;
         log.Refresh();
         Is(Shown(b), true, "once finished");
+        Is(string.Join(",", HandInAnywhere.Plugin.Ready().ToArray()), "board,side,open", "the same ones for What To Do");
         var first = Button(b);
         log.Refresh();
         Is(ReferenceEquals(first, Button(b)), true, "one button per quest");

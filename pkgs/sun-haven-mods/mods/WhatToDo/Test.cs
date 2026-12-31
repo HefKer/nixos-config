@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Wish;
+using static Testing;
+using Object = UnityEngine.Object;
+
+// Stand in for the other mods, found by name.
+namespace HandInAnywhere
+{
+    static class Plugin
+    {
+        internal static List<string> ready = new List<string>(), handed = new List<string>();
+        internal static bool open;
+        public static List<string> Ready() { return ready; }
+        public static void HandInQuest(string quest)
+        {
+            open = UIHandler.Instance.external != null;
+            handed.Add(quest);
+        }
+    }
+}
+
+namespace FarmRounds
+{
+    static class Plugin
+    {
+        internal static List<string[]> jobs = new List<string[]>();
+        internal static List<string> leaving = new List<string>();
+        public static List<string[]> Jobs() { return jobs; }
+        public static List<string> Leaving() { return leaving; }
+    }
+}
+
+namespace GiftNotes { static class Plugin { internal static List<string[]> today = new List<string[]>(); public static List<string[]> Today() { return today; } } }
+namespace ChestTerminal { static class Plugin { internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } } }
+namespace ItemMarks { static class Plugin { internal static Dictionary<int, int> wants; public static Dictionary<int, int> MuseumWants() { return wants; } } }
+namespace CraftingBook
+{
+    static class Plugin
+    {
+        internal static string opened;
+        public static void ShowWorks() { opened = "works"; }
+        public static void ShowRecipe(string item) { opened = item; }
+    }
+}
+
+namespace QuestGuide
+{
+    static class Plugin
+    {
+        internal static string led;
+        internal static bool can = true;
+        public static bool Lead(string heading, string what, string npc, string scene, float x, float y)
+        {
+            led = string.Join("|", new[] { heading, npc ?? "-", scene ?? "-", x.ToString(), y.ToString() });
+            return can;
+        }
+        public static bool Guide(string quest)
+        {
+            led = quest;
+            return can;
+        }
+        public static string Leading() { return null; }
+    }
+}
+
+namespace TrackAnything
+{
+    static class Plugin
+    {
+        internal static List<string> ids = new List<string>();
+        internal static List<string[]> broken = new List<string[]>();
+        internal static string last;
+        public static List<string> Chosen() { return new List<string>(ids); }
+        public static List<string[]> Broken() { return broken; }
+        public static void ToggleRepair(string id) { Flip(id); }
+        public static void Track(string recipe, string item, Dictionary<int, int> needs, string station, string scene, float x, float y) { Flip("recipe " + recipe); }
+        public static void Put(string id, string title, string about, string step, string npc, string scene, float x, float y, Dictionary<int, int> needs)
+        {
+            if (!ids.Contains(id)) ids.Add(id);
+            last = title + "|" + step + "|" + (npc ?? "-") + "|" + (scene ?? "-");
+        }
+        public static void Drop(string id) { ids.Remove(id); }
+        static void Flip(string id) { if (!ids.Remove(id)) ids.Add(id); }
+    }
+}
+
+static class Test
+{
+    const int Ore = 1103, Bar = 1203, Soup = 3019;
+    static WhatToDo.Plugin plugin;
+    static QuestList log;
+
+    static void World(bool keep = false)
+    {
+        var data = Path.Combine(Directory.GetCurrentDirectory(), "data");
+        if (!keep && Directory.Exists(data)) Directory.Delete(data, true);
+        Application.persistentDataPath = data;
+        Object.scene.Clear();
+        plugin = Launch<WhatToDo.Plugin>(WhatToDo.Plugin.Id);
+        Time.unscaledTime += 100f;
+        log = new QuestList();
+        Player.Instance = new Player { QuestList = log };
+        NotificationStack.Instance = new NotificationStack();
+        QuestManager.Instance = new QuestManager();
+        BulletinBoardManager.Instance = new BulletinBoardManager();
+        NPCManager.Instance = new NPCManager();
+        UIHandler.Instance = new UIHandler();
+        UIHandler.InventoryOpen = false;
+        var row = new GameObject("UtilityButtons").transform;
+        row.SetParent(UIHandler.Instance._inventoryUI.transform, false);
+        new TextMeshProUGUI { font = new TMP_FontAsset() }.transform.SetParent(UIHandler.Instance._inventoryUI.transform, false);
+        GameSave.Instance = new GameSave { CurrentSave = new GameSaveData { fileName = "Fire Boah.save" }, CurrentWorld = new WorldData() };
+        SceneSettingsManager.Instance = new SceneSettingsManager();
+        ScenePortalManager.ActiveSceneName = "2playerfarm";
+        ScenePortalManager.ActiveSceneIndex = 1;
+        GameManager.SceneTransitioning = false;
+        ItemInfoDatabase.Instance = new ItemInfoDatabase();
+        PSS.Database.items.Clear();
+        foreach (var item in new Dictionary<int, string> { { Ore, "Mithril Ore" }, { Bar, "Mithril Bar" }, { Soup, "Tomato Soup" }, { 3104, "Mithril Pickaxe" } }) ItemInfoDatabase.Instance.allItemSellInfos[item.Key] = new ItemSellInfo { name = item.Value };
+        PSS.Database.items[10684] = new ItemData { useItem = new Placeable { _decoration = new CraftingTable { id = 10684 } } };
+        Skills.skillPointsUsed.Clear();
+        Skills.free.Clear();
+        HandInAnywhere.Plugin.ready.Clear();
+        HandInAnywhere.Plugin.handed.Clear();
+        FarmRounds.Plugin.jobs = new List<string[]>();
+        FarmRounds.Plugin.leaving.Clear();
+        GiftNotes.Plugin.today.Clear();
+        ChestTerminal.Plugin.better.Clear();
+        ItemMarks.Plugin.wants = new Dictionary<int, int>();
+        TrackAnything.Plugin.broken.Clear();
+        if (!keep) TrackAnything.Plugin.ids.Clear();
+        QuestGuide.Plugin.led = CraftingBook.Plugin.opened = null;
+        QuestGuide.Plugin.can = true;
+    }
+
+    static void Open()
+    {
+        UIHandler.Instance.OpenInventory();
+        UIHandler.Instance._inventoryUI.transform.Find("UtilityButtons/" + WhatToDo.Plugin.ButtonName).GetComponent<Button>().onClick.Invoke();
+    }
+
+    static Transform Window { get { return UIHandler.Instance.external == null ? null : UIHandler.Instance.external.transform; } }
+    static List<Transform> Lines { get { var pane = Window.Find("Offset/ScrollPanel/Scroll View/Content"); return Enumerable.Range(0, pane.childCount).Select(pane.GetChild).Where(l => l.gameObject.activeSelf).ToList(); } }
+    static string Label(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>().text; }
+    static string Say(Transform line)
+    {
+        if (line.gameObject.name == "Bar") return Label(line);
+        var body = line.GetComponent<CraftingPanel>().buyButton.transform.parent;
+        return body.Find("Title").GetComponent<TextMeshProUGUI>().text + ": " + body.Find("Detail").GetComponent<TextMeshProUGUI>().text
+            + string.Join("", new[] { "Add", "Do", "Guide" }.Select(b => body.Find(b)).Where(b => b != null).Select(b => " [" + Label(b) + "]").ToArray());
+    }
+    static string Said { get { return string.Join("\n", Lines.Select(Say).ToArray()); } }
+    static void Press(string title, string button)
+    {
+        var line = Lines.First(l => Say(l).StartsWith(title));
+        var at = line.gameObject.name == "Bar" ? line : line.GetComponent<CraftingPanel>().buyButton.transform.parent;
+        (button == "" ? at : at.Find(button)).GetComponent<Button>().onClick.Invoke();
+    }
+    static void Later(float seconds)
+    {
+        Time.unscaledTime += seconds;
+        Call(plugin, "Update");
+    }
+    static string Ids { get { return string.Join(",", TrackAnything.Plugin.ids.ToArray()); } }
+
+    static NPCAI Meet(string name, string offers = null)
+    {
+        var npc = new NPCAI { LocalizedActualNPCName = name, offers = offers };
+        npc.Setup(name, new NPCGiftTable());
+        NPCManager.Instance._npcs[name] = npc;
+        GameSave.Instance.CurrentSave.characterData.Relationships[name] = 5f;
+        return npc;
+    }
+
+    static void Lists()
+    {
+        World();
+        Open();
+        Is(Said, "Nothing left to do. Go explore, or call it a day.", "a day with nothing to do");
+        Is(UIHandler.InventoryOpen, false, "in place of the bag");
+        UIHandler.Instance.CloseExternalUI();
+
+        GameSave.Instance.CurrentSave.characterData.Mail["a"] = new MailData();
+        Skills.skillPointsUsed[ProfessionType.Mining] = 1;
+        Skills.free.Add(ProfessionType.Mining);
+        log.Add("hurry", new Quest { questAsset = new QuestAsset { questName = "Hurry", daysToDo = 1 }, progress = new Dictionary<string, byte[]> { { "Days", BitConverter.GetBytes(1f) } } });
+        log.Add("board", new Quest { questAsset = new QuestAsset { questName = "Apples" } });
+        log.Add("story", new Quest { questAsset = new QuestAsset { questName = "Story" } }).complete = true;
+        log.Add("TrackAnything x", new Quest { questAsset = new QuestAsset { questName = "Ours" } }).complete = true;
+        log.Add("secret", new Quest { questAsset = new QuestAsset { questName = "Secret", hidden = true, daysToDo = 1 } }).complete = true;
+        HandInAnywhere.Plugin.ready.Add("board");
+        Meet("Lynn", "LynnQuest");
+        Meet("Kitty", "board");
+        FarmRounds.Plugin.jobs.Add(new[] { "Nel'Vari: dry crops", "12 dry crops", "Nel'Vari", "NelvariFarm", "10.5", "20", "12000" });
+        FarmRounds.Plugin.jobs.Add(new[] { "Sun Haven: finished stations", "1 finished station", "Sun Haven", "2playerfarm", "1", "2", "10690" });
+        GiftNotes.Plugin.today.Add(new[] { "Lynn", "Lynn", Soup.ToString(), "" });
+        GiftNotes.Plugin.today.Add(new[] { "Kitty", "Kitty", "0", "birthday" });
+        Player.Instance.Inventory.held[Bar] = 4;
+        TrackAnything.Plugin.broken.Add(new[] { "Stand", "Repair: Sale Stand", "", "Town10", "3", "4", Bar + ":9,60000:50" });
+        TrackAnything.Plugin.broken.Add(new[] { "Bench", "Repair: Bench", "", "Town10", "3", "4", Bar + ":3" });
+        ChestTerminal.Plugin.better.Add("Recipe 3103 - Mithril Pickaxe");
+        ItemMarks.Plugin.wants[Bar] = 1;
+        Player.Instance.Inventory.held[Soup] = 1;
+        FarmRounds.Plugin.leaving.Add("Catch Trout");
+        Open();
+        Is(Said, string.Join("\n", new[]
+        {
+            "- Today (4)",
+            "Hurry: Last day for this quest [Guide me]",
+            "Read your mail: 1 letter in the mailbox [Add]",
+            "Spend your skill points: Mining",
+            "A gift for Kitty: Birthday today! Nothing of yours they are known to like [Add] [Guide me]",
+            "- Hand in (2)",
+            "Apples: Ready, take the reward [Hand in] [Guide me]",
+            "Story: Ready, ends in person [Guide me]",
+            "- New quests (1)",
+            "Talk to Lynn: Has a quest for you [Add] [Guide me]",
+            "- Farms (2)",
+            "Nel'Vari: dry crops: 12 dry crops [Add] [Guide me]",
+            "Sun Haven: finished stations: 1 finished station [Add] [Open] [Guide me]",
+            "- Gifts (1)",
+            "A gift for Lynn: They like your Tomato Soup [Add] [Guide me]",
+            "- Repairs (2)",
+            "Repair: Bench: You have all it takes [Add] [Guide me]",
+            "Repair: Sale Stand: Lacks 5 Mithril Bar, 50 gold [Add] [Guide me]",
+            "- Better gear (1)",
+            "Craft Mithril Pickaxe: Lacks 7 Mithril Bar [Add] [Craft]",
+            "- Collections (3)",
+            "Give to the museum: You have Mithril Bar [Add]",
+            "Eat something new: First bite of Tomato Soup [Add]",
+            "Catch Trout: Gone when this season ends [Add]",
+        }), "everything, the pressing first");
+
+        Press("- Farms", "AddAll");
+        Is(Ids, "todo farm Nel'Vari: dry crops,todo farm Sun Haven: finished stations", "a section at once");
+        Is(Said.Contains("12 dry crops [Remove]"), true, "and it shows");
+        Press("Nel'Vari: dry crops", "Add");
+        Is(Ids, "todo farm Sun Haven: finished stations", "and off again");
+        Press("Repair: Bench", "Add");
+        Press("Craft Mithril", "Add");
+        Is(Ids, "todo farm Sun Haven: finished stations,Bench,recipe Recipe 3103 - Mithril Pickaxe", "repairs and recipes the way those are tracked anyway");
+        Press("- Gifts", "");
+        Is(Said.Contains("Lynn: They"), false, "a section folds");
+        Window.Find("Offset/Filter/Repairs").GetComponent<Toggle>().isOn = false;
+        Is(Said.Contains("Repair"), false, "or goes");
+        Press("Craft Mithril", "Do");
+        Is(CraftingBook.Plugin.opened, "Mithril Pickaxe", "crafts in the book");
+        Press("Nel'Vari: dry crops", "Guide");
+        Is(QuestGuide.Plugin.led, "Nel'Vari: dry crops|-|NelvariFarm|10.5|20", "leads there");
+        Is(Window, null, "out of the way");
+        Open();
+        QuestGuide.Plugin.can = false;
+        Press("Hurry", "Guide");
+        Is(QuestGuide.Plugin.led + " " + (Window != null), "hurry True", "a quest of its own, and stays when there is no way");
+        Press("Apples", "Do");
+        Is(string.Join(",", HandInAnywhere.Plugin.handed.ToArray()) + HandInAnywhere.Plugin.open, "boardFalse", "hands in with the page closed");
+    }
+
+    static void Boards()
+    {
+        World();
+        var quest = new QuestAsset { name = "ApplesQuest", questName = "Apples for all", daysToDo = 3 };
+        var need = new ItemCollectionQuestRequirement();
+        need.items2.Add(new SerializedItemDataAmount { id = Ore, amount = 5 });
+        quest.itemRequirements.Add(need);
+        QuestManager.Instance.Add(quest);
+        QuestManager.Instance.Add(new QuestAsset { name = "Far", questName = "Far away" });
+        GameSave.Instance.texts["SunHavenTask0"] = "ApplesQuest";
+        GameSave.Instance.texts["WithergateTask0"] = "Far";
+        GameSave.Instance.progress.Add("OpenedBulletinBoard");
+        Open();
+        Is(Said.StartsWith("Nothing"), true, "no board seen, none told of");
+        var board = new BulletinBoard().Of(BulletinBoardType.SunHaven);
+        Object.scene.Add(board);
+        board.Initialize();
+        Later(4f);
+        Is(Said, "- New quests (1)\nApples for all: Board, wants 5 Mithril Ore, 3 days [Accept]", "the one the player has been at");
+        Press("Apples", "Do");
+        Is(log.HasQuest("ApplesQuest") + " " + GameSave.Instance.progress.Contains("AcceptedSunHavenTask0") + " " + board.shown, "True True 2", "accepted as at the board, which shows it");
+        Is(Said.StartsWith("Nothing"), true, "and gone from here");
+        World(true);
+        QuestManager.Instance.Add(quest);
+        GameSave.Instance.texts["SunHavenTask0"] = "ApplesQuest";
+        Open();
+        Is(Said.StartsWith("Nothing"), true, "not before the town's own scene about it");
+        GameSave.Instance.progress.Add("OpenedBulletinBoard");
+        Later(4f);
+        Is(Said.Contains("Apples"), true, "known after a restart");
+    }
+
+    static void Finishing()
+    {
+        World();
+        var job = new[] { "Sun Haven: ripe crops", "9 ripe crops", "Sun Haven", "2playerfarm", "1", "2", "12000" };
+        FarmRounds.Plugin.jobs.Add(job);
+        Meet("Lynn");
+        GiftNotes.Plugin.today.Add(new[] { "Lynn", "Lynn", Soup.ToString(), "" });
+        Open();
+        Press("Sun Haven: ripe", "Add");
+        Press("A gift", "Add");
+        Is(TrackAnything.Plugin.last, "A gift for Lynn|They like your Tomato Soup|Lynn|-", "with whom it is for");
+        UIHandler.Instance.CloseExternalUI();
+        World(true);
+        FarmRounds.Plugin.jobs = null;
+        Later(0f);
+        Later(11f);
+        Is(TrackAnything.Plugin.ids.Count, 2, "nothing is done while the world still loads");
+        Later(30f);
+        Is(Ids, "todo farm Sun Haven: ripe crops", "a gift given is off, the farms aren't counted yet");
+        FarmRounds.Plugin.jobs = new List<string[]> { job };
+        job[1] = "3 ripe crops";
+        Later(11f);
+        Is(TrackAnything.Plugin.last.Contains("3 ripe"), true, "brought up to date");
+        FarmRounds.Plugin.jobs.Clear();
+        TrackAnything.Plugin.ids.Add("Bench");
+        Later(11f);
+        Is(Ids, "Bench", "done, and what isn't this mod's stays");
+        Is(NotificationStack.Instance.shown.Last(), "Done, off your quests", "said");
+    }
+
+    static void Breaking()
+    {
+        World();
+        PSS.Database.items[10684] = new ItemData();
+        Open();
+        Is(Window, null, "no window to copy");
+        Call(plugin, "Update");
+        Is(NotificationStack.Instance.shown.Last(), "What To Do: the to-do page is off, the game changed", "told once");
+        World();
+        Open();
+        NPCManager.Instance = null;
+        GameSave.Instance.CurrentSave.characterData.Relationships["Lynn"] = 1f;
+        Later(4f);
+        Is(Window, null, "one that breaks while open closes");
+    }
+
+    static int Main()
+    {
+        Lists();
+        Boards();
+        Finishing();
+        Breaking();
+        return Done();
+    }
+}

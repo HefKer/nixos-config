@@ -209,6 +209,24 @@ namespace GiftNotes
             return names;
         }
 
+        // For What To Do, who can still get a gift today and has a birthday or something of theirs that they are known to like: name, name to show, that item or 0, "birthday" or nothing.
+        public static List<string[]> Today()
+        {
+            var today = new List<string[]>();
+            Try(Celebrations, () =>
+            {
+                var birthday = new HashSet<string>(Celebrating().Select(n => n.OriginalName));
+                foreach (var met in SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.Keys.ToList())
+                {
+                    var npc = SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met);
+                    if (!npc || !npc.Romanceable || npc.gaveGiftForDay || Refuses(npc)) continue;
+                    var best = Wants(Known(), met).Where(w => Held(w.Key) > 0).OrderByDescending(w => w.Value).Select(w => w.Key).FirstOrDefault();
+                    if (best > 0 || birthday.Contains(npc.OriginalName)) today.Add(new[] { npc.OriginalName, npc.LocalizedActualNPCName, best.ToString(), birthday.Contains(npc.OriginalName) ? "birthday" : "" });
+                }
+            });
+            return today;
+        }
+
         // By item, who likes it, those who can still get a gift today first. For Item Marks and Chest Terminal, which look it up by name.
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static Dictionary<int, string> LikedBy()

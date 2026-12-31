@@ -99,6 +99,14 @@ namespace ChestTerminal
             return line;
         }
 
+        // For What To Do: the recipes of tools and gear better than what the player has.
+        public static List<string> Upgrades()
+        {
+            var better = new List<string>();
+            Try(() => better = Keep.Better());
+            return better;
+        }
+
         // For Farm Rounds: what lies in a shipping portal although a quest, the museum, the first bite or something still to craft asks for it, with how many.
         public static List<string> Regrets()
         {

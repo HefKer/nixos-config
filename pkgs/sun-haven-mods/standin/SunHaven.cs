@@ -211,6 +211,7 @@ namespace Wish
         public bool repeatable;
         public List<SerializedItemDataAmount> removeItemsOnComplete2 = new List<SerializedItemDataAmount>();
         public int daysToDo;
+        public bool hidden;
         public string questName = "";
         public string npcToTurnInTo = "Kitty";
         public string keyOverrideTurnInText = "", overrideTurnInText = "";
@@ -979,6 +980,8 @@ namespace Wish
         private List<ItemInfo> requiredItems = new List<ItemInfo>();
         private string text, textKey;
         public bool building;
+        private bool canUse = true;
+        public void Usable(bool on) { canUse = on; }
         public int ended;
         public void Set(string progress, int gold, string says, params ItemInfo[] items)
         {
@@ -1275,6 +1278,7 @@ namespace Wish
         public Dictionary<string, Dictionary<string, byte[]>> QuestData { get; } = new Dictionary<string, Dictionary<string, byte[]>>();
         public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>();
         public Dictionary<short, EncylopediaData> Encylopdeia { get; } = new Dictionary<short, EncylopediaData>();
+        public Dictionary<string, MailData> Mail { get; } = new Dictionary<string, MailData>();
         public Dictionary<string, float> Relationships { get; } = new Dictionary<string, float>();
     }
 
@@ -1302,6 +1306,8 @@ namespace Wish
             if (value) progress.Add(progressID);
             else progress.Remove(progressID);
         }
+        public Dictionary<string, string> texts = new Dictionary<string, string>();
+        public string GetProgressStringCharacter(string progressID) { string t; return texts.TryGetValue(progressID, out t) ? t : null; }
         public HashSet<string> world = new HashSet<string>();
         public System.Action<string> onWorld;
         public bool GetProgressBoolWorld(string progressID) { return world.Contains(progressID); }
@@ -1369,6 +1375,28 @@ namespace Wish
         public QuestAsset GetQuest(string name) { QuestAsset q; return questDictionary.TryGetValue(name, out q) ? q : null; }
     }
 
+    public enum BulletinBoardType { SunHaven, Barracks, Withergate, Nelvari, Brinestone, GreatCity }
+    public class BulletinBoard : MonoBehaviour
+    {
+        private BulletinBoardType bulletinBoardType;
+        public int shown;
+        public BulletinBoard Of(BulletinBoardType type) { bulletinBoardType = type; return this; }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Initialize() { shown++; }
+    }
+    public class BulletinBoardManager : SingletonBehaviour<BulletinBoardManager>
+    {
+        public QuestAsset GetTask(int taskNum, BulletinBoardType boardType) { return QuestManager.Instance.GetQuest(GameSave.Instance.GetProgressStringCharacter(boardType + "Task" + taskNum)); }
+    }
+    public enum ProfessionType { Exploration, Farming, Mining, Combat, Fishing }
+    public class Skills : MonoBehaviour
+    {
+        public static Dictionary<ProfessionType, int> skillPointsUsed = new Dictionary<ProfessionType, int>();
+        public static HashSet<ProfessionType> free = new HashSet<ProfessionType>();
+        public static bool AvailableSkillPoint(ProfessionType profession) { return skillPointsUsed[profession] >= 0 && free.Contains(profession); }
+    }
+    public class MailData { }
+
     public class QuestBundle
     {
         public QuestNavigation questNavigation;
@@ -1434,7 +1462,7 @@ namespace Wish
         // From a save or not, the game puts it in the save.
         public void StartQuest(QuestAsset questAsset, Dictionary<string, byte[]> meta = null, bool fromSave = false)
         {
-            var b = Add(questAsset.name, new Quest { questAsset = questAsset, progress = meta });
+            var b = Add(questAsset.name, new Quest { questAsset = questAsset, progress = meta ?? new Dictionary<string, byte[]>() });
             b.questNavigation = new QuestNavigation();
             b.questTrackingDescription.gameObject.SetActive(b.quest.GetProgress("tracking") > 0f);
             GameSave.Instance.CurrentSave.characterData.QuestData[questAsset.name] = meta;
@@ -1491,6 +1519,8 @@ namespace Wish
         private NPCGiftTable giftTable;
         public bool gaveGiftForDay, rejects;
         public string OriginalName { get { return _npcName; } }
+        public string offers;
+        protected string currentQuest { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] get { return offers; } }
         public bool Romanceable { get { return _romanceable; } }
         public void Setup(string name, NPCGiftTable table, bool romanceable = true) { _npcName = name; giftTable = table; _romanceable = romanceable; }
         private bool CheckRejectGift() { return rejects; }

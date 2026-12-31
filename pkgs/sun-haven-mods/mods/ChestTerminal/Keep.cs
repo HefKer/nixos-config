@@ -80,6 +80,12 @@ namespace ChestTerminal
 
         internal static bool CanSell(int id) { return Recipes.Loose.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id); }
 
+        internal static List<string> Better()
+        {
+            Look();
+            return new List<string>(Plans.Better);
+        }
+
         // By an accepted quest.
         internal static bool Asked(int id)
         {

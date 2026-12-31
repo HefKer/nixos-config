@@ -221,6 +221,21 @@ static class Test
         Is(Tip("Lynn"), "Loves: Pot Pie", "a character not saved yet");
     }
 
+    // As What To Do asks for it.
+    static void Today()
+    {
+        World();
+        Func<string> today = () => string.Join(" ", GiftNotes.Plugin.Today().Select(t => string.Join(",", t)).ToArray());
+        Is(today(), "", "nothing known, nobody to visit");
+        Give(lynn, Pie);
+        lynn.gaveGiftForDay = false;
+        Player.Instance.Inventory.held[Pie] = 1;
+        Is(today(), "Lynn,Lynn," + Pie + ",", "who likes what is there");
+        lynn.gaveGiftForDay = true;
+        DayCycle.Day = 18;
+        Is(today(), "Wesley,Wesley,0,birthday", "one gift a day, and a birthday even without one");
+    }
+
     static void Read()
     {
         World();
@@ -315,6 +330,7 @@ static class Test
     static int Main()
     {
         Gifts();
+        Today();
         Read();
         Liked();
         TodaysRound();

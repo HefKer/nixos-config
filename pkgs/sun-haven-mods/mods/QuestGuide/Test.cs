@@ -7,6 +7,19 @@ using UnityEngine.UI;
 using Wish;
 using static Testing;
 
+namespace TrackAnything
+{
+    static class Plugin
+    {
+        internal static Dictionary<string, string> who = new Dictionary<string, string>();
+        public static string Whom(string quest)
+        {
+            string npc;
+            return who.TryGetValue(quest, out npc) ? npc : null;
+        }
+    }
+}
+
 static class Test
 {
     const int Medicine = 21010;
@@ -252,6 +265,19 @@ static class Test
         Is(Target(), "30 40", "to the same spot");
     }
 
+    static void SomeoneOfTheirs()
+    {
+        World("Town10");
+        Enter("Town10", "Hospital 10 20");
+        Is(QuestGuide.Plugin.Guide("gift"), false, "no such quest");
+        var b = Add("gift", new QuestAsset { npcToTurnInTo = "", endTex = null });
+        TrackAnything.Plugin.who["gift"] = "Wornhardt";
+        Is(QuestGuide.Plugin.Guide("gift"), true, "to whom Track Anything says");
+        Tick();
+        Is(Target(), "10 20", "through the door");
+        TrackAnything.Plugin.who.Clear();
+    }
+
     static QuestTrackingDescription Card()
     {
         var t = QuestTracker.Instance.transform.parent.Find("QuestGuide");
@@ -388,6 +414,7 @@ static class Test
         FetchQuest();
         OtherQuests();
         OwnPlace();
+        SomeoneOfTheirs();
         LedElsewhere();
         Sources();
         Screen();

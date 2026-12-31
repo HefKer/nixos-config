@@ -38,6 +38,8 @@ namespace QuestGuide
         const string Elsewhere = "\n";
         const float Arrived = 3f;
 
+        static Func<string, string> whom;
+        static bool lookedForWhom;
         static Parts parts;
         static Places places;
         static FieldInfo leadsTo;
@@ -61,6 +63,7 @@ namespace QuestGuide
         void Awake()
         {
             parts = new Parts(Name, Logger);
+            lookedForWhom = false;
             guided = null;
             sceneNames = null;
             card = null;
@@ -168,6 +171,23 @@ namespace QuestGuide
             return true;
         }
 
+        // For What To Do: to what a quest in the log needs next, or stop it. False when there is no place to show.
+        public static bool Guide(string quest)
+        {
+            if (parts.Off(Guiding) || !Player.Instance || !Player.Instance.QuestList.HasQuest(quest)) return false;
+            if (guided != quest && Next(Player.Instance.QuestList.GetQuest(quest)) == null) return false;
+            Click(quest);
+            return true;
+        }
+
+        // Track Anything says whom one of its quests is about.
+        static string Whom(string quest)
+        {
+            if (!lookedForWhom) whom = Others.Find<Func<string, string>>("TrackAnything.Plugin", "Whom");
+            lookedForWhom = true;
+            return whom == null ? null : whom(quest);
+        }
+
         public static string Leading() { return guided == Elsewhere ? leadTitle : null; }
 
         // The guide's own card is a copy of one of these.
@@ -209,6 +229,8 @@ namespace QuestGuide
             var own = new List<Spot>();
             if (!string.IsNullOrWhiteSpace(asset.turnInMap))
                 own.Add(new Spot { Scene = asset.turnInMap.ToLowerInvariant(), X = asset.turnInLocation.x, Y = asset.turnInLocation.y, Exact = true });
+            var person = Whom(quest.name);
+            if (person != null) own.Insert(0, new Spot { Npc = person });
             if (lacks != null && own.Count > 0) return new Stop(own, "Still lacking " + lacks);
 
             string open = null;

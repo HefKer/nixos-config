@@ -7,17 +7,19 @@ using Wish;
 
 namespace FarmRounds
 {
-    enum Kind { Ripe, Dry, Fruit, Machine, Craft, Hungry, Unpetted }
+    enum Kind { Ripe, Dry, Fruit, Machine, Craft, Hungry, Unpetted, Tree }
 
     // One kind of work on one farm, and where the first of it is.
     class Job
     {
-        static readonly string[] one = { "ripe crop", "dry crop", "tree with fruit", "full machine", "finished station", "hungry animal", "animal to pet" };
-        static readonly string[] many = { "ripe crops", "dry crops", "trees with fruit", "full machines", "finished stations", "hungry animals", "animals to pet" };
+        static readonly string[] one = { "ripe crop", "dry crop", "tree with fruit", "full machine", "finished station", "hungry animal", "animal to pet", "full-grown tree" };
+        static readonly string[] many = { "ripe crops", "dry crops", "trees with fruit", "full machines", "finished stations", "hungry animals", "animals to pet", "full-grown trees" };
 
         internal Kind Kind;
         internal Farm Farm;
         internal int Amount;
+        // One of them, for its picture.
+        internal int Item;
         internal string Scene;
         internal float X, Y;
 
@@ -29,7 +31,7 @@ namespace FarmRounds
     // Read from the save, which the game keeps up to date for the area around the player too.
     static class Chores
     {
-        const int BeeBox = 9360;
+        const int BeeBox = 9360, FullGrown = 6;
 
         // Fills `jobs`, stopping after each area.
         internal static IEnumerable<bool> Count(List<Job> jobs)
@@ -88,18 +90,23 @@ namespace FarmRounds
                     ForageTreeSaveData tree = null;
                     if (Decoration.DeserializeMeta(place.meta, ref tree) && (tree.spot1 || tree.spot2 || tree.spot3)) kind = Kind.Fruit;
                 }
+                else if (info != null && info.decorationType == DecorationType.Trees)
+                {
+                    TreeSaveData tree = null;
+                    if (Decoration.DeserializeMeta(place.meta, ref tree) && tree.stage >= FullGrown && !tree.fallen) kind = Kind.Tree;
+                }
                 if (kind != null) Add(jobs, kind.Value, farm, scene, place);
             }
             // Grown flowers beside bee boxes stay for the bees.
             if (!bees) foreach (var place in flowers) Add(jobs, Kind.Ripe, farm, scene, place);
         }
 
-        static void Add(List<Job> jobs, Kind kind, Farm farm, string scene, DecorationPositionData place) { Add(jobs, kind, farm, scene, place.x / 6f, place.y / 6f * 1.4142135f); }
+        static void Add(List<Job> jobs, Kind kind, Farm farm, string scene, DecorationPositionData place) { Add(jobs, kind, farm, scene, place.x / 6f, place.y / 6f * 1.4142135f, place.id); }
 
-        static void Add(List<Job> jobs, Kind kind, Farm farm, string scene, float x, float y)
+        static void Add(List<Job> jobs, Kind kind, Farm farm, string scene, float x, float y, int item = 0)
         {
             var job = jobs.Find(j => j.Kind == kind && j.Farm == farm);
-            if (job == null) jobs.Add(job = new Job { Kind = kind, Farm = farm, Scene = scene, X = x, Y = y });
+            if (job == null) jobs.Add(job = new Job { Kind = kind, Farm = farm, Scene = scene, X = x, Y = y, Item = item });
             job.Amount++;
         }
 

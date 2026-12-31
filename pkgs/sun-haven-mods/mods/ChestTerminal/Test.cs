@@ -186,6 +186,7 @@ static class Test
         var all = Keeps(MithrilOre);
         Is(all > ore + 33, true, "ore for the bars of what is still to craft");
         Is(Line(MithrilOre).Contains("<b>To craft:</b> Mithril "), true, "and what for");
+        Is(ChestTerminal.Plugin.Upgrades().Any(u => u.EndsWith("Mithril Pickaxe")), true, "told to What To Do");
         var tools = Near("Mine", 0, Pickaxe, 1);
         var without = Keeps(MithrilOre);
         Is(all - without, 33, "less once the pickaxe is there");
