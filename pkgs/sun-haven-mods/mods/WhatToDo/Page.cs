@@ -108,16 +108,16 @@ namespace WhatToDo
             shown = Signs();
             sheet.Clear();
             var added = tasks.Count(Added);
-            var count = tasks.Count(t => t.Section != Tasks.Ignored);
+            var count = tasks.Count(ToDo);
             summary.text = count + (count == 1 ? " thing" : " things") + " to do" + (added == 0 ? "" : ", " + added + " in your quests");
             var any = false;
             foreach (var section in Tasks.Sections.Concat(new[] { Tasks.Ignored }))
             {
                 var some = tasks.Where(t => t.Section == section).ToList();
                 var last = section == Tasks.Ignored;
-                if (last && !any) sheet.Say(Nothing);
+                if (section == Tasks.Money && !any) sheet.Say(Nothing);
                 if (some.Count == 0 || !last && !Plugin.Sections[section].Value) continue;
-                any = true;
+                any |= section != Tasks.Money;
                 var name = section;
                 var closed = folded.Contains(name);
                 var bar = sheet.Bar((closed ? "+ " : "- ") + name + " (" + some.Count + ")", () =>
@@ -144,6 +144,8 @@ namespace WhatToDo
                 });
             }
         }
+
+        static bool ToDo(Task task) { return task.Section != Tasks.Ignored && task.Section != Tasks.Money; }
 
         static bool Added(Task task) { return task.Id != null && chosen.Contains(task.Id); }
 

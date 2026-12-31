@@ -254,6 +254,9 @@ namespace CraftingBook
             if (jobs.Count == 0) sheet.Say("Nothing in the works");
             if (done.Count > 1) sheet.All("Take all that is done", () => { foreach (var job in done) Take(job); });
             foreach (var job in jobs) Row(job);
+            var ideas = Suggest.All();
+            if (ideas.Count > 0) sheet.Bar("Stations with time to spare could make (" + ideas.Count + ")");
+            foreach (var idea in ideas) Row(idea.Craft, idea.Times);
         }
 
         // The goal, what is on its way to it, what to make first and what to gather.
@@ -424,12 +427,13 @@ namespace CraftingBook
             return button.GetComponent<Button>();
         }
 
-        static void Make(Craft craft, int amount)
+        internal static void Make(Craft craft, int amount)
         {
             Benches.Make(craft, amount, bench =>
             {
                 Plugin.Say("Crafting " + (amount * craft.Amount) + " " + Known.Name(craft.Output) + ": " + Recipes.Stations[bench.Id] + (bench.Where == "" ? "" : ", " + bench.Where));
                 Known.Look();
+                Suggest.Forget();
                 // What is being made isn't offered again, nor what it beats.
                 if (recount != null) recount();
                 if (IsOpen) Fill();

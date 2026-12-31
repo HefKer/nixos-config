@@ -12,9 +12,14 @@ namespace ChestTerminal
 
         class Plan { internal Craft Craft; internal int Times; }
 
+        // Something to craft on the way, how often, and for what: 0 for a quest.
+        internal class Step { internal int Times, For; }
+
         // By item, the amount and what for.
         internal static Dictionary<int, int> Needs = new Dictionary<int, int>();
         internal static List<string> Better = new List<string>();
+        // Those that come first are made of what comes later.
+        internal static Dictionary<Craft, Step> Steps = new Dictionary<Craft, Step>();
         static Dictionary<int, List<int>> what = new Dictionary<int, List<int>>();
         static Dictionary<int, Craft> makes;
         static Dictionary<int, int> left;
@@ -25,6 +30,7 @@ namespace ChestTerminal
             Needs = new Dictionary<int, int>();
             what = new Dictionary<int, List<int>>();
             left = new Dictionary<int, int>();
+            Steps = new Dictionary<Craft, Step>();
             var placed = Farm.Placed();
             var have = new HashSet<int>(held.Concat(placed).Concat(Keep.Making));
             var can = Recipes.All.Where(c => c.Stations.Any(placed.Contains) && c.Unlocked).ToList();
@@ -99,6 +105,9 @@ namespace ChestTerminal
             Craft craft;
             if (used == amount || depth == Deepest || !makes.TryGetValue(id, out craft)) return;
             var times = (amount - used + craft.Amount - 1) / craft.Amount;
+            Step step;
+            if (!Steps.TryGetValue(craft, out step)) Steps[craft] = step = new Step { For = output };
+            step.Times += times;
             foreach (var need in craft.Needs) Reserve(need.Key, times * craft.Takes(need), output == 0 ? id : output, depth + 1);
         }
     }

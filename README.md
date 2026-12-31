@@ -953,7 +953,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   tooltip adds that up, and a list shows what was sold today. While you have less gold than a goal you set, Stash
   sells what is over from the chests too, just enough to reach it. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
-  presses buttons at random while things break, counting that no item is lost or doubled:
+  presses buttons at random while things break, counting that no item is lost or doubled. Each morning it says what came in the day before, what earned
+  most and how far a gold goal is:
   [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
@@ -1010,7 +1011,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
-  lists what waits: quests to hand in or accept, mail, farm chores, trees to fell, gifts, repairs, better
+  lists what waits: quests to hand in or accept, mail, farm chores, useful crafts for idle stations, trees to fell, gifts, repairs, better
   gear, things for the museum. Add any of them to your quests, and each leaves the log by itself once it
   is done. A new quest you don't want can be ignored, and restored from the end of the page. Only people, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
@@ -1042,7 +1043,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   or any station: search, filter by kind, sort, and group by kind or station. A row shows what you have
   of what it takes and crafts it on the spot, at a station around you or on another farm of yours. Lacking
   parts? One click lists what to make first, in order and with a button each, and what is left to gather. The
-  same window lists what every station is making, with the time left, and takes out what is done. A
+  same window lists what every station is making, with the time left, and takes out what is done, and suggests what the idle ones could
+  make of what your chests can spare. A
   station you only used somewhere else it [leads you to](#sun-haven-quest-guide). It lists only stations you have, have used or could make,
   so nothing later in the game is given away. A station's own search that finds nothing says who makes it:
   [`pkgs/sun-haven-mods/mods/CraftingBook/`](pkgs/sun-haven-mods/mods/CraftingBook/)

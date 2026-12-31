@@ -1218,8 +1218,27 @@ namespace Wish
         public virtual byte[] meta { get; set; }
     }
 
+    public enum GoldType { Gold, Tickets, Orbs, AllThree }
+    public enum MoneySource { ShippingPortal, Exploration }
+
+    public class CurrencySource
+    {
+        public virtual GoldType goldType { get; set; }
+        public virtual int currencyAmount { get; set; }
+        public virtual int item { get; set; }
+        public virtual int itemInStack { get; set; }
+        public virtual MoneySource source { get; set; }
+    }
+
+    public class EndOfDayScreen : MonoBehaviour
+    {
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void ResetCurrencySources() { GameSave.Instance.CurrentWorld.currencySources.Clear(); }
+    }
+
     public class WorldData
     {
+        public virtual IList<CurrencySource> currencySources { get; set; }
         public Dictionary<short, Dictionary<DecorationKey, DecorationPositionData>> Decorations { get; } = new Dictionary<short, Dictionary<DecorationKey, DecorationPositionData>>();
     }
 

@@ -37,13 +37,16 @@ namespace FarmRounds
 }
 
 namespace GiftNotes { static class Plugin { internal static List<string[]> today = new List<string[]>(); public static List<string[]> Today() { return today; } } }
-namespace ChestTerminal { static class Plugin { internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } } }
+namespace ChestTerminal { static class Plugin { internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } internal static string[] earned; public static string[] Earnings() { return earned; } } }
 namespace ItemMarks { static class Plugin { internal static Dictionary<int, int> wants; public static Dictionary<int, int> MuseumWants() { return wants; } } }
 namespace CraftingBook
 {
     static class Plugin
     {
         internal static string opened;
+        internal static List<string[]> ideas = new List<string[]>();
+        public static List<string[]> Ideas() { return ideas; }
+        public static void MakeIdea(string recipe, int times) { opened = recipe + " x" + times; }
         public static void ShowWorks() { opened = "works"; }
         public static void ShowParts(string recipe) { opened = recipe; }
     }
@@ -132,6 +135,8 @@ static class Test
         FarmRounds.Plugin.leaving.Clear();
         GiftNotes.Plugin.today.Clear();
         ChestTerminal.Plugin.better.Clear();
+        ChestTerminal.Plugin.earned = null;
+        CraftingBook.Plugin.ideas.Clear();
         ItemMarks.Plugin.wants = new Dictionary<int, int>();
         TrackAnything.Plugin.broken.Clear();
         if (!keep) TrackAnything.Plugin.ids.Clear();
@@ -373,9 +378,24 @@ static class Test
         Is(Window, null, "one that breaks while open closes");
     }
 
+    static void Idling()
+    {
+        World();
+        ChestTerminal.Plugin.earned = new[] { "Yesterday: 40 gold", "Last 7 days: 90 gold." };
+        Open();
+        Is(Said, "Nothing left to do. Go explore, or call it a day.\n- Money (1)\nYesterday: 40 gold: Last 7 days: 90 gold.", "money is no work");
+        Is(Summary, "0 things to do", "nor counted as such");
+        CraftingBook.Plugin.ideas.Add(new[] { "Recipe 1203", Bar.ToString(), "1200", "600", "Goes into Mithril Pickaxe." });
+        Later(5f);
+        Is(Said.StartsWith("- Idle stations (1)\nMake 1,200 Mithril Bar: Goes into Mithril Pickaxe. [Make]\n- Money"), true, "what a station could make: " + Said);
+        Press("Make 1,200", "Do");
+        Is(CraftingBook.Plugin.opened, "Recipe 1203 x600", "started from here");
+    }
+
     static int Main()
     {
         Lists();
+        Idling();
         Boards();
         Finishing();
         Breaking();

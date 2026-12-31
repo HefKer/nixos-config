@@ -37,17 +37,19 @@ namespace WhatToDo
     // What there is to do, gathered from the game and our other mods. A mod that isn't there leaves its lines out.
     static class Tasks
     {
-        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Ignored = "Ignored quests";
-        internal static readonly string[] Sections = { Now, HandIn, New, Farms, Gifts, Repairs, Gear, Rest };
+        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
+        internal static readonly string[] Sections = { Now, HandIn, New, Farms, Idle, Gifts, Repairs, Gear, Rest, Money };
         const string Own = "todo ", Ignore = "ignored ";
         const int MostNames = 3;
 
         static MethodInfo offered;
         static bool looked;
         static Func<List<string>> ready, upgrades, leaving, chosen;
-        static Func<List<string[]>> jobs, today, broken;
+        static Func<List<string[]>> jobs, today, broken, ideas;
         static Func<Dictionary<int, int>> museum;
         static Action<string> handIn, toggleRepair, drop, showRecipe;
+        static Func<string[]> earnings;
+        static Action<string, int> makeIdea;
         static Action showWorks;
         static Action<string, string, Dictionary<int, int>, string, string, float, float> trackRecipe;
         static Action<string, string, string, string, string, string, float, float, Dictionary<int, int>> put;
@@ -71,6 +73,9 @@ namespace WhatToDo
             museum = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
             showWorks = Others.Find<Action>("CraftingBook.Plugin", "ShowWorks");
             showRecipe = Others.Find<Action<string>>("CraftingBook.Plugin", "ShowParts");
+            ideas = Others.Find<Func<List<string[]>>>("CraftingBook.Plugin", "Ideas");
+            makeIdea = Others.Find<Action<string, int>>("CraftingBook.Plugin", "MakeIdea");
+            earnings = Others.Find<Func<string[]>>("ChestTerminal.Plugin", "Earnings");
             broken = Others.Find<Func<List<string[]>>>("TrackAnything.Plugin", "Broken");
             toggleRepair = Others.Find<Action<string>>("TrackAnything.Plugin", "ToggleRepair");
             trackRecipe = Others.Find<Action<string, string, Dictionary<int, int>, string, string, float, float>>("TrackAnything.Plugin", "Track");
@@ -95,10 +100,12 @@ namespace WhatToDo
             Boards(all);
             People(all);
             Farm(all);
+            Stations(all);
             Giving(all);
             Broken(all);
             Better(all);
             Collecting(all);
+            Earned(all);
             return all;
         }
 
@@ -274,6 +281,24 @@ namespace WhatToDo
                 }
                 all.Add(task);
             }
+        }
+
+        static void Stations(List<Task> all)
+        {
+            foreach (var idea in ideas == null || makeIdea == null ? new List<string[]>() : ideas())
+            {
+                var recipe = idea[0];
+                var times = Number(idea[3]);
+                var item = Number(idea[1]);
+                all.Add(new Task { Section = Idle, Title = "Make " + Number(idea[2]).ToString("N0", CultureInfo.InvariantCulture) + " " + ItemName(item), Detail = idea[4], Item = item, Do = "Make", Act = () => makeIdea(recipe, times) });
+            }
+        }
+
+        // Nothing to do about it, only to know.
+        static void Earned(List<Task> all)
+        {
+            var report = earnings == null ? null : earnings();
+            if (report != null) all.Add(new Task { Section = Money, Title = report[0], Detail = report[1] });
         }
 
         static void Giving(List<Task> all)

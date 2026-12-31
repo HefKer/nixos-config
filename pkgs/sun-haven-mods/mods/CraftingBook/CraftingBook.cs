@@ -45,6 +45,7 @@ namespace CraftingBook
             {
                 Known.Start();
                 Book.Start();
+                Suggest.Start();
                 var harmony = new Harmony(Id);
                 Benches.Start(harmony);
                 tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
@@ -79,6 +80,23 @@ namespace CraftingBook
 
         // For What To Do: what the stations are making and what is done there.
         public static void ShowWorks() { Try(() => Book.Open("", true)); }
+
+        // For What To Do: what stations with little left to do could be making, as recipe, item, how many of it, how often, and the rest in words.
+        public static List<string[]> Ideas()
+        {
+            var ideas = new List<string[]>();
+            Try(() => ideas = Suggest.All().Select(i => new[] { i.Craft.Name, i.Craft.Output.ToString(), (i.Times * i.Craft.Amount).ToString(), i.Times.ToString(), Suggest.Detail(i) }).ToList());
+            return ideas;
+        }
+
+        public static void MakeIdea(string recipe, int times)
+        {
+            Try(() =>
+            {
+                var idea = Suggest.All().Find(i => i.Craft.Name == recipe);
+                if (idea != null) Book.Make(idea.Craft, Math.Min(times, idea.Times));
+            });
+        }
 
         public static void ShowRecipe(string item) { Try(() => Book.Open(item)); }
 

@@ -917,6 +917,90 @@ static class Test
         Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "nor once eaten");
     }
 
+    static string Worth()
+    {
+        Time.unscaledTime += 6f;
+        return string.Join("|", ChestTerminal.Plugin.WorthMaking().Select(i => i[1] + " " + i[0].Substring(i[0].IndexOf(" - ") + 3) + ": " + i[2]).ToArray());
+    }
+
+    static void WorthMaking()
+    {
+        const int Smelt = 10690, CopperOre = 1100, CopperBar = 1200, Fuel = 2002;
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        foreach (var item in new Dictionary<int, string> { { CopperOre, "Copper Ore" }, { CopperBar, "Copper Bar" }, { Fuel, "Wood Log" } }) known[item.Key] = new ItemSellInfo { name = item.Value, stackSize = 999, sellPrice = item.Key == CopperBar ? 1f : 5f };
+        foreach (var id in known.Keys) PSS.Database.items[id] = new ItemData { id = id };
+        Stands(Smelt);
+        Is(Worth(), "", "nothing to make it from");
+        // Real coal, which wood burns to.
+        ChestTerminal.Keep.Set(1106, 0);
+        ChestTerminal.Keep.Set(CopperBar, 12);
+        ChestTerminal.Keep.Set(CopperOre, 10);
+        ChestTerminal.Keep.Set(Fuel, 0);
+        Near("Ores", 0, CopperOre, 28, 1, Fuel, 60, 2, CopperBar, 4);
+        Is(Worth(), "6 Copper Bar: You have 4 of the 12 to keep", "from what is over only");
+        Near("More", 0, CopperOre, 872);
+        Is(Worth(), "8 Copper Bar: You have 4 of the 12 to keep", "no more than is missing");
+        ItemMarks.Plugin.wants = null;
+        Is(Worth(), "", "not while the museum's list is unknown");
+        ItemMarks.Plugin.wants = new Dictionary<int, int>();
+        Accepts("bars", CopperBar, 20);
+        Is(Worth(), "20 Copper Bar: Your quests ask for it", "for a quest first, with the four it takes from what is still to craft");
+        log.questLog.Clear();
+        ChestTerminal.Keep.Set(CopperBar, 0);
+        known[CopperBar].sellPrice = 30f;
+        Is(Worth().StartsWith("60 Copper Bar: Sells for ") && Worth().EndsWith("% more than what goes in"), true, "or to sell: " + Worth());
+    }
+
+    static CurrencySource Paid(int gold, int item, int amount, GoldType coin = GoldType.Gold, MoneySource from = MoneySource.ShippingPortal)
+    {
+        return new CurrencySource { goldType = coin, currencyAmount = gold, item = item, itemInStack = amount, source = from };
+    }
+
+    static void Night(int day, params CurrencySource[] paid)
+    {
+        DayCycle.Day = day;
+        NotificationStack.Instance.shown.Clear();
+        GameSave.Instance.CurrentWorld.currencySources = paid.ToList();
+        new EndOfDayScreen().ResetCurrencySources();
+    }
+
+    static string Shows { get { return string.Join("|", NotificationStack.Instance.shown.ToArray()); } }
+    static string Earned { get { var report = ChestTerminal.Plugin.Earnings(); return report == null ? "" : string.Join("|", report); } }
+
+    static void Earning()
+    {
+        Yards();
+        GameSave.Coins = 7000;
+        Is(Earned, "", "nothing yet");
+        Night(5);
+        Is(Shows + Earned, "", "nor after a day without");
+        Night(6, Paid(1000, Coal, 500), Paid(200, Coal, 100), Paid(900, Bar, 3), Paid(50, 60101, 1, GoldType.Gold, MoneySource.Exploration), Paid(12, Wood, 1, GoldType.Orbs));
+        Is(Shows, "Yesterday: 2,150 gold, 12 orbs, most from Coal (1,200)|3,000 gold to go to your goal of 10,000.", "told in the morning");
+        Is(GameSave.Instance.CurrentWorld.currencySources.Count, 0, "and the game goes on");
+        GameSave.Coins = 12000;
+        Night(7, Paid(5000, Bar, 9));
+        Is(Shows, "Yesterday: 5,000 gold, most from Gold Bar (5,000)|Your goal of 10,000 gold is met.", "the goal met");
+        const string Week = "Yesterday: 5,000 gold|Last 7 days: 7,150 gold, 12 orbs, most from Gold Bar (5,900), Coal (1,200). Your goal of 10,000 gold is met.";
+        Is(Earned, Week, "the week");
+        var save = GameSave.Instance;
+        World(true);
+        ItemInfoDatabase.Instance.allItemSellInfos[Bar].name = "Gold Bar";
+        ItemInfoDatabase.Instance.allItemSellInfos[Coal] = new ItemSellInfo { name = "Coal" };
+        GameSave.Coins = 12000;
+        Is(Earned, Week, "kept beside the save");
+        Night(7, Paid(100, Coal, 50));
+        Is(Earned.StartsWith("Yesterday: 100 gold|Last 7 days: 2,250 gold"), true, "a day played again counts once");
+        Night(13, Paid(40, Coal, 20));
+        Is(Earned.StartsWith("Yesterday: 40 gold|Last 7 days: 140 gold"), true, "a week later the first is gone");
+        DayCycle.Day = 14;
+        Is(Earned.StartsWith("Last sales: 40 gold|"), true, "a day without sales");
+        plugin.Config.Bind("Money", "Report each morning", true).Value = false;
+        Night(14, Paid(40, Coal, 20));
+        Is(Shows, "", "switched off");
+        DayCycle.Day = 1;
+    }
+
     // A farm late in the game: everything lies in chests, and every kitchen stands.
     static void Speed()
     {
@@ -1161,6 +1245,8 @@ static class Test
         Dishes();
         Kinds();
         NoMana();
+        WorthMaking();
+        Earning();
         Speed();
         NothingLost();
         return Done();

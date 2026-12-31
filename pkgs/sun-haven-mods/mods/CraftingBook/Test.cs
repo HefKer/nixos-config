@@ -53,6 +53,15 @@ namespace TrackAnything
     }
 }
 
+namespace ChestTerminal
+{
+    static class Plugin
+    {
+        internal static List<string[]> ideas = new List<string[]>();
+        public static List<string[]> WorthMaking() { return ideas; }
+    }
+}
+
 namespace CraftFromAnyFarm
 {
     static class Plugin
@@ -109,6 +118,7 @@ static class Test
         ScenePortalManager.ActiveSceneIndex = 1;
         RecipeHider.Plugin.hidden.Clear();
         TrackAnything.Plugin.log.Clear();
+        ChestTerminal.Plugin.ideas.Clear();
         CraftFromAnyFarm.Plugin.far = null;
         ChestManager.inventories.Clear();
         Pickup.ground.Clear();
@@ -531,6 +541,42 @@ static class Test
         Is(string.Join(",", Pickup.ground.ToArray()), "1200x2", "a full bag drops it at the player's feet");
     }
 
+    static string Ideas()
+    {
+        Time.unscaledTime += 6f;
+        return string.Join("|", CraftingBook.Plugin.Ideas().Select(i => string.Join(", ", i)).ToArray());
+    }
+
+    static void Idling()
+    {
+        const string Bar = "Recipe 1200 - Copper Bar";
+        World();
+        Furnaces();
+        ChestTerminal.Plugin.ideas.Add(new[] { Bar, "40", "Sells for more" });
+        Is(Ideas(), "", "no station for it");
+        var busy = Far(6, Queue(10f, 5));
+        Hold(CopperOre, 300);
+        Hold(Log, 99);
+        Is(Ideas(), "", "none with time for it");
+        var idle = Far(12);
+        Is(Ideas(), Bar + ", 1200, 24, 24, Sells for more. Furnace in Nel'Vari is idle. Takes 72 Copper Ore, 24 Wood Log, 12 hours.", "half a day for the one that is idle");
+        CraftingBook.Plugin.MakeIdea(Bar, 24);
+        Is(State(busy) + State(idle), "10: 15 / 0: 14 / ", "each where it is done first");
+        Is(Held(CopperOre), 300 - 72, "and paid");
+        Is(Said, "Crafting 24 Copper Bar: Furnace, Nel'Vari", "said where");
+        Is(Ideas(), "", "until it is nearly done");
+        DayCycle.Instance.Time = DayCycle.Instance.Time.AddHours(11);
+        Is(Ideas().Contains("Furnace in Nel'Vari is "), true, "then again");
+        Hold(CopperOre, 5);
+        Is(Ideas().StartsWith(Bar + ", 1200, 1, 1,"), true, "as many as there is for");
+        FromBag();
+        Works();
+        Is(Bars.Select(b => Label(b)).Last(), "Stations with time to spare could make (1)", "in the book too");
+        Is(Rows.Last().outputTMP.text + " " + Label(Rows.Last().buyButton.transform.parent.Find("Make")), "Copper Bar Make 1", "with its button");
+        ChestTerminal.Plugin.ideas.Insert(0, new[] { "gone", "1", "" });
+        Is(Ideas().Contains("gone"), false, "a recipe it doesn't know");
+    }
+
     static void Tracking()
     {
         World();
@@ -653,6 +699,7 @@ static class Test
         CraftingFar();
         Collecting();
         Tracking();
+        Idling();
         Parts();
         FromStation();
         Breaking();

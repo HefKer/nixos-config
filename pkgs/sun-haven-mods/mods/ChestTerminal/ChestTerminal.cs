@@ -19,9 +19,10 @@ namespace ChestTerminal
 
         // It writes to the save, so it stands or falls as a whole.
         const string Whole = "the terminal";
+        const string Earning = "the money report";
 
         static Parts parts;
-        internal static ConfigEntry<bool> SellToo;
+        internal static ConfigEntry<bool> SellToo, MorningMoney;
         internal static ConfigEntry<int> Supplies, ForCrafting, Goal;
         static HashSet<int> over = new HashSet<int>();
         static float nextOver;
@@ -35,12 +36,14 @@ namespace ChestTerminal
             Supplies = Config.Bind("Stash", "Food to carry", 20, "The terminal's Stash button leaves this many of your best mana food and of your best health food in your bag, and fills up from your chests. 0: none.");
             ForCrafting = Config.Bind("Stash", "Kept for crafting", 50, "Of anything a recipe somewhere takes, this many are kept beyond what is already asked for, before the rest counts as overstock to sell. Of crops, forage, fish and food at most 10.");
             Goal = Config.Bind("Stash", "Gold goal", 10000, "While you have less gold than this, what waits in the shipping portal included, the Stash button also sells from your chests what is over the amount to keep, starting with what you have most of, until the goal is met. 0: never.");
+            MorningMoney = Config.Bind("Money", "Report each morning", true, "Each morning a message says what came in the day before, what earned most, and how far the gold goal is.");
             parts.Start(Whole, () =>
             {
                 Keep.Start();
                 Portal.Start();
                 Moves.Start();
                 Museum.Start();
+                Ideas.Forget();
                 Window.Start();
                 var open = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "Interact"));
                 var rename = Parts.Need(AccessTools.DeclaredMethod(typeof(Chest), "SetChestNameAndUpdate"));
@@ -50,7 +53,8 @@ namespace ChestTerminal
                 harmony.Patch(rename, postfix: Parts.Patch(typeof(Plugin), "AfterChest"));
                 harmony.Patch(move, Parts.Patch(typeof(Plugin), "BeforeMove"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Whole));
+            parts.Start(Earning, () => Money.Start(new Harmony(Id)));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Whole) + ", " + parts.State(Earning, MorningMoney.Value));
         }
 
         void Update() { parts.Tell(); }
@@ -63,6 +67,32 @@ namespace ChestTerminal
             var done = false;
             Try(() => done = Window.PutAway(__instance));
             return !done;
+        }
+
+        static void BeforeMorning() { TryMoney(() => Money.Morning(MorningMoney.Value)); }
+
+        // It only reads, so the terminal goes on without it.
+        static void TryMoney(Action action)
+        {
+            if (parts.Off(Earning)) return;
+            try { action(); }
+            catch (Exception e) { parts.TurnOff(Earning, e); }
+        }
+
+        // For What To Do: what came in, as a title and a line below it. Null while nothing did.
+        public static string[] Earnings()
+        {
+            string[] report = null;
+            TryMoney(() => report = Money.Report());
+            return report;
+        }
+
+        // For Crafting Book: what is worth making now, as recipe, how often and why.
+        public static List<string[]> WorthMaking()
+        {
+            var ideas = new List<string[]>();
+            Try(() => ideas = new List<string[]>(ChestTerminal.Ideas.All()));
+            return ideas;
         }
 
         internal static void Try(Action action)

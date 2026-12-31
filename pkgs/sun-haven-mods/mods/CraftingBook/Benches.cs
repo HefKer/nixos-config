@@ -193,6 +193,17 @@ namespace CraftingBook
             return live.Count > 0 ? live : can.Where(b => !ReferenceEquals(b.Place, null)).ToList();
         }
 
+        // Those of them with less than `low` minutes left, false for none. A live one takes all it is given itself.
+        internal static bool Free(Craft craft, float low, out List<Bench> free, out bool idle)
+        {
+            var can = For(craft);
+            if (can.Count > 0 && can[0].Live) can = can.Take(1).ToList();
+            foreach (var far in can.Where(b => !ReferenceEquals(b.Place, null))) Settle(far.Data);
+            free = can.Where(b => Left(b) < low).ToList();
+            idle = free.Any(b => Left(b) <= 0f);
+            return free.Count > 0;
+        }
+
         internal static bool Reached(Craft craft) { return For(craft).Count > 0; }
 
         // Hands over a table that knows the recipe, to ask it things. Never when there is none to craft at from here.
