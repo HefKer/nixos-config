@@ -29,16 +29,16 @@ namespace WhatToDo
         internal static Dictionary<string, ConfigEntry<bool>> Sections;
         static FieldInfo boardType;
         static float inWorldSince, nextCheck;
-        static HashSet<string> boards;
-        static string boardsOf;
+        static HashSet<string> notes;
+        static string notesOf;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             inWorldSince = -1f;
             nextCheck = 0f;
-            boards = null;
-            boardsOf = null;
+            notes = null;
+            notesOf = null;
             Sections = new Dictionary<string, ConfigEntry<bool>>();
             foreach (var section in Tasks.Sections) Sections[section] = Config.Bind("Sections", section, true, "The page lists these. Its own switches change this.");
             Stock.Forget();
@@ -106,25 +106,25 @@ namespace WhatToDo
             Sheet.Text(button).text = "To do";
         }
 
-        static void AfterBoard(BulletinBoard __instance) { Try(() => Saw(boardType.GetValue(__instance).ToString())); }
+        static void AfterBoard(BulletinBoard __instance) { Try(() => Note(boardType.GetValue(__instance).ToString(), true)); }
 
-        // The boards the player has been at, so no other town is told of before.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Saw(string board)
+        internal static void Note(string line, bool on)
         {
-            if (!Boards.Add(board)) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(boardsOf));
-            File.WriteAllLines(boardsOf, boards.ToArray());
+            if (!(on ? Notes.Add(line) : Notes.Remove(line))) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(notesOf));
+            File.WriteAllLines(notesOf, notes.ToArray());
         }
 
-        internal static HashSet<string> Boards
+        // The boards the player has been at, so no other town is told of before, and the quests to ignore.
+        internal static HashSet<string> Notes
         {
             get
             {
                 var file = Parts.Beside("WhatToDo");
-                if (boards != null && file == boardsOf) return boards;
-                boardsOf = file;
-                return boards = new HashSet<string>(File.Exists(file) ? File.ReadAllLines(file) : new string[0]);
+                if (notes != null && file == notesOf) return notes;
+                notesOf = file;
+                return notes = new HashSet<string>(File.Exists(file) ? File.ReadAllLines(file) : new string[0]);
             }
         }
     }

@@ -15,7 +15,7 @@ namespace ChestTerminal
     public static class Keep
     {
         public const int Never = -1;
-        const int Gift = 5, Spare = 20, FirstMoney = 60000;
+        const int Gift = 5, Spare = 20, EasySpare = 10, FirstMoney = 60000;
         const float LookEvery = 5f;
         // Track Anything's quests, which stay known to the game after they are dropped.
         const string Tracked = "TrackAnything ";
@@ -238,7 +238,18 @@ namespace ChestTerminal
             foreach (var need in Plans.Needs) Later(need.Key, need.Value, "better gear");
             supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
             foreach (var supply in supplies) Later(supply.Key, supply.Value, "your bag");
-            foreach (var id in used.Union(crafted)) Later(id, crafted.Contains(id) ? Math.Max(0, Plugin.ForCrafting.Value) : Spare, crafted.Contains(id) ? "crafting" : "spare");
+            foreach (var id in used.Union(crafted))
+            {
+                var spare = crafted.Contains(id) ? Math.Max(0, Plugin.ForCrafting.Value) : Spare;
+                Later(id, Easy(id) ? Math.Min(EasySpare, spare) : spare, crafted.Contains(id) ? "crafting" : "spare");
+            }
+        }
+
+        // Soon grown, picked or caught again. Logs count as forage too, but building takes them by the hundred.
+        static bool Easy(int id)
+        {
+            List<string> kinds;
+            return Recipes.Kinds.TryGetValue(id, out kinds) && !kinds.Contains("Materials") && kinds.Any(k => k == "Crops" || k == "Forage" || k == "Fish" || k == "Food");
         }
 
         static void ForQuests()

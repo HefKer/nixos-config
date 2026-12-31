@@ -339,6 +339,27 @@ namespace ChestTerminal
             return Stock.All().Where(i => Keep.CanSell(i.Key)).ToDictionary(i => i.Key, i => Math.Min(i.Value, Keep.Overstock(i.Key))).Where(i => i.Value > 0).ToDictionary(i => i.Key, i => i.Value);
         }
 
+        // Of what the chests hold too much of, enough to reach the goal together with what the portals will pay, most plentiful first.
+        internal static Dictionary<int, int> ForGoal(int goal)
+        {
+            var items = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos;
+            var some = new Dictionary<int, int>();
+            if (goal <= GameSave.Coins) return some;
+            var missing = goal - GameSave.Coins - Portal.Held().Where(h => items.ContainsKey(h.Key)).Sum(h => (double)items[h.Key].sellPrice * h.Value);
+            var portals = Portal.All();
+            foreach (var over in Overstock().OrderByDescending(o => o.Value))
+            {
+                if (missing <= 0) break;
+                var price = items[over.Key].sellPrice;
+                if (price <= 0f) continue;
+                var amount = Math.Min(Math.Min(over.Value, portals.Sum(p => p.Room(over.Key))), (int)Math.Ceiling(missing / price));
+                if (amount <= 0) continue;
+                some[over.Key] = amount;
+                missing -= (double)price * amount;
+            }
+            return some;
+        }
+
         internal static void Sell(Chest terminal, Dictionary<int, int> amounts, Moved moved)
         {
             // Counted again: the list may have stood open for a while.

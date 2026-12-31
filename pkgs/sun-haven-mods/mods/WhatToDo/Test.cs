@@ -155,7 +155,7 @@ static class Test
         if (line.gameObject.name == "Bar") return Label(line);
         var body = line.GetComponent<CraftingPanel>().buyButton.transform.parent;
         return body.Find("Title").GetComponent<TextMeshProUGUI>().text + ": " + body.Find("Detail").GetComponent<TextMeshProUGUI>().text
-            + string.Join("", new[] { "Add", "Do", "Guide" }.Select(b => body.Find(b)).Where(b => b != null).Select(b => " [" + Label(b) + "]").ToArray());
+            + string.Join("", new[] { "Add", "Do", "Guide", "Ignore" }.Select(b => body.Find(b)).Where(b => b != null).Select(b => " [" + Label(b) + "]").ToArray());
     }
     static string Said { get { return string.Join("\n", Lines.Select(Say).ToArray()); } }
     static void Press(string title, string button)
@@ -222,7 +222,7 @@ static class Test
             "Apples: All done. Hand it in from here and take the reward. [Hand in] [Guide me]",
             "Story: All done. Talk to Kitty. [Guide me]",
             "- New quests (1)",
-            "Talk to Lynn: Has a new quest for you. You get it by talking to them. [Add] [Guide me]",
+            "Talk to Lynn: Has a new quest for you. You get it by talking to them. [Add] [Guide me] [Ignore]",
             "- Farms (2)",
             "Water 12 dry crops: On your Nel'Vari farm. Not watered yet today. [Add] [Guide me]",
             "Collect from 1 finished station: On your Sun Haven farm. Open lists what is done and takes it from here. [Add] [Open] [Guide me]",
@@ -290,7 +290,30 @@ static class Test
         Object.scene.Add(board);
         board.Initialize();
         Later(4f);
-        Is(Said, "- New quests (1)\nApples for all: From a notice board. Bring 5 Mithril Ore (you have 0) within 3 days. [Accept]", "the one the player has been at");
+        Is(Said, "- New quests (1)\nApples for all: From a notice board. Bring 5 Mithril Ore (you have 0) within 3 days. [Accept] [Ignore]", "the one the player has been at");
+        Press("Apples", "Ignore");
+        Is(Said.StartsWith("Nothing") && Said.EndsWith("\n+ Ignored quests (1)"), true, "ignored, still there to restore");
+        Is(Summary, "0 things to do", "and not counted");
+        World(true);
+        QuestManager.Instance.Add(quest);
+        GameSave.Instance.texts["SunHavenTask0"] = "ApplesQuest";
+        GameSave.Instance.progress.Add("OpenedBulletinBoard");
+        var giver = Meet("Kitty", "Cats");
+        Open();
+        Is(Said.StartsWith("- New quests (1)\nTalk to Kitty") && Said.EndsWith("+ Ignored quests (1)"), true, "after a restart too");
+        Press("Talk to Kitty", "Add");
+        Press("Talk to Kitty", "Ignore");
+        Is(Ids, "", "off the quests as well");
+        giver.offers = "Dogs";
+        Later(4f);
+        Is(Said.Contains("Talk to Kitty"), true, "their next quest shows");
+        giver.offers = null;
+        Later(4f);
+        Press("+ Ignored", "");
+        Is(Said.Contains("Apples for all: From a notice board. Bring 5 Mithril Ore (you have 0) within 3 days. [Restore]"), true, "unfolded");
+        Press("Apples", "Do");
+        Is(Said.StartsWith("- New quests (1)\nApples"), true, "back");
+        Object.scene.Add(board);
         Press("Apples", "Do");
         Is(log.HasQuest("ApplesQuest") + " " + GameSave.Instance.progress.Contains("AcceptedSunHavenTask0") + " " + board.shown, "True True 2", "accepted as at the board, which shows it");
         Is(Said.StartsWith("Nothing"), true, "and gone from here");

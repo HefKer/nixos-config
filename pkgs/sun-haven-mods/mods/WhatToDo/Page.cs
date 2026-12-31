@@ -14,6 +14,7 @@ namespace WhatToDo
     {
         internal const string WindowName = "WhatToDo";
         const int StartOf = 6, Batch = 30;
+        const string Nothing = "Nothing left to do. Go explore, or call it a day.";
         const float LookEvery = 3f;
 
         static Sheet sheet;
@@ -34,6 +35,7 @@ namespace WhatToDo
         {
             sheet = new Sheet(WindowName, "What To Do", Plugin.Try);
             folded.Clear();
+            folded.Add(Tasks.Ignored);
             more.Clear();
             looked = false;
         }
@@ -106,12 +108,15 @@ namespace WhatToDo
             shown = Signs();
             sheet.Clear();
             var added = tasks.Count(Added);
-            summary.text = tasks.Count + (tasks.Count == 1 ? " thing" : " things") + " to do" + (added == 0 ? "" : ", " + added + " in your quests");
+            var count = tasks.Count(t => t.Section != Tasks.Ignored);
+            summary.text = count + (count == 1 ? " thing" : " things") + " to do" + (added == 0 ? "" : ", " + added + " in your quests");
             var any = false;
-            foreach (var section in Tasks.Sections)
+            foreach (var section in Tasks.Sections.Concat(new[] { Tasks.Ignored }))
             {
                 var some = tasks.Where(t => t.Section == section).ToList();
-                if (some.Count == 0 || !Plugin.Sections[section].Value) continue;
+                var last = section == Tasks.Ignored;
+                if (last && !any) sheet.Say(Nothing);
+                if (some.Count == 0 || !last && !Plugin.Sections[section].Value) continue;
                 any = true;
                 var name = section;
                 var closed = folded.Contains(name);
@@ -138,7 +143,6 @@ namespace WhatToDo
                     Show();
                 });
             }
-            if (!any) sheet.Say("Nothing left to do. Go explore, or call it a day.");
         }
 
         static bool Added(Task task) { return task.Id != null && chosen.Contains(task.Id); }
@@ -154,7 +158,7 @@ namespace WhatToDo
             var guided = task.HasPlace && (task.Quest == null ? lead != null : guide != null);
             // Up to three buttons from the right, and the text has what they leave.
             var x = 148f;
-            var width = 300f - 45f * new[] { task.Toggle != null, task.Act != null, guided }.Count(b => b);
+            var width = 300f - 45f * new[] { task.Toggle != null, task.Act != null, guided, task.Ignore != null }.Count(b => b);
             // A recipe's name in its own look, and below it plain ink.
             var title = Text("Title", body, 13f, 15f, width, row.outputTMP, task.Title, 1);
             title.color = Color.white;
@@ -179,6 +183,12 @@ namespace WhatToDo
                 x -= 45f;
             }
             if (guided) Button("Guide", body, x, leading != null && task.Quest == null && leading() == task.Heading ? "Stop" : "Guide me", () => Guide(task));
+            if (guided) x -= 45f;
+            if (task.Ignore != null) Button("Ignore", body, x, "Ignore", () =>
+            {
+                task.Ignore();
+                Fill();
+            });
         }
 
         static TextMeshProUGUI Text(string name, Transform body, float y, float size, float width, TMP_Text like, string text, int lines)

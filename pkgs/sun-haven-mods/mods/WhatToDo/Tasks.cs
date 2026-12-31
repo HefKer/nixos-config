@@ -28,6 +28,8 @@ namespace WhatToDo
         internal Action Act;
         // How it gets among the quests, null for what can't.
         internal Action Toggle;
+        // Out of the way for good, null for what can't.
+        internal Action Ignore;
 
         internal bool HasPlace { get { return Quest != null || Npc != null || !string.IsNullOrEmpty(Scene); } }
     }
@@ -35,9 +37,9 @@ namespace WhatToDo
     // What there is to do, gathered from the game and our other mods. A mod that isn't there leaves its lines out.
     static class Tasks
     {
-        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections";
+        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Ignored = "Ignored quests";
         internal static readonly string[] Sections = { Now, HandIn, New, Farms, Gifts, Repairs, Gear, Rest };
-        const string Own = "todo ";
+        const string Own = "todo ", Ignore = "ignored ";
         const int MostNames = 3;
 
         static MethodInfo offered;
@@ -188,7 +190,7 @@ namespace WhatToDo
             foreach (BulletinBoardType board in Enum.GetValues(typeof(BulletinBoardType)))
             {
                 // The barracks keep theirs elsewhere. The first two in town belong to a scene there.
-                if (board == BulletinBoardType.Barracks || !Plugin.Boards.Contains(board.ToString()) || !save.GetProgressBoolCharacter("OpenedBulletinBoard")) continue;
+                if (board == BulletinBoardType.Barracks || !Plugin.Notes.Contains(board.ToString()) || !save.GetProgressBoolCharacter("OpenedBulletinBoard")) continue;
                 for (var i = 0; i < 2; i++)
                 {
                     var accepted = "Accepted" + board + "Task" + i;
@@ -197,7 +199,7 @@ namespace WhatToDo
                     var quest = SingletonBehaviour<BulletinBoardManager>.Instance.GetTask(i, board);
                     if (!quest || Player.Instance.QuestList.HasQuest(quest.name)) continue;
                     var wants = Names(quest.itemRequirements.SelectMany(r => r.items2).Select(n => n.amount + " " + ItemName(n.id) + " (you have " + Owned(n.id) + ")"));
-                    all.Add(new Task
+                    Offer(all, quest.name, new Task
                     {
                         Section = New, Title = quest.LocalizedQuestName, Item = Asks(quest), Do = "Accept",
                         Detail = "From a notice board." + (wants == "" ? "" : " Bring " + wants) + (quest.daysToDo > 0 ? (wants == "" ? " Do it" : "") + " within " + quest.daysToDo + (quest.daysToDo == 1 ? " day" : " days") : "") + (wants == "" && quest.daysToDo <= 0 ? "" : "."),
@@ -205,6 +207,20 @@ namespace WhatToDo
                     });
                 }
             }
+        }
+
+        // A quest the player may not want: it moves to the list's end, and from there back.
+        static void Offer(List<Task> all, string quest, Task task)
+        {
+            var note = Ignore + quest;
+            if (Plugin.Notes.Contains(note))
+                task = new Task { Section = Ignored, Title = task.Title, Detail = task.Detail, Item = task.Item, Do = "Restore", Act = () => Plugin.Note(note, false) };
+            else task.Ignore = () =>
+            {
+                if (task.Id != null && Chosen().Contains(task.Id)) drop(task.Id);
+                Plugin.Note(note, true);
+            };
+            all.Add(task);
         }
 
         // What the board's own button does.
@@ -225,7 +241,7 @@ namespace WhatToDo
                 if (string.IsNullOrEmpty(quest) || Player.Instance.QuestList.HasQuest(quest)) continue;
                 var task = Mine("talk " + met, New, "Talk to " + npc.LocalizedActualNPCName, "Has a new quest for you. You get it by talking to them.");
                 task.Npc = met;
-                all.Add(task);
+                Offer(all, quest, task);
             }
         }
 

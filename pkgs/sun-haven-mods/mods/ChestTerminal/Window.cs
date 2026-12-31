@@ -158,7 +158,7 @@ namespace ChestTerminal
             Add("Go", "", new Vector2(28f, -78f), 164f, font, () => { if (doing == Doing.Selling) Sell(); else if (doing == Doing.Donating) Donate(); else Craft(); });
             Add("Bag", "Keep in bag", new Vector2(80f, -99f), 64f, font, Bag);
             Add("Sold", "Sold", new Vector2(27f, -99f), 36f, font, Sold);
-            always = Switches.Add("Always", "Sell from chests too", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
+            always = Switches.Add("Always", "Always sell extras", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
             always.GetComponent<RectTransform>().anchoredPosition = new Vector2(-104f, -99f);
             always.GetComponentsInChildren<TextMeshProUGUI>(true).First().color = ink;
             always.SetIsOnWithoutNotify(Plugin.SellToo.Value);
@@ -345,7 +345,7 @@ namespace ChestTerminal
                 return;
             }
             var moved = Moves.Stash(chest);
-            if (Plugin.SellToo.Value && Moves.Sells) Moves.Sell(chest, Moves.Overstock(), moved);
+            if (Moves.Sells) Moves.Sell(chest, Plugin.SellToo.Value ? Moves.Overstock() : Moves.ForGoal(Plugin.Goal.Value), moved);
             Done(moved, "Nothing to put away");
         }
 

@@ -55,6 +55,7 @@ static class Test
         plugin = Launch<ChestTerminal.Plugin>(ChestTerminal.Plugin.Id);
         Object.scene.Clear();
         UIHandler.InventoryOpen = true;
+        GameSave.Coins = 10000;
         Time.unscaledTime = 100f;
         NotificationStack.Instance = new NotificationStack();
         log = new QuestList();
@@ -674,6 +675,41 @@ static class Test
         Is(Text(root, "Info"), "Place a shipping portal on one of your farms", "no portal");
     }
 
+    static void ForGold()
+    {
+        Yards();
+        ItemInfoDatabase.Instance.allItemSellInfos[Bar].sellPrice = 200f;
+        var terminal = Near("Terminal", 0, Bar, 60, 1, Coal, 900);
+        var portal = Far(PortalId, null);
+        ChestTerminal.Keep.Set(Coal, 300);
+        ChestTerminal.Keep.Set(Bar, 40);
+        var root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(portal), "", "enough gold");
+        GameSave.Coins = 7900;
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x600,1:1205x5", "the most plentiful first, no more than it takes");
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x600,1:1205x5", "what the portal will pay counts");
+        GameSave.Coins = 0;
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x600,1:1205x20", "never what is to keep");
+        Is(List(terminal.sellingInventory), "0:1205x40,1:2001x300", "that stays");
+        plugin.Config.Bind("Stash", "Gold goal", 10000).Value = 0;
+        ChestTerminal.Keep.Set(Coal, 0);
+        Press(root, "Stash");
+        Is(List(portal), "0:2001x600,1:1205x20", "switched off");
+        plugin.Config.Bind("Stash", "Gold goal", 10000).Value = 10000;
+
+        World();
+        const int Wheat = 11000, Log = 2002;
+        foreach (var id in new[] { Wheat, Log }) ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = "item", stackSize = 999, sellPrice = 1f };
+        int wheat = Keeps(Wheat), log = Keeps(Log);
+        plugin.Config.Bind("Stash", "Kept for crafting", 50).Value = 0;
+        Is(wheat - Keeps(Wheat) + " " + (log - Keeps(Log)), "10 50", "fewer spare of what soon grows again, not of logs");
+        plugin.Config.Bind("Stash", "Kept for crafting", 50).Value = 50;
+    }
+
     static void QuickMoving()
     {
         Yards();
@@ -1117,6 +1153,7 @@ static class Test
         QuickMoving();
         Storing();
         CraftingOverstock();
+        ForGold();
         Carrying();
         Giving();
         Dishes();

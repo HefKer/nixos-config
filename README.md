@@ -950,7 +950,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
   better tools and gear, stations and farm buildings you can craft and lack would take, down to the ore. Each item's
-  tooltip adds that up, and a list shows what was sold today. It can be set by
+  tooltip adds that up, and a list shows what was sold today. While you have less gold than a goal you set, Stash
+  sells what is over from the chests too, just enough to reach it. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
   presses buttons at random while things break, counting that no item is lost or doubled:
   [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
@@ -1002,7 +1003,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
   lists what waits: quests to hand in or accept, mail, farm chores, trees to fell, gifts, repairs, better
   gear, things for the museum. Add any of them to your quests, and each leaves the log by itself once it
-  is done. Only people, boards and broken buildings you have come across are listed. Most lines come from
+  is done. A new quest you don't want can be ignored, and restored from the end of the page. Only people, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
   [`pkgs/sun-haven-mods/mods/WhatToDo/`](pkgs/sun-haven-mods/mods/WhatToDo/)
 
