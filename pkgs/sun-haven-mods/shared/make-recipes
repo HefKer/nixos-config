@@ -123,6 +123,9 @@ def kind(item):
         return "food"
     if cls == "SeedData" or used in ("ForageTreePlaceable", "TreePlaceable", "RandomSeeds"):
         return "seed"
+    # A mailbox looks different and does the same.
+    if d["name"].endswith("Mailbox"):
+        return "furniture"
     if used == "TilePlaceable" or placed in ("Fence", "FenceGate") or cls in ("WallpaperData", "FloorpaperData"):
         return "paper"
     if is_a(used, {"Placeable"}):
@@ -148,10 +151,25 @@ def loose(item):
     return cls in ("FoodData", "FishData", "CropData") or cls == "ItemData" and d["category"] in (2, 3) and use(d)[0] in (None, "UseItem")
 
 
+# Kinds of things that don't pile up and still may go into a storage chest named after them.
+SINGLE = {"Tools", "Weapons", "Armor", "Cosmetics", "Quest items"}
+
+
 def kinds(item):
     """The words a storage chest's name can pick it by."""
     cls, d = items[item]
     used = use(d)[0]
+    if cls == "QuestItemData":
+        return ["Quest items"]
+    # A scythe is a sword to the game.
+    if used in TOOLS or cls == "ToolData" and "Scythe" in d["name"]:
+        return ["Tools"]
+    if cls == "ToolData":
+        return ["Weapons"]
+    if cls == "ArmorData":
+        return ["Armor" if d["stats"] else "Cosmetics"]
+    if used == "Costume" or cls == "MannequinOutfit":
+        return ["Cosmetics"]
     found = [
         name
         for name, fits in (
@@ -194,11 +212,25 @@ for item, (cls, d) in sorted(items.items()):
         t = tool[1]
         # Hoes, cans and rods come in rising order.
         lines.append("\t".join(map(str, ("tool", item, tool[0], round(t.get("_power", item), 2), t.get("_breakingPower", 0), t.get("pickaxeType", t.get("axeType", 0))))))
+# What is worn or fought with, by where it goes, with how good it is: its defense, or the level it takes.
+gear = collections.defaultdict(list)
+for i, (cls, d) in sorted(items.items()):
+    if cls == "ArmorData":
+        defense = next((s["value"] for s in d["stats"] or [] if s["statType"] == 23), 0)
+        slot, good = d["armorType"], defense if d["armorType"] <= 4 else d["requiredLevel"]
+    elif cls == "ToolData" and use(d)[0] in ("Sword", "CrossBow"):
+        slot, good = use(d)[0], d["requiredLevel"]
+    else:
+        continue
+    if good > 0:
+        gear[slot].append(f"{i}:{good:g}")
+lines += [f"gear\t{slot}\t{','.join(some)}" for slot, some in sorted(gear.items(), key=str)]
 lines.append("loose\t" + ",".join(str(i) for i in sorted(items) if loose(i)))
 by_kind = collections.defaultdict(list)
 for item in sorted(items):
-    for name in kinds(item) if items[item][1]["stackSize"] > 1 else ():
-        by_kind[name].append(item)
+    for name in kinds(item):
+        if items[item][1]["stackSize"] > 1 or name in SINGLE:
+            by_kind[name].append(item)
 lines += [f"kind\t{name}\t{','.join(map(str, ids))}" for name, ids in sorted(by_kind.items())]
 foods = [(i, d) for i, (cls, d) in sorted(items.items()) if cls == "FoodData"]
 lines.append("food\t" + ",".join(f"{i}:{d['health']}:{d['mana']}" for i, d in foods if loose(i) and max(d["health"], d["mana"]) > 0))

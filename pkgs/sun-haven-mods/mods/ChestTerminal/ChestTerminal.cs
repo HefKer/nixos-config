@@ -99,7 +99,7 @@ namespace ChestTerminal
             return line;
         }
 
-        // For Farm Rounds: what lies in a shipping portal although a quest, the museum or the first bite asks for it, with how many.
+        // For Farm Rounds: what lies in a shipping portal although a quest, the museum, the first bite or something still to craft asks for it, with how many.
         public static List<string> Regrets()
         {
             var lines = new List<string>();
@@ -125,7 +125,8 @@ namespace ChestTerminal
             var better = over > 0 ? WorthMore.Better(id) : null;
             var why = Keep.ByHand(id) ? "" : Keep.Why(id);
             var dish = Keep.Dish(id);
-            return "<b>Keep:</b> " + keep + (why == "" ? "" : " (" + why + ")") + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (better == null ? "" : "\n<b>Worth more as</b> " + better) + (dish == null ? "" : "\n<b>Makes</b> " + dish + ", not eaten yet");
+            var plan = Keep.ByHand(id) ? null : Plans.For(id);
+            return "<b>Keep:</b> " + keep + (why == "" ? "" : " (" + why + ")") + (over > 0 ? ", <color=" + Vanilla.Green + ">" + over + " to spare</color>" : "") + (plan == null ? "" : "\n<b>To craft:</b> " + plan) + (better == null ? "" : "\n<b>Worth more as</b> " + better) + (dish == null ? "" : "\n<b>Makes</b> " + dish + ", not eaten yet");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

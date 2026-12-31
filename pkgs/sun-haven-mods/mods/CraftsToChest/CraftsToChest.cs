@@ -220,8 +220,8 @@ namespace CraftsToChest
         static List<Chest> Chests(int item, bool storage)
         {
             var all = ChestManager.associatedChests.Where(c => c.Key && c.Value && c.Value.GetType() == typeof(Chest)).Select(c => c.Value).ToList();
-            var chests = all.Where(c => Slots.Holds(c.sellingInventory, item));
-            if (storage) chests = chests.Concat(all.Where(c => Storage.TakesKind(Title(c), item))).Concat(all.Where(c => Storage.TakesAll(Title(c)))).Distinct();
+            var chests = all.Where(c => Slots.Holds(c.sellingInventory, item) && (chestData == null || !Storage.Refuses(Title(c), item)));
+            if (storage) chests = chests.Concat(all.Where(c => Storage.TakesKind(Title(c), item))).Concat(all.Where(c => Storage.TakesAll(Title(c), item))).Distinct();
             return chests.ToList();
         }
 

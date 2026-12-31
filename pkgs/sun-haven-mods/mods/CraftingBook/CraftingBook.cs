@@ -45,12 +45,13 @@ namespace CraftingBook
             {
                 Known.Start();
                 Book.Start();
+                var harmony = new Harmony(Id);
+                Benches.Start(harmony);
                 tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
                 tablePanels = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingPanels"));
                 var open = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "OpenUI"));
                 var fill = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "InitializeCraftingPanelsRoutine"));
                 var bag = Parts.Need(AccessTools.DeclaredMethod(typeof(UIHandler), "OpenInventory"));
-                var harmony = new Harmony(Id);
                 harmony.Patch(open, postfix: Parts.Patch(typeof(Plugin), "AfterOpen"));
                 harmony.Patch(fill, postfix: Parts.Patch(typeof(Plugin), "AfterFill"));
                 harmony.Patch(bag, postfix: Parts.Patch(typeof(Plugin), "AfterBag"));
@@ -142,7 +143,7 @@ namespace CraftingBook
             UIHandler.Instance.CloseExternalUI();
         }
 
-        static void Say(string text) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(text); }
+        internal static void Say(string text) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(text); }
 
         static void AfterFill(CraftingTable __instance, ref IEnumerator __result) { __result = Fill(__instance, __result); }
 

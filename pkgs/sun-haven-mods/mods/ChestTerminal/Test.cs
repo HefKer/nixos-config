@@ -166,6 +166,89 @@ static class Test
         Is(Keeps(Wood), keep, "lines that can't be read are skipped");
     }
 
+    // A station on the farm the player is on, as the save holds it.
+    static void Stands(params int[] ids)
+    {
+        GameSave.Instance.CurrentWorld.Decorations[Yard] = ids.ToDictionary(i => new DecorationKey { X = (ushort)i }, i => new DecorationPositionData { id = i });
+    }
+
+    static void Planning()
+    {
+        const int MithrilOre = 1103, MithrilBar = 1203, Pickaxe = 3104, AdamantPickaxe = 3103, Key = 1254, ElvenLog = 2017, Barn = 10779, Smelt = 10690, Forge = 9352, Elven = 10867;
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        foreach (var item in new Dictionary<int, string> { { MithrilOre, "Mithril Ore" }, { MithrilBar, "Mithril Bar" }, { ElvenLog, "Elven Log" }, { Pickaxe, "Mithril Pickaxe" }, { Barn, "Elven Barn" } }) known[item.Key] = new ItemSellInfo { name = item.Value, stackSize = 999, sellPrice = 5f };
+        var held = Player.Instance.Inventory.held;
+        Stands(Smelt, Forge);
+        var ore = Keeps(MithrilOre);
+        Is(Line(MithrilOre).Contains("To craft"), false, "nothing locked is planned, nor told");
+        GameSave.Instance.progress.Add("MiningLevel20");
+        var all = Keeps(MithrilOre);
+        Is(all > ore + 33, true, "ore for the bars of what is still to craft");
+        Is(Line(MithrilOre).Contains("<b>To craft:</b> Mithril "), true, "and what for");
+        var tools = Near("Mine", 0, Pickaxe, 1);
+        var without = Keeps(MithrilOre);
+        Is(all - without, 33, "less once the pickaxe is there");
+        tools.sellingInventory.Items[0] = Slots(1, 0, AdamantPickaxe, 1).Items[0];
+        Is(Keeps(MithrilOre), all, "a lesser one doesn't do");
+        held[Key] = 3;
+        Is(all - Keeps(MithrilOre), 36, "a few keys are enough");
+        held.Remove(Key);
+        held[MithrilBar] = 10;
+        Is(all - Keeps(MithrilOre), 30, "bars there need no ore");
+        held.Remove(MithrilBar);
+        Player.Instance.Inventory.held[MithrilOre] = 35;
+        Is(ChestTerminal.Plugin.Overstocked().Contains(MithrilOre), false, "none of it is sold");
+
+        var log = Keeps(ElvenLog);
+        Stands(Smelt, Forge, Elven);
+        var logs = Keeps(ElvenLog);
+        Is(logs >= log + 100, true, "logs for the planks of a barn");
+        Stands(Smelt, Forge, Elven, Barn);
+        Is(logs - Keeps(ElvenLog), 100, "which stands by now");
+        Far(Smelt, ZeroFormatterSerializer.Serialize(new CraftingTableData { items = new List<ItemCraftInfo> { new ItemCraftInfo { item = new NormalItem(Pickaxe), amount = 1 } } }));
+        Is(all - Keeps(MithrilOre), 33, "one being made on another farm counts as there");
+    }
+
+    // What belongs to two kinds goes where the name says, and what doesn't pile up only to its own kind.
+    static void Leaving()
+    {
+        const int Berry = 16500, Dress = 22000, Blade = 4000, Quest = 21000, Pet = 13100;
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        known[Berry] = new ItemSellInfo { name = "Berry", stackSize = 999, itemType = ItemType.Food };
+        foreach (var id in new[] { Dress, Blade, Quest, Pet }) known[id] = new ItemSellInfo { name = "one " + id, stackSize = 1 };
+        ChestTerminal.Keep.Set(Berry, ChestTerminal.Keep.Never);
+        plugin.Config.Bind("Stash", "Food to carry", 20).Value = 0;
+        var terminal = Near("Terminal");
+        var food = Near("Storage: Food, !Forage", 0, Berry, 1);
+        var odd = Near("Storage: ! Food");
+        var bag = Player.Instance.Inventory = Bag(10, Berry, 5, 11, Dress, 1, 12, Blade, 1, 13, Quest, 1, 14, Pet, 1, 15, Sword, 1);
+        var root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(food.sellingInventory), "0:16500x1", "not into the one that leaves it out, though it holds some");
+        Is(List(bag), "10:16500x5,11:22000x1,12:4000x1,13:21000x1,14:13100x1,15:3000x1", "nor into one for all but food, and single things stay");
+        var forage = Near("Storage: Forage");
+        var looks = Near("Storage: Cosmetics, Quest items");
+        var arms = Far(ChestId, ZeroFormatterSerializer.Serialize(Named("Storage: Weapons, Tools")));
+        Press(root, "Stash");
+        Is(List(forage.sellingInventory), "0:16500x5", "but into this");
+        Is(string.Join(",", looks.sellingInventory.Items.Where(i => i.amount > 0).Select(i => i.item.ID().ToString()).ToArray()), "22000,21000", "clothes and quest items");
+        Is(string.Join(",", In(arms).items.Values.Where(i => i.Amount > 0).Select(i => i.Item.ID() + "x" + i.Amount).ToArray()), "4000x1,3000x1", "weapons and tools, on another farm too");
+        Is(List(bag), "14:13100x1", "a pet has no kind");
+        bag = Player.Instance.Inventory = Bag(13, Quest, 1);
+        var asks = new QuestAsset { name = "asks", questType = QuestType.SunHavenNorml };
+        var need = new ItemCollectionQuestRequirement();
+        need.items2.Add(new SerializedItemDataAmount { id = Quest, amount = 1 });
+        asks.itemRequirements.Add(need);
+        log.Add("asks", new Quest { questAsset = asks });
+        Time.unscaledTime += 6f;
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(bag), "13:21000x1", "what an accepted quest asks for stays at hand");
+        Is(List(odd.sellingInventory), "", "all but food takes nothing single");
+    }
+
     static void Breaking()
     {
         World();
@@ -802,7 +885,12 @@ static class Test
         Is(ChestTerminal.Plugin.KindLine(Soup), "<b>Storage:</b> Food", "soup");
         Is(ChestTerminal.Plugin.KindLine(13201), "<b>Storage:</b> Supplies", "animal food is no food");
         Is(ChestTerminal.Plugin.KindLine(Table), "<b>Storage:</b> Furniture", "a table");
-        Is(ChestTerminal.Plugin.KindLine(3000), null, "a tool has none");
+        Is(ChestTerminal.Plugin.KindLine(Sword), "<b>Storage:</b> Tools", "the scythe is no weapon");
+        Is(ChestTerminal.Plugin.KindLine(4000), "<b>Storage:</b> Weapons", "a sword");
+        Is(ChestTerminal.Plugin.KindLine(22000), "<b>Storage:</b> Cosmetics", "clothes that only look good");
+        Is(ChestTerminal.Plugin.KindLine(5000), "<b>Storage:</b> Armor", "clothes that protect");
+        Is(ChestTerminal.Plugin.KindLine(21000), "<b>Storage:</b> Quest items", "a quest item");
+        Is(ChestTerminal.Plugin.KindLine(13100), null, "a pet has none");
     }
 
     static ChestData Named(string name)
@@ -968,6 +1056,8 @@ static class Test
     {
         Keeping();
         Overstock();
+        Planning();
+        Leaving();
         Breaking();
         Browsing();
         ManyPages();

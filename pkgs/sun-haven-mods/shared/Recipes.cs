@@ -19,7 +19,12 @@ namespace Shared
         internal int Type;
         internal bool IsFood;
         // Costs mana or health too.
-        internal bool Drains;
+        internal bool Drains { get { return Drain != null; } }
+        internal Dictionary<string, int> Drain;
+
+        // "30 mana", empty for none.
+        internal string Cost { get { return Drain == null ? "" : string.Join(", ", Drain.Select(d => Takes(new KeyValuePair<int, int>(0, d.Value)) + " " + d.Key).ToArray()); } }
+
         static Recipe game;
 
         // How many of one of its needs the player's skills leave.
@@ -51,7 +56,16 @@ namespace Shared
         internal string Class;
         internal float Power;
         internal int Breaking, Type;
+
+        // By one of these. Types 1 and 2 are pickaxes with a use of their own.
+        internal bool Beaten(IEnumerable<ToolRank> tools)
+        {
+            return Type != 1 && Type != 2 && tools.Any(t => t.Class == Class && t.Type != 1 && t.Type != 2 && t.Type >= Type && t.Power >= Power && t.Breaking >= Breaking);
+        }
     }
+
+    // Where it is worn, and how good it is against others there.
+    internal struct Gear { internal string Slot; internal float Good; }
 
     internal struct Restores { internal int Health, Mana; }
 
@@ -67,6 +81,7 @@ namespace Shared
         internal static List<Craft> All = new List<Craft>();
         internal static Dictionary<int, string> Stations = new Dictionary<int, string>();
         internal static Dictionary<int, ToolRank> Tools = new Dictionary<int, ToolRank>();
+        internal static Dictionary<int, Gear> Gear = new Dictionary<int, Gear>();
         // Goods that may be sold without asking: stackable, worth something, and no tool, gear, seed, furniture or key.
         internal static HashSet<int> Loose = new HashSet<int>();
 
@@ -92,6 +107,7 @@ namespace Shared
             All = new List<Craft>();
             Stations = new Dictionary<int, string>();
             Tools = new Dictionary<int, ToolRank>();
+            Gear = new Dictionary<int, Gear>();
             Seeds = new Dictionary<int, Seed>();
             using (var file = new StreamReader(typeof(Recipes).Assembly.GetManifestResourceStream(resource)))
                 for (var line = file.ReadLine(); line != null; line = file.ReadLine()) Read(line.Split('\t'));
@@ -101,6 +117,7 @@ namespace Shared
         {
             if (f[0] == "station") Stations[Number(f[1])] = f[2];
             else if (f[0] == "tool") Tools[Number(f[1])] = new ToolRank { Class = f[2], Power = float.Parse(f[3], CultureInfo.InvariantCulture), Breaking = Number(f[4]), Type = Number(f[5]) };
+            else if (f[0] == "gear") foreach (var one in List(f[2]).Select(n => n.Split(':'))) Gear[Number(one[0])] = new Gear { Slot = f[1], Good = float.Parse(one[1], CultureInfo.InvariantCulture) };
             else if (f[0] == "loose") Loose = new HashSet<int>(List(f[1]).Select(Number));
             else if (f[0] == "machine") Machines = new HashSet<int>(List(f[1]).Select(Number));
             else if (f[0] == "seed") Seeds[Number(f[1])] = new Seed { Crop = Number(f[2]), Yield = float.Parse(f[3], CultureInfo.InvariantCulture), Regrow = Number(f[4]) };
@@ -119,7 +136,7 @@ namespace Shared
                 {
                     Name = f[1], Output = Number(f[2]), Amount = Number(f[3]), Kind = f[4],
                     Needs = List(f[5]).Select(n => n.Split(':')).Where(n => char.IsDigit(n[0][0])).Select(n => new KeyValuePair<int, int>(Number(n[0]), Number(n[1]))).ToList(),
-                    Tokens = List(f[6]).ToList(), Stations = List(f[7]).Select(Number).ToList(), Type = f[8][0] - '0', IsFood = f[8].EndsWith("f"), Drains = List(f[5]).Any(n => !char.IsDigit(n[0])),
+                    Tokens = List(f[6]).ToList(), Stations = List(f[7]).Select(Number).ToList(), Type = f[8][0] - '0', IsFood = f[8].EndsWith("f"), Drain = List(f[5]).All(n => char.IsDigit(n[0])) ? null : List(f[5]).Where(n => !char.IsDigit(n[0])).Select(n => n.Split(':')).ToDictionary(n => n[0], n => Number(n[1])),
                 });
         }
 

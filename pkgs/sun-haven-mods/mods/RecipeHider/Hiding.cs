@@ -74,9 +74,7 @@ namespace RecipeHider
         static bool Beaten(int tool)
         {
             ToolRank rank;
-            // Types 1 and 2 are pickaxes with a use of their own.
-            return Recipes.Tools.TryGetValue(tool, out rank) && rank.Type != 1 && rank.Type != 2
-                && tools.Any(t => t.Class == rank.Class && t.Type != 1 && t.Type != 2 && t.Type >= rank.Type && t.Power >= rank.Power && t.Breaking >= rank.Breaking);
+            return Recipes.Tools.TryGetValue(tool, out rank) && rank.Beaten(tools);
         }
 
         // Something still worth making takes it, at a station the player has.

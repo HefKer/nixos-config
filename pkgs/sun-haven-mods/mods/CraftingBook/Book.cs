@@ -29,7 +29,14 @@ namespace CraftingBook
         static Transform pane;
         static SunHavenInputField search;
         static Dictionary<string, Toggle> switches;
-        static Transform sortButton, groupButton;
+        static Transform sortButton, groupButton, worksButton;
+        // Shows what the stations are making in place of the recipes.
+        static bool works;
+        static List<Job> jobs = new List<Job>();
+        static readonly List<KeyValuePair<Job, TextMeshProUGUI>> clocks = new List<KeyValuePair<Job, TextMeshProUGUI>>();
+        static float countAt;
+        static Func<string, bool> tracks;
+        static Action<string, string, Dictionary<int, int>, string, string, float, float> track;
         // How many more than the first few each section shows.
         static readonly Dictionary<string, int> more = new Dictionary<string, int>();
         static float refillAt;
@@ -47,7 +54,7 @@ namespace CraftingBook
             tablePanel = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_craftingPanelPrefab"));
             window = null;
             refillAt = 0f;
-            makeable = tracked = uneaten = hidden = lookedForHider = false;
+            makeable = tracked = uneaten = hidden = lookedForHider = works = false;
             folded.Clear();
         }
 
@@ -78,11 +85,14 @@ namespace CraftingBook
             UIHandler.Instance.CloseExternalUI();
             UIHandler.Instance.OpenUI(window, window.transform.parent);
             search.SetTextWithoutNotify(words);
+            works = false;
             Known.Look();
             if (!lookedForHider)
             {
                 hides = Others.Find<Func<string, bool>>("RecipeHider.Plugin", "Hides");
                 heart = Others.Find<Action<Transform, bool>>("ItemMarks.Plugin", "Heart");
+                tracks = Others.Find<Func<string, bool>>("TrackAnything.Plugin", "Tracks");
+                track = Others.Find<Action<string, string, Dictionary<int, int>, string, string, float, float>>("TrackAnything.Plugin", "Track");
                 recount = Others.Find<Action>("RecipeHider.Plugin", "Recount");
             }
             lookedForHider = true;
@@ -129,6 +139,7 @@ namespace CraftingBook
         {
             like = (CraftingUI)tableUi.GetValue(table);
             rowLike = (CraftingPanel)tablePanel.GetValue(table);
+            Known.Ask(table);
             var from = ((GameObject)tableWindow.GetValue(table)).transform;
             // Where the game puts the window back on closing. Off with the window, not with the copy still in the works.
             var home = new GameObject(WindowName);
@@ -171,14 +182,20 @@ namespace CraftingBook
                 Switch(kind, note, 15f - 14f * i, on => Plugin.Kinds[kind].Value = on).SetIsOnWithoutNotify(Plugin.Kinds[kind].Value);
             }
             // The strip under the list, empty in a station's window too.
-            sortButton = Vanilla.Button("Sort", frame, middle, new Vector2(-56f, -174f), new Vector2(170f, 20f), rowLike.buyButtonTMP, 12f, () => Plugin.Try(() =>
+            sortButton = Vanilla.Button("Sort", frame, middle, new Vector2(-76f, -174f), new Vector2(130f, 20f), rowLike.buyButtonTMP, 11f, () => Plugin.Try(() =>
             {
                 Plugin.Sort.Value = (Sorting)(((int)Plugin.Sort.Value + 1) % 5);
                 Refill();
             }));
-            groupButton = Vanilla.Button("Group", frame, middle, new Vector2(120f, -174f), new Vector2(170f, 20f), rowLike.buyButtonTMP, 12f, () => Plugin.Try(() =>
+            groupButton = Vanilla.Button("Group", frame, middle, new Vector2(38f, -174f), new Vector2(92f, 20f), rowLike.buyButtonTMP, 11f, () => Plugin.Try(() =>
             {
                 Plugin.Group.Value = (Grouping)(((int)Plugin.Group.Value + 1) % 3);
+                Refill();
+            }));
+            worksButton = Vanilla.Button("Works", frame, middle, new Vector2(146f, -174f), new Vector2(118f, 20f), rowLike.buyButtonTMP, 11f, () => Plugin.Try(() =>
+            {
+                works = !works;
+                search.SetTextWithoutNotify("");
                 Refill();
             }));
             window = copy;
@@ -204,9 +221,38 @@ namespace CraftingBook
 
         internal static void Tick()
         {
-            if (refillAt == 0f || Time.unscaledTime < refillAt) return;
-            refillAt = 0f;
-            if (IsOpen) Refill();
+            if (!IsOpen) return;
+            if (refillAt > 0f && Time.unscaledTime >= refillAt)
+            {
+                refillAt = 0f;
+                // A search is for recipes.
+                works = false;
+                Refill();
+            }
+            if (Time.unscaledTime < countAt) return;
+            var before = Signs();
+            Count();
+            if (works && Signs() != before) Fill();
+            else if (works) Clocks();
+        }
+
+        static string Signs() { return string.Join(",", jobs.Select(j => j.Key + j.Amount).ToArray()); }
+
+        static void Count()
+        {
+            countAt = Time.unscaledTime + 1f;
+            jobs = Benches.Jobs();
+            var done = jobs.Count(j => j.Done);
+            Text(worksButton).text = works ? "Back to recipes" : done > 0 ? "<color=" + Vanilla.Green + ">Done: " + done + "</color>" + (jobs.Count > done ? ", making " + (jobs.Count - done) : "") : jobs.Count > 0 ? "Making " + jobs.Count : "Nothing in the works";
+        }
+
+        static void Clocks()
+        {
+            foreach (var clock in clocks)
+            {
+                var job = jobs.Find(j => j.Key == clock.Key.Key);
+                if (job != null && clock.Value) clock.Value.text = Span.Text(job.Ready);
+            }
         }
 
         static void Refill()
@@ -236,6 +282,13 @@ namespace CraftingBook
             }
             Text(sortButton).text = "Sort: " + new[] { "makeable first", "name", "price", "rarity", "game's order" }[(int)Plugin.Sort.Value];
             Text(groupButton).text = "Group: " + new[] { "kind", "station", "none" }[(int)Plugin.Group.Value];
+            Count();
+            clocks.Clear();
+            if (works)
+            {
+                Works();
+                return;
+            }
             var any = false;
             foreach (var section in Listing.Of(Known.Crafts, search.text, k => Plugin.Kinds[k].Value, makeable, Also, Plugin.Sort.Value, Plugin.Group.Value))
             {
@@ -270,17 +323,66 @@ namespace CraftingBook
             Text(bar).text = text;
         }
 
-        static void Row(Craft craft)
+        // What waits to be taken first, then what is ready soonest.
+        static void Works()
+        {
+            var done = jobs.Where(j => j.Done).ToList();
+            if (jobs.Count == 0) Bar("Nothing in the works", () => { });
+            if (done.Count > 1) Bar("Take all that is done", () => { foreach (var job in done) Take(job); });
+            foreach (var job in jobs) Row(job);
+        }
+
+        static void Take(Job job)
+        {
+            Benches.Take(job, () => Plugin.Try(() =>
+            {
+                Known.Look();
+                if (IsOpen) Fill();
+            }));
+        }
+
+        static CraftingPanel Row(string name, int item, int amount, out Transform body)
         {
             var row = UnityEngine.Object.Instantiate(rowLike, pane);
-            row.name = craft.Name;
-            foreach (var button in new[] { row.buyButton, row.buy5Button, row.buy20Button }) button.gameObject.SetActive(false);
-            row.craftTimeTMP.gameObject.SetActive(false);
-            var body = row.buyButton.transform.parent;
+            row.name = name;
+            body = row.buyButton.transform.parent;
+            row.outputTMP.text = Known.Name(item);
+            Picture(row.outputImage, item, amount > 1 ? amount.ToString() : "", amount, false);
+            return row;
+        }
+
+        static void Timer(CraftingPanel row, Transform body, bool on)
+        {
+            row.craftTimeTMP.gameObject.SetActive(on);
             var clock = body.Find("TimerImage");
-            if (clock) clock.gameObject.SetActive(false);
-            row.outputTMP.text = Known.Name(craft.Output);
-            Picture(row.outputImage, craft.Output, craft.Amount > 1 ? craft.Amount.ToString() : "", craft.Amount, false);
+            if (clock) clock.gameObject.SetActive(on);
+        }
+
+        static void Row(Job job)
+        {
+            Transform body;
+            var row = Row(job.Key, job.Item, job.Amount, out body);
+            foreach (var part in new Component[] { row.buyButton, row.buy5Button, row.buy20Button, row.input1Image, row.input2Image, row.input3Image }) part.gameObject.SetActive(false);
+            var where = Vanilla.Label("Where", body, middle, new Vector2(18f, 0f), new Vector2(124f, 26f), row.buyButtonTMP, 11f);
+            where.alignment = TextAlignmentOptions.Center;
+            where.color = Color.white;
+            where.text = job.Station + (job.Where == "" ? "" : "\n" + job.Where);
+            Timer(row, body, !job.Done);
+            if (job.Done) Text(Vanilla.Button("Take", body, middle, new Vector2(126f, 0f), new Vector2(60f, 20f), row.buyButtonTMP, 12f, () => Plugin.Try(() => Take(job)))).text = "Take";
+            else
+            {
+                row.craftTimeTMP.text = Span.Text(job.Ready);
+                clocks.Add(new KeyValuePair<Job, TextMeshProUGUI>(job, row.craftTimeTMP));
+            }
+        }
+
+        static void Row(Craft craft)
+        {
+            Transform body;
+            var row = Row(craft.Name, craft.Output, craft.Amount, out body);
+            var buttons = new[] { row.buyButton, row.buy5Button, row.buy20Button };
+            foreach (var button in buttons) button.gameObject.SetActive(false);
+            Timer(row, body, false);
             if (heart != null) heart(row.outputImage.transform, Recipes.Uneaten(craft.Output));
             var inputs = new[] { row.input1Image, row.input2Image, row.input3Image };
             for (var i = 0; i < inputs.Length; i++)
@@ -297,12 +399,68 @@ namespace CraftingBook
                 Picture(inputs[i], craft.Needs[i].Key, have.ToString("N0") + "/" + takes.ToString("N0"), takes, have < takes);
             }
             var station = Known.At(craft);
-            Text(Vanilla.Button("Go", body, middle, new Vector2(126f, 5f), new Vector2(88f, 18f), row.buyButtonTMP, 10f, () => Plugin.Try(() => Plugin.Go(craft)))).text = station.Name;
-            var where = Vanilla.Label("Where", body, middle, new Vector2(126f, -12f), new Vector2(88f, 12f), row.buyButtonTMP, 9f);
-            where.alignment = TextAlignmentOptions.Center;
+            // Under the name, where a station's own list has nothing.
+            var where = Vanilla.Label("Where", body, middle, new Vector2(-88f, -18f), new Vector2(112f, 10f), row.buyButtonTMP, 9f);
+            where.alignment = TextAlignmentOptions.MidlineLeft;
             where.color = Color.white;
-            where.text = station.Reach == Reach.Here ? "<color=" + Vanilla.Green + ">right here</color>"
-                : station.Reach == Reach.Placed ? station.Farm.Name : station.Reach == Reach.Held ? "not placed" : station.Reach == Reach.Seen ? "elsewhere" : "not made yet";
+            where.text = station.Name + (station.Reach == Reach.Here ? ", <color=" + Vanilla.Green + ">right here</color>"
+                : station.Reach == Reach.Placed ? ", " + station.Farm.Name : station.Reach == Reach.Held ? ", not placed" : station.Reach == Reach.Seen ? ", elsewhere" : ", not made yet");
+            if (craft.Cost != "")
+            {
+                var cost = Vanilla.Label("Cost", body, middle, new Vector2(125f, 19f), new Vector2(88f, 9f), row.buyButtonTMP, 9f);
+                cost.alignment = TextAlignmentOptions.Center;
+                cost.color = Color.white;
+                cost.text = "and " + craft.Cost;
+            }
+            if (track != null) Track(craft, station, row, body);
+            // Until a station to craft at turns up, the way to one.
+            var go = Vanilla.Button("Go", body, middle, new Vector2(126f, 4f), new Vector2(88f, 20f), row.buyButtonTMP, 10f, () => Plugin.Try(() => Plugin.Go(craft)));
+            Text(go).text = station.Reach == Reach.Unmade ? "How to make it" : station.Reach == Reach.Seen ? "Where?" : "Go there";
+            Benches.Ask(craft, (table, recipe) =>
+            {
+                if (!row) return;
+                go.gameObject.SetActive(false);
+                Timer(row, body, true);
+                row.craftTimeTMP.text = Span.Text(Benches.Minutes(table, recipe));
+                var texts = new[] { row.buyButtonTMP, row.buy5ButtonTMP, row.buy20ButtonTMP };
+                var amounts = new[] { 1, 5, 20 };
+                for (var i = 0; i < buttons.Length; i++)
+                {
+                    var amount = amounts[i];
+                    var can = table.CanCraft(recipe, amount);
+                    buttons[i].gameObject.SetActive(true);
+                    buttons[i].interactable = can;
+                    // As a station shows them. Their own click belongs to the station the row was copied from.
+                    texts[i].text = can ? "x <color=#FEE463>" + amount : "x " + amount;
+                    texts[i].color = can ? Color.white : new Color(1f, 1f, 1f, 140f / 255f);
+                    buttons[i].onClick = new Button.ButtonClickedEvent();
+                    buttons[i].onClick.AddListener(() => Plugin.Try(() => Make(craft, amount)));
+                }
+            });
+        }
+
+        static void Make(Craft craft, int amount)
+        {
+            Benches.Make(craft, amount, bench =>
+            {
+                Plugin.Say("Crafting " + (amount * craft.Amount) + " " + Known.Name(craft.Output) + ": " + Recipes.Stations[bench.Id] + (bench.Where == "" ? "" : ", " + bench.Where));
+                Known.Look();
+                if (IsOpen) Fill();
+            });
+        }
+
+        // Where a station's own list has it too.
+        static void Track(Craft craft, Station station, CraftingPanel row, Transform body)
+        {
+            Transform button = null;
+            button = Vanilla.Button("Track", body, middle, new Vector2(161f, -15f), new Vector2(26f, 14f), row.buyButtonTMP, 9f, () => Plugin.Try(() =>
+            {
+                var at = station.Table ? station.Table.transform.position : new Vector3(station.X, station.Y, 0f);
+                var scene = station.Table ? ScenePortalManager.ActiveSceneName : station.Scene ?? "";
+                track(craft.Name, Known.Name(craft.Output), craft.Needs.GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.Sum(craft.Takes)), station.Name, scene, at.x, at.y);
+                Text(button).text = tracks(craft.Name) ? "Stop" : "Track";
+            }));
+            Text(button).text = tracks(craft.Name) ? "Stop" : "Track";
         }
 
         static void Picture(ItemImage image, int id, string text, int amount, bool lacking)

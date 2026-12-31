@@ -27,6 +27,8 @@ namespace Shared
                 chests = new HashSet<int>(ids.ReadToEnd().Split('\n').Select(l => l.Trim()).Where(l => l != "" && l[0] != '#').Select(int.Parse));
         }
 
+        internal static bool IsChest(int id) { return chests.Contains(id); }
+
         internal static Farm Of(string scene)
         {
             var name = (scene ?? "").Replace("'", "").ToLowerInvariant();
@@ -141,7 +143,7 @@ namespace Shared
             {
                 if (amount <= 0) break;
                 var data = Open(place, true);
-                if (data == null || !(takes == null ? Holds(data, item.ID()) : takes(data.name))) continue;
+                if (data == null || !(takes == null ? Holds(data, item.ID()) && !Storage.Refuses(data.name, item.ID()) : takes(data.name))) continue;
                 var items = new Dictionary<short, InventoryItemData>(data.items);
                 var left = Fill(items, item, amount);
                 if (left == amount) continue;

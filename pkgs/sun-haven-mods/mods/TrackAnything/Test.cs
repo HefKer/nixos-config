@@ -268,6 +268,17 @@ static class Test
         return recipe;
     }
 
+    // Crafting Book tracks a recipe without its station.
+    static void FromElsewhere()
+    {
+        World();
+        Action track = () => TrackAnything.Plugin.Track("Recipe 1200 - Potato", "Potato", new System.Collections.Generic.Dictionary<int, int> { { Plank, 4 } }, "Furnace, Nel'Vari", "", 0f, 0f);
+        track();
+        Is(TrackAnything.Plugin.Tracks("Recipe 1200 - Potato") + " " + Logged + " " + Needs, "True Craft: Potato 2003x4", "tracked from another mod");
+        track();
+        Is(TrackAnything.Plugin.Tracks("Recipe 1200 - Potato") + Logged, "False", "and off");
+    }
+
     static void Recipes()
     {
         World();
@@ -346,6 +357,7 @@ static class Test
         LogButtons();
         Snaccoons();
         Recipes();
+        FromElsewhere();
         Breaking();
         return Done();
     }

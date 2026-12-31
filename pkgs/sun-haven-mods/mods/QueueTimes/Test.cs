@@ -50,7 +50,11 @@ static class Test
 
     static int Main()
     {
-        Is(QueueTimes.Plugin.Text(0.2f) + "|" + QueueTimes.Plugin.Text(15f) + "|" + QueueTimes.Plugin.Text(60f) + "|" + QueueTimes.Plugin.Text(90f), "1 minute|15 minutes|1 hour|1.5 hours", "worded as the game does");
+        foreach (var time in new System.Collections.Generic.Dictionary<float, string> { { 0.2f, "1 minute" }, { 15f, "15 minutes" }, { 60f, "1 hour" }, { 90f, "1.5 hours" } })
+        {
+            Table(Craft(Iron, time.Key));
+            Is(Total, "Total: " + time.Value, "worded as the game does");
+        }
 
         Table(Craft(Iron, 30f), Craft(Iron, 30f), Craft(Mithril, 60f, 2));
         Is(Total, "Total: 2 hours", "on the queue");

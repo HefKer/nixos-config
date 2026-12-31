@@ -30,6 +30,8 @@ namespace CraftingBook
         static HashSet<int> seen = new HashSet<int>();
         static Dictionary<int, int> held = new Dictionary<int, int>();
         static string file;
+        static CraftingTable like;
+        static Action recount;
 
         internal static List<Craft> Crafts = new List<Craft>();
 
@@ -41,6 +43,8 @@ namespace CraftingBook
             stations = new Dictionary<string, Station>();
             Crafts = new List<Craft>();
             file = null;
+            like = null;
+            recount = null;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -48,7 +52,9 @@ namespace CraftingBook
         {
             Load();
             Stock.Forget();
-            held = Stock.All();
+            if (recount != null) recount();
+            held = like ? Reached(like) : Stock.All();
+            Benches.Look();
             stations = new Dictionary<string, Station>();
             var player = Player.Instance.transform.position;
             foreach (var table in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Where(t => Recipes.Stations.ContainsKey(t.id)).OrderBy(t => Vector2.Distance(t.transform.position, player)))
@@ -81,6 +87,21 @@ namespace CraftingBook
                 left = left.Except(more).ToList();
                 foreach (var craft in more.Where(c => c.Kind == "station")) Add(craft.Output, new Station { Reach = Reach.Unmade });
             }
+        }
+
+        // What a station could take: the chests around the player, and with Craft From Any Farm those of the farms switched on.
+        static Dictionary<int, int> Reached(CraftingTable table)
+        {
+            var bag = Player.Instance.Inventory;
+            return table.allInventories.Where(i => i && !ReferenceEquals(i, bag) && i.Items != null).SelectMany(i => i.Items.Take(i.maxSlots)).Where(s => s.id > 0 && s.amount > 0)
+                .GroupBy(s => s.id).ToDictionary(g => g.Key, g => g.Sum(s => s.amount));
+        }
+
+        // Any table, to ask which chests count.
+        internal static void Ask(CraftingTable table)
+        {
+            like = table;
+            recount = Others.Find<Action>("CraftFromAnyFarm.Plugin", "Refresh");
         }
 
         static void Add(int id, Station station)

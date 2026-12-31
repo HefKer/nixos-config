@@ -34,11 +34,40 @@ namespace RecipeHider
     }
 }
 
+namespace TrackAnything
+{
+    static class Plugin
+    {
+        internal static List<string> log = new List<string>();
+        public static bool Tracks(string recipe) { return log.Any(l => l.StartsWith(recipe + "|")); }
+        public static void Track(string recipe, string item, Dictionary<int, int> needs, string station, string scene, float x, float y)
+        {
+            if (Tracks(recipe)) log.Clear();
+            else log.Add(string.Join("|", new[] { recipe, item, string.Join(",", needs.Select(n => n.Key + "x" + n.Value).ToArray()), station, scene }));
+        }
+    }
+}
+
+namespace CraftFromAnyFarm
+{
+    static class Plugin
+    {
+        internal static int refreshed;
+        internal static Inventory far;
+        public static void Refresh()
+        {
+            refreshed++;
+            if (far != null) ChestManager.inventories.Add(far);
+        }
+    }
+}
+
 static class Test
 {
     const int CopperBar = 1200, IronBar = 1201, CopperOre = 1100, Log = 2002, Gold = 60000, TableId = 10684, FurnaceId = 10690, AnvilId = 10689, OldAnvil = 9352, LynnAnvil = 9357, Tree = 2003, ChestId = 10002;
     static CraftingBook.Plugin plugin;
     static ushort spot;
+    const string Green = "#92FF86";
 
     static void World(bool keep = false, string settings = "")
     {
@@ -74,6 +103,13 @@ static class Test
         ScenePortalManager.ActiveSceneName = "2playerfarm";
         ScenePortalManager.ActiveSceneIndex = 1;
         RecipeHider.Plugin.hidden.Clear();
+        TrackAnything.Plugin.log.Clear();
+        CraftFromAnyFarm.Plugin.far = null;
+        ChestManager.inventories.Clear();
+        Pickup.ground.Clear();
+        GameManager.Multiplayer = false;
+        ZeroFormatterSerializer.loses = false;
+        DayCycle.Instance = new DayCycle();
         QuestGuide.Plugin.led = null;
         QuestGuide.Plugin.can = true;
     }
@@ -152,7 +188,7 @@ static class Test
         Search("iron pickaxe");
         Item(3102, "Iron Pickaxe");
         Search("iron pickaxe");
-        Is(Label(Body("Iron Pickaxe").Find("Go")) + ", " + Body("Iron Pickaxe").Find("Where").GetComponent<TextMeshProUGUI>().text, "Anvil, not made yet", "whose recipes show too");
+        Is(Label(Body("Iron Pickaxe").Find("Go")) + ", " + Body("Iron Pickaxe").Find("Where").GetComponent<TextMeshProUGUI>().text, "How to make it, Anvil, not made yet", "whose recipes show too");
         Go("Iron Pickaxe");
         Is(Row("Anvil") != null, true, "and which leads to how to make it");
 
@@ -178,17 +214,19 @@ static class Test
         Live(FurnaceId);
         Hold(CopperOre, 2);
         Hold(Log, 1200);
-        Place(2, ChestId, 0, 0, ZeroFormatterSerializer.Serialize(new ChestData { items = new Dictionary<short, InventoryItemData> { { 0, new InventoryItemData { Item = new NormalItem(CopperOre), Amount = 9 } } } }));
+        var far = CraftFromAnyFarm.Plugin.far = new Inventory();
+        far.SetSlots(new SlotItemData(new NormalItem(CopperOre), 9, 0, null));
         FromBag();
         Search("bar");
         var row = Row("Copper Bar");
         Is(row.outputTMP.text + row.outputImage.Item.ID(), "Copper Bar" + CopperBar, "what it makes");
         Is(row.input1Image.Item.ID() + " " + row.input1Image.disabled + row.input1Image.Amount, CopperOre + " False3", "what it takes, far chests counted");
         Is(row.input3Image.Item.ID() + row.input3Image.CanHover.ToString(), "0False", "nothing where it takes no more");
-        Is(row.buyButton.gameObject.activeSelf || row.buy20Button.gameObject.activeSelf || row.craftTimeTMP.gameObject.activeSelf, false, "nothing to buy here");
+        Is(row.buyButton.gameObject.activeSelf || row.craftTimeTMP.gameObject.activeSelf, false, "nothing to craft at a station that doesn't have it");
         Is(Row("Iron Bar").input1Image.disabled, true, "what is missing");
         Hold(CopperOre, 0);
-        GameSave.Instance.CurrentWorld.Decorations.Clear();
+        ChestManager.inventories.Clear();
+        CraftFromAnyFarm.Plugin.far = null;
         FromBag();
         Search("Copper Bar");
         Is(Row("Copper Bar").input1Image.disabled, true, "counted anew on opening");
@@ -284,7 +322,7 @@ static class Test
         Place(1, FurnaceId, 6, 6);
         FromBag();
         Search("copper bar");
-        Is(Body("Copper Bar").Find("Where").GetComponent<TextMeshProUGUI>().text, "Nel'Vari", "on another farm");
+        Is(Body("Copper Bar").Find("Where").GetComponent<TextMeshProUGUI>().text, "Furnace, Nel'Vari", "on another farm");
         Go("Copper Bar");
         Is(QuestGuide.Plugin.led, "Make Copper Bar|Use the Furnace|-|NelvariFarm|10|28.28", "an arrow leads there");
         Is(BookOpen, false, "closed");
@@ -302,6 +340,203 @@ static class Test
         Is(Said, "Your Furnace isn't placed: it is in your bag or a chest", "not placed");
         Press(Window.Find("Offset/ExitButton (1)"));
         Is(Window, null, "its X closes it");
+    }
+
+    static Recipe Copper(int ore = 3)
+    {
+        return new Recipe
+        {
+            name = "Recipe 1200 - Copper Bar", hoursToCraft = 0.5f, output2 = new SerializedItemDataNamedAmount { id = CopperBar, amount = 1 },
+            input2 = new List<SerializedItemDataNamedAmount> { new SerializedItemDataNamedAmount { id = CopperOre, amount = ore } },
+        };
+    }
+
+    // The furnace as the game would build it, which knows its recipes.
+    static void Furnaces(bool list = false)
+    {
+        var like = new CraftingTable { id = FurnaceId };
+        if (list) like.FromList(new RecipeList { craftingRecipes = new List<Recipe> { Copper() } });
+        else like.Knows(new List<Recipe> { Copper() });
+        PSS.Database.items[FurnaceId] = new ItemData { id = FurnaceId, useItem = new Placeable { _decoration = like } };
+    }
+
+    // Minutes the clock is at, as the game stamps a queue.
+    static float Clock { get { var at = DayCycle.Instance.Time; return at.Minute + at.Hour * 60 + at.Day * 24 * 60 + at.Year * 28 * 24 * 60; } }
+    static CraftingTableData Queue(float started, int crafts, params int[] done)
+    {
+        return new CraftingTableData
+        {
+            timeStart = Clock - started,
+            items = Enumerable.Range(0, crafts).Select(i => new ItemCraftInfo { item = new NormalItem(CopperBar), amount = 1, craftTime = 30f }).ToList(),
+            completeItems = done.Select(i => new ItemAmount { item = new NormalItem(i), amount = 2 }).ToList(),
+        };
+    }
+    static DecorationPositionData Far(ushort x, CraftingTableData queue = null)
+    {
+        Place(2, FurnaceId, x, 0, queue == null ? null : ZeroFormatterSerializer.Serialize(queue));
+        return GameSave.Instance.CurrentWorld.Decorations[2].Values.Last();
+    }
+    static string State(DecorationPositionData place)
+    {
+        CraftingTableData data = null;
+        if (!Wish.Decoration.DeserializeMeta(place.meta, ref data)) return "nothing";
+        return (Clock - data.timeStart) + ": " + data.items.Count + " / " + string.Join(",", data.completeItems.Select(i => i.item.ID() + "x" + i.amount).ToArray());
+    }
+    static int Held(int id) { return Player.Instance.Inventory.GetAmount(id); }
+    static void Make(string recipe, int amount)
+    {
+        var row = Row(recipe);
+        var button = amount == 1 ? row.buyButton : amount == 5 ? row.buy5Button : row.buy20Button;
+        if (button.gameObject.activeSelf && button.interactable) button.onClick.Invoke();
+    }
+    static void Works() { Press(Window.Find("Offset/Works")); }
+    static string WorksLabel { get { return Label(Window.Find("Offset/Works")); } }
+    static void Tick()
+    {
+        Time.unscaledTime += 2f;
+        Call(plugin, "Update");
+    }
+
+    static void CraftingHere()
+    {
+        World();
+        var furnace = Live(FurnaceId);
+        furnace.Knows(new List<Recipe> { Copper() });
+        Hold(CopperOre, 17);
+        FromBag();
+        Search("copper bar");
+        var row = Row("Copper Bar");
+        Is(row.craftTimeTMP.text + " " + row.craftTimeTMP.gameObject.activeSelf, "30 minutes True", "how long it takes");
+        Is(row.buyButton.interactable + " " + row.buy5Button.interactable + " " + row.buy20Button.interactable, "True True False", "as many as there is ore for");
+        Is(Body("Copper Bar").Find("Go").gameObject.activeSelf, false, "in place of the way there");
+        Make("Copper Bar", 5);
+        Is(furnace.Data.items.Count + " " + Held(CopperOre), "5 2", "crafts at the station");
+        Is(BookOpen, true, "without leaving the book");
+        Is(Said, "Crafting 5 Copper Bar: Furnace, Sun Haven", "said where");
+        Is(Row("Copper Bar").buyButton.interactable, false, "the row follows");
+        Is(WorksLabel, "Making 1", "and so does the button below");
+
+        World();
+        Live(FurnaceId).Asks(true);
+        FromBag();
+        Search("copper bar");
+        Is(Row("Copper Bar").buyButton.gameObject.activeSelf, false, "one that needs a friend is used in person");
+    }
+
+    static void CraftingFar()
+    {
+        foreach (var list in new[] { false, true })
+        {
+            World();
+            Furnaces(list);
+            var busy = Far(6, Queue(70f, 3));
+            var idle = Far(12);
+            Hold(CopperOre, 17);
+            FromBag();
+            Search("copper bar");
+            Make("Copper Bar", 5);
+            Is(Held(CopperOre), 2, "paid once");
+            Is(State(busy), "10: 3 / 1200x1,1200x1", "what got done meanwhile stays, the running one keeps its start");
+            Is(State(idle), "0: 3 / ", "the idle one gets more and starts now");
+            Is(Said, "Crafting 5 Copper Bar: Furnace, Nel'Vari", "said where");
+        }
+
+        World();
+        Furnaces();
+        var place = Far(6, Queue(10f, 1));
+        var before = place.meta;
+        Hold(CopperOre, 3);
+        FromBag();
+        Search("copper bar");
+        ZeroFormatterSerializer.loses = true;
+        Make("Copper Bar", 1);
+        Is(ReferenceEquals(place.meta, before) + " " + Held(CopperOre), "True 3", "a save that can't be read back is never written, and what was paid comes back");
+        ZeroFormatterSerializer.loses = false;
+
+        World();
+        Furnaces();
+        Far(6);
+        Hold(CopperOre, 30);
+        GameManager.Multiplayer = true;
+        FromBag();
+        Search("copper bar");
+        Is(Row("Copper Bar").buyButton.gameObject.activeSelf, false, "online, others may stand there");
+        GameManager.Multiplayer = false;
+    }
+
+    static void Collecting()
+    {
+        World();
+        Furnaces();
+        var furnace = Live(FurnaceId);
+        furnace.Finish(CopperBar, 2);
+        furnace.Finish(IronBar, 4);
+        furnace.bonus = 1;
+        var far = Far(6, Queue(40f, 3, IronBar));
+        FromBag();
+        Is(WorksLabel, "<color=" + Green + ">Done: 4</color>, making 1", "what waits shows at once");
+        Works();
+        Is(Rows.Count + " " + Heads, "5 Take all that is done", "a row for each");
+        var making = Rows.Last();
+        Is(making.outputTMP.text + " " + making.craftTimeTMP.text, "Copper Bar 50 minutes", "with the time left");
+        DayCycle.Instance.Time = DayCycle.Instance.Time.AddMinutes(5);
+        Tick();
+        Is(making.craftTimeTMP.text, "45 minutes", "which counts down");
+        Press(Rows[0].buyButton.transform.parent.Find("Take"));
+        Is(Held(CopperBar) + " " + furnace.gold + " " + furnace.Data.completeItems.Count, "3 5 1", "one kind, with its bonus, the rest stays");
+        Is(Pickup.ground.Count, 0, "none on the ground");
+        Is(furnace.Opening, false, "the station is free again");
+        Press(Bars[0]);
+        Is(Held(CopperBar) + " " + Held(IronBar), "4 7", "all of it, from far too");
+        Is(State(far), "15: 2 / ", "which only keeps what it is making");
+        Is(Rows.Count, 1, "one left");
+        DayCycle.Instance.Time = DayCycle.Instance.Time.AddMinutes(60);
+        Tick();
+        Is(WorksLabel + " " + Rows.Count, "Back to recipes 1", "done while looking");
+        Works();
+        Is(WorksLabel, "<color=" + Green + ">Done: 1</color>", "back");
+
+        World();
+        furnace = Live(FurnaceId);
+        furnace.Finish(CopperBar, 2);
+        furnace.Finish(IronBar, 4);
+        furnace.breaksBefore = CopperBar;
+        FromBag();
+        Works();
+        Press(Rows.First(r => r.outputTMP.text == "Copper Bar").buyButton.transform.parent.Find("Take"));
+        Is(string.Join(",", furnace.Data.completeItems.Select(i => i.item.ID() + "x" + i.amount).OrderBy(i => i).ToArray()) + " " + Held(CopperBar), "1200x2,1201x4 0", "what didn't arrive goes back");
+        furnace.breaksBefore = 0;
+
+        World();
+        furnace = Live(FurnaceId);
+        furnace.Finish(CopperBar, 2);
+        furnace.breaksAfter = CopperBar;
+        FromBag();
+        Works();
+        Press(Rows[0].buyButton.transform.parent.Find("Take"));
+        Is(furnace.Data.completeItems.Count + " " + Held(CopperBar), "0 2", "and what did isn't doubled");
+
+        World();
+        Live(FurnaceId).Finish(CopperBar, 2);
+        Player.Instance.Inventory.SetSlots(new SlotItemData(new NormalItem(Log), 9, 0, null));
+        FromBag();
+        Works();
+        Press(Rows[0].buyButton.transform.parent.Find("Take"));
+        Is(string.Join(",", Pickup.ground.ToArray()), "1200x2", "a full bag drops it at the player's feet");
+    }
+
+    static void Tracking()
+    {
+        World();
+        Live(FurnaceId).Knows(new List<Recipe> { Copper() });
+        FromBag();
+        Search("copper bar");
+        var button = Body("Copper Bar").Find("Track");
+        Press(button);
+        Is(TrackAnything.Plugin.log.Single(), "Recipe 1200 - Copper Bar|Copper Bar|1100x3,2002x1|Furnace|2playerfarm", "tracked with what it takes and where");
+        Is(Label(button), "Stop", "and the other way round");
+        Press(button);
+        Is(TrackAnything.Plugin.log.Count + Label(button), "0Track", "off again");
     }
 
     static void FromStation()
@@ -351,6 +586,10 @@ static class Test
         ARow();
         Filters();
         Going();
+        CraftingHere();
+        CraftingFar();
+        Collecting();
+        Tracking();
         FromStation();
         Breaking();
         return Done();

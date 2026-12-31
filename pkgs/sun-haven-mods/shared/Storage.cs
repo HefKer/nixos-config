@@ -6,11 +6,12 @@ using Wish;
 
 namespace Shared
 {
-    // A chest named "Storage" takes what has no home yet, "Storage: Food, Ores" only those.
+    // A chest named "Storage" takes what has no home yet, "Storage: Food, Ores" only those, "Storage: Food, !Forage" no apples.
     internal static class Storage
     {
         const string Word = "storage";
         static readonly char[] between = { ' ', '-' }, commas = { ',', '&', '+', '/' };
+        static readonly string[] singles = { "Tools", "Weapons", "Armor", "Cosmetics", "Quest items" };
 
         // Null for a chest that is no storage, else its kinds, none for all.
         static string[] Kinds(string name)
@@ -21,20 +22,33 @@ namespace Shared
             if (rest == "") return new string[0];
             // "Storage 2" is a second one, "Storage room" just a name.
             if (rest.All(char.IsDigit)) return new string[0];
-            return rest[0] != ':' ? null : rest.Substring(1).Split(commas).Select(k => k.Trim()).Where(k => k != "").ToArray();
+            return rest[0] != ':' ? null : rest.Substring(1).Split(commas).Select(k => k.Replace("! ", "!").Trim()).Where(k => k.Trim('!') != "").ToArray();
         }
 
-        internal static bool TakesAll(string name)
+        static bool Not(string kind) { return kind[0] == '!'; }
+
+        // "Storage: !Forage" takes all but that.
+        internal static bool TakesAll(string name, int id)
         {
             var kinds = Kinds(name);
-            return kinds != null && kinds.Length == 0;
+            return kinds != null && kinds.All(Not) && !Refuses(name, id);
         }
 
         internal static bool TakesKind(string name, int id)
         {
             var kinds = Kinds(name);
-            return kinds != null && kinds.Any(k => Is(k, id));
+            return kinds != null && kinds.Any(k => !Not(k) && Is(k, id)) && !Refuses(name, id);
         }
+
+        // By a "!Forage" in its name, also when it holds some already.
+        internal static bool Refuses(string name, int id)
+        {
+            var kinds = Kinds(name);
+            return kinds != null && kinds.Any(k => Not(k) && Is(k.Substring(1), id));
+        }
+
+        // What doesn't pile up goes only into a chest named after its kind.
+        internal static bool Single(int id) { return Of(id).Any(singles.Contains); }
 
         static bool Is(string kind, int id)
         {

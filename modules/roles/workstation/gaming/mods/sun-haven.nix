@@ -245,7 +245,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # One window with every recipe the player can know of, by kind or station, which opens the station or leads to it.
+    # One window with every recipe the player can know of: crafts it at a station around the player or on another farm of theirs, lists what all of those are making and takes out what is done. It writes far stations to the save.
     crafting-book = {
       own = "CraftingBook";
       side = "client";

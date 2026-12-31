@@ -105,7 +105,7 @@ namespace QueueTimes
             var stack = ui.screenProgressSlider.transform.parent;
             var label = stack.Find(TotalName) ?? AddTotal(ui, stack);
             label.gameObject.SetActive(total > 0f);
-            label.GetComponent<TextMeshProUGUI>().text = "Total: " + Text(total);
+            label.GetComponent<TextMeshProUGUI>().text = "Total: " + Span.Text(total);
 
             var image = (ItemImage)hoveredImage.GetValue(null);
             if (image && image.Item != null && ui.craftingQueueImages.Contains(image))
@@ -132,9 +132,9 @@ namespace QueueTimes
             var stacks = Stacks(ui, out total);
             if (at >= stacks.Count) return "";
             var s = stacks[at];
-            return "<b>Each" + (s.Makes > 1 ? " " + s.Makes : "") + ":</b> " + Text(s.Each)
-                + "\n<b>" + (s.Crafts > 1 ? "All ready in" : "Ready in") + ":</b> " + Text(s.Ready)
-                + (stacks.Count > 1 ? "\n<b>Whole queue:</b> " + Text(total) : "") + "\n\n";
+            return "<b>Each" + (s.Makes > 1 ? " " + s.Makes : "") + ":</b> " + Span.Text(s.Each)
+                + "\n<b>" + (s.Crafts > 1 ? "All ready in" : "Ready in") + ":</b> " + Span.Text(s.Ready)
+                + (stacks.Count > 1 ? "\n<b>Whole queue:</b> " + Span.Text(total) : "") + "\n\n";
         }
 
         // In the game's own order and grouping, so a picture's place says which stack it is.
@@ -158,15 +158,6 @@ namespace QueueTimes
                 last.Ready = total;
             }
             return stacks;
-        }
-
-        // Worded like the recipe list: 15 minutes, 1.5 hours.
-        public static string Text(float minutes)
-        {
-            var whole = Math.Max(1, (int)Math.Ceiling(minutes - 0.01f));
-            if (whole < 60) return whole + (whole == 1 ? " minute" : " minutes");
-            var hours = (whole / 60f).ToString("0.#", CultureInfo.InvariantCulture);
-            return hours + (hours == "1" ? " hour" : " hours");
         }
     }
 }

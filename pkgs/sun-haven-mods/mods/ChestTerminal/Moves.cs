@@ -160,9 +160,9 @@ namespace ChestTerminal
             {
                 var id = item.ID();
                 // Where it already is, then the storage for its kind, then any storage.
-                Into(Chests(terminal).Where(c => Slots.Holds(c.sellingInventory, id)), null, item, ref amount);
+                if (Stacks(id)) Into(Chests(terminal).Where(c => Slots.Holds(c.sellingInventory, id) && !Storage.Refuses(Title(c), id)), null, item, ref amount);
                 Into(Chests(terminal).Where(c => Storage.TakesKind(Title(c), id)), name => Storage.TakesKind(name, id), item, ref amount);
-                Into(Chests(terminal).Where(c => Storage.TakesAll(Title(c))), Storage.TakesAll, item, ref amount);
+                if (Stacks(id)) Into(Chests(terminal).Where(c => Storage.TakesAll(Title(c), id)), name => Storage.TakesAll(name, id), item, ref amount);
             });
         }
 
@@ -181,8 +181,8 @@ namespace ChestTerminal
 
         static bool HasHome(Chest terminal, int id)
         {
-            Func<string, bool> takes = name => Storage.TakesAll(name) || Storage.TakesKind(name, id);
-            return Stock.InChests(id).Count > 0 || Chests(terminal).Any(c => takes(Title(c))) || !GameManager.Multiplayer && Farm.All.Any(f => f.Names().Any(takes));
+            Func<string, bool> takes = name => Stacks(id) && Storage.TakesAll(name, id) || Storage.TakesKind(name, id);
+            return Stacks(id) && Stock.InChests(id).Count > 0 || Chests(terminal).Any(c => takes(Title(c))) || !GameManager.Multiplayer && Farm.All.Any(f => f.Names().Any(takes));
         }
 
         // One of an item as it lies in a chest or as the game makes it, for its price.
@@ -203,7 +203,7 @@ namespace ChestTerminal
             var moved = new Moved();
             var bag = Keep.Bag;
             var portals = GameManager.Multiplayer ? new List<Portal>() : Portal.All();
-            var ids = bag.Items.Skip(Bag).Take(BagEnd - Bag).Where(s => s.amount > 0 && s.item.ID() > 0).Select(s => s.item.ID()).Distinct().Where(Stacks).Where(i => !Keep.InBag.Contains(i)).ToList();
+            var ids = bag.Items.Skip(Bag).Take(BagEnd - Bag).Where(s => s.amount > 0 && s.item.ID() > 0).Select(s => s.item.ID()).Distinct().Where(Stows).Where(i => Stacks(i) || !Keep.Asked(i)).Where(i => !Keep.InBag.Contains(i)).ToList();
             var carry = Keep.ForBag;
             // What of the food to carry the hotbar doesn't hold yet.
             var stay = carry.ToDictionary(c => c.Key, c => Math.Max(0, c.Value - bag.Items.Take(Bag).Where(s => s.item.ID() == c.Key).Sum(s => s.amount)));
@@ -224,7 +224,9 @@ namespace ChestTerminal
             return moved;
         }
 
-        // Tools, gear and pets stay where the player put them.
+        // What the stash looks at. Pets, mounts and spells stay where the player put them.
+        static bool Stows(int id) { return Stacks(id) || SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id) && Storage.Single(id); }
+
         static bool Stacks(int id) { return SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id) && Slots.Stack(id) > 1; }
 
         static int InBag(Inventory bag, int id) { return bag.Items.Skip(Bag).Take(BagEnd - Bag).Where(s => s.item.ID() == id).Sum(s => s.amount); }
@@ -232,7 +234,7 @@ namespace ChestTerminal
         // By a quick move, from the hotbar too, and all there is of it.
         internal static void StashAll(Chest terminal, int id, Moved moved)
         {
-            if (Stacks(id)) Stash(terminal, Keep.Bag, id, moved, int.MaxValue, 0);
+            if (Stows(id)) Stash(terminal, Keep.Bag, id, moved, int.MaxValue, 0);
         }
 
         static void Stash(Chest terminal, Inventory bag, int id, Moved moved, int amount, int from = Bag)
@@ -254,11 +256,11 @@ namespace ChestTerminal
         }
 
         // What of the bag the stash would look at, and how many.
-        internal static Dictionary<int, int> InBag()
+        internal static Dictionary<int, int> InBag(Chest terminal)
         {
             var bag = Keep.Bag;
-            var ids = bag.Items.Skip(Bag).Take(BagEnd - Bag).Where(s => s.amount > 0 && s.item.ID() > 0).Select(s => s.item.ID()).Distinct().Where(Stacks);
-            return ids.Union(Keep.InBag.Where(Stacks)).ToDictionary(i => i, i => InBag(bag, i));
+            var ids = bag.Items.Skip(Bag).Take(BagEnd - Bag).Where(s => s.amount > 0 && s.item.ID() > 0).Select(s => s.item.ID()).Distinct().Where(i => Stacks(i) || Stows(i) && HasHome(terminal, i));
+            return ids.Union(Keep.InBag.Where(Stows)).ToDictionary(i => i, i => InBag(bag, i));
         }
 
         // What accepted quests leave of it. From the bag, only what the stash would take too.
@@ -291,11 +293,16 @@ namespace ChestTerminal
             return false;
         }
 
-        // Being made, or done and waiting, at a station around the player.
+        // Being made, or done and waiting, at a station around the player or on a farm.
         internal static HashSet<int> InTheWorks()
         {
             var works = new HashSet<int>();
-            foreach (var data in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Where(d => d != null))
+            var far = GameManager.Multiplayer ? new List<CraftingTableData>() : Farm.Far(Recipes.Stations.ContainsKey).Select(p =>
+            {
+                CraftingTableData data = null;
+                return Decoration.DeserializeMeta(p.Value.meta, ref data) ? data : null;
+            }).ToList();
+            foreach (var data in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Concat(far).Where(d => d != null))
             {
                 if (data.items != null) works.UnionWith(data.items.Where(i => i.item != null).Select(i => i.item.ID()));
                 if (data.completeItems != null) works.UnionWith(data.completeItems.Where(i => i.item != null).Select(i => i.item.ID()));

@@ -235,6 +235,23 @@ namespace TrackAnything
             return known && scene ? scene.formalSceneName ?? "" : "";
         }
 
+        // For Crafting Book, by the recipe's own name: is it among the quests, and put it there or take it off. An empty scene where no station is known.
+        public static bool Tracks(string recipe)
+        {
+            var on = false;
+            Try(Recipes, () => on = InLog.Has("recipe " + Entry.Clean(recipe)));
+            return on;
+        }
+
+        public static void Track(string recipe, string item, Dictionary<int, int> needs, string station, string scene, float x, float y)
+        {
+            Try(Recipes, () => InLog.Toggle(new Entry
+            {
+                Id = "recipe " + Entry.Clean(recipe), Title = "Craft: " + item, About = "Made at: " + station + ".", Finish = "Craft it, " + station,
+                Scene = scene, X = x, Y = y, Needs = new Dictionary<int, int>(needs),
+            }));
+        }
+
         static string RecipeId(Recipe recipe) { return "recipe " + Entry.Clean(recipe.name); }
 
         // Under the game's own craft buttons, on a recipe the player can't make yet.

@@ -80,6 +80,13 @@ namespace ChestTerminal
 
         internal static bool CanSell(int id) { return Recipes.Loose.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id); }
 
+        // By an accepted quest.
+        internal static bool Asked(int id)
+        {
+            Look();
+            return Of(accepted, id) > 0;
+        }
+
         public static int Amount(int id)
         {
             Look();
@@ -199,6 +206,8 @@ namespace ChestTerminal
             foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(Recipes.Uneaten)) Add(later, id, 1);
             ForDishes();
             var held = Held();
+            Plans.Look(accepted, held);
+            foreach (var need in Plans.Needs) Add(later, need.Key, need.Value);
             supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
             foreach (var supply in supplies) Add(later, supply.Key, supply.Value);
             foreach (var id in used) Add(later, id, Spare);
@@ -275,7 +284,7 @@ namespace ChestTerminal
         {
             Look();
             if (Of(byHand, id) == Never) return selling;
-            return Math.Min(selling, Math.Max(0, Of(promised, id) + (Recipes.Uneaten(id) ? 1 : 0) - Owned(id)));
+            return Math.Min(selling, Math.Max(0, Of(promised, id) + Of(Plans.Needs, id) + (Recipes.Uneaten(id) ? 1 : 0) - Owned(id)));
         }
 
         internal static int Accepted(int id)

@@ -287,6 +287,29 @@ namespace Wish
             return removed;
         }
         public virtual void RemoveAll(int id) { held.Remove(id); }
+        // Like the game, what finds no slot drops at the player's feet.
+        public virtual void AddItem(Item item, int amount, int slot, bool sendNotification, bool specialItem = true, bool superSecretCheck = true)
+        {
+            if (amount <= 0) return;
+            var id = item.ID();
+            currentAmounts.Remove(id);
+            if (Items.Count == 0)
+            {
+                int has;
+                held.TryGetValue(id, out has);
+                held[id] = has + amount;
+                return;
+            }
+            var place = Items.Find(i => i.id == id && i.amount > 0) ?? Items.Find(i => i.amount == 0);
+            if (place == null)
+            {
+                Pickup.Spawn(0f, 0f, 0f, item, amount);
+                return;
+            }
+            place.item = item;
+            place.id = id;
+            place.amount += amount;
+        }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public virtual void RemoveItemAt(int slot, int amount)
         {
@@ -378,7 +401,7 @@ namespace Wish
         public virtual void Deselect() { if (_currentHoveredIcon == this) _currentHoveredIcon = null; }
     }
 
-    public static class Settings { public static float DaySpeedMultiplier { get; set; } }
+    public static class Settings { public static float DaySpeedMultiplier { get; set; } = 1f; }
     public static class Utilities { public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); } }
 
     public class SlotItemData
@@ -569,7 +592,8 @@ namespace Wish
     }
 
     public class ItemAmount { public virtual Item item { get; set; } public virtual int amount { get; set; } }
-    public class ItemCraftInfo { public virtual float craftTime { get; set; } public virtual Item item { get; set; } public virtual int amount { get; set; } }
+    public class ItemCraftInfo { public virtual float craftTime { get; set; } public virtual Item item { get; set; } public virtual int amount { get; set; } public virtual IList<ItemAmount> input { get; set; } }
+    public class RecipeList : ScriptableObject { public List<Recipe> craftingRecipes = new List<Recipe>(); }
     public class CraftingTableData { public virtual float timeStart { get; set; } public virtual IList<ItemCraftInfo> items { get; set; } = new List<ItemCraftInfo>(); public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
     public class Prefabs : SingletonBehaviour<Prefabs> { public ItemIcon ItemIcon = new ItemIcon(); }
 
@@ -713,22 +737,53 @@ namespace Wish
         }
         private float CraftSpeedMultiplier { get { return 1f; } }
         public bool breaksCrafting;
+        private RecipeList recipeList;
+        protected bool requireRelationship;
+        private float queueTime;
+        public void Asks(bool friend) { requireRelationship = friend; }
+        public void FromList(RecipeList from) { recipeList = from; }
+        public int clocks, sent;
+        // Starts a clock per craft: not something a copy that was never started can do.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void SetupCraftingQueue()
+        {
+            if (transform.parent != null) throw new System.InvalidOperationException("clock on a copy");
+            clocks++;
+            queueTime = 0f;
+            foreach (var craft in craftingData.items) queueTime += craft.craftTime;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public override void SendNewMeta(byte[] newMeta)
+        {
+            if (transform.parent != null) throw new System.InvalidOperationException("sent from a copy");
+            sent++;
+        }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void Craft(Recipe recipe, int amount = 1)
         {
             if (!CanCraft(recipe, amount)) return;
             if (breaksCrafting) throw new System.InvalidOperationException("craft");
-            for (var n = 0; n < amount && recipe.output2 != null; n++) craftingData.items.Add(new ItemCraftInfo { item = new NormalItem(recipe.output2.id), amount = recipe.output2.amount, craftTime = recipe.GetHoursToCraft(CraftSpeedMultiplier) * Settings.DaySpeedMultiplier });
-            foreach (var i in recipe.Input)
+            if (craftingData.items.Count == 0) queueTime = 0f;
+            var now = DayCycle.Instance == null ? new System.DateTime(1, 1, 1) : DayCycle.Instance.Time;
+            if (queueTime <= 0f) craftingData.timeStart = now.Minute + now.Hour * 60 + now.Day * 24 * 60 + now.Second / 60f + now.Year * 28 * 24 * 60;
+            for (var n = 0; n < amount; n++)
             {
-                var left = i.amount * amount;
-                foreach (var inventory in allInventories)
+                var paid = new List<ItemAmount>();
+                foreach (var i in recipe.Input)
                 {
-                    foreach (var removed in inventory.RemoveItem(i.id, left)) left -= removed.amount;
-                    if (left <= 0) break;
+                    var left = i.amount;
+                    foreach (var inventory in allInventories)
+                    {
+                        foreach (var removed in inventory.RemoveItem(i.id, left)) { left -= removed.amount; paid.Add(removed); }
+                        if (left <= 0) break;
+                    }
                 }
+                if (recipe.output2 != null) craftingData.items.Add(new ItemCraftInfo { item = new NormalItem(recipe.output2.id), amount = recipe.output2.amount, craftTime = recipe.GetHoursToCraft(CraftSpeedMultiplier) * Settings.DaySpeedMultiplier, input = paid });
             }
             crafted++;
+            SetupCraftingQueue();
+            SaveMeta();
+            SendNewMeta(meta);
         }
         protected CraftingTableData craftingData = new CraftingTableData();
         protected bool opening;
@@ -744,7 +799,11 @@ namespace Wish
             SetNotificationBubble(new NormalItem(item), amount);
         }
         public void Later(int item) { Drop(new NormalItem(item), 1); }
-        public override void SaveMeta() { savedItems = craftingData.completeItems.Count; }
+        public override void SaveMeta()
+        {
+            savedItems = craftingData.completeItems.Count;
+            meta = ZeroFormatter.ZeroFormatterSerializer.Serialize(craftingData);
+        }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private void SetNotificationBubble(Item item, int amount) { bubbles.Add(item.ID() + "x" + amount); }
         private void Drop(Item item, int amount) { Pickup.Spawn(transform.position.x + 0.5f, transform.position.y, transform.position.z, item, amount); }
@@ -1011,7 +1070,7 @@ namespace Wish
     {
         public ItemImage input1Image = new ItemImage(), input2Image = new ItemImage(), input3Image = new ItemImage(), outputImage = new ItemImage();
         public Button buyButton = new Button(), buy5Button = new Button(), buy20Button = new Button();
-        public TextMeshProUGUI buyButtonTMP = new TextMeshProUGUI { font = new TMP_FontAsset() }, outputTMP = new TextMeshProUGUI(), craftTimeTMP = new TextMeshProUGUI();
+        public TextMeshProUGUI buyButtonTMP = new TextMeshProUGUI { font = new TMP_FontAsset() }, buy5ButtonTMP = new TextMeshProUGUI(), buy20ButtonTMP = new TextMeshProUGUI(), outputTMP = new TextMeshProUGUI(), craftTimeTMP = new TextMeshProUGUI();
         public CraftingPanel()
         {
             var body = new RectTransform();

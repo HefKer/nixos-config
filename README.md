@@ -944,10 +944,11 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that turns a chest named Terminal into the
   window to all of them.** It lists and searches what every chest on every farm holds, and a click takes
   a stack straight into the bag. Stash sends the bag to the chests that already hold each item, then to
-  those named `Storage: Ores` or plain `Storage`, and what is over to the shipping portal, unless it
+  those named `Storage: Ores`, `Storage: Food, !Forage` or plain `Storage`, and what is over to the shipping portal, unless it
   sells for more crafted: a button crafts that at your stations, dishes you never ate first. It packs the
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
-  people who like it and the hungriest recipe may still ask for, without saying which, and can be set by
+  people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
+  better tools and gear, stations and farm buildings you can craft and lack would take, down to the ore. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
   presses buttons at random while things break, counting that no item is lost or doubled:
   [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
@@ -1018,8 +1019,9 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-crafting-book"></a>**A Sun Haven mod with every recipe in one window.** From the bag
   or any station: search, filter by kind, sort, and group by kind or station. A row shows what you have
-  of what it takes and where it is made; a click opens that station right there, or
-  [leads you to it](#sun-haven-quest-guide). It lists only stations you have, have used or could make,
+  of what it takes and crafts it on the spot, at a station around you or on another farm of yours. The
+  same window lists what every station is making, with the time left, and takes out what is done. A
+  station you only used somewhere else it [leads you to](#sun-haven-quest-guide). It lists only stations you have, have used or could make,
   so nothing later in the game is given away. A station's own search that finds nothing says who makes it:
   [`pkgs/sun-haven-mods/mods/CraftingBook/`](pkgs/sun-haven-mods/mods/CraftingBook/)
 

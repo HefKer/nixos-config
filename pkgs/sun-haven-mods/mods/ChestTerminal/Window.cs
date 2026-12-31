@@ -430,7 +430,7 @@ namespace ChestTerminal
             chosen = 0;
             doing = Doing.Bag;
             unticked = new HashSet<int>(Keep.InBag);
-            offer = Moves.InBag();
+            offer = Moves.InBag(chest);
             List(0);
         }
 

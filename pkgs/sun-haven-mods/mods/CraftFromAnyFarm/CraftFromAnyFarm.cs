@@ -113,6 +113,9 @@ namespace CraftFromAnyFarm
             if (Time.unscaledTime >= lookAgain) Try(Look);
         }
 
+        // For Crafting Book, which asks the stations what they could take without opening one.
+        public static void Refresh() { Try(Look); }
+
         static void BeforeCraft() { Try(Look); }
 
         // Counts every farm's chests anew.
