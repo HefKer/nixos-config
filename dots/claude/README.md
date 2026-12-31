@@ -38,7 +38,7 @@ paint every palette.
 `session-desk` adds a row above the prompt: how long the prompt cache stays
 warm, with a menu to keep it for 1 to 8 hours. At the right end of the line
 under the message box are the steps button, always there and counting the open
-ones, and the reply style.
+ones, the issues button, and the reply style.
 
 - **Open steps:** after each reply Haiku reads it for what only you can do,
   decide or test, and ticks off what your message or the reply shows is
@@ -58,7 +58,8 @@ ones, and the reply style.
   awake.
 - **`/issues`** opens the open issues of the session's repo in a panel, with
   search, a label filter, each one's text and last comments, and **Ask**, which
-  starts a message about it. `/issues niri` searches, `/issues 12` opens one.
+  starts a message about it. `/issues niri` searches, `/issues 12` opens one,
+  and the button brings the panel back as you left it.
   The tracker is the `backlog` project the folder is in
   (`~/.config/backlog/projects.yaml`), else the git remote's repo.
 - **Style:** the button lists the output styles and switches this session

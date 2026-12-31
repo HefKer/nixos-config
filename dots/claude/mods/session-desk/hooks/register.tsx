@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Desk, Keep, Step } from '../types'
 import { archiveSession, fileSession, isBuilt, isPinned, readBuild } from './desk'
-import { registerIssues } from './issues'
+import { openIssues, registerIssues } from './issues'
 import { applyFound, findSteps, isRebuild, sectionFor } from './steps'
 
 const PANE = 'session-desk'
@@ -373,6 +373,7 @@ export const register: Register = on => {
       <Box gap="sm" alignItems="center">
         {await next(e)}
         <Button key="steps" label={stands === '' ? 'Steps' : stands} dimColor={stands === ''} onPress={() => $.ui.open({ id: PANE, title: 'Open steps' })} />
+        <Button key="issues" label="Issues" dimColor onPress={() => openIssues($)} />
         {styles.length > 0 && <Button key="style" label={`Style: ${style}`} dimColor onPress={() => update($, isPicking, isOpen => !isOpen)} />}
       </Box>
     )

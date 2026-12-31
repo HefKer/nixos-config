@@ -36,7 +36,7 @@ export const search = (list: readonly Issue[], query: string, label: string): Is
   })
 }
 
-const run = async ($: EngineInterface, argv: readonly string[]): Promise<string> => {
+async function run($: EngineInterface, argv: readonly string[]): Promise<string> {
   const { exitCode, stdout, stderr } = await $.process.run(argv)
 
   if (exitCode !== 0) {
@@ -46,9 +46,11 @@ const run = async ($: EngineInterface, argv: readonly string[]): Promise<string>
   return stdout
 }
 
-const change = ($: EngineInterface, to: Partial<IssueView>) => update($, view, v => ({ ...v, ...to }))
+function change($: EngineInterface, to: Partial<IssueView>) {
+  return update($, view, v => ({ ...v, ...to }))
+}
 
-const load = async ($: EngineInterface) => {
+async function load($: EngineInterface) {
   await change($, { isLoading: true, error: null })
 
   try {
@@ -89,6 +91,12 @@ const askClaude = async ($: EngineInterface, issue: Pick<Issue, 'number' | 'titl
   if (!isFilled) {
     $.ui.toast('The message box is not free right now')
   }
+}
+
+/** Opens the panel as it was left, its list fetched again. */
+export async function openIssues($: EngineInterface): Promise<void> {
+  await $.ui.open({ id: PANE, title: 'Issues' })
+  $.clock.after(0, () => load($))
 }
 
 export function registerIssues(on: On): void {

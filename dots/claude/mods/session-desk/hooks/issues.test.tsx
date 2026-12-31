@@ -21,7 +21,14 @@ test('search takes words in any order, a number or a label', () => {
 test('/issues lists, searches, opens one and hands it to Claude', async ($, on) => {
   const clock = mock.clock(on)
   const filled: string[] = []
+  let lists = 0
+  on('ui.render', { component: 'SessionMode' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+
+    return <Text>{e.props.modes.join(' & ')}</Text>
+  })
   on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('config.list', () => ({ value: [] }) as never)
   on('ui.open', () => ({ value: { isPlaced: true } }) as never)
   on('prompt.fill', (_, e) => {
     filled.push(e.text)
@@ -29,6 +36,7 @@ test('/issues lists, searches, opens one and hands it to Claude', async ($, on) 
     return { isFilled: true } as never
   })
   on('process.run', (_, e) => {
+    lists += e.argv[2] === 'list' ? 1 : 0
     const out =
       e.argv[0] === 'sh' ? `/home/me/nixos\n${PROJECTS}` : e.argv[2] === 'list' ? JSON.stringify(LIST) : JSON.stringify({ title: 'Fix the bar', url: LIST[0]?.url, labels: [{ name: 'bug' }], body: 'It is **broken**', comments: [{ author: { login: 'me' }, createdAt: '2026-12-01T00:00:00Z', body: 'still' }] })
 
@@ -49,4 +57,11 @@ test('/issues lists, searches, opens one and hands it to Claude', async ($, on) 
   expect(await pane.find({ type: 'Text', text: /#9/ })).toBeDefined()
   await pane.press({ key: 'back' })
   expect(await pane.find({ type: 'Button', key: 'view-12' })).toBeDefined()
+  const foot = await $.ui.mount({ plugin: 'session-desk', component: 'SessionMode', surface: 'desktop', props: { modes: [] } })
+  await pane.input({ key: 'search', text: 'widget', kind: 'change' })
+  const before = lists
+  await foot.press({ key: 'issues' })
+  await clock.advance(1)
+  expect(lists).toBe(before + 1)
+  expect(await pane.find({ type: 'Button', key: 'view-12' })).toBeUndefined()
 })
