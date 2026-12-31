@@ -42,6 +42,8 @@ namespace ChestTerminal
             if (spare == null) throw new System.InvalidOperationException("spare");
             return new HashSet<int>(spare);
         }
+        internal static Dictionary<int, int> gear = new Dictionary<int, int>();
+        public static Dictionary<int, int> GearNeeds() { return gear; }
         public static string DishLine(int id) { return id == 11059 ? "Coffee" : null; }
         public static string KeepLine(int id) { return spare.Contains(id) ? "<b>Keep:</b> 30" : null; }
     }
@@ -548,6 +550,73 @@ static class Test
 
     static string Told() { return string.Join("|", NotificationStack.Instance.shown.ToArray()); }
 
+    static BuyableItem Offer(int id, int gold, int stock = 9999)
+    {
+        var row = new BuyableItem { coinsPrice = gold, Qty = stock };
+        row.itemImage.ShopItem = true;
+        row.itemImage.Initialize(new NormalItem(id));
+        if (stock != 9999) row.qtyTMP.text = "Remaining " + stock;
+        return row;
+    }
+
+    static void Browse(params BuyableItem[] rows)
+    {
+        foreach (var row in rows) Call(row, "LateUpdate");
+        Tick(1);
+    }
+
+    static string Tip(BuyableItem row)
+    {
+        Wish.Tooltip.Instance = new Wish.Tooltip();
+        row.itemImage.Select();
+        row.itemImage.Deselect();
+        return Wish.Tooltip.Instance.description;
+    }
+
+    static void Shopping()
+    {
+        Start();
+        var known = ItemInfoDatabase.Instance = new ItemInfoDatabase();
+        DayCycle.Instance = new DayCycle();
+        DayCycle.Day = 8;
+        ScenePortalManager.ActiveSceneName = "Town10";
+        GameSave.Coins = 1000;
+        Player.Instance.QuestList = new QuestList();
+        known.allItemSellInfos[12008] = new ItemSellInfo { name = "Pepper Seeds", sellPrice = 120f };
+        known.allItemSellInfos[11008] = new ItemSellInfo { name = "Pepper", sellPrice = 240f };
+        known.allItemSellInfos[12000] = new ItemSellInfo { name = "Wheat Seeds", sellPrice = 5f };
+        known.allItemSellInfos[11000] = new ItemSellInfo { name = "Wheat", sellPrice = 20f };
+        known.cropInfos[12008] = new CropInfo { cropStages = new[] { 0, 2, 6 }, seasons = new List<Season> { Season.Spring } };
+        known.cropInfos[12000] = new CropInfo { cropStages = new[] { 0, 4 }, seasons = new List<Season> { Season.Spring } };
+        const string Gold = " <sprite=\"gold_icon\" index=0>";
+        BuyableItem pepper = Offer(12008, 150), wheat = Offer(12000, 10), rock = Offer(Rock, 5), few = Offer(Rock, 5, 3);
+        Browse(pepper, wheat, rock, few);
+        Is(pepper.qtyTMP.text, "<color=#92FF86>Best</color> +270" + Gold, "three harvests, bought three times");
+        Is(wheat.qtyTMP.text, "+50" + Gold, "five of the cheaper one");
+        Is(rock.qtyTMP.text + few.qtyTMP.text, "Remaining 3", "nothing on what is no seed");
+        Is(Tip(pepper).Contains("<b>Bought here:</b> a plot earns 270 gold in the 20 days left, the most here. You can afford 6"), true, "and more in its tooltip");
+        Is(Tip(rock).Contains("Bought here"), false, "not over others");
+        Asks("Repair", Rock, 20);
+        ChestTerminal.Plugin.gear[Rock] = 4;
+        Player.Instance.Inventory.held[Rock] = 7;
+        Browse(pepper, wheat, rock, few);
+        Is(rock.qtyTMP.text + few.qtyTMP.text, "<color=#92FF86>Need 17</color>Remaining 3", "what a quest and better gear still miss");
+        Is(rock.itemImage.transform.Find(ItemMarks.Plugin.QuestMark).gameObject.activeSelf && few.itemImage.transform.Find(ItemMarks.Plugin.QuestMark).gameObject.activeSelf, true, "marked");
+        Is(Tip(few).Contains("<b>Still missing:</b> 17"), true, "and told where stock is limited");
+        Is(ItemMarks.Plugin.Missing()[Rock], 17, "for other mods");
+        Player.Instance.Inventory.held[Rock] = 24;
+        Browse(rock);
+        Is(rock.qtyTMP.text + rock.itemImage.transform.Find(ItemMarks.Plugin.QuestMark).gameObject.activeSelf, "False", "until there is enough");
+        DayCycle.Day = 23;
+        Browse(pepper, wheat);
+        Is(pepper.qtyTMP.text + "|" + wheat.qtyTMP.text, "<color=red>Too late|+10" + Gold, "no best without another");
+        ChestTerminal.Plugin.gear.Clear();
+        pepper.itemImage = null;
+        Browse(pepper);
+        Is(NotificationStack.Instance.shown.Count, 0, "a row the game is still filling");
+        DayCycle.Day = 1;
+    }
+
     static int Main()
     {
         Marking();
@@ -559,6 +628,7 @@ static class Test
         ToSell();
         Why();
         Planting();
+        Shopping();
         Tooltip();
         Breaking();
         return Done();

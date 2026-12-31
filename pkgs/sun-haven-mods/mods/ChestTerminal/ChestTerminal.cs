@@ -109,6 +109,14 @@ namespace ChestTerminal
             return better;
         }
 
+        // For Item Marks: what those and missing stations take.
+        public static Dictionary<int, int> GearNeeds()
+        {
+            var needs = new Dictionary<int, int>();
+            Try(() => needs = Keep.ForGear);
+            return needs;
+        }
+
         // For Farm Rounds: what lies in a shipping portal although a quest, the museum, the first bite or something still to craft asks for it, with how many.
         public static List<string> Regrets()
         {

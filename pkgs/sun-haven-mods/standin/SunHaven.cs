@@ -44,6 +44,17 @@ namespace Wish
         public static bool SceneTransitioning { get; set; }
         public static bool Multiplayer { get; set; }
         public static bool Host { get; set; } = true;
+        // What was put down, and ground where nothing fits.
+        public List<Decoration> placed = new List<Decoration>();
+        public HashSet<Vector3Int> blocked = new HashSet<Vector3Int>();
+        public void SetDecorationSubTile(Vector3Int position, int id, byte[] meta, bool sendPlaceEvent = false, bool saveDecoration = false, bool animation = true, bool ignoreDataLayerPlacement = false, bool canDestroyDecorations = false, byte variation = 0, System.Action<Decoration> onDecorationPlaced = null)
+        {
+            if (blocked.Contains(position)) return;
+            var plant = new Crop { id = id, Position = position };
+            plant._seedItem.id = id;
+            placed.Add(plant);
+            if (onDecorationPlaced != null) onDecorationPlaced(plant);
+        }
     }
 
     public class Player : MonoBehaviour
@@ -53,6 +64,9 @@ namespace Wish
         public Cart MineCart { get; set; }
         public bool mounted;
         public void UnMount() { mounted = false; }
+        public bool pause { get; set; }
+        public float extra;
+        public float GetStat(StatType stat) { return stat == StatType.ExtraForageableChance ? extra : 0f; }
         public bool InMineCart { get { return MineCart != null; } }
         public List<string> pauses = new List<string>();
         public int cameraResets;
@@ -143,7 +157,7 @@ namespace Wish
     public class Pickaxe : Tool { }
     public class Axe : Tool { }
     public class Hoe : Tool { }
-    public class Seeds : UseItem { }
+    public class Seeds : UseItem { public static UnityAction<int> onPlant; }
     public class FishingRod : Tool { }
     public class Sword : Weapon { }
 
@@ -257,8 +271,15 @@ namespace Wish
         public override bool CheckForCompletion(Quest quest, TextMeshProUGUI questProgressTMP) { return false; }
     }
     public class EnemyAI : AI { public string enemyName; }
-    public class Forageable : MonoBehaviour
+    public enum ForageCollectType { Pickup, Breakable, Chest }
+    public class Forageable : Decoration
     {
+        public ForageCollectType collectionType;
+        public void Interact(int interactType)
+        {
+            active = false;
+            Player.Instance.Pickup(itemData.id, 1, true);
+        }
         protected ItemData itemData;
         public InteractionInfo InteractionPoint { get { return new InteractionInfo { canInteract = active }; } }
         bool active;
@@ -387,10 +408,11 @@ namespace Wish
         public bool isGem;
         public UseItem useItem;
         public virtual Item GetItem() { return new NormalItem(id); }
+        public virtual Item GenerateItem() { return new NormalItem(id); }
     }
 
     public enum StatIncrease { VerySmall = 0, Small = 1, Moderate = 2, Large = 3, Huge = 4, None = 999 }
-    public enum StatType { Health, Mana }
+    public enum StatType { Health, Mana, ExtraForageableChance = 50 }
     public struct Stat { public StatType statType; public float value; }
     public struct PermanentFoodStat { public StatIncrease increase; public StatType stat; }
 
@@ -442,7 +464,7 @@ namespace Wish
     }
 
     public static class Settings { public static float DaySpeedMultiplier { get; set; } = 1f; }
-    public static class Utilities { public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); } }
+    public static class Utilities { public static bool Chance(float chance) { return chance >= 1f; } public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); } }
 
     public class SlotItemData
     {
@@ -490,6 +512,8 @@ namespace Wish
         public Vector3 center;
         public byte[] meta { get; set; }
         public Vector3Int Position { get; set; }
+        public bool settled;
+        public virtual void OnPlaced() { settled = true; }
         public virtual void SaveMeta() { }
         public virtual void SendNewMeta(byte[] newMeta) { }
         public Vector3 RealCenter { get { return center; } }
@@ -558,12 +582,25 @@ namespace Wish
         public virtual bool entangled { get; set; }
     }
 
+    public class DamageInfo { public HitType hitType; }
+    public class DamageHit { public bool hit; public float damageTaken; }
+
     public class Crop : Decoration
     {
         public SeedData _seedItem = new SeedData();
         public CropSaveData data = new CropSaveData();
         public bool grown;
         // Like the game, breaks before the crop has its seed.
+        public bool again;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public DamageHit ReceiveDamage(DamageInfo damageInfo)
+        {
+            if (!grown) return new DamageHit();
+            if (!again) TileManager.Instance.Farm(new Vector2Int(Position.x / 6, Position.y / 6));
+            return new DamageHit { hit = true };
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Interact(int interactType) { if (!again) TileManager.Instance.Farm(new Vector2Int(Position.x / 6, Position.y / 6)); }
         public bool CheckGrowth { get { return _seedItem.id >= 0 && grown; } }
     }
 
@@ -571,6 +608,13 @@ namespace Wish
     {
         public HashSet<Vector2Int> dry = new HashSet<Vector2Int>();
         public bool IsWaterable(Vector2Int position) { return dry.Contains(position); }
+        public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();
+        FarmingTileInfo At(Vector2Int position) { FarmingTileInfo info; return soil.TryGetValue(position, out info) ? info : FarmingTileInfo.Blank; }
+        public bool IsWatered(Vector2Int position) { return At(position) == FarmingTileInfo.Watered; }
+        public bool IsHoedOrWatered(Vector2Int position) { return At(position) >= FarmingTileInfo.Hoed; }
+        public void Farm(Vector2Int position) { soil[position] = FarmingTileInfo.Farmable; }
+        public void Hoe(Vector2Int position, short scene, bool sendEvent = true) { soil[position] = FarmingTileInfo.Hoed; }
+        public bool Water(Vector2Int position, short scene) { soil[position] = FarmingTileInfo.Watered; return true; }
     }
 
     public class Placeable : UseItem
@@ -1096,9 +1140,12 @@ namespace Wish
     public class BuyableItem : MonoBehaviour
     {
         public ItemData itemToUseAsCurrency;
+        public ItemImage itemImage = new ItemImage();
+        public TextMeshProUGUI qtyTMP = new TextMeshProUGUI { text = "" };
+        public int coinsPrice, ticketsPrice, orbsPrice, Qty = 9999;
         public int shown;
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private void LateUpdate() { shown = Player.Instance.Inventory.GetAmount(itemToUseAsCurrency.id); }
+        private void LateUpdate() { if (itemToUseAsCurrency) shown = Player.Instance.Inventory.GetAmount(itemToUseAsCurrency.id); }
     }
 
     public class CustomCurrencyMoneyUI : MonoBehaviour { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] private void LateUpdate() { } }
@@ -1331,6 +1378,13 @@ namespace Wish
 
     public class EncylopediaData { }
 
+    public class Profession
+    {
+        public Dictionary<string, int> nodes = new Dictionary<string, int>();
+        public bool GetNode(string node, bool checkMultiplayer = true) { return nodes.ContainsKey(node); }
+        public int GetNodeAmount(string node, int maxNodePoints = 3, bool checkMultiplayer = true) { int n; return nodes.TryGetValue(node, out n) ? n : 0; }
+    }
+
     public class CharacterData
     {
         public virtual string characterName { get; set; }
@@ -1352,6 +1406,7 @@ namespace Wish
         public static int Coins { get; set; }
         public static int Orbs { get; set; }
         public static int Tickets { get; set; }
+        public static Profession Exploration { get; set; } = new Profession();
         public WorldData CurrentWorld { get; set; }
         public GameSaveData CurrentSave { get; set; }
         public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();

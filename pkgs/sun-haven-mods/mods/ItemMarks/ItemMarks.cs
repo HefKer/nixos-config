@@ -32,16 +32,18 @@ namespace ItemMarks
         const string Counts = "counting what the chests hold";
         const string Lights = "pointing at chests";
         const string Planting = "saying what a seed brings";
+        const string Selling = "marking what shops sell";
         const float LookEvery = 2f, Slot = 28f;
 
         static Parts parts;
-        static ConfigEntry<bool> point;
+        static ConfigEntry<bool> point, shops;
         static float nextLook;
         static HashSet<int> museum;
         // The same with amounts, null until the museum has been read.
         static Dictionary<int, int> museumWants;
         // By item, the quests that want it and how many.
         static Dictionary<int, string> quests;
+        static Dictionary<int, int> questNeeds;
         // By item, who likes it: empty without Gift Notes.
         static Dictionary<int, string> liked;
         static Func<Dictionary<int, string>> likedBy;
@@ -49,6 +51,8 @@ namespace ItemMarks
         // More than to keep: empty without Chest Terminal.
         static HashSet<int> spare;
         static Func<HashSet<int>> overstocked;
+        // What better gear and stations still take.
+        static Func<Dictionary<int, int>> gearNeeds;
         static Func<int, string> keepLine, kindLine, dishLine;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
@@ -67,10 +71,13 @@ namespace ItemMarks
             museumWants = null;
             spare = new HashSet<int>();
             overstocked = null;
+            gearNeeds = null;
             keepLine = null;
             kindLine = null;
             dishLine = null;
             quests = new Dictionary<int, string>();
+            questNeeds = new Dictionary<int, int>();
+            Shops.Clear();
             liked = new Dictionary<int, string>();
             likedBy = null;
             lookedForOthers = false;
@@ -81,6 +88,7 @@ namespace ItemMarks
             Stock.Forget();
             Chests.Clear();
             point = Config.Bind("Chests", "Point at chests", true, "Pointing at an item puts an arrow over each chest near you that holds it, for a few seconds.");
+            shops = Config.Bind("Shops", "Mark goods", true, "A shop's list shows how many of an item your quests, the museum and better gear still miss, and what a plot of each seed earns before the season ends, the best one marked.");
             parts.Start(Counts, () => Farm.Read("chests.txt"));
             parts.Start(Planting, () => Recipes.Read("recipes.txt"));
             var harmony = new Harmony(Id);
@@ -107,10 +115,11 @@ namespace ItemMarks
                 last.priority = Priority.Last;
                 harmony.Patch(text, last);
             });
+            parts.Start(Selling, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(BuyableItem), "LateUpdate")), postfix: Parts.Patch(typeof(Plugin), "AfterOffer")));
             var other = AccessTools.TypeByName("HiccupsQOLFixes.Features.MuseumTooltip");
             if (other != null)
                 parts.Start(Tooltip, () => harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(other, "Status")), postfix: Parts.Patch(typeof(Plugin), "AfterStatus")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Spares) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Planting) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Tooltip, other != null));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Museum) + ", " + parts.State(Quests) + ", " + parts.State(Food) + ", " + parts.State(Gifts) + ", " + parts.State(Spares) + ", " + parts.State(Reasons) + ", " + parts.State(Counts) + ", " + parts.State(Planting) + ", " + parts.State(Lights, point.Value) + ", " + parts.State(Selling, shops.Value) + ", " + parts.State(Tooltip, other != null));
         }
 
         // What the museum still needs and how many, null while that is unknown. For Chest Terminal, which looks it up by name.
@@ -118,6 +127,31 @@ namespace ItemMarks
 
         // By item, the quests that want it. For Farm Rounds.
         public static Dictionary<int, string> QuestWants() { return quests; }
+
+        // What quests, the museum and better gear want beyond what the player owns. For Quest Guide's mine planner.
+        public static Dictionary<int, int> Missing()
+        {
+            var wants = questNeeds.Keys.Concat(museumWants == null ? new int[0] : museumWants.Keys.ToArray()).Concat(gearNeeds == null ? new int[0] : gearNeeds().Keys.ToArray());
+            return Player.Instance ? wants.Distinct().ToDictionary(i => i, Misses).Where(m => m.Value > 0).ToDictionary(m => m.Key, m => m.Value) : new Dictionary<int, int>();
+        }
+
+        static int Misses(int id)
+        {
+            int asked = 0, shown = 0, gear = 0;
+            questNeeds.TryGetValue(id, out asked);
+            if (museumWants != null) museumWants.TryGetValue(id, out shown);
+            if (gearNeeds != null) gearNeeds().TryGetValue(id, out gear);
+            return asked + shown + gear == 0 ? 0 : Math.Max(0, asked + shown + gear - Player.Instance.Inventory.GetAmount(id) - Stock.InChests(id).Sum(c => c.Value));
+        }
+
+        static void AfterOffer(BuyableItem __instance) { if (shops.Value) Shops.Seen(__instance); }
+
+        static void MarkOffer(Transform picture, int id, bool missing)
+        {
+            var at = new Vector2(1f, -1f);
+            Show(picture, MuseumMark, missing && museum.Contains(id), Badge.Temple, ref at);
+            Show(picture, QuestMark, missing && !museum.Contains(id) || missing && quests.ContainsKey(id), Badge.Exclamation, ref at);
+        }
 
         // By display: its progress, then its id, a slot, the item that goes there and how many. Null until all are known. For Chest Terminal.
         public static List<KeyValuePair<string, int[]>> MuseumSlots() { return museumWants == null ? null : ItemMarks.Museum.Slots(); }
@@ -159,6 +193,7 @@ namespace ItemMarks
             string wanted;
             if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
             Try(Planting, () => lines.AddRange(Seeds.Lines(item.ID(), museumWants, quests, dishLine)));
+            if (image) Try(Selling, () => lines.AddRange(Shops.Lines(image)));
             string likers;
             if (liked.TryGetValue(item.ID(), out likers)) lines.Add("<b>Gift for:</b> " + likers);
             Try(Counts, () =>
@@ -210,6 +245,7 @@ namespace ItemMarks
                 if (!lookedForOthers)
                 {
                     likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
+                    gearNeeds = Others.Find<Func<Dictionary<int, int>>>("ChestTerminal.Plugin", "GearNeeds");
                     overstocked = Others.Find<Func<HashSet<int>>>("ChestTerminal.Plugin", "Overstocked");
                     keepLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KeepLine");
                     kindLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KindLine");
@@ -235,6 +271,7 @@ namespace ItemMarks
                     if (overstocked != null && Player.Instance) changed |= Replace(ref spare, overstocked());
                 });
             }
+            if (Player.Instance) Try(Selling, () => Shops.Look(Misses, MarkOffer));
             if (point.Value && Player.Instance) Try(Lights, () => Chests.Look(Hovered()));
             if (changed) MarkAll();
             else if (unknown.Count > 0) Try(Food, MarkKnown);
@@ -262,6 +299,8 @@ namespace ItemMarks
             parts.TurnOff(part, why);
             if (part == Museum) museum.Clear();
             if (part == Quests) quests.Clear();
+            if (part == Quests) questNeeds.Clear();
+            if (part == Selling) Shops.Clear();
             if (part == Food) eaten = null;
             if (part == Gifts) liked.Clear();
             if (part == Museum) museumWants = null;
@@ -283,6 +322,7 @@ namespace ItemMarks
         static Dictionary<int, string> Wanted()
         {
             var wanted = new Dictionary<int, string>();
+            questNeeds = new Dictionary<int, int>();
             var log = Player.Instance ? Player.Instance.QuestList : null;
             if (!log || log.questLog == null) return wanted;
             foreach (var quest in log.questLog.Values)
@@ -292,6 +332,9 @@ namespace ItemMarks
                 {
                     string others;
                     wanted.TryGetValue(item.Key, out others);
+                    int already;
+                    questNeeds.TryGetValue(item.Key, out already);
+                    questNeeds[item.Key] = already + item.Sum(i => i.amount);
                     wanted[item.Key] = (others == null ? "" : others + "\n") + asset.LocalizedQuestName + " (" + item.Sum(i => i.amount) + ")";
                 }
             }
@@ -347,8 +390,8 @@ namespace ItemMarks
             var id = icon.item == null ? 0 : icon.item.ID();
             // Down the left edge: the amount is at the bottom right, the hotbar's number top right.
             var at = new Vector2(1f, -1f);
-            Show(icon, MuseumMark, museum.Contains(id), Badge.Temple, ref at);
-            Show(icon, QuestMark, quests.ContainsKey(id), Badge.Exclamation, ref at);
+            Show(icon.transform, MuseumMark, museum.Contains(id), Badge.Temple, ref at);
+            Show(icon.transform, QuestMark, quests.ContainsKey(id), Badge.Exclamation, ref at);
             var uneaten = false;
             if (!parts.Off(Food))
                 try { uneaten = Uneaten(icon); }
@@ -357,17 +400,17 @@ namespace ItemMarks
                     Fail(Food, e);
                     return;
                 }
-            Show(icon, FoodMark, uneaten, Badge.Heart, ref at);
-            Show(icon, GiftMark, liked.ContainsKey(id), Badge.Present, ref at);
-            Show(icon, SpareMark, spare.Contains(id), Badge.Coin, ref at);
+            Show(icon.transform, FoodMark, uneaten, Badge.Heart, ref at);
+            Show(icon.transform, GiftMark, liked.ContainsKey(id), Badge.Present, ref at);
+            Show(icon.transform, SpareMark, spare.Contains(id), Badge.Coin, ref at);
         }
 
-        static void Show(ItemIcon icon, string name, bool on, Badge badge, ref Vector2 at)
+        static void Show(Transform icon, string name, bool on, Badge badge, ref Vector2 at)
         {
-            var mark = icon.transform.Find(name);
+            var mark = icon.Find(name);
             if (mark) mark.gameObject.SetActive(on);
             if (!on) return;
-            var place = mark ? mark.GetComponent<RectTransform>() : Draw(icon.transform, name, badge);
+            var place = mark ? mark.GetComponent<RectTransform>() : Draw(icon, name, badge);
             // Two fit above each other in a slot, the rest stand in a second column.
             if (at.y - badge.Height < -Slot) at = new Vector2(at.x + 12f, -1f);
             place.anchoredPosition = at;

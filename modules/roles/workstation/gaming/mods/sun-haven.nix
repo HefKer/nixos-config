@@ -391,6 +391,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Harvesting a crop that gives only once plants the same seed again, from the bag or any chest.
+    replant = {
+      own = "Replant";
+      side = "client";
+      type = "qol";
+      # It plants a frame after the harvest, from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Tools swing twice as fast, and picking a mine floor skips the cart ride.
     shorter-animations = {
       own = "ShorterAnimations";
@@ -432,6 +444,18 @@
       side = "client";
       type = "qol";
       # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Forage is picked up as you pass, without a key or a stop.
+    walk-by-foraging = {
+      own = "WalkByForaging";
+      side = "client";
+      type = "qol";
+      # It looks around from an object the game destroys without Keep Alive.
       requires = [
         "bepinex"
         "keep-alive"

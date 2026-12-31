@@ -939,7 +939,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
   quest and how many it wants, and each person, and how many your chests hold on each farm; an arrow
   stands over the chests near you that have it. A mine key's says how many gates it can still open for good. A seed's says whether it still ripens this season, what a
-  plant earns a day and what its crop is needed for. All of it is read from the game while it runs:
+  plant earns a day and what its crop is needed for. A shop's list says how many you still need of each thing, and which seed earns the most before the season ends. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
 - <a id="sun-haven-chest-terminal"></a>**A Sun Haven mod that turns a chest named Terminal into the
@@ -984,6 +984,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   season's last week it lists the fish and crops you still need, only ones you have had before. Going to
   bed first shows what you would miss:
   [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
+
+- <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again what you harvest.** Cutting a crop
+  that gives only once puts the same seed back, from your bag or the chests of any farm, on ground as
+  wet as before. It leaves the plot empty when the crop would no longer ripen this season:
+  [`pkgs/sun-haven-mods/mods/Replant/`](pkgs/sun-haven-mods/mods/Replant/)
+
+- <a id="sun-haven-walk-by-foraging"></a>**A Sun Haven mod that picks up forage as you walk by.** No
+  key and no stop, with your foraging bonuses. Trees, chests and what has to be broken stay as they are:
+  [`pkgs/sun-haven-mods/mods/WalkByForaging/`](pkgs/sun-haven-mods/mods/WalkByForaging/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were

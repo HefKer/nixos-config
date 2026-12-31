@@ -325,6 +325,15 @@ namespace ChestTerminal
             return Math.Min(selling, Math.Max(0, Of(promised, id) + Of(Plans.Needs, id) + (Recipes.Uneaten(id) ? 1 : 0) - Owned(id)));
         }
 
+        internal static Dictionary<int, int> ForGear
+        {
+            get
+            {
+                Look();
+                return Plans.Needs;
+            }
+        }
+
         internal static int Accepted(int id)
         {
             Look();
