@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Shared;
 using TMPro;
@@ -32,6 +34,8 @@ namespace QuestGuide
         public const string ButtonName = "QuestGuide";
 
         const string Guiding = "guiding to quests";
+        const string Mining = "telling which floor to mine";
+        const int MostFloors = 3;
         // Guided to when another mod named the place; no quest is called this.
         const string Elsewhere = "\n";
         const float Arrived = 3f;
@@ -45,6 +49,12 @@ namespace QuestGuide
         // The quest the arrow is on, and the next chapter of its story.
         static string guided, follow;
         static Stop lead;
+        // A round: what is still open of it, as text, person, area, x and y.
+        static Func<List<string[]>> tour;
+        static ConfigEntry<bool> floors;
+        static FieldInfo withergate;
+        static Func<Dictionary<int, int>> missing;
+        static bool lookedForMissing;
         static string leadTitle;
         // Led to where this comes from, until the bag holds so many. 0 when to a place.
         static int fetched, fetchedUntil;
@@ -68,6 +78,8 @@ namespace QuestGuide
             sceneNames = null;
             card = null;
             walked = null;
+            tour = null;
+            lookedForMissing = false;
             parts.Start(Guiding, () =>
             {
                 using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("places.txt")))
@@ -78,7 +90,13 @@ namespace QuestGuide
                     Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "UpdateQuestVisualsAndText")),
                     postfix: Parts.Patch(typeof(Plugin), "AfterLogUpdate"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Guiding));
+            floors = Config.Bind("Mines", "Say which floor", true, "Stepping into the mine cart says which of the floors open to you have most of the ores your quests, the museum and better gear still miss.");
+            parts.Start(Mining, () =>
+            {
+                withergate = Parts.Need(AccessTools.DeclaredField(typeof(Cart), "_withergate"));
+                new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Cart), "Interact")), postfix: Parts.Patch(typeof(Plugin), "AfterCart"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Guiding) + ", " + parts.State(Mining, floors.Value));
         }
 
         void Update()
@@ -100,6 +118,33 @@ namespace QuestGuide
                 parts.TurnOff(Guiding, e);
                 if (card != null) card.Remove();
             }
+        }
+
+        static void AfterCart(Cart __instance, int interactType)
+        {
+            if (interactType != 0 || !floors.Value || parts.Off(Mining)) return;
+            try { TellFloors(__instance); }
+            catch (Exception e) { parts.TurnOff(Mining, e); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void TellFloors(Cart cart)
+        {
+            // Another mine, with ores of its own.
+            if ((bool)withergate.GetValue(cart)) return;
+            if (!lookedForMissing) missing = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "Missing");
+            lookedForMissing = true;
+            if (missing == null) return;
+            foreach (var line in Mines.Plan(missing(), ItemName).Take(MostFloors)) SingletonBehaviour<NotificationStack>.Instance.SendNotification(line);
+        }
+
+        // For Item Marks: the open floor with most of an ore or gem, 0 for none.
+        public static int MineFloor(int item)
+        {
+            if (parts.Off(Mining)) return 0;
+            try { return Mines.Richest(item); }
+            catch (Exception e) { parts.TurnOff(Mining, e); }
+            return 0;
         }
 
         // The game refreshes its quest log here twice a second or so.
@@ -167,8 +212,24 @@ namespace QuestGuide
             return LeadTo(ItemName(item) + ": " + more + " more", item, until, () => Source("", item, until, 1));
         }
 
+        // For our other mods: to the nearest of several places, and on to the next as each leaves the list, until it is empty.
+        // The same title again stops it. False when it can't be shown, or there is nothing.
+        public static bool Tour(string heading, Func<List<string[]>> stops)
+        {
+            if (parts.Off(Guiding)) return false;
+            if (Leading() != heading && stops().Count == 0) return false;
+            return LeadTo(heading, 0, 0, () => Round(stops()), stops);
+        }
+
+        static Stop Round(List<string[]> stops)
+        {
+            return Any(stops.ConvertAll(s => new Stop(new List<Spot> { s[1] != "" ? new Spot { Npc = s[1] } : new Spot { Scene = s[2].ToLowerInvariant(), X = Coordinate(s[3]), Y = Coordinate(s[4]), Exact = true } }, s[0])));
+        }
+
+        static float Coordinate(string text) { return float.Parse(text, System.Globalization.CultureInfo.InvariantCulture); }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static bool LeadTo(string heading, int item, int until, Func<Stop> where)
+        static bool LeadTo(string heading, int item, int until, Func<Stop> where, Func<List<string[]>> stops = null)
         {
             if (parts.Off(Guiding)) return false;
             if (Leading() == heading)
@@ -180,6 +241,7 @@ namespace QuestGuide
             var stop = where();
             if (stop == null) return false;
             lead = stop;
+            tour = stops;
             fetched = item;
             fetchedUntil = until;
             leadTitle = heading;
@@ -354,8 +416,19 @@ namespace QuestGuide
                     }
                     lead = Source("", fetched, fetchedUntil, 1) ?? lead;
                 }
+                if (tour != null)
+                {
+                    var left = tour();
+                    if (left.Count == 0)
+                    {
+                        guided = null;
+                        SingletonBehaviour<NotificationStack>.Instance.SendNotification(leadTitle + ": all done");
+                        return;
+                    }
+                    lead = Round(left);
+                }
                 Point(lead);
-                if (fetched == 0 && way == "" && target.HasValue && Steps(target.Value) < Arrived) guided = null;
+                if (tour == null && fetched == 0 && way == "" && target.HasValue && Steps(target.Value) < Arrived) guided = null;
                 return;
             }
             var log = Player.Instance.QuestList;

@@ -22,6 +22,13 @@ namespace QuestGuide
             return true;
         }
         public static string Leading() { return to; }
+        internal static Func<List<string[]>> stops;
+        public static bool Tour(string heading, Func<List<string[]>> stops)
+        {
+            Plugin.stops = stops;
+            to = to == heading ? null : heading;
+            return true;
+        }
     }
 }
 
@@ -236,6 +243,35 @@ static class Test
         Is(today(), "Wesley,Wesley,0,birthday", "one gift a day, and a birthday even without one");
     }
 
+    static string Stops()
+    {
+        Time.unscaledTime += 3f;
+        return string.Join("|", QuestGuide.Plugin.stops().Select(s => s[0] + ";" + s[1]).ToArray());
+    }
+
+    static void GoingRound()
+    {
+        World();
+        QuestGuide.Plugin.to = null;
+        Give(lynn, Pie);
+        Give(lynn, Tea);
+        Give(wesley, Tea);
+        Give(wesley, Pie);
+        lynn.gaveGiftForDay = wesley.gaveGiftForDay = false;
+        Player.Instance.Inventory.held[Pie] = 1;
+        Is(string.Join(";", GiftNotes.Plugin.GiftRound()), "2;1;", "one pie does for one");
+        Is(GiftNotes.Plugin.StartRound(), true, "starts");
+        Is(Stops(), "Give Lynn your Pot Pie;Lynn|Wesley: any gift, nothing known they like;Wesley", "everyone, and what for whom");
+        Is(GiftNotes.Plugin.GiftRound()[2], "on", "under way");
+        Player.Instance.Inventory.held[Tea] = 1;
+        Is(Stops(), "Give Lynn your Pot Pie;Lynn|Give Wesley your Tea;Wesley", "each a gift of their own");
+        lynn.gaveGiftForDay = true;
+        Is(Stops(), "Give Wesley your Pot Pie;Wesley", "one less");
+        wesley.gaveGiftForDay = true;
+        Is(Stops(), "", "done");
+        QuestGuide.Plugin.to = null;
+    }
+
     static void Read()
     {
         World();
@@ -442,6 +478,7 @@ static class Test
     {
         Gifts();
         Today();
+        GoingRound();
         Read();
         Liked();
         TodaysRound();

@@ -923,7 +923,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-quest-guide"></a>**A Sun Haven mod that leads you to a quest's NPC, shop or
   place.** A "Guide me" button in the quest log puts an arrow on screen, through doors and areas:
   first to what the quest wants, whichever of it is the shortest walk away, then to the NPC, wherever they are right now. For things no shop
-  sells it says how to get them: crop and season, fishing spot, mine floors, recipe, monster. Its list is generated from the installed game's own files:
+  sells it says how to get them: crop and season, fishing spot, mine floors, recipe, monster. The mine
+  cart says which floor open to you has most of the ores you still need. Its list is generated from the installed game's own files:
   [`pkgs/sun-haven-mods/mods/QuestGuide/`](pkgs/sun-haven-mods/mods/QuestGuide/)
 
 - <a id="sun-haven-mine-keys-anywhere"></a>**A Sun Haven mod that uses mine keys from the bag.**
@@ -981,7 +982,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-farm-rounds"></a>**A Sun Haven mod that says what your farms need today.** A card
   among your tracked quests counts ripe and dry crops, fruit, full machines and hungry animals on every
-  farm, read from the save one area a frame; a click [leads you there](#sun-haven-quest-guide). In a
+  farm, read from the save one area a frame; a click [leads you there](#sun-haven-quest-guide), or from
+  one chore to the next until the farm is done. Near water it lists the fish you still need that bite there today. In a
   season's last week it lists the fish and crops you still need, only ones you have had before. Going to
   bed first shows what you would miss:
   [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
@@ -999,7 +1001,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were
   taken, plus what their journal and the things in their home gave away, what in your bag they haven't
   tried yet, and what you own that they like. Whoever can still get a gift today has a button that
-  [leads you to them](#sun-haven-quest-guide). A birthday shows as a card
+  [leads you to them](#sun-haven-quest-guide), and one round leads past all of them, nearest first, with a gift picked for each. A birthday shows as a card
   among your tracked quests until you gave a gift. Beside a person, a second key gives them something they
   like out of any chest, or something you have to spare that they never got, and they wait for you meanwhile. Notes sit beside the saves, never in them:
   [`pkgs/sun-haven-mods/mods/GiftNotes/`](pkgs/sun-haven-mods/mods/GiftNotes/)

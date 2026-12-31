@@ -159,6 +159,14 @@ namespace Wish
     public class Hoe : Tool { }
     public class Seeds : UseItem { public static UnityAction<int> onPlant; }
     public class FishingRod : Tool { }
+    public class FishData : ItemData { }
+    public class FishLoot { public FishData fish; public float dropChance; }
+    public class RandomFishArray { public FishLoot[] drops; }
+    public class FishSpawner : MonoBehaviour
+    {
+        public RandomFishArray fish, fishSpring, fishSummer, fishFall, fishWinter;
+        public bool hasSeasonalFish;
+    }
     public class Sword : Weapon { }
 
     public class WateringCan : Tool
@@ -191,6 +199,10 @@ namespace Wish
         private bool _up = true;
         public static int currentRoom;
         public static string rewardRoom;
+        private bool _withergate;
+        public void Leads(string where) { _withergate = where == "Withergate"; }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Interact(int interactType) { }
         public string rideTo;
         public bool stuck;
         public void StartRideNorth(string scene, int room) { currentRoom = room; StartRideNorth(scene); }

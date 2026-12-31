@@ -20,6 +20,15 @@ namespace TrackAnything
     }
 }
 
+namespace ItemMarks
+{
+    static class Plugin
+    {
+        internal static Dictionary<int, int> missing = new Dictionary<int, int>();
+        public static Dictionary<int, int> Missing() { return missing; }
+    }
+}
+
 static class Test
 {
     const int Medicine = 21010;
@@ -323,6 +332,66 @@ static class Test
         Is(QuestGuide.Plugin.Fetch(1, 5), false, "not when nobody knows");
     }
 
+    // For Gift Notes and Farm Rounds.
+    static void Rounds()
+    {
+        World("Town10");
+        var left = new List<string[]> { new[] { "Give Kitty Tea", "Kitty", "", "0", "0" }, new[] { "Water", "", "Town10", "-20", "0" } };
+        Is(QuestGuide.Plugin.Tour("Round", () => left), false, "no quest whose card it could copy");
+        Add("board", new QuestAsset());
+        Is(QuestGuide.Plugin.Tour("Round", () => new List<string[]>()), false, "nothing on it");
+        Player.Instance.transform.position = new Vector3(-20f, 0f, 0f);
+        Is(QuestGuide.Plugin.Tour("Round", () => left), true, "starts");
+        Is(Tick() + Target(), "Water | -20 0", "the nearest first, and being there isn't the end of it");
+        left.RemoveAt(1);
+        Is(Tick() + Target(), "Give Kitty Tea | 100 0", "then the next");
+        Is(QuestGuide.Plugin.Leading(), "Round", "which one it is");
+        NotificationStack.Instance = new NotificationStack();
+        left.Clear();
+        Is(Tick(), null, "over once all is done");
+        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Round: all done", "told");
+        left.Add(new[] { "Water", "", "Town10", "-20", "0" });
+        QuestGuide.Plugin.Tour("Round", () => left);
+        QuestGuide.Plugin.Tour("Round", () => left);
+        Is(Tick(), null, "the same again stops it");
+        QuestGuide.Plugin.Tour("Round", () => left);
+        QuestGuide.Plugin.Lead("Anvil", "Craft it here", null, "Town10", 90f, 60f);
+        Is(Tick(), "Craft it here | ", "another takes over");
+    }
+
+    static void Open(params string[] gates) { foreach (var gate in gates) GameSave.Instance.world.Add("minesUnlock" + gate); }
+
+    static void Mining()
+    {
+        const int Copper = 1100, Iron = 1101, Sunite = 1104, Ruby = 1000;
+        World("Quarry");
+        NotificationStack.Instance = new NotificationStack();
+        foreach (var named in new Dictionary<int, string> { { Copper, "Copper Ore" }, { Iron, "Iron Ore" }, { Sunite, "Sunite Ore" }, { Ruby, "Ruby" } })
+            ItemInfoDatabase.Instance.allItemSellInfos[named.Key] = new ItemSellInfo { name = named.Value };
+        Is(QuestGuide.Plugin.MineFloor(Copper) + " " + QuestGuide.Plugin.MineFloor(Iron) + " " + QuestGuide.Plugin.MineFloor(5), "1 0 0", "only the first floor is open");
+        Open("5", "7", "10", "Temp13");
+        Is(QuestGuide.Plugin.MineFloor(Copper), 6, "the open one with most, not the deepest");
+        Is(QuestGuide.Plugin.MineFloor(Iron), 14, "one open for today counts");
+        Open("40");
+        Is(QuestGuide.Plugin.MineFloor(Sunite), 0, "a gate still closed behind the last floor");
+        Open("40A");
+        Is(QuestGuide.Plugin.MineFloor(Sunite), 41, "both open");
+        var missing = ItemMarks.Plugin.missing;
+        missing[Copper] = 12;
+        missing[Ruby] = 1;
+        missing[Iron] = 30;
+        missing[5] = 9;
+        var cart = new Cart();
+        cart.Interact(1);
+        Is(NotificationStack.Instance.shown.Count, 0, "not for another key");
+        cart.Interact(0);
+        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Floor 6: 12 Copper Ore, 1 Ruby|Floor 14: 30 Iron Ore", "what is missing, by floor");
+        cart.Leads("Withergate");
+        cart.Interact(0);
+        Is(NotificationStack.Instance.shown.Count, 2, "nothing about another mine");
+        missing.Clear();
+    }
+
     // As Track Anything makes them.
     static void OwnPlace()
     {
@@ -392,7 +461,7 @@ static class Test
         fetch.itemRequirements[0].items2[0].id = Bar;
         Is(Tick().StartsWith("Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nMine Copper Ore, floors 1 to 38 of the mines"), true, "a craft, then what it lacks");
         Enter("mines20");
-        Is(Tick(), "Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nMine Copper Ore, floors 1 to 38 of the mines\nIt is on this floor | ", "in the mine");
+        Is(Tick(), "Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nMine Copper Ore, floors 1 to 38 of the mines\nOf those open to you, most is on floor 1\nIt is on this floor | ", "in the mine");
         held[Ore] = 12;
         Is(Tick(), "Make Copper Bar (Furnace): 12 Copper Ore, 4 Log\nGet Log\nChop down trees | ", "the next one");
         held[Log] = 4;
@@ -504,6 +573,8 @@ static class Test
         OwnPlace();
         SomeoneOfTheirs();
         LedElsewhere();
+        Rounds();
+        Mining();
         Sources();
         Screen();
         ArrowPicture();

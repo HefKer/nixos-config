@@ -19,6 +19,14 @@ namespace QuestGuide
             return true;
         }
         public static string Leading() { return to; }
+        public static bool can;
+        public static Func<List<string[]>> stops;
+        public static bool Tour(string heading, Func<List<string[]>> stops)
+        {
+            Plugin.stops = stops;
+            if (can) to = to == heading ? null : heading;
+            return can;
+        }
     }
 }
 
@@ -88,6 +96,7 @@ static class Test
         foreach (var item in new[] { "11000 Wheat", "15114 Bluegill", "15104 Sunfish" })
             ItemInfoDatabase.Instance.allItemSellInfos[int.Parse(item.Split(' ')[0])] = new ItemSellInfo { name = item.Split(' ')[1] };
         QuestGuide.Plugin.to = null;
+        QuestGuide.Plugin.can = true;
         GiftNotes.Plugin.today.Clear();
         ItemMarks.Plugin.museum.Clear();
         ItemMarks.Plugin.quests.Clear();
@@ -151,9 +160,9 @@ static class Test
         Put(2, Wheat, Planted(1));
         Put(9, Wheat, Planted(1));
         Pass();
-        Is(Shown(), "Farm rounds: - 3 ripe crops - 2 dry crops - 1 ripe crop, Nel'Vari", "by farm, the one here first, not the towns'");
+        Is(Shown(), "Farm rounds: - 3 ripe crops - 2 dry crops - 1 ripe crop, Nel'Vari - Do them all, nearest first", "by farm, the one here first, not the towns'");
         Is(Card("Farm Rounds").enabled, false, "the copy opens no quest");
-        Is(log.Tracked.sizeDelta.y, 40f + 39f + 20f + 6f, "the list makes room");
+        Is(log.Tracked.sizeDelta.y, 40f + 52f + 20f + 6f, "the list makes room");
         world[1].Clear();
         Pass(5f);
         Is(Shown().StartsWith("Farm rounds: - 3 ripe"), true, "counted only now and then");
@@ -189,7 +198,7 @@ static class Test
         Put(1, Tree, new ForageTreeSaveData { spot2 = true });
         Put(1, Tree, new ForageTreeSaveData());
         Pass();
-        Is(Shown(), "Farm rounds: - 1 tree with fruit - 2 full machines", "full ones, those done by the clock too");
+        Is(Shown(), "Farm rounds: - 1 tree with fruit - 2 full machines - Do them all, nearest first", "full ones, those done by the clock too");
     }
 
     static void Animals()
@@ -204,11 +213,11 @@ static class Test
             NPCManager.Instance.animals[cow.animalItem.animalData] = cow;
         }
         Pass();
-        Is(Shown(), "Farm rounds: - 2 hungry animals - 1 animal to pet", "the player's animals");
+        Is(Shown(), "Farm rounds: - 2 hungry animals - 1 animal to pet - Do them all, nearest first", "the player's animals");
         Click(1);
         Is(QuestGuide.Plugin.asked, "1 animal to pet|Tier1Barn0|4,7", "a click leads there");
         log.Refresh();
-        Is(Shown(), "Farm rounds: - 2 hungry animals - <color=#92FF86>1 animal to pet</color>", "and shows which");
+        Is(Shown(), "Farm rounds: - 2 hungry animals - <color=#92FF86>1 animal to pet</color> - Do them all, nearest first", "and shows which");
         Click(1);
         Is(QuestGuide.Plugin.to, null, "a second one stops");
     }
@@ -233,6 +242,88 @@ static class Test
         Pass();
         Is(Shown(), null, "until it is among the quests");
         TrackAnything.Plugin.ids.Clear();
+    }
+
+    static string Stops() { return string.Join("|", QuestGuide.Plugin.stops().Select(s => s[0] + " " + s[2] + " " + s[3]).ToArray()); }
+
+    static void AllOfThem()
+    {
+        Start();
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Put(1, Wheat, Planted(6));
+        Put(1, Wheat, null, FarmingTileInfo.Hoed);
+        Put(2, Wheat, Planted(6));
+        ItemInfoDatabase.Instance.allItemSellInfos[701] = new ItemSellInfo { name = "Oak", decorationType = DecorationType.Trees };
+        Put(1, 701, new TreeSaveData { stage = 6 });
+        Is(FarmRounds.Plugin.FarmsToDo(), null, "not counted yet");
+        Pass();
+        Is(string.Join("|", FarmRounds.Plugin.FarmsToDo().Select(f => string.Join(";", f)).ToArray()), "Sun Haven;1 ripe crop, 2 dry crops;", "farms with several things, without the trees");
+        Player.Instance.transform.position = new Vector3(3f, 7f, 0f);
+        Click(3);
+        Is(QuestGuide.Plugin.to, "Round: Sun Haven", "the card's last line");
+        Is(Stops(), "Water, 2 to go 2PlayerFarm 3|Harvest 2PlayerFarm 2|Water, 2 to go 2PlayerFarm 1", "nearest first");
+        log.Refresh();
+        Is(Shown().EndsWith("<color=#92FF86>Do them all, on the way</color>"), true, "shows that it goes on");
+        Is(FarmRounds.Plugin.FarmsToDo()[0][2], "on", "to What To Do as well");
+        world[1].Remove(world[1].Keys.First(k => k.X == 3));
+        Pass(4f);
+        Is(Stops(), "Harvest 2PlayerFarm 2|Water 2PlayerFarm 1", "what is done leaves soon");
+        world[1].Clear();
+        Pass(4f);
+        Is(Stops(), "", "none left");
+        QuestGuide.Plugin.can = false;
+        Is(FarmRounds.Plugin.StartRound("Sun Haven"), false, "nothing to show it on");
+        QuestGuide.Plugin.can = true;
+        QuestGuide.Plugin.to = null;
+        Put(1, Wheat, Planted(6));
+        for (var i = 0; i < 600; i++) Put(1, Wheat, Planted(6));
+        Time.unscaledTime += 20f;
+        Call(plugin, "Update");
+        Is(FarmRounds.Plugin.FarmsToDo().Count, 0, "a big farm isn't counted in one frame");
+        Pass(0f);
+        Is(FarmRounds.Plugin.FarmsToDo()[0][1], "601 ripe crops", "but over a few");
+        FarmRounds.Plugin.StartRound("Sun Haven");
+        Is(QuestGuide.Plugin.stops().Count, 40, "no more places than the guide needs");
+    }
+
+    static string Bites() { return Shown("Farm Rounds Fish"); }
+    static RandomFishArray In(params int[] fish) { return new RandomFishArray { drops = fish.Select(f => new FishLoot { fish = new FishData { id = f }, dropChance = f == 15999 ? 0f : 1f }).ToArray() }; }
+
+    static void Fish()
+    {
+        const int Bluegill = 15114, Sunfish = 15104, Bass = 15105, Never = 15999;
+        Start();
+        foreach (var fish in new[] { Bluegill, Sunfish, Bass, Never }) ItemMarks.Plugin.museum[fish] = 1;
+        GameSave.Instance.CurrentSave.characterData.Encylopdeia[Bluegill] = new EncylopediaData();
+        var pond = new FishSpawner { fish = In(Bluegill, Sunfish, Never) };
+        pond.transform.position = new Vector3(20f, 0f, 0f);
+        UnityEngine.Object.scene.Add(pond);
+        Pass();
+        Is(Bites(), null, "too far from the water");
+        Player.Instance.transform.position = new Vector3(10f, 0f, 0f);
+        Pass();
+        Is(Bites(), "Fish to catch here: - Bluegill (museum) - Something new (museum)", "beside it, and no spoiler");
+        Player.Instance.transform.position = new Vector3(0f, 0f, 0f);
+        Player.Instance.UseItem = new FishingRod();
+        Pass();
+        Is(Bites() != null, true, "or with a rod in hand");
+        Player.Instance.Inventory.held[Bluegill] = 1;
+        pond.hasSeasonalFish = true;
+        pond.fishSpring = In(Bluegill, Sunfish, Bass);
+        pond.fishSummer = In();
+        Pass();
+        Is(Bites(), "Fish to catch here: - 2 new kinds (museum)", "by season, without what there is enough of");
+        DayCycle.Instance.Season = Season.Summer;
+        Pass();
+        Is(Bites(), null, "nothing needed");
+        pond.fishSummer = null;
+        Pass();
+        Is(NotificationStack.Instance.shown.Count, 0, "nor any fish");
+        Start("[Card]\nShow fish to catch here = false\n");
+        ItemMarks.Plugin.museum[Bass] = 1;
+        UnityEngine.Object.scene.Add(new FishSpawner { fish = In(Bass) });
+        Pass();
+        Is(Bites(), null, "switched off");
     }
 
     static void Click(int line) { Card("Farm Rounds").transform.Find("Line " + line).GetComponent<Button>().onClick.Invoke(); }
@@ -363,6 +454,8 @@ static class Test
         Machines();
         Animals();
         ForThePage();
+        AllOfThem();
+        Fish();
         Clicks();
         LastDays();
         Sleeping();

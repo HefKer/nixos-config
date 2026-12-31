@@ -58,7 +58,7 @@ namespace QuestGuide
                     : new Stop("Fish for " + name + ", bites only in " + Named(waters.SelectMany(f => Seasons(f[3]))));
             }
             foreach (var f in places.Facts("grow", item)) yield return Grow(name, f, season, depth);
-            foreach (var f in places.Facts("mine", item)) yield return Mine(name, int.Parse(f[2]), int.Parse(f[3]));
+            foreach (var f in places.Facts("mine", item)) yield return Mine(name, item, int.Parse(f[2]), int.Parse(f[3]));
             foreach (var f in places.Facts("hint", item)) yield return new Stop("Get " + name + "\n" + string.Join(" ", f, 2, f.Length - 2));
             foreach (var f in places.Facts("craft", item))
             {
@@ -83,11 +83,12 @@ namespace QuestGuide
             return Then(plan + "\nNone planted yet?", from, " ");
         }
 
-        static Stop Mine(string name, int first, int last)
+        static Stop Mine(string name, int item, int first, int last)
         {
             var todo = "Mine " + name + ", floors " + first + " to " + last + " of the mines";
             var here = ScenePortalManager.ActiveSceneName ?? "";
-            int floor;
+            int floor, best = Mines.Richest(item);
+            if (best > 0) todo += "\nOf those open to you, most is on floor " + best;
             var there = here.StartsWith("mines", StringComparison.OrdinalIgnoreCase)
                 && int.TryParse(here.Substring(5).TrimEnd('a', 'b'), out floor) && floor >= first && floor <= last;
             return there ? new Stop(todo + "\nIt is on this floor") : new Stop(In("quarry"), todo);

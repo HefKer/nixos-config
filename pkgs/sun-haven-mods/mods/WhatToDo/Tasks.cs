@@ -45,7 +45,10 @@ namespace WhatToDo
         static MethodInfo offered;
         static bool looked;
         static Func<List<string>> ready, upgrades, leaving, chosen;
-        static Func<List<string[]>> jobs, today, broken, ideas;
+        static Func<List<string[]>> jobs, today, broken, ideas, farmRounds;
+        static Func<string, bool> startFarm;
+        static Func<string[]> giftRound;
+        static Func<bool> startGifts;
         static Func<Dictionary<int, int>> museum;
         static Action<string> handIn, toggleRepair, drop, showRecipe;
         static Func<string[]> earnings;
@@ -73,6 +76,10 @@ namespace WhatToDo
             museum = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
             showWorks = Others.Find<Action>("CraftingBook.Plugin", "ShowWorks");
             showRecipe = Others.Find<Action<string>>("CraftingBook.Plugin", "ShowParts");
+            farmRounds = Others.Find<Func<List<string[]>>>("FarmRounds.Plugin", "FarmsToDo");
+            startFarm = Others.Find<Func<string, bool>>("FarmRounds.Plugin", "StartRound");
+            giftRound = Others.Find<Func<string[]>>("GiftNotes.Plugin", "GiftRound");
+            startGifts = Others.Find<Func<bool>>("GiftNotes.Plugin", "StartRound");
             ideas = Others.Find<Func<List<string[]>>>("CraftingBook.Plugin", "Ideas");
             makeIdea = Others.Find<Action<string, int>>("CraftingBook.Plugin", "MakeIdea");
             earnings = Others.Find<Func<string[]>>("ChestTerminal.Plugin", "Earnings");
@@ -265,8 +272,27 @@ namespace WhatToDo
             { "Tree", new[] { "Chop #", "Fully grown." } },
         };
 
+        // Led from one place to the next.
+        static Task Round(string section, string title, string detail, bool on, Func<bool> start)
+        {
+            return new Task
+            {
+                Section = section, Title = title, Detail = detail, Do = on ? "Stop" : "Start",
+                Act = () =>
+                {
+                    if (!start()) Plugin.Say("Track a quest first, so the guide has a place on the screen");
+                    else if (!on) Page.Close();
+                },
+            };
+        }
+
         static void Farm(List<Task> all)
         {
+            foreach (var farm in (farmRounds == null || startFarm == null ? null : farmRounds()) ?? new List<string[]>())
+            {
+                var name = farm[0];
+                all.Add(Round(Farms, "Do all of " + name, "Leads you from one to the next, nearest first: " + farm[1] + ".", farm[2] != "", () => startFarm(name)));
+            }
             foreach (var job in (jobs == null ? null : jobs()) ?? new List<string[]>())
             {
                 var task = Mine("farm " + job[0], Farms, Work[job[7]][0].Replace("#", job[1].Replace(" to pet", "")), "On your " + job[2] + " farm. " + Work[job[7]][1], Number(job[6]));
@@ -303,6 +329,9 @@ namespace WhatToDo
 
         static void Giving(List<Task> all)
         {
+            var round = giftRound == null || startGifts == null ? null : giftRound();
+            if (round != null && Number(round[0]) > 1)
+                all.Add(Round(Gifts, "Gift round, " + round[0] + " people", "Leads you past everyone without a gift today, nearest first. You have something they like for " + round[1] + ".", round[2] != "", startGifts));
             // Birthdays come once a year.
             foreach (var one in today == null ? new List<string[]>() : today().OrderBy(t => t[3] == "" ? 1 : 0).ToList())
             {

@@ -18,18 +18,20 @@ namespace FarmRounds
 
         internal static void Forget() { lookedForOthers = false; }
 
+        static void LookForOthers()
+        {
+            if (lookedForOthers) return;
+            museumWants = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
+            questWants = Others.Find<Func<Dictionary<int, string>>>("ItemMarks.Plugin", "QuestWants");
+            dishLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "DishLine");
+            lookedForOthers = true;
+        }
+
         internal static List<string> Look()
         {
             var lines = new List<string>();
             var left = Seasons.Month - DayCycle.MonthDay;
             if (left >= Week) return lines;
-            if (!lookedForOthers)
-            {
-                museumWants = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
-                questWants = Others.Find<Func<Dictionary<int, string>>>("ItemMarks.Plugin", "QuestWants");
-                dishLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "DishLine");
-                lookedForOthers = true;
-            }
             var season = SingletonBehaviour<DayCycle>.Instance.Season;
             var had = SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Encylopdeia;
             foreach (var fish in Recipes.Seasonal.Where(f => f.Value == season && had.ContainsKey((short)f.Key)))
@@ -50,8 +52,9 @@ namespace FarmRounds
         }
 
         // Null when it isn't needed, or there is enough.
-        static string Why(int id)
+        internal static string Why(int id)
         {
+            LookForOthers();
             var museum = museumWants == null ? null : museumWants();
             var quests = questWants == null ? null : questWants();
             int wanted;
@@ -62,7 +65,7 @@ namespace FarmRounds
             return dishLine != null && dishLine(id) != null ? "new dish" : null;
         }
 
-        static string Name(int id)
+        internal static string Name(int id)
         {
             var info = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
             return LocalizeText.TranslateText(info.keyName, info.name);

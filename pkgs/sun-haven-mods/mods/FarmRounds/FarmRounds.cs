@@ -19,25 +19,27 @@ namespace FarmRounds
         public const string Id = "hefker.sunhaven.farmrounds";
         public const string Name = "Farm Rounds";
 
-        const string Rounds = "showing what the farms need", Last = "showing what goes out of season", Bedtime = "reminding before bed";
-        const float CountEvery = 15f;
-        const int MostJobs = 8, MostLast = 5, MostBedtime = 5;
+        const string Rounds = "showing what the farms need", Last = "showing what goes out of season", Bedtime = "reminding before bed", Fishing = "showing what bites here";
+        const string RoundOf = "Round: ";
+        const float CountEvery = 15f, CountOnRound = 3f;
+        const int MostStops = 40, MostFish = 5, MostJobs = 8, MostLast = 5, MostBedtime = 5;
 
         static Parts parts;
-        static ConfigEntry<bool> rounds, last, bedtime;
+        static ConfigEntry<bool> rounds, last, bedtime, fishing;
         static FieldInfo trackingPanel;
-        static Card farms, season;
+        static Card farms, season, fish;
         static List<Job> jobs;
         static Dictionary<int, int[]> growing, planted;
         static IEnumerator<bool> counting;
         static List<Job> counted;
         static List<string> leaving;
-        static float nextCount;
+        static float nextCount, countedAt;
         static int countedIn, countedOn;
         static bool asking;
         // Quest Guide's arrow, and where it leads now.
         static Func<string, string, string, string, float, float, bool> lead;
         static Func<string> leading;
+        static Func<string, Func<List<string[]>>, bool> tour;
         static Func<List<string>> birthdays, regrets;
         static bool lookedForOthers, known;
         static Func<List<string>> chosen;
@@ -50,6 +52,8 @@ namespace FarmRounds
             leaving = new List<string>();
             farms = new Card("Farm Rounds");
             season = new Card("Farm Rounds Season");
+            fish = new Card("Farm Rounds Fish");
+            Water.Forget();
             counting = null;
             nextCount = 0f;
             countedIn = countedOn = -1;
@@ -62,6 +66,8 @@ namespace FarmRounds
                 "In a season's last week, a card lists fish and crops you have had before that the museum, a quest or a dish not eaten yet still needs.");
             bedtime = Config.Bind("Bed", "Remind before bed", true,
                 "Going to bed first shows what you would miss: a quest's last day, a birthday without a gift, something needed in the shipping portal, dry crops and hungry animals.");
+            fishing = Config.Bind("Card", "Show fish to catch here", true,
+                "Near water, or with a fishing rod in hand, a card lists what bites there today and the museum, a quest or a dish not eaten yet still needs. Fish you never caught aren't named.");
             var harmony = new Harmony(Id);
             Stock.Forget();
             parts.Start(Rounds, () =>
@@ -75,12 +81,17 @@ namespace FarmRounds
                 Recipes.Read("recipes.txt");
                 Tracker(harmony);
             });
+            parts.Start(Fishing, () =>
+            {
+                Farm.Read("chests.txt");
+                Tracker(harmony);
+            });
             parts.Start(Bedtime, () =>
             {
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Player), "RequestSleep")), Parts.Patch(typeof(Plugin), "BeforeSleep"), finalizer: Parts.Patch(typeof(Plugin), "AfterSleep"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(DialogueController), "PushDialogue")), Parts.Patch(typeof(Plugin), "BeforeDialogue"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Rounds, rounds.Value) + ", " + parts.State(Last, last.Value) + ", " + parts.State(Bedtime, bedtime.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Rounds, rounds.Value) + ", " + parts.State(Last, last.Value) + ", " + parts.State(Fishing, fishing.Value) + ", " + parts.State(Bedtime, bedtime.Value));
         }
 
         static void Tracker(Harmony harmony)
@@ -94,6 +105,7 @@ namespace FarmRounds
         {
             parts.Tell();
             Try(Rounds, Count);
+            if (fishing.Value) Try(Fishing, Water.Look);
         }
 
         static void Try(string part, Action work)
@@ -114,8 +126,11 @@ namespace FarmRounds
             }
             if (counting == null)
             {
+                // On a round, what is done has to leave the list soon.
+                if (OnRound() != null) nextCount = Math.Min(nextCount, countedAt + CountOnRound);
                 if (Time.unscaledTime < nextCount && countedIn == ScenePortalManager.ActiveSceneIndex && countedOn == DayCycle.Day) return;
-                nextCount = Time.unscaledTime + CountEvery;
+                countedAt = Time.unscaledTime;
+                nextCount = countedAt + CountEvery;
                 countedIn = ScenePortalManager.ActiveSceneIndex;
                 countedOn = DayCycle.Day;
                 counted = new List<Job>();
@@ -136,6 +151,7 @@ namespace FarmRounds
             if (lookedForOthers) return;
             lead = Others.Find<Func<string, string, string, string, float, float, bool>>("QuestGuide.Plugin", "Lead");
             leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
+            tour = Others.Find<Func<string, Func<List<string[]>>, bool>>("QuestGuide.Plugin", "Tour");
             birthdays = Others.Find<Func<List<string>>>("GiftNotes.Plugin", "Birthdays");
             regrets = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Regrets");
             chosen = Others.Find<Func<List<string>>>("TrackAnything.Plugin", "Chosen");
@@ -147,6 +163,8 @@ namespace FarmRounds
             Try(Rounds, () => ShowJobs(__instance));
             Try(Last, () => season.Show(__instance, (Transform)trackingPanel.GetValue(__instance), "Last days of " + SingletonBehaviour<DayCycle>.Instance.Season,
                 last.Value ? Cut(leaving, MostLast) : new List<string>(), null));
+            Try(Fishing, () => fish.Show(__instance, (Transform)trackingPanel.GetValue(__instance), "Fish to catch here", fishing.Value ? Cut(Water.Lines, MostFish) : new List<string>(), null));
+            if (parts.Off(Fishing)) fish.Remove();
             if (parts.Off(Rounds)) farms.Remove();
             if (parts.Off(Last)) season.Remove();
         }
@@ -165,9 +183,12 @@ namespace FarmRounds
                 var line = j.Text + (j.Farm == here ? "" : ", " + j.Farm.Name);
                 return now == j.Heading ? "<color=" + Vanilla.Green + ">" + line + "</color>" : line;
             }).ToList(), MostJobs);
+            var all = here != null && tour != null && shown.Count(j => j.Farm == here) > 1 ? lines.Count : -1;
+            if (all > 0) lines = lines.Concat(new[] { OnRound() == here.Name ? "<color=" + Vanilla.Green + ">Do them all, on the way</color>" : "Do them all, nearest first" }).ToList();
             farms.Show(log, (Transform)trackingPanel.GetValue(log), "Farm rounds", lines, lead == null ? (Action<int>)null : i =>
             {
-                if (i >= shown.Count) return;
+                if (i == all) StartRound(here.Name);
+                if (i == all || i >= shown.Count) return;
                 var job = shown[i];
                 Try(Rounds, () => lead(job.Heading, job.Text, null, job.Scene, job.X, job.Y));
             });
@@ -178,6 +199,51 @@ namespace FarmRounds
         {
             if (parts.Off(Rounds) || !known) return null;
             return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString(), j.Kind.ToString() }).ToList();
+        }
+
+        // The farm whose round the player is on, null for none.
+        static string OnRound()
+        {
+            var now = leading == null ? null : leading();
+            return now != null && now.StartsWith(RoundOf, StringComparison.Ordinal) ? now.Substring(RoundOf.Length) : null;
+        }
+
+        // For What To Do, by farm with more than one thing to do: name, what there is and "on" while the player is led round. Null without Quest Guide.
+        public static List<string[]> FarmsToDo()
+        {
+            List<string[]> all = null;
+            Try(Rounds, () =>
+            {
+                LookForOthers();
+                if (tour == null || !known) return;
+                all = jobs.Where(j => j.Kind != Kind.Tree).GroupBy(j => j.Farm).Where(g => g.Sum(j => j.Amount) > 1)
+                    .Select(g => new[] { g.Key.Name, string.Join(", ", g.Select(j => j.Text).ToArray()), OnRound() == g.Key.Name ? "on" : "" }).ToList();
+            });
+            return all;
+        }
+
+        // From one chore of a farm to the next, or the end of it. False when there is nothing to show it on.
+        public static bool StartRound(string farm)
+        {
+            var shows = false;
+            Try(Rounds, () =>
+            {
+                LookForOthers();
+                shows = tour != null && tour(RoundOf + farm, () => Stops(farm));
+            });
+            return shows;
+        }
+
+        // Text, person, area, x and y, those around the player first.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static List<string[]> Stops(string farm)
+        {
+            if (parts.Off(Rounds)) return new List<string[]>();
+            var here = ScenePortalManager.ActiveSceneName;
+            var at = Player.Instance.transform.position;
+            return jobs.Where(j => j.Farm.Name == farm && j.Kind != Kind.Tree).SelectMany(j => j.Places.Select(p => new { Job = j, Place = p }))
+                .OrderBy(s => string.Equals(s.Place.Scene, here, StringComparison.OrdinalIgnoreCase) ? (s.Place.X - at.x) * (s.Place.X - at.x) + (s.Place.Y - at.y) * (s.Place.Y - at.y) / 2f : float.MaxValue).Take(MostStops)
+                .Select(s => new[] { s.Job.ToDo, "", s.Place.Scene, s.Place.X.ToString(CultureInfo.InvariantCulture), s.Place.Y.ToString(CultureInfo.InvariantCulture) }).ToList();
         }
 
         // For Quest Overview: by crop, how many are in the ground and the days until the first is ripe.

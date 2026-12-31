@@ -42,7 +42,12 @@ namespace GiftNotes
         // Quest Guide's arrow, and whom it leads to now.
         static Func<string, string, string, string, float, float, bool> lead;
         static Func<string> leading;
+        static Func<string, Func<List<string[]>>, bool> tour;
         static bool lookedForGuide;
+        const string RoundOf = "Gift round";
+        // The round as last worked out: the arrow asks four times a second.
+        static List<string[]> stops;
+        static float nextStops;
         static FieldInfo giftTable, panels, trackingPanel;
         static Notes notes;
         static string notesOf;
@@ -55,6 +60,8 @@ namespace GiftNotes
             notesOf = null;
             cards = new Dictionary<string, QuestTrackingDescription>();
             lookedForGuide = false;
+            tour = null;
+            nextStops = 0f;
             birthdays = Config.Bind("Birthdays", "Show birthdays", true,
                 "On the birthday of someone you have met, a card among your tracked quests, until you gave them a gift.");
             Stock.Forget();
@@ -187,16 +194,77 @@ namespace GiftNotes
             }
         }
 
+        static void LookForGuide()
+        {
+            if (lookedForGuide) return;
+            lookedForGuide = true;
+            lead = Others.Find<Func<string, string, string, string, float, float, bool>>("QuestGuide.Plugin", "Lead");
+            leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
+            tour = Others.Find<Func<string, Func<List<string[]>>, bool>>("QuestGuide.Plugin", "Tour");
+        }
+
+        // For What To Do: how many can still get a gift today, for how many of them there is something they like, and whether the round is under way. Null without Quest Guide.
+        public static string[] GiftRound()
+        {
+            string[] round = null;
+            Try(Round, () =>
+            {
+                LookForGuide();
+                if (tour == null || leading == null) return;
+                var all = Stops();
+                round = new[] { all.Count.ToString(), all.Count(s => s[5] != "").ToString(), leading() == RoundOf ? "on" : "" };
+            });
+            return round;
+        }
+
+        // Past everyone who can still get a gift today, or the end of it. False when there is nothing to show it on.
+        public static bool StartRound()
+        {
+            var shows = false;
+            Try(Round, () =>
+            {
+                LookForGuide();
+                shows = tour != null && tour(RoundOf, Stops);
+            });
+            return shows;
+        }
+
+        // Text, person, area, x, y and the gift. Each gift is counted once, for whoever likes it best.
+        static List<string[]> Stops()
+        {
+            if (stops != null && Time.unscaledTime < nextStops) return stops;
+            nextStops = Time.unscaledTime + 2f;
+            var open = Open().ToList();
+            var gifts = new Dictionary<string, int>();
+            var used = new Dictionary<int, int>();
+            foreach (var want in open.SelectMany(n => Wants(Known(), n.OriginalName).Select(w => new { Npc = n.OriginalName, Item = w.Key, Taste = w.Value })).OrderByDescending(w => w.Taste))
+            {
+                int gone;
+                used.TryGetValue(want.Item, out gone);
+                if (gifts.ContainsKey(want.Npc) || Held(want.Item) <= gone) continue;
+                gifts[want.Npc] = want.Item;
+                used[want.Item] = gone + 1;
+            }
+            return stops = open.Select(n =>
+            {
+                int item;
+                var gift = gifts.TryGetValue(n.OriginalName, out item) ? ItemName(item) : null;
+                return new[] { gift == null ? n.LocalizedActualNPCName + ": any gift, nothing known they like" : "Give " + n.LocalizedActualNPCName + " your " + gift, n.OriginalName, "", "0", "0", gift ?? "" };
+            }).ToList();
+        }
+
+        // Everyone met who can still get a gift today.
+        static IEnumerable<NPCAI> Open()
+        {
+            return SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.Keys.ToList().Select(met => SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met))
+                .Where(npc => npc && npc.Romanceable && !npc.gaveGiftForDay && !Refuses(npc));
+        }
+
         // Below the portrait and beside the game's own gift checkbox, for who can still get one today.
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void ShowRound(RelationshipPanel panel, NPCAI npc)
         {
-            if (!lookedForGuide)
-            {
-                lookedForGuide = true;
-                lead = Others.Find<Func<string, string, string, string, float, float, bool>>("QuestGuide.Plugin", "Lead");
-                leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
-            }
+            LookForGuide();
             var open = !npc.gaveGiftForDay && !Refuses(npc);
             var middle = new Vector2(0.5f, 0.5f);
             var owned = panel.transform.Find(OwnedName);
@@ -253,11 +321,9 @@ namespace GiftNotes
             Try(Celebrations, () =>
             {
                 var birthday = new HashSet<string>(Celebrating().Select(n => n.OriginalName));
-                foreach (var met in SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.Keys.ToList())
+                foreach (var npc in Open())
                 {
-                    var npc = SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met);
-                    if (!npc || !npc.Romanceable || npc.gaveGiftForDay || Refuses(npc)) continue;
-                    var best = Wants(Known(), met).Where(w => Held(w.Key) > 0).OrderByDescending(w => w.Value).Select(w => w.Key).FirstOrDefault();
+                    var best = Wants(Known(), npc.OriginalName).Where(w => Held(w.Key) > 0).OrderByDescending(w => w.Value).Select(w => w.Key).FirstOrDefault();
                     if (best > 0 || birthday.Contains(npc.OriginalName)) today.Add(new[] { npc.OriginalName, npc.LocalizedActualNPCName, best.ToString(), birthday.Contains(npc.OriginalName) ? "birthday" : "" });
                 }
             });

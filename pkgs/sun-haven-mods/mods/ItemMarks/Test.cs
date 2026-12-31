@@ -49,6 +49,8 @@ namespace ChestTerminal
     }
 }
 
+namespace QuestGuide { static class Plugin { public static int MineFloor(int item) { return item == 1100 ? 8 : 0; } } }
+
 static class Test
 {
     const int Wheat = 11, Corn = 12, Fish = 13, Rock = 14;
@@ -391,6 +393,7 @@ static class Test
         Is(Read(rock).Contains("<b>Keep:</b> 30"), true, "and how many to keep");
         // A lasting key for floors 21 to 30: ten gates and the treasure room's.
         foreach (var gate in new[] { "21", "22", "30A" }) GameSave.Instance.world.Add("minesUnlock" + gate);
+        Is(Read(Icon(1100)).Contains("<b>Most in the mines:</b> floor 8 of those open to you"), true, "where an ore is, as Quest Guide knows");
         Is(Read(Icon(1253)).Contains("<b>Mine gates:</b> 8 still to open for good, floors 21 to 30"), true, "how many of a key");
         ChestTerminal.Plugin.spare = null;
         Tick(2);

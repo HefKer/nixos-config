@@ -9,10 +9,13 @@ namespace FarmRounds
 {
     enum Kind { Ripe, Dry, Fruit, Machine, Craft, Hungry, Unpetted, Tree }
 
+    struct Place { internal string Scene; internal float X, Y; }
+
     // One kind of work on one farm, and where the first of it is.
     class Job
     {
         static readonly string[] one = { "ripe crop", "dry crop", "tree with fruit", "full machine", "finished station", "hungry animal", "animal to pet", "full-grown tree" };
+        static readonly string[] what = { "Harvest", "Water", "Pick the fruit", "Empty the machine", "Take what is finished", "Feed", "Pet", "Chop" };
         static readonly string[] many = { "ripe crops", "dry crops", "trees with fruit", "full machines", "finished stations", "hungry animals", "animals to pet", "full-grown trees" };
 
         internal Kind Kind;
@@ -22,8 +25,11 @@ namespace FarmRounds
         internal int Item;
         internal string Scene;
         internal float X, Y;
+        // All of them.
+        internal readonly List<Place> Places = new List<Place>();
 
         internal string Text { get { return Say(Kind, Amount); } }
+        internal string ToDo { get { return what[(int)Kind] + (Amount > 1 ? ", " + Amount + " to go" : ""); } }
         internal string Heading { get { return Farm.Name + ": " + many[(int)Kind]; } }
         internal static string Say(Kind kind, int amount) { return amount + " " + (amount == 1 ? one : many)[(int)kind]; }
     }
@@ -32,8 +38,10 @@ namespace FarmRounds
     static class Chores
     {
         const int BeeBox = 9360, FullGrown = 6;
+        // Things looked at in one go.
+        const int AtOnce = 250;
 
-        // Fills `jobs`, and by crop how many are in the ground and the days until the first is ripe. Stops after each area.
+        // Fills `jobs`, and by crop how many are in the ground and the days until the first is ripe. Stops now and then, so no frame takes long.
         internal static IEnumerable<bool> Count(List<Job> jobs, Dictionary<int, int[]> growing)
         {
             var world = SingletonBehaviour<GameSave>.Instance.CurrentWorld;
@@ -45,8 +53,7 @@ namespace FarmRounds
                 if (!SceneSettingsManager.Instance.sceneDictionary.TryGetValue(index, out scene) || !scene || !world.Decorations.TryGetValue(index, out places)) continue;
                 var farm = Farm.Of(scene.sceneName);
                 if (farm == null) continue;
-                Area(jobs, growing, farm, scene.sceneName, index, places.Values);
-                yield return true;
+                foreach (var pause in Area(jobs, growing, farm, scene.sceneName, index, places.Values.ToList())) yield return pause;
             }
             foreach (var animal in SingletonBehaviour<NPCManager>.Instance.animals.Values)
             {
@@ -59,13 +66,15 @@ namespace FarmRounds
             }
         }
 
-        static void Area(List<Job> jobs, Dictionary<int, int[]> growing, Farm farm, string scene, short index, IEnumerable<DecorationPositionData> places)
+        static IEnumerable<bool> Area(List<Job> jobs, Dictionary<int, int[]> growing, Farm farm, string scene, short index, List<DecorationPositionData> places)
         {
             var known = SingletonBehaviour<ItemInfoDatabase>.Instance;
             var flowers = new List<DecorationPositionData>();
             var bees = false;
+            var looked = 0;
             foreach (var place in places)
             {
+                if (++looked % AtOnce == 0) yield return true;
                 // A thing's other tiles.
                 if (place.id <= 0) continue;
                 Kind? kind = null;
@@ -100,6 +109,7 @@ namespace FarmRounds
             }
             // Grown flowers beside bee boxes stay for the bees.
             if (!bees) foreach (var place in flowers) Add(jobs, Kind.Ripe, farm, scene, place);
+            yield return true;
         }
 
         static void Add(List<Job> jobs, Kind kind, Farm farm, string scene, DecorationPositionData place) { Add(jobs, kind, farm, scene, place.x / 6f, place.y / 6f * 1.4142135f, place.id); }
@@ -109,6 +119,7 @@ namespace FarmRounds
             var job = jobs.Find(j => j.Kind == kind && j.Farm == farm);
             if (job == null) jobs.Add(job = new Job { Kind = kind, Farm = farm, Scene = scene, X = x, Y = y, Item = item });
             job.Amount++;
+            job.Places.Add(new Place { Scene = scene, X = x, Y = y });
         }
 
         static Kind? Look(DecorationPositionData place, CropInfo crop, short index)

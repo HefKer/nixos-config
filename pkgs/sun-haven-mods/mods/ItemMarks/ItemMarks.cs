@@ -53,6 +53,7 @@ namespace ItemMarks
         static Func<HashSet<int>> overstocked;
         // What better gear and stations still take.
         static Func<Dictionary<int, int>> gearNeeds;
+        static Func<int, int> mineFloor;
         static Func<int, string> keepLine, kindLine, dishLine;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
@@ -72,6 +73,7 @@ namespace ItemMarks
             spare = new HashSet<int>();
             overstocked = null;
             gearNeeds = null;
+            mineFloor = null;
             keepLine = null;
             kindLine = null;
             dishLine = null;
@@ -200,6 +202,8 @@ namespace ItemMarks
             {
                 var closed = Gates.Closed(item.ID());
                 if (closed > 0) lines.Add("<b>Mine gates:</b> " + closed + " still to open for good, " + Gates.Floors(item.ID()));
+                var floor = mineFloor == null ? 0 : mineFloor(item.ID());
+                if (floor > 0) lines.Add("<b>Most in the mines:</b> floor " + floor + " of those open to you");
             });
             var heart = icon ? icon.transform.Find(FoodMark) : null;
             if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> lasting bonus");
@@ -245,6 +249,7 @@ namespace ItemMarks
                 if (!lookedForOthers)
                 {
                     likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
+                    mineFloor = Others.Find<Func<int, int>>("QuestGuide.Plugin", "MineFloor");
                     gearNeeds = Others.Find<Func<Dictionary<int, int>>>("ChestTerminal.Plugin", "GearNeeds");
                     overstocked = Others.Find<Func<HashSet<int>>>("ChestTerminal.Plugin", "Overstocked");
                     keepLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KeepLine");

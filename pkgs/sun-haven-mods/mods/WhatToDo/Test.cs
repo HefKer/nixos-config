@@ -33,10 +33,15 @@ namespace FarmRounds
         internal static List<string> leaving = new List<string>();
         public static List<string[]> Jobs() { return jobs; }
         public static List<string> Leaving() { return leaving; }
+        internal static List<string[]> farms = new List<string[]>();
+        internal static string started;
+        internal static bool can = true;
+        public static List<string[]> FarmsToDo() { return farms; }
+        public static bool StartRound(string farm) { started = farm; return can; }
     }
 }
 
-namespace GiftNotes { static class Plugin { internal static List<string[]> today = new List<string[]>(); public static List<string[]> Today() { return today; } } }
+namespace GiftNotes { static class Plugin { internal static List<string[]> today = new List<string[]>(); public static List<string[]> Today() { return today; } internal static string[] round; internal static bool started; public static string[] GiftRound() { return round; } public static bool StartRound() { return started = true; } } }
 namespace ChestTerminal { static class Plugin { internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } internal static string[] earned; public static string[] Earnings() { return earned; } } }
 namespace ItemMarks { static class Plugin { internal static Dictionary<int, int> wants; public static Dictionary<int, int> MuseumWants() { return wants; } } }
 namespace CraftingBook
@@ -134,6 +139,9 @@ static class Test
         FarmRounds.Plugin.jobs = new List<string[]>();
         FarmRounds.Plugin.leaving.Clear();
         GiftNotes.Plugin.today.Clear();
+        GiftNotes.Plugin.round = null;
+        FarmRounds.Plugin.farms.Clear();
+        FarmRounds.Plugin.can = true;
         ChestTerminal.Plugin.better.Clear();
         ChestTerminal.Plugin.earned = null;
         CraftingBook.Plugin.ideas.Clear();
@@ -392,10 +400,31 @@ static class Test
         Is(CraftingBook.Plugin.opened, "Recipe 1203 x600", "started from here");
     }
 
+    static void GoingRound()
+    {
+        World();
+        FarmRounds.Plugin.farms.Add(new[] { "Sun Haven", "3 ripe crops, 2 dry crops", "" });
+        GiftNotes.Plugin.round = new[] { "4", "3", "on" };
+        Open();
+        Is(Said, "- Farms (1)\nDo all of Sun Haven: Leads you from one to the next, nearest first: 3 ripe crops, 2 dry crops. [Start]\n- Gifts (1)\nGift round, 4 people: Leads you past everyone without a gift today, nearest first. You have something they like for 3. [Stop]", "both rounds");
+        Press("Gift round", "Do");
+        Is(GiftNotes.Plugin.started && Window != null, true, "stopping one leaves the page open");
+        FarmRounds.Plugin.can = false;
+        Press("Do all", "Do");
+        Is(Window != null, true, "nothing to show it on");
+        FarmRounds.Plugin.can = true;
+        Press("Do all", "Do");
+        Is(FarmRounds.Plugin.started + (Window == null), "Sun HavenTrue", "and off");
+        GiftNotes.Plugin.round = new[] { "1", "1", "" };
+        Open();
+        Is(Said.Contains("Gift round"), false, "one person is no round");
+    }
+
     static int Main()
     {
         Lists();
         Idling();
+        GoingRound();
         Boards();
         Finishing();
         Breaking();
