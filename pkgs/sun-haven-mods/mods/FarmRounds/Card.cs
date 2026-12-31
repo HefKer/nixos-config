@@ -5,6 +5,7 @@ using Shared;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
+using Button = UnityEngine.UI.Button;
 
 namespace FarmRounds
 {

@@ -198,7 +198,14 @@ namespace UnityEngine
         public static bool GetKey(KeyCode key) { return shift; }
     }
 
-    public static class Time { public static float unscaledTime { get; set; } public static float fixedDeltaTime { get { return 0.02f; } } }
+    public static class Time { public static float unscaledTime { get; set; } public static float deltaTime { get; set; } public static float fixedDeltaTime { get { return 0.02f; } } }
+    public static class Mathf
+    {
+        public static float Max(float a, float b) { return System.Math.Max(a, b); }
+        public static float Min(float a, float b) { return System.Math.Min(a, b); }
+        public static float Lerp(float a, float b, float t) { return a + (b - a) * t; }
+        public static int RoundToInt(float f) { return (int)System.Math.Round(f); }
+    }
     public enum FilterMode { Point, Bilinear }
     public enum TextureWrapMode { Repeat, Clamp }
 

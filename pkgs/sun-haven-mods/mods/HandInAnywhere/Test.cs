@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
+using Button = UnityEngine.UI.Button;
 using static Testing;
 
 static class Test

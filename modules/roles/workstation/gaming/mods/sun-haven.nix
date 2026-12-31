@@ -450,6 +450,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Jumping again after a dash flies, for mana.
+    dash-flight = {
+      own = "DashFlight";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Forage is picked up as you pass, without a key or a stop.
     walk-by-foraging = {
       own = "WalkByForaging";

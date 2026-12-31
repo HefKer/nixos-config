@@ -997,6 +997,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   key and no stop, with your foraging bonuses. Trees, chests and what has to be broken stay as they are:
   [`pkgs/sun-haven-mods/mods/WalkByForaging/`](pkgs/sun-haven-mods/mods/WalkByForaging/)
 
+- <a id="sun-haven-dash-flight"></a>**A Sun Haven mod that turns the mid-air dash into flight.** Jump,
+  dash, then jump once more to hover over pits and glide faster than walking, for mana by the second.
+  Again drops you:
+  [`pkgs/sun-haven-mods/mods/DashFlight/`](pkgs/sun-haven-mods/mods/DashFlight/)
+
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were
   taken, plus what their journal and the things in their home gave away, what in your bag they haven't

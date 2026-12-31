@@ -5,6 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
+using Button = UnityEngine.UI.Button;
 using ZeroFormatter;
 using static Testing;
 using Object = UnityEngine.Object;

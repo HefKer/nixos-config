@@ -44,6 +44,8 @@ namespace Wish
         public static bool SceneTransitioning { get; set; }
         public static bool Multiplayer { get; set; }
         public static bool Host { get; set; } = true;
+        public float ground;
+        public float Depth(Vector2 position, bool tileMapsOnly = false) { return ground; }
         // What was put down, and ground where nothing fits.
         public List<Decoration> placed = new List<Decoration>();
         public HashSet<Vector3Int> blocked = new HashSet<Vector3Int>();
@@ -57,8 +59,79 @@ namespace Wish
         }
     }
 
+    public class FloatRef { public float value; }
+    public enum Button { Swing, Jump }
+    public class PlayerInput
+    {
+        public static Button? down;
+        public static bool GetButtonDown(Button button, bool ignoreAllowInput = false) { return down == button; }
+    }
+
+    public class EntityMovement : MonoBehaviour
+    {
+        private float _currentHeight, _currentJumpPower;
+        private bool _jumping;
+        public float JumpHeight { get { return _currentHeight; } }
+        public void LateUpdate()
+        {
+            if (!_jumping) return;
+            _currentHeight += _currentJumpPower * Time.deltaTime;
+            _currentJumpPower -= Time.deltaTime * 24f;
+        }
+        public void Jump(float multiplier = 1f)
+        {
+            _currentJumpPower = _currentJumpPower != 0f ? Mathf.Lerp(_currentJumpPower, 7f * multiplier, 0.7f) : 7f * multiplier;
+            _jumping = true;
+        }
+        public void StopJump() { _currentJumpPower = _currentHeight = 0f; _jumping = false; }
+    }
+
     public class Player : MonoBehaviour
     {
+        private EntityMovement _movement = new EntityMovement();
+        private float _currentDepth;
+        public HashSet<FloatRef> moveSpeedMultipliers = new HashSet<FloatRef>();
+        public bool UniqueJump;
+        public bool Grounded { get; set; } = true;
+        public bool InJumpZone { get; set; }
+        public bool Petting { get { return false; } }
+        public bool Pathing { get; set; }
+        public int AirSkipsUsed { get; set; }
+        public int MaxAirSkips { get; set; } = 1;
+        public float Mana { get; set; }
+        public void UseMana(float mana) { Mana -= mana; }
+        // Jumping, dashing and landing. Less is higher.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void LateUpdate()
+        {
+            var ground = GameManager.Instance ? GameManager.Instance.Depth(transform.position) : 0f;
+            var p = transform.position;
+            var z = _currentDepth - _movement.JumpHeight;
+            if (ground < z)
+            {
+                _movement.StopJump();
+                Grounded = true;
+                z = ground;
+            }
+            if (Grounded)
+            {
+                _currentDepth = ground;
+                AirSkipsUsed = 0;
+            }
+            transform.position = new Vector3(p.x, p.y, z);
+            if (ground - 0.25f > z && AirSkipsUsed < MaxAirSkips + (GameSave.Exploration.GetNode("Exploration10a") ? 1 : 0) && PlayerInput.GetButtonDown(Button.Jump) && Mana >= 5f)
+            {
+                _movement.Jump(0.75f);
+                UseMana(5f);
+                AirSkipsUsed++;
+            }
+            if (Grounded && PlayerInput.GetButtonDown(Button.Jump))
+            {
+                _movement.Jump();
+                Grounded = false;
+            }
+            _movement.LateUpdate();
+        }
         public static Player Instance;
         public Direction facingDirection;
         public Cart MineCart { get; set; }
@@ -730,7 +803,7 @@ namespace Wish
         public TextMeshProUGUI titleText = new TextMeshProUGUI();
         public SunHavenInputField sortByInput = new SunHavenInputField();
         public Slider screenProgressSlider = new Slider();
-        public Button cancelButton = new Button();
+        public UnityEngine.UI.Button cancelButton = new UnityEngine.UI.Button();
         public List<ItemImage> craftingQueueImages = new List<ItemImage> { new ItemImage(), new ItemImage() };
         public Toggle sortUseNearbyChests = new Toggle { targetGraphic = new Image(), graphic = new Image() };
         public Transform craftingPane;
@@ -757,7 +830,7 @@ namespace Wish
             var panel = Part("ScrollPanel", frame);
             craftingPane = Part("Content", Part("Scroll View", panel, new ScrollRect()));
             Part("Title_Text", Part("Title", panel), titleText);
-            Part("ExitButton (1)", frame, new Button());
+            Part("ExitButton (1)", frame, new UnityEngine.UI.Button());
             Part("ProgressStack", frame);
             screenProgressSlider.gameObject.name = "Bar";
             Vector2 at = new Vector2(0f, -35.5f);
@@ -1190,7 +1263,7 @@ namespace Wish
     public class CraftingPanel : MonoBehaviour
     {
         public ItemImage input1Image = new ItemImage(), input2Image = new ItemImage(), input3Image = new ItemImage(), outputImage = new ItemImage();
-        public Button buyButton = new Button(), buy5Button = new Button(), buy20Button = new Button();
+        public UnityEngine.UI.Button buyButton = new UnityEngine.UI.Button(), buy5Button = new UnityEngine.UI.Button(), buy20Button = new UnityEngine.UI.Button();
         public TextMeshProUGUI buyButtonTMP = new TextMeshProUGUI { font = new TMP_FontAsset() }, buy5ButtonTMP = new TextMeshProUGUI(), buy20ButtonTMP = new TextMeshProUGUI(), outputTMP = new TextMeshProUGUI(), craftTimeTMP = new TextMeshProUGUI();
         public CraftingPanel()
         {

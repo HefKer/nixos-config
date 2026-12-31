@@ -9,6 +9,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
+using Button = UnityEngine.UI.Button;
 
 namespace ChestTerminal
 {

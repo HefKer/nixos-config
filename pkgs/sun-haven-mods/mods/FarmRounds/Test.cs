@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using Wish;
+using Button = UnityEngine.UI.Button;
 using static Testing;
 
 // Stand in for the other mods, found by name.
