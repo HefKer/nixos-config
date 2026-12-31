@@ -126,6 +126,9 @@ namespace Shared
             Pane = Twin(like.craftingPane, from, copy.transform);
             Search = Twin(like.sortByInput, from, copy.transform);
             var heading = Twin(like.titleText, from, copy.transform);
+            // It would write the station's name back once the window opens.
+            var translator = heading.GetComponent("Localize");
+            if (translator) UnityEngine.Object.DestroyImmediate(translator);
             heading.text = title;
             Note = Search.transform.parent.parent;
             Frame = Note.parent;
@@ -213,6 +216,8 @@ namespace Shared
         {
             foreach (var part in new Component[] { row.buyButton, row.buy5Button, row.buy20Button, row.input1Image, row.input2Image, row.input3Image }) part.gameObject.SetActive(false);
             Timer(row, body, false);
+            var back = body.GetComponent<Image>();
+            if (back) Vanilla.Paper(back);
         }
 
         internal void Picture(ItemImage image, int id, string text, int amount, bool lacking)

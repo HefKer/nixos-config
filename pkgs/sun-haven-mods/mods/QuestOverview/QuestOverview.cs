@@ -108,7 +108,7 @@ namespace QuestOverview
             var rect = text.GetComponent<RectTransform>();
             rect.anchorMax = above.anchorMax;
             text.alignment = TextAlignmentOptions.Center;
-            text.overflowMode = TextOverflowModes.Ellipsis;
+            Vanilla.Cut(text);
             above.anchoredPosition = new Vector2(at.x, at.y + 4.5f);
             return text.transform;
         }

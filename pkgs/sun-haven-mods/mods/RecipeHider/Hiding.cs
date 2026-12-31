@@ -23,6 +23,8 @@ namespace RecipeHider
         static HashSet<string> stations = new HashSet<string>();
         static HashSet<int> asked = new HashSet<int>();
         static List<ToolRank> tools = new List<ToolRank>();
+        // The best the player has for each place it is worn.
+        static Dictionary<string, float> worn = new Dictionary<string, float>();
 
         internal static void Start()
         {
@@ -41,6 +43,7 @@ namespace RecipeHider
             placed = Farm.Placed();
             stations = new HashSet<string>(Recipes.Stations.Where(s => Has(s.Key)).Select(s => s.Value));
             tools = Recipes.Tools.Where(t => Has(t.Key)).Select(t => t.Value).ToList();
+            worn = Recipes.Gear.Where(g => Has(g.Key)).GroupBy(g => g.Value.Slot).ToDictionary(g => g.Key, g => g.Max(i => i.Value.Good));
             asked = new HashSet<int>(Player.Instance.QuestList.questLog.Values.Select(q => q.quest.questAsset).Where(q => q && q.itemRequirements != null)
                 .SelectMany(q => q.itemRequirements).Where(r => r != null && r.items2 != null).SelectMany(r => r.items2).Select(i => i.id));
         }
@@ -66,6 +69,7 @@ namespace RecipeHider
                     string name;
                     return Plugin.Stations.Value && (Recipes.Stations.TryGetValue(craft.Output, out name) ? stations.Contains(name) : Has(craft.Output));
                 case "tool": return Plugin.Tools.Value && (Has(craft.Output) || Beaten(craft.Output) && !LeadsOn(craft.Output));
+                case "gear": return Plugin.Gear.Value && (Has(craft.Output) || Beaten(craft.Output) && !LeadsOn(craft.Output));
                 case "furniture": return Plugin.Furniture.Value && Has(craft.Output);
                 default: return false;
             }
@@ -73,15 +77,20 @@ namespace RecipeHider
 
         static bool Beaten(int tool)
         {
+            Gear gear;
+            float best;
+            if (Recipes.Gear.TryGetValue(tool, out gear)) return worn.TryGetValue(gear.Slot, out best) && best > gear.Good;
             ToolRank rank;
             return Recipes.Tools.TryGetValue(tool, out rank) && rank.Beaten(tools);
         }
 
-        // Something still worth making takes it, at a station the player has.
+        // Something still worth making takes it, at a station the player has. A decoration only counts once the player is after it: a weapons rack takes a copper axe.
         static bool LeadsOn(int tool)
         {
-            return Recipes.All.Any(c => c.Needs.Any(n => n.Key == tool) && !(c.Kind == "tool" && (Has(c.Output) || Beaten(c.Output))) && c.Stations.Any(s => stations.Contains(Recipes.Stations[s])) && c.Unlocked);
+            return Recipes.All.Any(c => c.Needs.Any(n => n.Key == tool) && (c.Kind != "furniture" || IsTracked(c.Name)) && !((c.Kind == "tool" || c.Kind == "gear") && (Has(c.Output) || Beaten(c.Output) || Recipes.Outdone(c.Output, Makeable, Has))) && Makeable(c));
         }
+
+        static bool Makeable(Craft craft) { return craft.Stations.Any(s => stations.Contains(Recipes.Stations[s])) && craft.Unlocked; }
 
         internal static void Set(string recipe, bool hide)
         {

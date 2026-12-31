@@ -169,11 +169,11 @@ namespace FarmRounds
             });
         }
 
-        // For What To Do: heading, text, farm, area, x, y and an item to show, null before the first count. And what goes out of season.
+        // For What To Do: heading, text, farm, area, x, y, an item to show and the kind of work, null before the first count. And what goes out of season.
         public static List<string[]> Jobs()
         {
             if (parts.Off(Rounds) || !known) return null;
-            return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString() }).ToList();
+            return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString(), j.Kind.ToString() }).ToList();
         }
 
         public static List<string> Leaving() { return parts.Off(Last) ? new List<string>() : new List<string>(leaving); }

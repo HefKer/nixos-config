@@ -193,6 +193,8 @@ namespace CraftingBook
             return live.Count > 0 ? live : can.Where(b => !ReferenceEquals(b.Place, null)).ToList();
         }
 
+        internal static bool Reached(Craft craft) { return For(craft).Count > 0; }
+
         // Hands over a table that knows the recipe, to ask it things. Never when there is none to craft at from here.
         internal static void Ask(Craft craft, Action<CraftingTable, Recipe> tell)
         {

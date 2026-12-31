@@ -166,7 +166,7 @@ namespace GiftNotes
             if (open && !owned)
             {
                 var text = Vanilla.Label(OwnedName, panel.transform, middle, new Vector2(52f, -48f), new Vector2(76f, 14f), panel.npcNameTMP, 11f);
-                text.overflowMode = TextOverflowModes.Ellipsis;
+                Vanilla.Cut(text);
                 text.alignment = TextAlignmentOptions.MidlineLeft;
                 owned = text.transform;
             }

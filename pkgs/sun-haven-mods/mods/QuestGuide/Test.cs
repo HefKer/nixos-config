@@ -240,6 +240,14 @@ static class Test
         QuestGuide.Plugin.Lead("Anvil", "Craft it here", null, "Hospital", 90f, 60f);
         QuestGuide.Plugin.Lead("Anvil", "Craft it here", null, "Hospital", 90f, 60f);
         Is(Tick(), null, "the same again stops it");
+
+        ItemInfoDatabase.Instance.allItemSellInfos[1100] = new ItemSellInfo { name = "Copper Ore" };
+        Player.Instance.Inventory.held[1100] = 2;
+        Is(QuestGuide.Plugin.Fetch(1100, 5), true, "to where an item comes from");
+        Is(Tick().StartsWith("Mine Copper Ore, floors 1 to 38 of the mines"), true, "said how");
+        Player.Instance.Inventory.held[1100] = 7;
+        Is(Tick(), null, "until there is enough");
+        Is(QuestGuide.Plugin.Fetch(1, 5), false, "not when nobody knows");
     }
 
     // As Track Anything makes them.

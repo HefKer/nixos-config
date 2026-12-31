@@ -102,13 +102,39 @@ static class Test
         Hold(AdamantPick, 1);
         Is(Listed.Contains("Iron Pickaxe"), false, "a better one");
         Place(2, MonsterAnvil);
-        Is(Listed.Contains("Iron Pickaxe"), true, "unless a station here makes something of it");
+        Is(Listed.Contains("Iron Pickaxe"), false, "no use enhancing it next to the better one");
+        Hold(AdamantPick, 0);
         Hold(EnhancedIron, 1);
         Is(Listed.Contains("Iron Pickaxe"), false, "that one made too");
         Place(2, ManaAnvil);
-        Is(Listed.Contains("Iron Pickaxe"), true, "the enchanted one takes another");
+        Is(Listed.Contains("Iron Pickaxe"), true, "unless a station here makes the best yet of it");
+        Hold(EnhancedIron, 0);
         Hold(3126, 1);
         Is(Listed.Contains("Iron Pickaxe"), false, "the best makes them all useless");
+    }
+
+    static void AxesAndArms()
+    {
+        const string CopperAxe = "Recipe 3300 - Copper Axe", CopperSword = "Recipe 4000 - Copper Sword";
+        World();
+        Hold(3303, 1);
+        RecipeHider.Plugin.Recount();
+        Is(RecipeHider.Plugin.Hides(CopperAxe), true, "a copper axe next to an adamant one");
+        Place(2, 10703);
+        RecipeHider.Plugin.Recount();
+        Is(RecipeHider.Plugin.Hides(CopperAxe), true, "though a weapons rack to look at takes one");
+        Player.Instance.QuestList.Add("TrackAnything recipe Recipe 26068 - Weapons Rack", new Quest());
+        RecipeHider.Plugin.Recount();
+        Is(RecipeHider.Plugin.Hides(CopperAxe), false, "unless the player is after that");
+        Player.Instance.QuestList = new QuestList();
+        Place(2, ManaAnvil);
+        Place(2, MonsterAnvil);
+        RecipeHider.Plugin.Recount();
+        Is(RecipeHider.Plugin.Hides(CopperAxe), true, "even with the anvils that would enchant it");
+        Is(RecipeHider.Plugin.Hides(CopperSword), false, "no sword yet");
+        Hold(4002, 1);
+        RecipeHider.Plugin.Recount();
+        Is(RecipeHider.Plugin.Hides(CopperSword), true, "a better sword");
     }
 
     static void ByHand()
@@ -182,6 +208,7 @@ static class Test
     {
         ByItself();
         ByTool();
+        AxesAndArms();
         ByHand();
         Order();
         Breaking();

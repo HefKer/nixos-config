@@ -25,7 +25,7 @@ namespace RecipeHider
         const string Lists = "hiding recipes";
 
         static Parts parts;
-        internal static ConfigEntry<bool> Stations, Tools, Furniture;
+        internal static ConfigEntry<bool> Stations, Tools, Gear, Furniture;
         static ConfigEntry<bool> order;
         static FieldInfo recipes, gameOrder, tableUi, tablePanels;
         static bool showHidden;
@@ -36,6 +36,7 @@ namespace RecipeHider
             showHidden = false;
             Stations = Config.Bind("Hide by itself", "Stations I have", true, "A station you have, placed on a farm, in a chest or in your bag, isn't offered again.");
             Tools = Config.Bind("Hide by itself", "Tools I have as good or better", true, "A tool isn't offered once you have it or a better one, unless something worth making takes it.");
+            Gear = Config.Bind("Hide by itself", "Weapons and armor I have better", true, "A weapon or a piece of armor isn't offered once you have it or one with more defense, for weapons of a higher level, unless something worth making takes it.");
             Furniture = Config.Bind("Hide by itself", "Furniture I have", true, "Furniture you have one of isn't offered again.");
             order = Config.Bind("Order", "Tracked and makeable first", true, "Recipes you track come first, then what you can make now. The game's own sorting, once picked, comes before this.");
             parts.Start(Lists, () =>

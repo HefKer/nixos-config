@@ -1,6 +1,7 @@
 // What the mods and BepInEx use of Unity. The game's own UnityEngine.dll forwards these types to its modules.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace UnityEngine
 {
@@ -53,6 +54,7 @@ namespace UnityEngine
         public HideFlags hideFlags { get; set; }
         public bool destroyed;
         public static implicit operator bool(Object o) { return !ReferenceEquals(o, null) && !o.destroyed; }
+        public static void DestroyImmediate(Object o) { o.destroyed = true; }
         public static void Destroy(Object o) { o.destroyed = true; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object
         {
@@ -126,6 +128,7 @@ namespace UnityEngine
         public Transform transform { get { return gameObject.transform; } }
         public Dictionary<Type, object> components { get { return gameObject.components; } }
         public T GetComponent<T>() { return gameObject.GetComponent<T>(); }
+        public Component GetComponent(string type) { return (Component)components.Where(c => c.Key.Name == type).Select(c => c.Value).FirstOrDefault(); }
         public T GetComponentInParent<T>()
         {
             for (var at = transform; at != null; at = at.parent) if (at.GetComponent<T>() != null) return at.GetComponent<T>();

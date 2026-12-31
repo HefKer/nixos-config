@@ -224,7 +224,7 @@ static class Test
         Put(1, Oak, new TreeSaveData { stage = 5 });
         Put(1, Oak, new TreeSaveData { stage = 6, fallen = true });
         Pass();
-        Is(string.Join("|", FarmRounds.Plugin.Jobs().Single()), "Sun Haven: full-grown trees|1 full-grown tree|Sun Haven|2PlayerFarm|1|7.071068|701", "a tree to fell");
+        Is(string.Join("|", FarmRounds.Plugin.Jobs().Single()), "Sun Haven: full-grown trees|1 full-grown tree|Sun Haven|2PlayerFarm|1|7.071068|701|Tree", "a tree to fell");
         Is(Shown(), null, "but it can wait, so not on the card");
         Put(1, Wheat, Planted(6));
         Pass();

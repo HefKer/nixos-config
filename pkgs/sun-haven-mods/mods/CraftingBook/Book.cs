@@ -24,6 +24,10 @@ namespace CraftingBook
         static Transform sortButton, groupButton, worksButton;
         // Shows what the stations are making in place of the recipes.
         static bool works;
+        // Shows what this recipe lacks in place of the list, for making it so many times.
+        static Craft goal;
+        static int times = 1;
+        static Func<int, int, bool> fetch;
         static List<Job> jobs = new List<Job>();
         static readonly List<KeyValuePair<Job, TextMeshProUGUI>> clocks = new List<KeyValuePair<Job, TextMeshProUGUI>>();
         static float countAt;
@@ -45,27 +49,32 @@ namespace CraftingBook
             refillAt = 0f;
             makeable = tracked = uneaten = hidden = lookedForHider = works = false;
             folded.Clear();
+            goal = null;
+            times = 1;
         }
 
         internal static bool IsOpen { get { return sheet != null && sheet.IsOpen; } }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal static void Open(string words = "", bool making = false)
+        internal static void Open(string words = "", bool making = false, string parts = null)
         {
-            sheet.Open(Build, () => Show(words, making));
+            sheet.Open(Build, () => Show(words, making, parts));
         }
 
-        static void Show(string words, bool making)
+        static void Show(string words, bool making, string parts)
         {
             sheet.Search.SetTextWithoutNotify(words);
             works = making;
             Known.Look();
+            goal = parts == null ? null : Known.Crafts.Find(c => c.Name == parts);
+            times = 1;
             if (!lookedForHider)
             {
                 hides = Others.Find<Func<string, bool>>("RecipeHider.Plugin", "Hides");
                 heart = Others.Find<Action<Transform, bool>>("ItemMarks.Plugin", "Heart");
                 tracks = Others.Find<Func<string, bool>>("TrackAnything.Plugin", "Tracks");
                 track = Others.Find<Action<string, string, Dictionary<int, int>, string, string, float, float>>("TrackAnything.Plugin", "Track");
+                fetch = Others.Find<Func<int, int, bool>>("QuestGuide.Plugin", "Fetch");
                 recount = Others.Find<Action>("RecipeHider.Plugin", "Recount");
             }
             lookedForHider = true;
@@ -101,11 +110,25 @@ namespace CraftingBook
             });
             groupButton = sheet.Below("Group", 38f, 92f, () =>
             {
+                if (goal != null)
+                {
+                    times = times == 1 ? 5 : times == 5 ? 20 : 1;
+                    Fill();
+                    return;
+                }
                 Plugin.Group.Value = (Grouping)(((int)Plugin.Group.Value + 1) % 3);
                 Refill();
             });
             worksButton = sheet.Below("Works", 146f, 118f, () =>
             {
+                if (goal != null)
+                {
+                    // Back to the list as it was.
+                    goal = null;
+                    Fill();
+                    sheet.ToTop();
+                    return;
+                }
                 works = !works;
                 sheet.Search.SetTextWithoutNotify("");
                 Refill();
@@ -129,13 +152,19 @@ namespace CraftingBook
                 refillAt = 0f;
                 // A search is for recipes.
                 works = false;
+                goal = null;
                 Refill();
             }
             if (Time.unscaledTime < countAt) return;
             var before = Signs();
             Count();
-            if (works && Signs() != before) Fill();
-            else if (works) Clocks();
+            if (!works && goal == null) return;
+            if (Signs() == before) Clocks();
+            else
+            {
+                Known.Look();
+                Fill();
+            }
         }
 
         static string Signs() { return string.Join(",", jobs.Select(j => j.Key + j.Amount).ToArray()); }
@@ -145,7 +174,7 @@ namespace CraftingBook
             countAt = Time.unscaledTime + 1f;
             jobs = Benches.Jobs();
             var done = jobs.Count(j => j.Done);
-            Text(worksButton).text = works ? "Back to recipes" : done > 0 ? "<color=" + Vanilla.Green + ">Done: " + done + "</color>" + (jobs.Count > done ? ", making " + (jobs.Count - done) : "") : jobs.Count > 0 ? "Making " + jobs.Count : "Nothing in the works";
+            Text(worksButton).text = works || goal != null ? "Back to recipes" : done > 0 ? "<color=" + Vanilla.Green + ">Done: " + done + "</color>" + (jobs.Count > done ? ", making " + (jobs.Count - done) : "") : jobs.Count > 0 ? "Making " + jobs.Count : "Nothing in the works";
         }
 
         static void Clocks()
@@ -176,9 +205,15 @@ namespace CraftingBook
         {
             sheet.Clear();
             Text(sortButton).text = "Sort: " + new[] { "makeable first", "name", "price", "rarity", "game's order" }[(int)Plugin.Sort.Value];
-            Text(groupButton).text = "Group: " + new[] { "kind", "station", "none" }[(int)Plugin.Group.Value];
+            sortButton.gameObject.SetActive(goal == null);
+            Text(groupButton).text = goal != null ? "Crafts: " + times : "Group: " + new[] { "kind", "station", "none" }[(int)Plugin.Group.Value];
             Count();
             clocks.Clear();
+            if (goal != null)
+            {
+                Parts();
+                return;
+            }
             if (works)
             {
                 Works();
@@ -223,6 +258,52 @@ namespace CraftingBook
             foreach (var job in jobs) Row(job);
         }
 
+        // The goal, what is on its way to it, what to make first and what to gather.
+        static void Parts()
+        {
+            var steps = new Steps(goal, times, jobs);
+            Row(goal, times);
+            var soon = jobs.Where(j => steps.Coming.Contains(j.Item)).ToList();
+            if (soon.Count > 0) Bar("On its way (" + soon.Count + ")", () => { });
+            foreach (var job in soon) Row(job);
+            if (steps.Make.Count > 0) Bar("To make first (" + steps.Make.Count + ")", () => { });
+            var can = steps.Make.Where(s => s.Can > 0).ToList();
+            if (can.Count > 1) Bar("Make all that can be made now", () => { foreach (var step in can) Make(step.Craft, step.Can); });
+            foreach (var step in steps.Make) Row(step.Craft, step.Times);
+            if (steps.Gather.Count > 0) Bar("To gather (" + steps.Gather.Count + ")", () => { });
+            foreach (var want in steps.Gather) Row(want);
+            if (soon.Count + steps.Make.Count + steps.Gather.Count == 0) Bar("You have everything it takes", () => { });
+        }
+
+        static void Row(Want want)
+        {
+            Transform body;
+            var row = Row("Gather " + want.Item, want.Item, 1, out body);
+            Sheet.Plain(row, body);
+            var more = want.Needs - want.Have;
+            var what = Vanilla.Label("Where", body, middle, new Vector2(18f, 0f), new Vector2(124f, 26f), row.buyButtonTMP, 11f);
+            what.alignment = TextAlignmentOptions.Center;
+            what.color = Color.white;
+            what.text = "You have " + want.Have.ToString("N0") + " of " + want.Needs.ToString("N0") + "\nfor " + (want.For.Count > 2 ? want.For.Count + " things here" : string.Join(" and ", want.For.ToArray()));
+            Vanilla.Cut(what, 3);
+            // Money comes from everywhere.
+            if (fetch == null || want.Item >= 60000 && want.Item <= 60002) return;
+            Text(Vanilla.Button("Guide", body, middle, new Vector2(126f, 0f), new Vector2(60f, 20f), row.buyButtonTMP, 11f, () => Plugin.Try(() =>
+            {
+                // Its card only shows once the window is gone.
+                if (fetch(want.Item, more)) UIHandler.Instance.CloseExternalUI();
+                else Plugin.Say("No place known for " + Known.Name(want.Item));
+            }))).text = "Guide me";
+        }
+
+        static void ShowParts(Craft craft)
+        {
+            goal = craft;
+            times = 1;
+            Fill();
+            sheet.ToTop();
+        }
+
         static void Take(Job job)
         {
             Benches.Take(job, () => Plugin.Try(() =>
@@ -258,10 +339,11 @@ namespace CraftingBook
             }
         }
 
-        static void Row(Craft craft)
+        // With `whole` above zero for that many at once, and a single button for them.
+        static void Row(Craft craft, int whole = 0)
         {
             Transform body;
-            var row = Row(craft.Name, craft.Output, craft.Amount, out body);
+            var row = Row(craft.Name, craft.Output, craft.Amount * Math.Max(1, whole), out body);
             var buttons = new[] { row.buyButton, row.buy5Button, row.buy20Button };
             foreach (var button in buttons) button.gameObject.SetActive(false);
             Sheet.Timer(row, body, false);
@@ -276,9 +358,10 @@ namespace CraftingBook
                     inputs[i].CanHover = false;
                     continue;
                 }
-                var takes = craft.Takes(craft.Needs[i]);
+                var takes = craft.Takes(craft.Needs[i]) * Math.Max(1, whole);
                 var have = Known.Have(craft.Needs[i].Key);
                 sheet.Picture(inputs[i], craft.Needs[i].Key, have.ToString("N0") + "/" + takes.ToString("N0"), takes, have < takes);
+                if (whole == 0) inputs[i].onPointerDown = () => Plugin.Try(() => ShowParts(craft));
             }
             var station = Known.At(craft);
             // Under the name, where a station's own list has nothing.
@@ -303,7 +386,20 @@ namespace CraftingBook
                 if (!row) return;
                 go.gameObject.SetActive(false);
                 Sheet.Timer(row, body, true);
-                row.craftTimeTMP.text = Span.Text(Benches.Minutes(table, recipe));
+                row.craftTimeTMP.text = Span.Text(Benches.Minutes(table, recipe) * Math.Max(1, whole));
+                if (whole > 0)
+                {
+                    // As many as there is enough for, when not all.
+                    var most = craft.Needs.Count == 0 ? whole : Math.Min(whole, craft.Needs.Min(n => craft.Takes(n) > 0 ? Known.Have(n.Key) / craft.Takes(n) : whole));
+                    while (most > 0 && !table.CanCraft(recipe, most)) most--;
+                    Wide("Make", body, row, most == whole ? "Make " + whole * craft.Amount : most > 0 ? "Make " + most * craft.Amount + " of " + whole * craft.Amount : "Parts missing", () => Make(craft, most)).interactable = most > 0;
+                    return;
+                }
+                if (!table.CanCraft(recipe, 1) && Steps.Any(craft))
+                {
+                    Wide("Parts", body, row, "Make the parts", () => ShowParts(craft));
+                    return;
+                }
                 var texts = new[] { row.buyButtonTMP, row.buy5ButtonTMP, row.buy20ButtonTMP };
                 var amounts = new[] { 1, 5, 20 };
                 for (var i = 0; i < buttons.Length; i++)
@@ -319,6 +415,13 @@ namespace CraftingBook
                     buttons[i].onClick.AddListener(() => Plugin.Try(() => Make(craft, amount)));
                 }
             });
+        }
+
+        static Button Wide(string name, Transform body, CraftingPanel row, string text, Action click)
+        {
+            var button = Vanilla.Button(name, body, middle, new Vector2(126f, 4f), new Vector2(88f, 20f), row.buyButtonTMP, 10f, () => Plugin.Try(click));
+            Text(button).text = text;
+            return button.GetComponent<Button>();
         }
 
         static void Make(Craft craft, int amount)

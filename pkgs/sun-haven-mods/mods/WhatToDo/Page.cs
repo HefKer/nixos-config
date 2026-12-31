@@ -22,6 +22,7 @@ namespace WhatToDo
         static readonly Dictionary<string, int> more = new Dictionary<string, int>();
         static List<Task> tasks = new List<Task>();
         static HashSet<string> chosen = new HashSet<string>();
+        static TextMeshProUGUI summary;
         static string shown;
         static float lookAt;
         static bool looked;
@@ -60,12 +61,15 @@ namespace WhatToDo
         static void Build(CraftingTable table)
         {
             // Nothing to search for here.
-            sheet.Search.gameObject.SetActive(false);
+            sheet.Search.transform.parent.gameObject.SetActive(false);
+            summary = Vanilla.Label("Summary", sheet.Frame, Sheet.Middle, new Vector2(32f, 183f), new Vector2(340f, 20f), sheet.RowLike.outputTMP, 14f);
+            summary.alignment = TextAlignmentOptions.Center;
+            summary.color = Color.white;
             sheet.Heading("Show", 120f);
             for (var i = 0; i < Tasks.Sections.Length; i++)
             {
                 var section = Tasks.Sections[i];
-                sheet.Switch(section, 98f - 16f * i, on =>
+                sheet.Switch(section, 100f - 15f * i, on =>
                 {
                     Plugin.Sections[section].Value = on;
                     Fill();
@@ -88,7 +92,7 @@ namespace WhatToDo
             chosen = Tasks.Chosen();
         }
 
-        static string Signs() { return string.Join("\n", tasks.Select(t => t.Section + t.Title + t.Detail + (t.Id != null && chosen.Contains(t.Id))).ToArray()); }
+        static string Signs() { return string.Join("\n", tasks.Select(t => t.Section + t.Title + t.Detail + Added(t)).ToArray()); }
 
         static void Fill()
         {
@@ -101,6 +105,8 @@ namespace WhatToDo
         {
             shown = Signs();
             sheet.Clear();
+            var added = tasks.Count(Added);
+            summary.text = tasks.Count + (tasks.Count == 1 ? " thing" : " things") + " to do" + (added == 0 ? "" : ", " + added + " in your quests");
             var any = false;
             foreach (var section in Tasks.Sections)
             {
@@ -119,7 +125,7 @@ namespace WhatToDo
                 more.TryGetValue(name, out extra);
                 var visible = some.Take(StartOf + extra).ToList();
                 // Those in sight, so nothing unseen ends up among the quests.
-                var open = visible.Where(t => t.Toggle != null && !chosen.Contains(t.Id)).ToList();
+                var open = visible.Where(t => t.Toggle != null && !Added(t)).ToList();
                 if (open.Count > 1) Button("AddAll", bar, 138f, "Add all", () =>
                 {
                     foreach (var task in open) task.Toggle();
@@ -135,6 +141,8 @@ namespace WhatToDo
             if (!any) sheet.Bar("Nothing left to do. Go explore, or call it a day.", () => { });
         }
 
+        static bool Added(Task task) { return task.Id != null && chosen.Contains(task.Id); }
+
         static void Row(Task task)
         {
             Transform body;
@@ -145,18 +153,21 @@ namespace WhatToDo
             else row.outputImage.gameObject.SetActive(false);
             var guided = task.HasPlace && (task.Quest == null ? lead != null : guide != null);
             // Up to three buttons from the right, and the text has what they leave.
-            var x = 146f;
-            var width = 300f - 52f * new[] { task.Toggle != null, task.Act != null, guided }.Count(b => b);
-            Text("Title", body, row, 8f, 13f, width, task.Title).color = Color.white;
-            Text("Detail", body, row, -8f, 11f, width, task.Detail);
+            var x = 148f;
+            var width = 300f - 45f * new[] { task.Toggle != null, task.Act != null, guided }.Count(b => b);
+            // A recipe's name in its own look, and below it plain ink.
+            var title = Text("Title", body, 13f, 15f, width, row.outputTMP, task.Title, 1);
+            title.color = Color.white;
+            var detail = Text("Detail", body, -5f, 12f, width, row.buyButtonTMP, task.Detail, 2);
+            detail.color = Vanilla.Ink;
             if (task.Toggle != null)
             {
-                Button("Add", body, x, chosen.Contains(task.Id) ? "Remove" : "Add", () =>
+                Button("Add", body, x, Added(task) ? "Remove" : "Add", () =>
                 {
                     task.Toggle();
                     Fill();
                 });
-                x -= 52f;
+                x -= 45f;
             }
             if (task.Act != null)
             {
@@ -165,28 +176,28 @@ namespace WhatToDo
                     task.Act();
                     if (sheet.IsOpen) Fill();
                 });
-                x -= 52f;
+                x -= 45f;
             }
-            if (guided) Button("Guide", body, x, leading != null && task.Quest == null && leading() == task.Title ? "Stop" : "Guide me", () => Guide(task));
+            if (guided) Button("Guide", body, x, leading != null && task.Quest == null && leading() == task.Heading ? "Stop" : "Guide me", () => Guide(task));
         }
 
-        static TextMeshProUGUI Text(string name, Transform body, CraftingPanel row, float y, float size, float width, string text)
+        static TextMeshProUGUI Text(string name, Transform body, float y, float size, float width, TMP_Text like, string text, int lines)
         {
-            var label = Vanilla.Label(name, body, Sheet.Middle, new Vector2(-134f + width / 2f, y), new Vector2(width, 16f), row.outputTMP, size);
+            var label = Vanilla.Label(name, body, Sheet.Middle, new Vector2(-134f + width / 2f, y), new Vector2(width, 16f), like, size);
             label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            Vanilla.Cut(label, lines);
             label.text = text;
             return label;
         }
 
         static void Button(string name, Transform body, float x, string text, Action click, float height = 18f)
         {
-            Sheet.Text(Vanilla.Button(name, body, Sheet.Middle, new Vector2(x, 0f), new Vector2(50f, height), sheet.RowLike.buyButtonTMP, 10f, () => Plugin.Try(click))).text = text;
+            Sheet.Text(Vanilla.Button(name, body, Sheet.Middle, new Vector2(x, 0f), new Vector2(43f, height), sheet.RowLike.buyButtonTMP, 10f, () => Plugin.Try(click))).text = text;
         }
 
         static void Guide(Task task)
         {
-            var shows = task.Quest != null ? guide(task.Quest) : lead(task.Title, task.Detail, task.Npc, task.Scene, task.X, task.Y);
+            var shows = task.Quest != null ? guide(task.Quest) : lead(task.Heading, task.Detail, task.Npc, task.Scene, task.X, task.Y);
             if (shows) Close();
             else Plugin.Say(task.Quest != null ? "No place to point at for this quest" : "Track a quest first, so the guide has a place on the screen");
         }

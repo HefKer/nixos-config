@@ -222,7 +222,8 @@ for i, (cls, d) in sorted(items.items()):
         slot, good = use(d)[0], d["requiredLevel"]
     else:
         continue
-    if good > 0:
+    # Clothes without defense are only looks, and the first weapons take no level.
+    if good > 0 or cls == "ToolData":
         gear[slot].append(f"{i}:{good:g}")
 lines += [f"gear\t{slot}\t{','.join(some)}" for slot, some in sorted(gear.items(), key=str)]
 lines.append("loose\t" + ",".join(str(i) for i in sorted(items) if loose(i)))

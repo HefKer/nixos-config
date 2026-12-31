@@ -170,7 +170,7 @@ namespace ChestTerminal
             var text = Vanilla.Label(name, root, middle, at, size, like, fontSize);
             text.color = ink;
             text.alignment = TextAlignmentOptions.MidlineLeft;
-            text.overflowMode = TextOverflowModes.Ellipsis;
+            Vanilla.Cut(text);
             return text;
         }
 

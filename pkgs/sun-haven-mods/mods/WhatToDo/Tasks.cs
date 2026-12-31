@@ -16,6 +16,9 @@ namespace WhatToDo
     {
         // `Id` is the same for as long as it is the same thing to do.
         internal string Id, Section, Title, Detail = "";
+        // What Quest Guide calls it, for a title that counts.
+        string heading;
+        internal string Heading { get { return heading ?? Title; } set { heading = value; } }
         internal int Item;
         // Where Quest Guide leads, or the quest it follows.
         internal string Npc, Scene, Quest;
@@ -34,7 +37,7 @@ namespace WhatToDo
     {
         internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections";
         internal static readonly string[] Sections = { Now, HandIn, New, Farms, Gifts, Repairs, Gear, Rest };
-        const string Own = "todo ", FinishedStations = "finished stations";
+        const string Own = "todo ";
         const int MostNames = 3;
 
         static MethodInfo offered;
@@ -65,7 +68,7 @@ namespace WhatToDo
             upgrades = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Upgrades");
             museum = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
             showWorks = Others.Find<Action>("CraftingBook.Plugin", "ShowWorks");
-            showRecipe = Others.Find<Action<string>>("CraftingBook.Plugin", "ShowRecipe");
+            showRecipe = Others.Find<Action<string>>("CraftingBook.Plugin", "ShowParts");
             broken = Others.Find<Func<List<string[]>>>("TrackAnything.Plugin", "Broken");
             toggleRepair = Others.Find<Action<string>>("TrackAnything.Plugin", "ToggleRepair");
             trackRecipe = Others.Find<Action<string, string, Dictionary<int, int>, string, string, float, float>>("TrackAnything.Plugin", "Track");
@@ -144,11 +147,11 @@ namespace WhatToDo
             // The game keeps some quests to itself, and so does this page.
             foreach (var quest in Player.Instance.QuestList.questLog.Values.Select(q => q.quest).Where(q => !q.questAsset.hidden))
                 if (quest.questAsset.daysToDo > 0 && quest.questAsset.daysToDo - (int)quest.GetProgress("Days") <= 0)
-                    all.Add(new Task { Section = Now, Title = quest.questAsset.LocalizedQuestName, Detail = "Last day for this quest", Quest = quest.name, Item = Asks(quest.questAsset) });
-            if (Save.Mail.Count > 0) all.Add(Mine("mail", Now, "Read your mail", Save.Mail.Count + (Save.Mail.Count == 1 ? " letter" : " letters") + " in the mailbox"));
+                    all.Add(new Task { Section = Now, Title = quest.questAsset.LocalizedQuestName, Detail = "Last day for this quest!" + Left(quest) + Thank(quest.questAsset, " Then see "), Quest = quest.name, Item = Asks(quest.questAsset) });
+            if (Save.Mail.Count > 0) all.Add(Mine("mail", Now, "Read your mail", Save.Mail.Count + (Save.Mail.Count == 1 ? " letter waits" : " letters wait") + " in the mailbox on your farm."));
             // Empty until the game has set its skills up.
             var skills = Skills.skillPointsUsed.Keys.Where(Skills.AvailableSkillPoint).Select(s => s.ToString()).ToArray();
-            if (skills.Length > 0) all.Add(new Task { Section = Now, Title = "Spend your skill points", Detail = string.Join(", ", skills) });
+            if (skills.Length > 0) all.Add(new Task { Section = Now, Title = "Spend your skill points", Detail = "You have some left in " + string.Join(", ", skills) + ". Spend them in the skills tab." });
         }
 
         static int Asks(QuestAsset quest) { return quest.itemRequirements.SelectMany(r => r.items2).Select(i => i.id).FirstOrDefault(); }
@@ -163,7 +166,7 @@ namespace WhatToDo
                 if (bundle.quest.questAsset.hidden) continue;
                 // Our own have nobody to thank for them.
                 if (!far && !bundle.complete || name.StartsWith("TrackAnything ", StringComparison.Ordinal)) continue;
-                var task = new Task { Section = HandIn, Title = bundle.quest.questAsset.LocalizedQuestName, Detail = far ? "Ready, take the reward" : "Ready, ends in person", Quest = name, Item = Asks(bundle.quest.questAsset) };
+                var task = new Task { Section = HandIn, Title = bundle.quest.questAsset.LocalizedQuestName, Detail = far ? "All done. Hand it in from here and take the reward." : "All done. " + Thank(bundle.quest.questAsset, "Talk to ", "Guide me shows where it ends."), Quest = name, Item = Asks(bundle.quest.questAsset) };
                 if (far)
                 {
                     task.Do = "Hand in";
@@ -193,11 +196,11 @@ namespace WhatToDo
                     if (save.GetProgressBoolCharacter(accepted) || string.IsNullOrEmpty(save.GetProgressStringCharacter(board + "Task" + i))) continue;
                     var quest = SingletonBehaviour<BulletinBoardManager>.Instance.GetTask(i, board);
                     if (!quest || Player.Instance.QuestList.HasQuest(quest.name)) continue;
-                    var wants = Names(quest.itemRequirements.SelectMany(r => r.items2).Select(n => n.amount + " " + ItemName(n.id)));
+                    var wants = Names(quest.itemRequirements.SelectMany(r => r.items2).Select(n => n.amount + " " + ItemName(n.id) + " (you have " + Owned(n.id) + ")"));
                     all.Add(new Task
                     {
                         Section = New, Title = quest.LocalizedQuestName, Item = Asks(quest), Do = "Accept",
-                        Detail = "Board" + (wants == "" ? "" : ", wants " + wants) + (quest.daysToDo > 0 ? ", " + quest.daysToDo + " days" : ""),
+                        Detail = "From a notice board." + (wants == "" ? "" : " Bring " + wants) + (quest.daysToDo > 0 ? (wants == "" ? " Do it" : "") + " within " + quest.daysToDo + (quest.daysToDo == 1 ? " day" : " days") : "") + (wants == "" && quest.daysToDo <= 0 ? "" : "."),
                         Act = () => Accept(quest, accepted),
                     });
                 }
@@ -220,21 +223,35 @@ namespace WhatToDo
                 var npc = SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met);
                 var quest = npc ? (string)offered.Invoke(npc, null) : null;
                 if (string.IsNullOrEmpty(quest) || Player.Instance.QuestList.HasQuest(quest)) continue;
-                var task = Mine("talk " + met, New, "Talk to " + npc.LocalizedActualNPCName, "Has a quest for you");
+                var task = Mine("talk " + met, New, "Talk to " + npc.LocalizedActualNPCName, "Has a new quest for you. You get it by talking to them.");
                 task.Npc = met;
                 all.Add(task);
             }
         }
 
+        // By Farm Rounds' kinds of work: what to do, and why.
+        static readonly Dictionary<string, string[]> Work = new Dictionary<string, string[]>
+        {
+            { "Ripe", new[] { "Harvest #", "Fully grown and ready to pick." } },
+            { "Dry", new[] { "Water #", "Not watered yet today." } },
+            { "Fruit", new[] { "Pick #", "The fruit is ripe." } },
+            { "Machine", new[] { "Empty #", "What they made is ready to take." } },
+            { "Craft", new[] { "Collect from #", "Open lists what is done and takes it from here." } },
+            { "Hungry", new[] { "Feed #", "Not fed yet today." } },
+            { "Unpetted", new[] { "Pet #", "Not petted yet today." } },
+            { "Tree", new[] { "Chop #", "Fully grown." } },
+        };
+
         static void Farm(List<Task> all)
         {
             foreach (var job in (jobs == null ? null : jobs()) ?? new List<string[]>())
             {
-                var task = Mine("farm " + job[0], Farms, job[0], job[1], Number(job[6]));
+                var task = Mine("farm " + job[0], Farms, Work[job[7]][0].Replace("#", job[1].Replace(" to pet", "")), "On your " + job[2] + " farm. " + Work[job[7]][1], Number(job[6]));
+                task.Heading = job[0];
                 task.Scene = job[3];
                 task.X = Coordinate(job[4]);
                 task.Y = Coordinate(job[5]);
-                if (showWorks != null && job[0].EndsWith(FinishedStations, StringComparison.Ordinal))
+                if (showWorks != null && job[7] == "Craft")
                 {
                     task.Do = "Open";
                     task.Act = showWorks;
@@ -249,8 +266,9 @@ namespace WhatToDo
             foreach (var one in today == null ? new List<string[]>() : today().OrderBy(t => t[3] == "" ? 1 : 0).ToList())
             {
                 var item = Number(one[2]);
-                var detail = (one[3] == "" ? "" : "Birthday today! ") + (item > 0 ? "They like your " + ItemName(item) : "Nothing of yours they are known to like");
-                var task = Mine("gift " + one[0], one[3] == "" ? Gifts : Now, "A gift for " + one[1], detail, item);
+                var detail = item > 0 ? "They like it, you have " + Owned(item) + ", and today's gift is still open." : "You own nothing they are known to like yet. Any gift counts.";
+                var task = Mine("gift " + one[0], one[3] == "" ? Gifts : Now, (one[3] == "" ? "Give " + one[1] : one[1] + "'s birthday:") + " " + (item > 0 ? "your " + ItemName(item) : "a gift"), detail, item);
+                task.Heading = "A gift for " + one[1];
                 task.Npc = one[0];
                 all.Add(task);
             }
@@ -267,7 +285,7 @@ namespace WhatToDo
                 var lacking = Lacking(needs);
                 some.Add(new KeyValuePair<int, Task>(lacking.Count, new Task
                 {
-                    Id = id, Section = Repairs, Title = one[1], Detail = lacking.Count == 0 ? "You have all it takes" : "Lacks " + Names(lacking), Item = needs.Keys.FirstOrDefault(n => n < 60000),
+                    Id = id, Section = Repairs, Title = one[1], Detail = (Where(one[2]) + State(lacking)).Trim(), Item = needs.Keys.FirstOrDefault(n => n < 60000),
                     Scene = one[3], X = Coordinate(one[4]), Y = Coordinate(one[5]), Toggle = () => toggleRepair(id),
                 }));
             }
@@ -284,12 +302,12 @@ namespace WhatToDo
                 var needs = craft.Needs.GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.Sum(craft.Takes));
                 var lacking = Lacking(needs);
                 var item = ItemName(craft.Output);
-                var task = new Task { Id = "recipe " + name, Section = Gear, Title = "Craft " + item, Detail = lacking.Count == 0 ? "You have all it takes" : "Lacks " + Names(lacking), Item = craft.Output };
+                var task = new Task { Id = "recipe " + name, Section = Gear, Title = "Craft " + item, Detail = "Better than what you have. Made at: " + Recipes.Stations[craft.Stations[0]] + ". " + State(lacking), Item = craft.Output };
                 if (trackRecipe != null) task.Toggle = () => trackRecipe(name, item, needs, Recipes.Stations[craft.Stations[0]], "", 0f, 0f);
                 if (showRecipe != null)
                 {
                     task.Do = "Craft";
-                    task.Act = () => showRecipe(item);
+                    task.Act = () => showRecipe(name);
                 }
                 some.Add(new KeyValuePair<int, Task>(lacking.Count, task));
             }
@@ -300,10 +318,34 @@ namespace WhatToDo
         {
             var wants = (museum == null ? null : museum()) ?? new Dictionary<int, int>();
             var give = wants.Where(w => w.Value > 0 && Owned(w.Key) > 0).Select(w => w.Key).ToList();
-            if (give.Count > 0) all.Add(Mine("museum", Rest, "Give to the museum", "You have " + Names(give.Select(ItemName)), give[0]));
+            if (give.Count > 0) all.Add(Mine("museum", Rest, "Give " + Count(give.Count, "item") + " to the museum", "It still wants your " + Names(give.Select(ItemName)) + ".", give[0]));
             var eat = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(i => Recipes.Uneaten(i) && Owned(i) > 0).ToList();
-            if (eat.Count > 0) all.Add(Mine("eat", Rest, "Eat something new", "First bite of " + Names(eat.Select(ItemName)), eat[0]));
-            foreach (var line in leaving == null ? new List<string>() : leaving()) all.Add(Mine("season " + line, Rest, line, "Gone when this season ends"));
+            if (eat.Count > 0) all.Add(Mine("eat", Rest, "Eat " + Count(eat.Count, "new dish", "new dishes"), "The first bite of each makes you stronger for good: " + Names(eat.Select(ItemName)) + ".", eat[0]));
+            foreach (var line in leaving == null ? new List<string>() : leaving()) all.Add(Mine("season " + line, Rest, line, "Still needed, and gone when this season ends."));
+        }
+
+        static string Count(int amount, string one, string many = null) { return amount + " " + (amount == 1 ? one : many ?? one + "s"); }
+
+        static string State(List<string> lacking) { return lacking.Count == 0 ? "You have everything for it." : "Still needs " + Names(lacking) + "."; }
+
+        // Track Anything's "Repair it, Sun Haven North".
+        static string Where(string finish)
+        {
+            var at = finish.IndexOf(", ", StringComparison.Ordinal);
+            return at < 0 ? "" : "In " + finish.Substring(at + 2) + ". ";
+        }
+
+        static string Left(Quest quest)
+        {
+            var needs = quest.questAsset.itemRequirements.SelectMany(r => r.items2).GroupBy(i => i.id).ToDictionary(g => g.Key, g => g.Sum(i => i.amount));
+            return needs.Count == 0 ? "" : " " + State(Lacking(needs));
+        }
+
+        // Whom a quest ends with, if anyone.
+        static string Thank(QuestAsset quest, string before, string nobody = "")
+        {
+            var npc = string.IsNullOrEmpty(quest.npcToTurnInTo) ? null : SingletonBehaviour<NPCManager>.Instance.GetRealNPC(quest.npcToTurnInTo);
+            return npc ? before + npc.LocalizedActualNPCName + "." : nobody;
         }
 
         static List<string> Lacking(Dictionary<int, int> needs)

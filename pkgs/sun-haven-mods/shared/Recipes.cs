@@ -80,6 +80,14 @@ namespace Shared
     {
         internal static List<Craft> All = new List<Craft>();
         internal static Dictionary<int, string> Stations = new Dictionary<int, string>();
+        // Whether a better tool than this one can be made just as well, from what the player has: no copper axe is worth enchanting next to an adamant one.
+        internal static bool Outdone(int tool, System.Func<Craft, bool> can, System.Func<int, bool> has)
+        {
+            ToolRank rank;
+            return Tools.TryGetValue(tool, out rank) && All.Any(c => c.Output != tool && Tools.ContainsKey(c.Output) && rank.Beaten(new[] { Tools[c.Output] }) && !Tools[c.Output].Beaten(new[] { rank })
+                && c.Needs.Any(n => Tools.ContainsKey(n.Key)) && c.Needs.All(n => !Tools.ContainsKey(n.Key) || has(n.Key)) && can(c));
+        }
+
         internal static Dictionary<int, ToolRank> Tools = new Dictionary<int, ToolRank>();
         internal static Dictionary<int, Gear> Gear = new Dictionary<int, Gear>();
         // Goods that may be sold without asking: stackable, worth something, and no tool, gear, seed, furniture or key.

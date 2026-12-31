@@ -21,6 +21,11 @@ namespace QuestGuide
             led = string.Join("|", new[] { heading, what, npc ?? "-", scene, x.ToString("0.##"), y.ToString("0.##") });
             return can;
         }
+        public static bool Fetch(int item, int more)
+        {
+            led = item + " " + more;
+            return can;
+        }
     }
 }
 
@@ -539,6 +544,63 @@ static class Test
         Is(TrackAnything.Plugin.log.Count + Label(button), "0Track", "off again");
     }
 
+    static Recipe Of(string name, int output, params int[] needs)
+    {
+        return new Recipe
+        {
+            name = name, hoursToCraft = 0.5f, output2 = new SerializedItemDataNamedAmount { id = output, amount = output == Tree ? 2 : 1 },
+            input2 = Enumerable.Range(0, needs.Length / 2).Select(i => new SerializedItemDataNamedAmount { id = needs[2 * i], amount = needs[2 * i + 1] }).ToList(),
+        };
+    }
+
+    static string Do(string recipe, string button) { var found = Body(recipe).Find(button); return found ? Label(found) + (found.GetComponent<Button>().interactable ? "" : " (off)") : "none"; }
+
+    static void Parts()
+    {
+        World();
+        Live(FurnaceId).Knows(new List<Recipe> { Of("Recipe 1200 - Copper Bar", CopperBar, CopperOre, 3, Log, 1), Of("Recipe 9352 - Anvil", AnvilId, CopperBar, 4) });
+        Hold(CopperOre, 9);
+        Hold(Log, 40);
+        FromBag();
+        Search("anvil");
+        Is(Do("Anvil", "Parts") + " " + Row("Anvil").buyButton.gameObject.activeSelf, "Make the parts False", "in place of buttons that can't be used");
+        Search("copper bar");
+        Is(Do("Copper Bar", "Parts"), "none", "not where nothing is lacking");
+        Search("anvil");
+        Press(Body("Anvil").Find("Parts"));
+        Is(string.Join(",", Rows.Select(r => r.name).ToArray()), "Recipe 9352 - Anvil,Recipe 1200 - Copper Bar,Gather 1100", "itself, what to make, what to gather");
+        Is(Heads, "To make first (1)|To gather (1)", "in sections");
+        Is(Do("Anvil", "Make"), "Parts missing (off)", "itself later");
+        Is(Do("Copper Bar", "Make"), "Make 3 of 4", "as many as there is ore for");
+        Is(Row("Copper Bar").input1Image.Amount, 12, "for all of them");
+        Is(Rows.Last().buyButton.transform.parent.Find("Where").GetComponent<TextMeshProUGUI>().text, "You have 9 of 12\nfor Copper Bar", "and what for");
+        Press(Body("Copper Bar").Find("Make"));
+        Is(Held(CopperOre), 0, "made");
+        Is(Heads, "On its way (1)|To make first (1)|To gather (1)", "what is being made counts");
+        Is(Do("Copper Bar", "Make"), "Parts missing (off)", "one is left");
+        Hold(CopperBar, 4);
+        Works();
+        Is(Heads.Contains("To make first"), false, "back in the list");
+        Is(Row("Anvil") != null, true, "where it was");
+
+        World();
+        Live(FurnaceId).Knows(new List<Recipe> { Of("Recipe 1200 - Copper Bar", CopperBar, CopperOre, 3, Log, 1) });
+        Live(AnvilId);
+        FromBag();
+        Item(3101, "Copper Pickaxe");
+        Search("copper pickaxe");
+        Row("Copper Pickaxe").input1Image.onPointerDown();
+        Is(Heads, "To make first (1)|To gather (2)", "a click on an ingredient does the same");
+        Is(Do("Copper Bar", "Make"), "Parts missing (off)", "nothing there");
+        Press(Window.Find("Offset/Group"));
+        Is(Label(Window.Find("Offset/Group")) + Row("Copper Bar").input1Image.Amount, "Crafts: 5105", "for several");
+        Press(Rows.Last().buyButton.transform.parent.Find("Guide"));
+        Is(QuestGuide.Plugin.led, "2002 35", "guided to what is lacking");
+        Is(Window, null, "out of the way");
+        FromBag();
+        Is(Heads.Contains("To gather"), false, "forgotten the next time");
+    }
+
     static void FromStation()
     {
         World();
@@ -590,6 +652,7 @@ static class Test
         CraftingFar();
         Collecting();
         Tracking();
+        Parts();
         FromStation();
         Breaking();
         return Done();

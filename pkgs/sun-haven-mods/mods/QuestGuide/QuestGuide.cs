@@ -48,6 +48,8 @@ namespace QuestGuide
         static string guided, follow;
         static Stop lead;
         static string leadTitle;
+        // Led to where this comes from, until the bag holds so many. 0 when to a place.
+        static int fetched, fetchedUntil;
         static string title, todo, way;
         static Vector2? target;
         static float nextLook;
@@ -155,6 +157,20 @@ namespace QuestGuide
         // The same title again stops it. False when it can't be shown.
         public static bool Lead(string heading, string what, string npc, string scene, float x, float y)
         {
+            return LeadTo(heading, 0, 0, () => new Stop(new List<Spot> { npc != null ? new Spot { Npc = npc } : new Spot { Scene = scene.ToLowerInvariant(), X = x, Y = y, Exact = true } }, what));
+        }
+
+        // For the Crafting Book: to where an item comes from, until the bag has that many more. False when that isn't known.
+        public static bool Fetch(int item, int more)
+        {
+            if (parts.Off(Guiding) || !Player.Instance) return false;
+            var until = Held(item) + more;
+            return LeadTo(ItemName(item) + ": " + more + " more", item, until, () => Source("", item, until, 1));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static bool LeadTo(string heading, int item, int until, Func<Stop> where)
+        {
             if (parts.Off(Guiding)) return false;
             if (Leading() == heading)
             {
@@ -162,7 +178,11 @@ namespace QuestGuide
                 return true;
             }
             if (!Player.Instance || !AnyCard(Player.Instance.QuestList)) return false;
-            lead = new Stop(new List<Spot> { npc != null ? new Spot { Npc = npc } : new Spot { Scene = scene.ToLowerInvariant(), X = x, Y = y, Exact = true } }, what);
+            var stop = where();
+            if (stop == null) return false;
+            lead = stop;
+            fetched = item;
+            fetchedUntil = until;
             leadTitle = heading;
             guided = Elsewhere;
             nextLook = 0f;
@@ -283,8 +303,17 @@ namespace QuestGuide
             {
                 title = leadTitle;
                 follow = null;
+                if (fetched > 0)
+                {
+                    if (Held(fetched) >= fetchedUntil)
+                    {
+                        guided = null;
+                        return;
+                    }
+                    lead = Source("", fetched, fetchedUntil, 1) ?? lead;
+                }
                 Point(lead);
-                if (way == "" && target.HasValue && Steps(target.Value) < Arrived) guided = null;
+                if (fetched == 0 && way == "" && target.HasValue && Steps(target.Value) < Arrived) guided = null;
                 return;
             }
             var log = Player.Instance.QuestList;

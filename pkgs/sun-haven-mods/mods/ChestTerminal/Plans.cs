@@ -53,7 +53,7 @@ namespace ChestTerminal
             var tools = Recipes.Tools.Where(t => have.Contains(t.Key)).Select(t => t.Value).ToList();
             var best = have.Where(Recipes.Gear.ContainsKey).Select(i => Recipes.Gear[i]).GroupBy(g => g.Slot).ToDictionary(g => g.Key, g => g.Max(i => i.Good));
             var crafts = can.Where(c => !have.Contains(c.Output)).ToList();
-            var better = crafts.Where(c => Recipes.Tools.ContainsKey(c.Output) && !Recipes.Tools[c.Output].Beaten(tools)).ToList();
+            var better = crafts.Where(c => Recipes.Tools.ContainsKey(c.Output) && !Recipes.Tools[c.Output].Beaten(tools) && !Recipes.Outdone(c.Output, can.Contains, have.Contains)).ToList();
             // One of those equally good is enough.
             better.AddRange(crafts.Where(c =>
             {

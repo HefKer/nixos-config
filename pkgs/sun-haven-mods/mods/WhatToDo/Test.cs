@@ -45,7 +45,7 @@ namespace CraftingBook
     {
         internal static string opened;
         public static void ShowWorks() { opened = "works"; }
-        public static void ShowRecipe(string item) { opened = item; }
+        public static void ShowParts(string recipe) { opened = recipe; }
     }
 }
 
@@ -147,6 +147,7 @@ static class Test
 
     static Transform Window { get { return UIHandler.Instance.external == null ? null : UIHandler.Instance.external.transform; } }
     static List<Transform> Lines { get { var pane = Window.Find("Offset/ScrollPanel/Scroll View/Content"); return Enumerable.Range(0, pane.childCount).Select(pane.GetChild).Where(l => l.gameObject.activeSelf).ToList(); } }
+    static string Summary { get { return Window.Find("Offset/Summary").GetComponent<TextMeshProUGUI>().text; } }
     static string Label(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>().text; }
     static string Say(Transform line)
     {
@@ -197,13 +198,13 @@ static class Test
         HandInAnywhere.Plugin.ready.Add("board");
         Meet("Lynn", "LynnQuest");
         Meet("Kitty", "board");
-        FarmRounds.Plugin.jobs.Add(new[] { "Nel'Vari: dry crops", "12 dry crops", "Nel'Vari", "NelvariFarm", "10.5", "20", "12000" });
-        FarmRounds.Plugin.jobs.Add(new[] { "Sun Haven: finished stations", "1 finished station", "Sun Haven", "2playerfarm", "1", "2", "10690" });
+        FarmRounds.Plugin.jobs.Add(new[] { "Nel'Vari: dry crops", "12 dry crops", "Nel'Vari", "NelvariFarm", "10.5", "20", "12000", "Dry" });
+        FarmRounds.Plugin.jobs.Add(new[] { "Sun Haven: finished stations", "1 finished station", "Sun Haven", "2playerfarm", "1", "2", "10690", "Craft" });
         GiftNotes.Plugin.today.Add(new[] { "Lynn", "Lynn", Soup.ToString(), "" });
         GiftNotes.Plugin.today.Add(new[] { "Kitty", "Kitty", "0", "birthday" });
         Player.Instance.Inventory.held[Bar] = 4;
-        TrackAnything.Plugin.broken.Add(new[] { "Stand", "Repair: Sale Stand", "", "Town10", "3", "4", Bar + ":9,60000:50" });
-        TrackAnything.Plugin.broken.Add(new[] { "Bench", "Repair: Bench", "", "Town10", "3", "4", Bar + ":3" });
+        TrackAnything.Plugin.broken.Add(new[] { "Stand", "Repair: Sale Stand", "Repair it, Market", "Town10", "3", "4", Bar + ":9,60000:50" });
+        TrackAnything.Plugin.broken.Add(new[] { "Bench", "Repair: Bench", "Repair it", "Town10", "3", "4", Bar + ":3" });
         ChestTerminal.Plugin.better.Add("Recipe 3103 - Mithril Pickaxe");
         ItemMarks.Plugin.wants[Bar] = 1;
         Player.Instance.Inventory.held[Soup] = 1;
@@ -212,46 +213,54 @@ static class Test
         Is(Said, string.Join("\n", new[]
         {
             "- Today (4)",
-            "Hurry: Last day for this quest [Guide me]",
-            "Read your mail: 1 letter in the mailbox [Add]",
-            "Spend your skill points: Mining",
-            "A gift for Kitty: Birthday today! Nothing of yours they are known to like [Add] [Guide me]",
+            "Hurry: Last day for this quest! Then see Kitty. [Guide me]",
+            "Read your mail: 1 letter waits in the mailbox on your farm. [Add]",
+            "Spend your skill points: You have some left in Mining. Spend them in the skills tab.",
+            "Kitty's birthday: a gift: You own nothing they are known to like yet. Any gift counts. [Add] [Guide me]",
             "- Hand in (2)",
-            "Apples: Ready, take the reward [Hand in] [Guide me]",
-            "Story: Ready, ends in person [Guide me]",
+            "Apples: All done. Hand it in from here and take the reward. [Hand in] [Guide me]",
+            "Story: All done. Talk to Kitty. [Guide me]",
             "- New quests (1)",
-            "Talk to Lynn: Has a quest for you [Add] [Guide me]",
+            "Talk to Lynn: Has a new quest for you. You get it by talking to them. [Add] [Guide me]",
             "- Farms (2)",
-            "Nel'Vari: dry crops: 12 dry crops [Add] [Guide me]",
-            "Sun Haven: finished stations: 1 finished station [Add] [Open] [Guide me]",
+            "Water 12 dry crops: On your Nel'Vari farm. Not watered yet today. [Add] [Guide me]",
+            "Collect from 1 finished station: On your Sun Haven farm. Open lists what is done and takes it from here. [Add] [Open] [Guide me]",
             "- Gifts (1)",
-            "A gift for Lynn: They like your Tomato Soup [Add] [Guide me]",
+            "Give Lynn your Tomato Soup: They like it, you have 1, and today's gift is still open. [Add] [Guide me]",
             "- Repairs (2)",
-            "Repair: Bench: You have all it takes [Add] [Guide me]",
-            "Repair: Sale Stand: Lacks 5 Mithril Bar, 50 gold [Add] [Guide me]",
+            "Repair: Bench: You have everything for it. [Add] [Guide me]",
+            "Repair: Sale Stand: In Market. Still needs 5 Mithril Bar, 50 gold. [Add] [Guide me]",
             "- Better gear (1)",
-            "Craft Mithril Pickaxe: Lacks 7 Mithril Bar [Add] [Craft]",
+            "Craft Mithril Pickaxe: Better than what you have. Made at: Anvil. Still needs 7 Mithril Bar. [Add] [Craft]",
             "- Collections (3)",
-            "Give to the museum: You have Mithril Bar [Add]",
-            "Eat something new: First bite of Tomato Soup [Add]",
-            "Catch Trout: Gone when this season ends [Add]",
+            "Give 1 item to the museum: It still wants your Mithril Bar. [Add]",
+            "Eat 1 new dish: The first bite of each makes you stronger for good: Tomato Soup. [Add]",
+            "Catch Trout: Still needed, and gone when this season ends. [Add]",
         }), "everything, the pressing first");
 
+        Is(Window.Find("Offset/ScrollPanel/Title/Title_Text").GetComponent<TextMeshProUGUI>().text, "What To Do", "its own name");
+        Is(Window.Find("Offset/Filter/Filter").gameObject.activeSelf, false, "no empty search box");
+        Is(Summary, "16 things to do", "how much there is");
+        // The game's font stands about twice its size, and a line that doesn't fit isn't drawn at all.
+        foreach (var words in Lines.SelectMany(l => l.GetComponentsInChildren<TextMeshProUGUI>(true)).Where(w => w.overflowMode == TextOverflowModes.Ellipsis))
+            Is(words.GetComponent<RectTransform>().sizeDelta.y >= words.fontSize * 2f, true, "room for " + words.text);
+
         Press("- Farms", "AddAll");
+        Is(Summary, "16 things to do, 2 in your quests", "and how much was picked");
         Is(Ids, "todo farm Nel'Vari: dry crops,todo farm Sun Haven: finished stations", "a section at once");
-        Is(Said.Contains("12 dry crops [Remove]"), true, "and it shows");
-        Press("Nel'Vari: dry crops", "Add");
+        Is(Said.Contains("Not watered yet today. [Remove]"), true, "and it shows");
+        Press("Water 12", "Add");
         Is(Ids, "todo farm Sun Haven: finished stations", "and off again");
         Press("Repair: Bench", "Add");
         Press("Craft Mithril", "Add");
         Is(Ids, "todo farm Sun Haven: finished stations,Bench,recipe Recipe 3103 - Mithril Pickaxe", "repairs and recipes the way those are tracked anyway");
         Press("- Gifts", "");
-        Is(Said.Contains("Lynn: They"), false, "a section folds");
+        Is(Said.Contains("Give Lynn"), false, "a section folds");
         Window.Find("Offset/Filter/Repairs").GetComponent<Toggle>().isOn = false;
-        Is(Said.Contains("Repair"), false, "or goes");
+        Is(Said.Contains("Repair:"), false, "or goes");
         Press("Craft Mithril", "Do");
-        Is(CraftingBook.Plugin.opened, "Mithril Pickaxe", "crafts in the book");
-        Press("Nel'Vari: dry crops", "Guide");
+        Is(CraftingBook.Plugin.opened, "Recipe 3103 - Mithril Pickaxe", "crafts in the book, with what it lacks");
+        Press("Water 12", "Guide");
         Is(QuestGuide.Plugin.led, "Nel'Vari: dry crops|-|NelvariFarm|10.5|20", "leads there");
         Is(Window, null, "out of the way");
         Open();
@@ -280,7 +289,7 @@ static class Test
         Object.scene.Add(board);
         board.Initialize();
         Later(4f);
-        Is(Said, "- New quests (1)\nApples for all: Board, wants 5 Mithril Ore, 3 days [Accept]", "the one the player has been at");
+        Is(Said, "- New quests (1)\nApples for all: From a notice board. Bring 5 Mithril Ore (you have 0) within 3 days. [Accept]", "the one the player has been at");
         Press("Apples", "Do");
         Is(log.HasQuest("ApplesQuest") + " " + GameSave.Instance.progress.Contains("AcceptedSunHavenTask0") + " " + board.shown, "True True 2", "accepted as at the board, which shows it");
         Is(Said.StartsWith("Nothing"), true, "and gone from here");
@@ -297,14 +306,14 @@ static class Test
     static void Finishing()
     {
         World();
-        var job = new[] { "Sun Haven: ripe crops", "9 ripe crops", "Sun Haven", "2playerfarm", "1", "2", "12000" };
+        var job = new[] { "Sun Haven: ripe crops", "9 ripe crops", "Sun Haven", "2playerfarm", "1", "2", "12000", "Ripe" };
         FarmRounds.Plugin.jobs.Add(job);
         Meet("Lynn");
         GiftNotes.Plugin.today.Add(new[] { "Lynn", "Lynn", Soup.ToString(), "" });
         Open();
-        Press("Sun Haven: ripe", "Add");
-        Press("A gift", "Add");
-        Is(TrackAnything.Plugin.last, "A gift for Lynn|They like your Tomato Soup|Lynn|-", "with whom it is for");
+        Press("Harvest 9", "Add");
+        Press("Give Lynn", "Add");
+        Is(TrackAnything.Plugin.last, "Give Lynn your Tomato Soup|They like it, you have 0, and today's gift is still open.|Lynn|-", "with whom it is for");
         UIHandler.Instance.CloseExternalUI();
         World(true);
         FarmRounds.Plugin.jobs = null;
@@ -316,7 +325,7 @@ static class Test
         FarmRounds.Plugin.jobs = new List<string[]> { job };
         job[1] = "3 ripe crops";
         Later(11f);
-        Is(TrackAnything.Plugin.last.Contains("3 ripe"), true, "brought up to date");
+        Is(TrackAnything.Plugin.last.Contains("Harvest 3 ripe"), true, "brought up to date");
         FarmRounds.Plugin.jobs.Clear();
         TrackAnything.Plugin.ids.Add("Bench");
         Later(11f);

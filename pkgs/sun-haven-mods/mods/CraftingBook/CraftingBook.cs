@@ -82,6 +82,9 @@ namespace CraftingBook
 
         public static void ShowRecipe(string item) { Try(() => Book.Open(item)); }
 
+        // With what it lacks and how to make that first.
+        public static void ShowParts(string recipe) { Try(() => Book.Open("", false, recipe)); }
+
         static void AfterBag(UIHandler __instance) { Try(() => AddToBag(__instance)); }
 
         // Between the bag's sorting and its trash can.

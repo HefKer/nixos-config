@@ -1019,14 +1019,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/QueueTimes/`](pkgs/sun-haven-mods/mods/QueueTimes/)
 
 - <a id="sun-haven-recipe-hider"></a>**A Sun Haven mod that shortens crafting lists.** Stations and
-  furniture you have, and tools you have as good or better, stay out of the list unless a quest asks for
-  one; a small button hides or brings back any other. Search still finds them all, one switch shows them,
+  furniture you have, and tools, weapons and armor you have as good or better, stay out of the list unless a
+  quest asks for one; a small button hides or brings back any other. Search still finds them all, one switch shows them,
   and what you track or can make now comes first:
   [`pkgs/sun-haven-mods/mods/RecipeHider/`](pkgs/sun-haven-mods/mods/RecipeHider/)
 
 - <a id="sun-haven-crafting-book"></a>**A Sun Haven mod with every recipe in one window.** From the bag
   or any station: search, filter by kind, sort, and group by kind or station. A row shows what you have
-  of what it takes and crafts it on the spot, at a station around you or on another farm of yours. The
+  of what it takes and crafts it on the spot, at a station around you or on another farm of yours. Lacking
+  parts? One click lists what to make first, in order and with a button each, and what is left to gather. The
   same window lists what every station is making, with the time left, and takes out what is done. A
   station you only used somewhere else it [leads you to](#sun-haven-quest-guide). It lists only stations you have, have used or could make,
   so nothing later in the game is given away. A station's own search that finds nothing says who makes it:
