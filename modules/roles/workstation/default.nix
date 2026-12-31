@@ -21,7 +21,6 @@ in
     ./printing.nix
     ./rebuild-notify.nix
     ./say.nix
-    ./spotify.nix
     ./smart-status.nix
     ./stale-apps-notify.nix
     ./storage.nix

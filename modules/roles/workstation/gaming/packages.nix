@@ -82,7 +82,7 @@ in
 
     # No modalias, so it's never autoloaded; Wine/Proton falls back to fsync without /dev/ntsync.
     boot.kernelModules = [ "ntsync" ];
-    # Steam and its games talk over this fixed port; another program handed it at random, as Soloist was, makes every game exit at start.
+    # Steam and its games talk over this fixed port; another program handed it at random makes every game exit at start.
     boot.kernel.sysctl."net.ipv4.ip_local_reserved_ports" = "57343";
 
     # nix-gaming tracks osu releases within a day; nixpkgs lags by weeks.

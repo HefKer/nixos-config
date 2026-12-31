@@ -1055,13 +1055,6 @@ together](#how-it-fits-together) for what that means when you copy one.
   upstream changes the line.
   [`modules/roles/workstation/packages.nix`](modules/roles/workstation/packages.nix)
 
-- <a id="soloist"></a>**Spotify without librespot or Electron.** Spotify's
-  official headless Soloist runs as a user service and shows up as a Connect
-  speaker, with the API key rendered from sops and the `soloist-mpris` bridge
-  giving DMS and the media keys a player, for accounts librespot can no longer
-  decrypt. [`homes/modules/spotify.nix`](homes/modules/spotify.nix),
-  [`pkgs/soloist-mpris/`](pkgs/soloist-mpris/)
-
 - <a id="mpv-anilist-updater"></a>**mpv sets AniList progress, token from
   sops.** mpv-anilist-updater keeps its token, cache and queue beside the
   script, which is read-only in the store, so the package patches the token to
