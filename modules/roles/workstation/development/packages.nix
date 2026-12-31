@@ -53,6 +53,7 @@ in
       llm-agents.claude-code
       llm-agents.claude-desktop # voice conversations, which the terminal lacks
       sox # claude-code's /voice records through it
+      llm-agents.antigravity-hub # to guide a friend who uses it
       llm-agents.opencode
       llm-agents.herdr
       llm-agents.collie
