@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Desk, Keep, Step } from '../types'
 import { archiveSession, fileSession, isBuilt, isPinned, readBuild } from './desk'
 import { openIssues, registerIssues } from './issues'
+import { openWarm, refreshWarm, registerWarm, shareKeep, showSpan } from './warm'
 import { applyFound, findSteps, isRebuild, sectionFor } from './steps'
 
 const PANE = 'session-desk'
@@ -28,12 +29,6 @@ export const parseSpan = (text: string): number | null => {
   const span = Number(hours ?? 0) * HOUR + Number(minutes ?? 0) * MINUTE
 
   return span > 0 ? span : null
-}
-
-export const showSpan = (ms: number): string => {
-  const minutes = Math.max(0, Math.round(ms / MINUTE))
-
-  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${minutes % 60 === 0 ? '' : ` ${minutes % 60}m`}`
 }
 
 const expiry = async ($: EngineInterface) => {
@@ -93,6 +88,7 @@ const pickStyle = async ($: EngineInterface, style: string) => {
 
 const stop = async ($: EngineInterface, why?: string) => {
   await update($, keep, k => ({ ...k, until: null }), { lasts: 'transcript' })
+  await shareKeep($, { until: null, pingedAt: (await read($, keep)).pingedAt })
   await release($)
 
   if (why !== undefined) {
@@ -109,6 +105,7 @@ const start = async ($: EngineInterface, span: number): Promise<string> => {
   const kept = Math.min(span, LONGEST)
   const until = (await $.clock.now()) + kept
   await update($, keep, k => ({ ...k, until, span: kept }), { lasts: 'transcript' })
+  await shareKeep($, { until, pingedAt: (await read($, keep)).pingedAt })
 
   return (await holdOpen($, kept))
     ? `Cache kept warm for ${showSpan(kept)}, also in the background. The computer has to stay awake.`
@@ -146,6 +143,7 @@ const renew = async ($: EngineInterface) => {
       const isHit = reply.usage.cache_read_input_tokens > reply.usage.cache_creation_input_tokens
       $.ui.log(`cache renewed, ${isHit ? 'read from cache' : 'written again'}`)
       await update($, keep, k => ({ ...k, pingedAt: at }), { lasts: 'transcript' })
+      await shareKeep($, { until, pingedAt: at })
 
       if (!isHit) {
         await stop($, 'Keep stopped: the cache was already gone.')
@@ -225,11 +223,13 @@ const standing = async ($: EngineInterface) => {
 export const register: Register = on => {
   let message = ''
   registerIssues(on)
+  registerWarm(on)
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'keep', description: 'Keep the prompt cache warm: /keep 2h, or /keep off' })
     await $.command.register({ name: 'steps', description: 'Open steps panel; /steps <text> adds one' })
     await $.command.register({ name: 'issues', description: "This repo's open issues; /issues <words> searches, /issues 12 opens one" })
+    await $.command.register({ name: 'warm', description: 'Sessions whose prompt cache is still warm, and for how long' })
     const { until } = await read($, keep)
     const at = await $.clock.now()
 
@@ -241,6 +241,7 @@ export const register: Register = on => {
       const at = await $.clock.now()
       await update($, now, () => at)
       await renew($)
+      await refreshWarm($).catch(error => $.ui.log(`warm sessions not read: ${String(error)}`))
       await tickBuilt($).catch(error => $.ui.log(`rebuild not checked: ${String(error)}`))
 
       if ((await read($, desk)).isLeaving) {
@@ -341,7 +342,7 @@ export const register: Register = on => {
           )}
         </Box>
         <Box gap="sm" alignItems="center">
-          <Text dimColor>{cache}</Text>
+          {cache !== '' && <Button key="warm" label={cache} dimColor onPress={() => openWarm($)} />}
           {(until !== null || (ends !== null && ends > at)) && (
             <Select
               key="keep"

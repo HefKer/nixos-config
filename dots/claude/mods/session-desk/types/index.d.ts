@@ -18,9 +18,14 @@ export type IssueView = {
   shown: number
   open: (Issue & { text: string | null }) | null
 }
+/** What a session tells the others about its `Keep`, in the mod's store. */
+export type SharedKeep = { until: number | null; pingedAt: number }
+/** `app` is the desktop app's id for it, null for one in a terminal. */
+export type WarmSession = { id: string; app: string | null; title: string; ends: number; until: number | null; tokens: number }
+export type WarmView = { list: WarmSession[]; isLoading: boolean; error: string | null; isColdShown: boolean }
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-desk': { steps: Shaped<Step[]>; desk: Shaped<Desk>; keep: Shaped<Keep>; now: number; isPicking: boolean; isDoneShown: boolean; issues: IssueView }
+    'session-desk': { steps: Shaped<Step[]>; desk: Shaped<Desk>; keep: Shaped<Keep>; now: number; isPicking: boolean; isDoneShown: boolean; issues: IssueView; warm: WarmView }
   }
 }

@@ -1,8 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { parseSpan, showSpan } from './register'
+import { parseSpan } from './register'
 import { applyFound, isRebuild, parseFound, sectionFor } from './steps'
+import { showSpan } from './warm'
 
 const MINUTE = 60_000
 const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
@@ -148,9 +149,9 @@ test('a step is ticked off in the panel, and brought back', async ($, on) => {
   await pane.press({ key: 'undo-1' })
   expect(await pane.find({ type: 'Button', key: 'done-1' })).toBeDefined()
   await row.select({ key: 'keep', value: String(240 * MINUTE) })
-  expect(await row.find({ type: 'Text', text: /Cache kept, 4h left/ })).toBeDefined()
+  expect(await row.find({ type: 'Button', text: /Cache kept, 4h left/ })).toBeDefined()
   await row.select({ key: 'keep', value: 'off' })
-  expect(await row.find({ type: 'Text', text: /Cache warm for 1h/ })).toBeDefined()
+  expect(await row.find({ type: 'Button', text: /Cache warm for 1h/ })).toBeDefined()
   expect(await foot.find({ type: 'Text', text: /focus/ })).toBeDefined()
   await foot.press({ key: 'style' })
   await row.press({ key: 'style-Concise' })

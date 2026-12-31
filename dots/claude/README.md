@@ -56,6 +56,11 @@ ones, the issues button, and the reply style.
   session 30 minutes after you leave it unless a background task runs in it, so
   this starts a `sleep` there and stops it at the end. The computer has to stay
   awake.
+- **`/warm`**, or a click on the cache time above the prompt, lists the day's
+  sessions by how long their cache has left, with their size and a button that
+  opens each. It reads the saved conversations, so terminal and paused sessions
+  count too; the times are worked out from the last reply, not asked of the
+  server.
 - **`/issues`** opens the open issues of the session's repo in a panel, with
   search, a label filter, each one's text and last comments, and **Ask**, which
   starts a message about it. `/issues niri` searches, `/issues 12` opens one,
@@ -84,6 +89,9 @@ ones, the issues button, and the reply style.
   session with a step open for you moves to `Waiting on me`, a parked one to
   `Later`, through the desktop app's own tools; what you move by hand stays put.
   [`desk.ts`](mods/session-desk/hooks/desk.ts)
+- <a id="warm-sessions"></a>**Which sessions still have a warm cache.** A panel
+  of the desktop app lists them, the first to go cold on top, from the usage
+  each saved conversation records. [`warm.tsx`](mods/session-desk/hooks/warm.tsx)
 - <a id="issues-panel"></a>**The repo's GitHub issues beside the chat.**
   `/issues` lists, searches and shows them in a panel of the desktop app, from
   a separate tracker repo if the project has one, and **Ask** hands one to
