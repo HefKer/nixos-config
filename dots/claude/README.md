@@ -35,9 +35,10 @@ paint every palette.
 
 ## Open steps and /keep
 
-`session-desk` adds a row above the prompt: how many steps are open, and how
-long the prompt cache stays warm, with a menu to keep it for 1 to 8 hours. The reply style is
-at the right end of the line under the message box.
+`session-desk` adds a row above the prompt: how long the prompt cache stays
+warm, with a menu to keep it for 1 to 8 hours. At the right end of the line
+under the message box are the steps button, always there and counting the open
+ones, and the reply style.
 
 - **Open steps:** after each reply Haiku reads it for what only you can do,
   decide or test, and ticks off what your message or the reply shows is

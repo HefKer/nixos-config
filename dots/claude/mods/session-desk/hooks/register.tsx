@@ -214,6 +214,14 @@ const outputStyle = async ($: EngineInterface) => {
 
 const isApp = async ($: EngineInterface) => (await $.session.surfaces()).some(s => s === 'desktop' || s === 'mobile')
 
+/** What the steps button says; '' when nothing is open and the session is under way. */
+const standing = async ($: EngineInterface) => {
+  const open = (await read($, steps)).filter(step => !step.isDone).length
+  const { status } = await read($, desk)
+
+  return open > 0 ? `${open} ${open === 1 ? 'step' : 'steps'} open` : { active: '', waiting: 'On hold', parked: 'Parked', finished: 'Looks finished' }[status]
+}
+
 export const register: Register = on => {
   let message = ''
   registerIssues(on)
@@ -298,9 +306,8 @@ export const register: Register = on => {
       return next(e)
     }
     await read($, now)
-    const open = (await read($, steps)).filter(step => !step.isDone).length
-    const { status } = await read($, desk)
-    const stands = open > 0 ? `${open} ${open === 1 ? 'step' : 'steps'} open` : { active: '', waiting: 'On hold', parked: 'Parked', finished: 'Looks finished' }[status]
+    // The desktop app has the button under the message box, a line the phone app doesn't draw.
+    const stands = e.surface === 'desktop' ? '' : await standing($)
     const { until, span = 0 } = await read($, keep)
     const at = await $.clock.now()
     const ends = await expiry($)
@@ -352,20 +359,21 @@ export const register: Register = on => {
     )
   })
 
-  // The line under the message box, at its right end; the styles themselves open in the row above it, which has the room.
+  // The line under the message box, at its right end, always there; the styles themselves open in the row above it, which has the room.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
-    const { style, styles } = await outputStyle($)
-
-    if (e.surface !== 'desktop' || styles.length === 0) {
+    if (e.surface !== 'desktop') {
       return next(e)
     }
     await read($, now)
+    const { style, styles } = await outputStyle($)
+    const stands = await standing($)
     const { Box, Button } = $.ui.resolve(e)
 
     return (
       <Box gap="sm" alignItems="center">
         {await next(e)}
-        <Button key="style" label={`Style: ${style}`} dimColor onPress={() => update($, isPicking, isOpen => !isOpen)} />
+        <Button key="steps" label={stands === '' ? 'Steps' : stands} dimColor={stands === ''} onPress={() => $.ui.open({ id: PANE, title: 'Open steps' })} />
+        {styles.length > 0 && <Button key="style" label={`Style: ${style}`} dimColor onPress={() => update($, isPicking, isOpen => !isOpen)} />}
       </Box>
     )
   })
