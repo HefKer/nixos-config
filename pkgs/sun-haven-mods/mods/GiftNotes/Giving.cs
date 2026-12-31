@@ -102,6 +102,7 @@ namespace GiftNotes
             talk.SetDialogueBustVisuals(npc);
             // Given once these words are gone, since what they answer needs the same box.
             talk.PushDialogue(new DialogueNode { dialogueText = new List<string> { "Which gift for " + npc.LocalizedActualNPCName + "?" }, responses = answers }, () => { if (chosen != 0) Plugin.TryGiving(() => Give(npc, chosen)); });
+            Plugin.Stay(npc);
         }
 
         static void Give(NPCAI npc, int item)

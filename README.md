@@ -991,7 +991,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   tried yet, and what you own that they like. Whoever can still get a gift today has a button that
   [leads you to them](#sun-haven-quest-guide). A birthday shows as a card
   among your tracked quests until you gave a gift. Beside a person, a second key gives them something they
-  like out of any chest, or something you have to spare that they never got. Notes sit beside the saves, never in them:
+  like out of any chest, or something you have to spare that they never got, and they wait for you meanwhile. Notes sit beside the saves, never in them:
   [`pkgs/sun-haven-mods/mods/GiftNotes/`](pkgs/sun-haven-mods/mods/GiftNotes/)
 
 - <a id="sun-haven-track-anything"></a>**A Sun Haven mod that puts repairs, sleeping Snaccoons and

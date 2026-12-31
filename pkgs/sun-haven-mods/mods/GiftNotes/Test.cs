@@ -375,6 +375,52 @@ static class Test
         ChestManager.associatedChests.Clear();
     }
 
+    static void Waiting()
+    {
+        World();
+        UIHandler.InventoryOpen = Cutscene.Active = GameManager.SceneTransitioning = false;
+        foreach (var id in new[] { Coal }) PSS.Database.items[id] = new ItemData { id = id };
+        Prefabs.Instance = new Prefabs { ItemIcon = new ItemIcon() };
+        var talk = DialogueController.Instance = new DialogueController();
+        System.Action<float> pass = seconds => { Time.unscaledTime += seconds; Call(plugin, "Update"); };
+        Player.Instance.transform.position = lynn.transform.position = new Vector3(5f, 5f, 0f);
+        lynn.FacingDirection = Direction.East;
+        Hold(12, Coal, 30);
+        lynn.Interact(1);
+        Is(lynn.watchingPlayer, true, "stands still over the gift list");
+        pass(60f);
+        Is(lynn.watchingPlayer, true, "however long it takes");
+        talk.Pick(1);
+        pass(9f);
+        Is(lynn.watchingPlayer, true, "and a while after");
+        pass(2f);
+        Is(lynn.watchingPlayer + " " + lynn.FacingDirection, "False East", "then goes on, looking as before");
+
+        lynn.talks = wesley.talks = true;
+        lynn.Interact(0);
+        pass(0f);
+        // The game's own end of a talk.
+        lynn.watchingPlayer = false;
+        pass(1f);
+        Is(lynn.watchingPlayer, true, "after a talk too");
+        wesley.Interact(0);
+        Is(lynn.watchingPlayer + " " + lynn.FacingDirection + " " + wesley.watchingPlayer, "False East True", "one at a time");
+        Player.Instance.transform.position = new Vector3(15f, 5f, 0f);
+        pass(0f);
+        Is(wesley.watchingPlayer, false, "not once the player leaves");
+        wesley.Interact(0);
+        Cutscene.Active = true;
+        pass(20f);
+        Is(wesley.watchingPlayer, true, "a scene is left alone");
+        Cutscene.Active = false;
+        plugin.Config.Bind("People", "Wait for me", true).Value = false;
+        lynn.Interact(1);
+        Is(lynn.watchingPlayer, false, "switched off");
+        talk.shown = null;
+        plugin.Config.Bind("People", "Wait for me", true).Value = true;
+        lynn.talks = wesley.talks = false;
+    }
+
     static void Breaking()
     {
         World();
@@ -402,6 +448,7 @@ static class Test
         Birthday();
         Files();
         Handing();
+        Waiting();
         Breaking();
         return Done();
     }

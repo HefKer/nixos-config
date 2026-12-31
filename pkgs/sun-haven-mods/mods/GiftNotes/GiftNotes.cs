@@ -24,6 +24,7 @@ namespace GiftNotes
         const string Hints = "noting hints";
         const string Showing = "showing the notes";
         const string Celebrations = "showing birthdays";
+        const string Staying = "people waiting for you";
         const string Round = "showing today's gifts";
         const string Handing = "giving from your chests";
         const string GuideName = "GiftNotesGuide", OwnedName = "GiftNotesOwned";
@@ -36,7 +37,7 @@ namespace GiftNotes
         static readonly Regex named = new Regex("<color=[^>]*>(.*?)</color>");
 
         static Parts parts;
-        static ConfigEntry<bool> birthdays;
+        static ConfigEntry<bool> birthdays, stay;
         static MethodInfo refuses;
         // Quest Guide's arrow, and whom it leads to now.
         static Func<string, string, string, string, float, float, bool> lead;
@@ -81,6 +82,13 @@ namespace GiftNotes
                 harmony.Patch(Parts.Need(AccessTools.PropertyGetter(typeof(NPCAI), "InteractionPoint")), postfix: Parts.Patch(typeof(Plugin), "AfterPrompt"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(NPCAI), "Interact")), postfix: Parts.Patch(typeof(Plugin), "AfterInteract"));
             });
+            stay = Config.Bind("People", "Wait for me", true,
+                "Whoever you talk with or pick a gift for stands still meanwhile, and up to 10 seconds more while you stay beside them.");
+            parts.Start(Staying, () =>
+            {
+                Waiting.Start();
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(NPCAI), "Interact")), postfix: Parts.Patch(typeof(Plugin), "AfterTalk"));
+            });
             parts.Start(Celebrations, () =>
             {
                 Parts.Need(giftTable);
@@ -88,10 +96,17 @@ namespace GiftNotes
                 trackingPanel = Parts.Need(AccessTools.DeclaredField(typeof(QuestList), "questTrackingPanel"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "ResizeQuestTrackingPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterTracker"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Handing) + ", " + parts.State(Celebrations, birthdays.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Handing) + ", " + parts.State(Staying, stay.Value) + ", " + parts.State(Celebrations, birthdays.Value));
         }
 
-        void Update() { parts.Tell(); }
+        void Update()
+        {
+            parts.Tell();
+            if (stay.Value) Try(Staying, Waiting.Tick);
+        }
+
+        static void AfterTalk(NPCAI __instance, int interactType) { if (interactType == 0 && __instance.watchingPlayer) Stay(__instance); }
+        internal static void Stay(NPCAI npc) { if (stay.Value) Try(Staying, () => Waiting.Hold(npc)); }
 
         static void Try(string part, Action work)
         {

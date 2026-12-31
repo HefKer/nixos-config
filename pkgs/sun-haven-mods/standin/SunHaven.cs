@@ -1570,10 +1570,19 @@ namespace Wish
     {
         public string Scene { get; set; }
         public bool Active { get; set; } = true;
+        public Direction FacingDirection { get; set; }
     }
 
     public class NPCAI : AI
     {
+        public bool watchingPlayer;
+        protected Direction previousFacingDirection;
+        public void Talks()
+        {
+            if (!watchingPlayer) previousFacingDirection = FacingDirection;
+            watchingPlayer = true;
+            FacingDirection = Direction.South;
+        }
         public string LocalizedActualNPCName { get; set; }
         private string _npcName;
         private bool _romanceable = true;
@@ -1600,7 +1609,8 @@ namespace Wish
         }
         public InteractionInfo InteractionPoint { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] get { return new InteractionInfo { interactionText = new List<string> { LocalizedActualNPCName } }; } }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        public virtual void Interact(int interactType) { }
+        public virtual void Interact(int interactType) { if (interactType == 0 && talks) Talks(); }
+        public bool talks;
         public string ready;
         public List<string> completed = new List<string>();
         public bool throws, menuOpenOnComplete;
