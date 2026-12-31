@@ -135,13 +135,13 @@ static class Test
     static void FetchQuest()
     {
         World("Town10");
-        Enter("Town10", "Hospital 10 20", "HerbStore 30 40", "HerbStore 3 4");
+        Enter("Town10", "Hospital 10 20", "HerbStore 3 4", "HerbStore 261 250");
         var b = Add("JustWhatTheDoctorOrderedQuest", Fetch());
         Is(Label(b), "Guide me", "a quest with a known place gets a button");
         Click(b);
         Is(UIHandler.InventoryOpen, false, "the log closes");
         Is(Tick(), "Get Medicine from Herb Merchant | Catherine's Store", "first the shop");
-        Is(Target(), "3 4", "through its nearest door");
+        Is(Target(), "261 250", "through the door the map knows");
         log.Refresh();
         Is(Label(b), "Stop", "the button now stops it");
         Enter("HerbStore", "Town10 0 0");
@@ -163,6 +163,79 @@ static class Test
         Click(b);
         log.questLog.Remove(b.quest.name);
         Is(Tick(), null, "and over when the quest is");
+    }
+
+    // The real map: from the farm the shop is east, then a bit north.
+    static void Nearest()
+    {
+        World("2playerFarm");
+        Enter("2playerFarm", "WheatfieldRevamp 351 170", "Town10 377 124");
+        NPCManager.Instance.npcs["Emmett"] = Npc("GeneralStore", 73f, 73f);
+        Named("GeneralStore", "General Store");
+        var b = Add("shop", new QuestAsset { npcToTurnInTo = "Emmett" });
+        Click(b);
+        foreach (var from in new[] { new Vector3(300f, 130f, 0f), new Vector3(345f, 165f, 0f), new Vector3(350f, 90f, 0f) })
+        {
+            Player.Instance.transform.position = from;
+            Is(Tick(), "Talk to Kitty | General Store, through Sun Haven", "through town");
+            Is(Target(), "377 124", "by the east road");
+        }
+
+        // Several to get, most of them in another map.
+        World("Town10");
+        Enter("Town10", "Hospital 10 20");
+        var flowers = Add("JunBeautificationQuest", Steps("", "Flower1", "Flower3"));
+        Click(flowers);
+        Player.Instance.transform.position = new Vector3(239f, 266f, 0f);
+        Is(Tick(), "Do Flower3 | ", "the nearest of the quest's steps");
+        Player.Instance.transform.position = new Vector3(249f, 249f, 0f);
+        Is(Tick(), "Do Flower1 | ", "from anywhere");
+
+        // Monsters, from the game's own counts.
+        var hunt = Add("WarriorsRequestQuest", new QuestAsset { npcToTurnInTo = "Kitty" });
+        hunt.quest.done = false;
+        hunt.quest.questAsset.killRequirements.Add(new QuestKillRequirement { enemy = "Prickletot", killAmount = 15 });
+        GameSave.Instance.floats["Prickletotkilled"] = 7f;
+        hunt.quest.progress["Prickletot"] = BitConverter.GetBytes(4f);
+        log.Refresh();
+        Is(Label(hunt), "Guide me", "a hunt gets a button");
+        Click(hunt);
+        Is(Tick().StartsWith("Defeat 12 more: Prickletot | "), true, "how many are left");
+        Enter("Ascent2");
+        Is(Tick(), "Defeat 12 more: Prickletot | Somewhere around here", "none in sight");
+        foreach (var x in new[] { 300f, 260f, 251f })
+        {
+            var enemy = new EnemyAI { enemyName = x == 251f ? "Other" : "Prickletot" };
+            enemy.transform.position = new Vector3(x, 249f, 0f);
+            UnityEngine.Object.scene.Add(enemy);
+        }
+        Tick();
+        Is(Target(), "260 249", "the nearest one of them");
+        GameSave.Instance.floats["Prickletotkilled"] = 19f;
+        hunt.quest.done = true;
+        Is(Tick().StartsWith("Talk to Kitty"), true, "then back");
+
+        // What lies around: the nearest that is still there.
+        World("Foresta2");
+        ItemInfoDatabase.Instance.allItemSellInfos[1111] = new ItemSellInfo { name = "Berry" };
+        var pick = Fetch();
+        pick.itemRequirements[0].items2[0].id = 1111;
+        Click(Add("pick", pick));
+        Tick();
+        Is(Target(), "none", "somewhere here");
+        foreach (var x in new[] { 30f, 20f, 10f })
+        {
+            var plant = new Forageable().Of(1111, x > 10f);
+            plant.transform.position = new Vector3(x, 0f, 0f);
+            UnityEngine.Object.scene.Add(plant);
+        }
+        Tick();
+        Is(Target(), "20 0", "the nearest not picked yet");
+        var tree = new ForageTree { fruitItem = new ItemData { id = 1111 }, data = new ForageTreeSaveData { spot3 = true } };
+        tree.transform.position = new Vector3(-5f, 0f, 0f);
+        UnityEngine.Object.scene.Add(tree);
+        Tick();
+        Is(Target(), "-5 0", "or hangs");
     }
 
     static void OtherQuests()
@@ -391,10 +464,16 @@ static class Test
     static void Rules()
     {
         var places = QuestGuide.Places.Read(new StringReader(
-            "# a comment\nexit a b\nexit b c key1,key2\nexit a d\nexit d e\nexit e c\nquest Q step:total!one at a 1 2\nquest Q step:total!two at b 3 4\nshop 7 npc Old Man\nquest Q item:7 at c\n"));
-        Is(places.Walk("a", k => true)["c"].Count, 2, "the short way");
-        Is(places.Walk("a", k => k == "key1")["c"].First, "d", "around a door missing one of its keys");
-        Is(places.Walk("z", k => true).Count, 1, "an unknown scene");
+            "# a comment\nexit a b 10 0 0 0\nexit b c 10 0 0 0 key1,key2\nexit a d 0 10 - -\nexit d a 0 5 0 10\nexit d e 0 20 0 0\nexit e c 0 20 9 9\nexit a c 500 0 0 0\nquest Q step:total!one at a 1 2\nquest Q step:total!two at b 3 4\nshop 7 npc Old Man\nquest Q item:7 at c\n"));
+        var c = new QuestGuide.Spot { Scene = "c" };
+        float steps;
+        var way = places.Walk("a", 0f, 0f, k => true).To(c, out steps);
+        Is(way.First.To + way.Maps, "b2", "two short maps beat one long one");
+        Is(places.Walk("a", 0f, 0f, k => k == "key1").To(c, out steps).First.To, "d", "around a door missing one of its keys");
+        Is(places.Walk("a", 495f, 0f, k => true).To(c, out steps).First.X, 500f, "from where the player stands");
+        Is(places.Walk("z", 0f, 0f, k => true).To(c, out steps), null, "an unknown scene");
+        places.Walk("a", 0f, 10f, k => true).To(new QuestGuide.Spot { Scene = "d", X = 0f, Y = 5f, Exact = true }, out steps);
+        Near(steps, 8f, "a door lets out at the one back");
         Is(places.Step("Q", "total", p => p == "one")[0].X, 3f, "only the parts not done yet");
         Is(places.Item("Q", 7)[0].Exact, false, "a quest's own source first");
         Is(places.Item("R", 7).Count, 0, "only its own");
@@ -419,6 +498,7 @@ static class Test
     static int Main()
     {
         Rules();
+        Nearest();
         FetchQuest();
         OtherQuests();
         OwnPlace();

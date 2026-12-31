@@ -110,6 +110,31 @@ static class Test
         Is(cart.rides.Count, 1, "switched off, it rides");
     }
 
+    static void Pickups()
+    {
+        var plugin = Launch("");
+        var me = Player.Instance = new Player();
+        me.Pickup(5);
+        Near(me.waits[0], 0.13f / 3f, "bending down");
+        Near(me.waits[1], 0.4f / 3f, "and holding it up, three times as fast");
+        Is(me.Inventory.held[5], 1, "still picked up");
+        var drop = new Pickup();
+        drop.GoToPlayer(0.4f);
+        Near(drop.waited, 0.4f / 3f, "a drop starts sooner");
+        me.transform.position = new Vector3(5f, 0f, 0f);
+        var flight = drop.Fly(me);
+        flight.MoveNext();
+        Near(drop.Body.velocity.x, 9f, "and flies faster");
+        drop.transform.position = new Vector3(4.9f, 0f, 0f);
+        flight.MoveNext();
+        Near(drop.Body.velocity.x, 5f, "not past the player");
+        Is(flight.MoveNext() && !flight.MoveNext(), true, "to the end");
+        plugin.Config[new BepInEx.Configuration.ConfigDefinition("Picking up", "Pickup speed")].BoxedValue = 1f;
+        me.waits.Clear();
+        me.Pickup(5);
+        Near(me.waits[1], 0.4f, "1 is the game's speed");
+    }
+
     static void Breaking()
     {
         ScenePortalSpot next, prev;
@@ -135,6 +160,7 @@ static class Test
     {
         ToolSpeeds();
         CartRides();
+        Pickups();
         Breaking();
         return Done();
     }

@@ -12,7 +12,7 @@ namespace QuestGuide
         const int Deepest = 3;
         static readonly string[] seasonNames = { "Spring", "Summer", "Fall", "Winter" };
 
-        static Dictionary<string, Hop> walked;
+        static Trip walked;
         static string walkedFrom;
         static float walkedUntil;
 
@@ -36,13 +36,16 @@ namespace QuestGuide
 
             var own = places.Item(quest, item);
             if (own.Count > 0) yield return new Stop(own, get);
+            // Whichever is nearest of what takes no work.
+            var easy = new List<Stop>();
             var shops = places.Shop(item, season);
-            if (shops.Count > 0) yield return new Stop(shops, get);
+            if (shops.Count > 0) easy.Add(new Stop(shops, get));
             var lying = places.Source("find", item);
-            if (lying.Count > 0) yield return new Stop(lying, "Pick up " + name);
-            if (places.Facts("beach", item).Count > 0) yield return new Stop(In("beachrevamp"), "Pick up " + name + " on the beach");
+            if (lying.Count > 0) easy.Add(new Stop(lying, "Pick up " + name));
+            if (places.Facts("beach", item).Count > 0) easy.Add(new Stop(In("beachrevamp"), "Pick up " + name + " on the beach"));
             var trees = places.Source("tree", item);
-            if (trees.Count > 0) yield return new Stop(trees, "Pick " + name + " from a tree");
+            if (trees.Count > 0) easy.Add(new Stop(trees, "Pick " + name + " from a tree"));
+            if (easy.Count > 0) yield return Any(easy);
             var rocks = places.Source("break", item);
             if (rocks.Count > 0) yield return new Stop(rocks, "Break something for " + name);
 
@@ -120,11 +123,11 @@ namespace QuestGuide
             var here = (ScenePortalManager.ActiveSceneName ?? "").ToLowerInvariant();
             if (walked == null || walkedFrom != here || UnityEngine.Time.unscaledTime >= walkedUntil)
             {
-                walked = places.Walk(here, Unlocked);
+                walked = places.Walk(here, 0f, 0f, Unlocked);
                 walkedFrom = here;
                 walkedUntil = UnityEngine.Time.unscaledTime + 0.5f;
             }
-            return Find(spot).Exists(s => walked.ContainsKey(s.Scene));
+            return Find(spot).Exists(s => walked.Reaches(s.Scene));
         }
     }
 }

@@ -19,7 +19,10 @@ namespace ChestTerminal
         const int Columns = 7, Rows = 4, Cell = 32, PageSize = Columns * Rows;
         // Any table will do: its window has the search field, item pictures and switches a chest's window lacks.
         const int SomeTable = 10684;
+        const string BoxHint = "Right click opens boxes (Shift: all), sets what to keep";
         const string Hint = "Click takes a stack, right click sets what to keep";
+        // Red, as they move things; the rest is brown.
+        static readonly string[] acts = { "Stash", "Donate", "Craft", "Sell", "Go" };
         static readonly Color ink = new Color(58f / 255f, 30f / 255f, 16f / 255f);
         static readonly Vector2 middle = new Vector2(0.5f, 0.5f);
 
@@ -40,6 +43,8 @@ namespace ChestTerminal
         static Doing doing;
         static System.Action<Transform, bool> heart;
         static HashSet<int> unticked;
+        // Seen on a page: what opens into other things.
+        static readonly Dictionary<int, ConsumableBag> boxes = new Dictionary<int, ConsumableBag>();
 
         internal static void Start()
         {
@@ -176,7 +181,7 @@ namespace ChestTerminal
 
         static void Add(string name, string label, Vector2 at, float width, TMP_Text like, System.Action click)
         {
-            var button = Vanilla.Button(name, root, middle, at, new Vector2(width, 16f), like, 11f, () => Plugin.Try(click));
+            var button = Vanilla.Button(name, root, middle, at, new Vector2(width, 16f), like, 11f, () => Plugin.Try(click), !acts.Contains(name));
             button.Find("Label").GetComponent<TextMeshProUGUI>().text = label;
             buttons[name] = button;
         }
@@ -234,6 +239,11 @@ namespace ChestTerminal
             {
                 if (!cell || cell.name != id.ToString()) return;
                 cell.Initialize(item.GetItem());
+                if (item.useItem is ConsumableBag)
+                {
+                    boxes[id] = (ConsumableBag)item.useItem;
+                    if (chosen == 0 && offer == null && info.text == Hint) info.text = BoxHint;
+                }
                 cell.SetAmount(amount.ToString(), amount);
             }), () => { });
         }
@@ -261,7 +271,7 @@ namespace ChestTerminal
             info.GetComponent<RectTransform>().sizeDelta = new Vector2(news == null && sellable ? 118f : 222f, 16f);
             info.GetComponent<RectTransform>().anchoredPosition = new Vector2(news == null && sellable ? -52f : 0f, -56f);
             if (news != null) info.text = news;
-            else if (chosen == 0) info.text = offer == null ? Hint : doing == Doing.Bag ? "Click what Stash should leave in your bag" : doing == Doing.Crafting ? "Click what not to craft" : doing == Doing.Donating ? "Click what not to give" : "Click what should stay";
+            else if (chosen == 0) info.text = offer == null ? (listed.Skip(page * PageSize).Take(PageSize).Any(boxes.ContainsKey) ? BoxHint : Hint) : doing == Doing.Bag ? "Click what Stash should leave in your bag" : doing == Doing.Crafting ? "Click what not to craft" : doing == Doing.Donating ? "Click what not to give" : "Click what should stay";
             else if (!sellable) info.text = Moves.Name(chosen) + ": never sold from here";
             else
             {
@@ -275,6 +285,15 @@ namespace ChestTerminal
             var at = page * PageSize + place;
             if (at >= listed.Count) return;
             var id = listed[at];
+            ConsumableBag box;
+            if (right && offer == null && boxes.TryGetValue(id, out box) && box)
+            {
+                chosen = 0;
+                var opened = Moves.Unbox(chest, id, box, Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? int.MaxValue : 1);
+                List(page);
+                Tell(opened > 0 ? "Opened " + opened + " " + Moves.Name(id) : "No room in your bag");
+                return;
+            }
             if (right && !(offer != null && doing == Doing.Bag))
             {
                 chosen = chosen == id ? 0 : id;

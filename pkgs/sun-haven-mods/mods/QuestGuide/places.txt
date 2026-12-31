@@ -3,11 +3,15 @@ animal 1110 Fire Sprite
 animal 1111 Pig
 animal 1111 Rock Sprite
 animal 1112 Water Sprite
+animal 1113 Wind Sprite
 animal 16500 Ramberry Bush
 animal 16500 Snaccoon
 animal 2002 Baby Stump
 animal 20030 Sandworm
+animal 20032 'Ooey
 animal 2005 Silk Moth
+animal 2055 Baby Phoenix
+animal 2107 Baby Griffon
 animal 2109 Squirrel
 animal 2112 Sheep
 animal 2122 Metallic Dragon
@@ -19,6 +23,9 @@ beach 2102
 beach 2103
 beach 2104
 break 2001 quarry
+break 2016 withergaterooftopfarm
+break 2022 elvenforest2a
+break 2022 nelvarifarm
 craft 10003 2003x10 Basic Furniture
 craft 10125 2003x8,1106x1 Basic Furniture
 craft 10501 1112x4,2003x40,2001x150 Loom
@@ -26,16 +33,39 @@ craft 10685 2003x24,2005x2 Crafting Table
 craft 1106 2002x15 Furnace
 craft 1110 1106x3 Furnace
 craft 1112 20015x6 Alchemy Table
+craft 1117 1200x2,2015x10,2052x1 Monster Furnace
+craft 1118 1201x2,2015x10,2052x1 Monster Furnace
+craft 1119 1202x2,2015x10,2052x1 Monster Furnace
+craft 1120 1203x2,2016x10,2052x2 Monster Furnace
 craft 11200 15051x2 Mana Infuser Table
+craft 1121 1204x2,2016x10,2052x2 Monster Furnace
+craft 1122 1206x2,2016x10,2052x2 Monster Furnace
+craft 1123 1200x2,2021x10,2055x1 Elven Furnace
+craft 1124 1201x2,2021x10,2055x1 Elven Furnace
+craft 1125 1202x2,2021x10,2055x1 Elven Furnace
+craft 1126 1203x2,2022x10,2055x2 Elven Furnace
+craft 1127 1204x2,2022x10,2055x2 Elven Furnace
 craft 11272 11031x2,3079x10 Elven Juicer
+craft 1128 1206x2,2022x10,2055x2 Elven Furnace
 craft 11368 11393x2,3079x10 Elven Juicer
 craft 11517 15087x1 Sushi Table
 craft 11523 15017x1 Sushi Table
 craft 11575 21005x2 Cooking Pot
 craft 1200 1100x3,2002x1 Furnace
+craft 12006 11006x1,3079x5 Seed Maker
 craft 1201 1101x3,1106x1 Furnace
+craft 12010 11010x1,3079x5 Seed Maker
+craft 12012 11012x1,3079x20 Seed Maker
 craft 1202 1102x3,1106x1 Furnace
+craft 12020 11020x1,3079x8 Monster Seed Maker
+craft 12022 11022x1,3079x5 Seed Maker
 craft 1203 1103x3,1110x1 Furnace
+craft 1204 1104x3,1110x2 Furnace
+craft 1205 1105x3,1106x1 Furnace
+craft 1206 1107x3,1106x1 Withergate Furnace
+craft 12103 11103x1,3079x25 Seed Maker
+craft 12106 11106x1,3079x50 Seed Maker
+craft 12107 11107x1,3079x5 Seed Maker
 craft 1253 1202x3 Anvil
 craft 13201 11000x1 Baker's Station
 craft 14069 1201x10,1110x5 Anvil
@@ -43,10 +73,17 @@ craft 17000 2003x10 Tile Maker
 craft 2003 2002x4 Crafting Table
 craft 2006 2005x3 Loom
 craft 2008 2007x4 Crafting Table
+craft 2009 2008x2 Construction Table
 craft 2010 2003x4 Construction Table
+craft 2013 2011x4 Monster Crafting Table
+craft 2014 2012x2 Monster Crafting Table
+craft 2019 2017x4 Elven Crafting Table
+craft 2020 2018x2 Elven Crafting Table
 craft 2050 2120x1 Recycling Machine
+craft 2051 2121x1 Recycling Machine
 craft 2052 2122x1 Recycling Machine
 craft 2053 2123x1 Recycling Machine
+craft 2054 1201x1 Anvil
 craft 21026 2002x15 Furnace
 craft 3003 11000x1 Baker's Station
 craft 30032 30009x3,3002x1 Cooking Pot
@@ -67,6 +104,7 @@ craft 3019 11003x1,11001x1 Cooking Pot
 craft 3022 3013x1,11013x1,3032x1 Cooking Pot
 craft 3023 3004x1,11003x1 Cooking Pot
 craft 3024 3013x1,11003x1,3003x1 Cooking Pot
+craft 3028 11001x2 Cooking Pot
 craft 3029 3044x3,3003x1,3009x1 Cooking Pot
 craft 3031 3009x1,3003x1,3007x1 Cooking Pot
 craft 3032 3824x4 Oven
@@ -96,17 +134,58 @@ craft 31028 2003x2,2052x4,2050x4 Nursery Crafting Table
 craft 31029 3006x1 Nursery Crafting Table
 craft 3103 1202x10 Anvil
 craft 31030 3006x1,3079x20 Nursery Crafting Table
+craft 3104 1203x11 Anvil
+craft 3105 1204x12 Anvil
+craft 3106 1206x12 Withergate Anvil
+craft 3109 1117x7,3101x1 Monster Anvil
+craft 3110 1118x9,3102x1 Monster Anvil
+craft 3111 1119x10,3103x1 Monster Anvil
+craft 3112 1120x10,3104x1 Monster Anvil
+craft 3113 1121x11,3105x1 Monster Anvil
+craft 3114 1122x12,3106x1 Monster Anvil
+craft 3115 1123x7,3101x1 Mana Anvil
+craft 3116 1124x9,3102x1 Mana Anvil
+craft 3117 1125x10,3103x1 Mana Anvil
+craft 3118 1126x10,3104x1 Mana Anvil
+craft 3119 1128x12,3106x1 Mana Anvil
+craft 3120 1127x11,3105x1 Mana Anvil
 craft 3202 1201x5 Anvil
+craft 3301 1200x5 Anvil
 craft 3302 1201x7 Anvil
+craft 3303 1202x8 Anvil
+craft 3304 1203x9 Anvil
+craft 3305 1204x10 Anvil
+craft 3306 1206x10 Withergate Anvil
+craft 3307 1117x7,3301x1 Monster Anvil
+craft 3308 1118x9,3302x1 Monster Anvil
+craft 3309 1119x10,3303x1 Monster Anvil
+craft 3310 1120x10,3304x1 Monster Anvil
+craft 3311 1121x11,3305x1 Monster Anvil
+craft 3312 1122x12,3306x1 Monster Anvil
+craft 3313 1123x7,3301x1 Mana Anvil
+craft 3314 1124x9,3302x1 Mana Anvil
+craft 3315 1125x10,3303x1 Mana Anvil
+craft 3316 1126x10,3304x1 Mana Anvil
+craft 3317 1127x11,3305x1 Mana Anvil
+craft 3318 1128x12,3306x1 Mana Anvil
 craft 3501 1200x6 Anvil
 craft 3700 3044x1,11012x1,1112x1 Cooking Pot
 craft 3709 3002x1,15001x1,11014x1 Cooking Pot
+craft 3710 3744x1,15086x1,11013x1 Cooking Pot
+craft 3718 20015x1,3008x1,3006x1 Cooking Pot
 craft 3728 3044x1,3009x1,11012x1 Cooking Pot
 craft 3732 16500x1,3046x1,3047x1 Cooking Pot
+craft 3736 3744x1 Cooking Pot
+craft 3744 3745x1 Cooking Pot
+craft 3745 11001x2 Baker's Station
 craft 3820 3006x1 Baker's Station
+craft 3821 11012x1 Baker's Station
+craft 3822 3009x1 Baker's Station
 craft 3823 11054x3 Baker's Station
 craft 3824 3003x1 Baker's Station
+craft 3825 3006x1,3007x1 Baker's Station
 craft 3826 3006x1 Baker's Station
+craft 3827 3007x1,3003x1 Baker's Station
 craft 3828 3824x1,3820x1 Baker's Station
 craft 3829 3006x1,3007x1,3003x1 Baker's Station
 craft 3832 3828x1,3009x1,3046x2 Oven
@@ -116,12 +195,23 @@ craft 3843 3829x1,3009x3,3047x4 Oven
 craft 3848 3829x1,3823x8 Oven
 craft 3850 3829x1,11052x2 Oven
 craft 3904 3049x2 Juicer
+craft 3910 11037x4 Seltzer Keg
 craft 3914 11048x4 Seltzer Keg
+craft 4000 1200x6 Anvil
 craft 4001 1201x9 Anvil
 craft 4003 1203x11 Anvil
 craft 4501 1111x1 Grinder
+craft 4502 1111x2 Grinder
+craft 4503 1110x1 Grinder
+craft 4504 1110x2 Grinder
+craft 4505 1112x1,4507x2 Composter
+craft 4506 1112x2,4507x4 Composter
+craft 4507 3079x2 Composter
 craft 4509 4517x4 Composter
 craft 4517 3044x1 Composter
+craft 4518 3079x5 Mana Composter
+craft 4520 3044x1,3079x3 Mana Composter
+craft 4540 20013x4,3078x5 Monster Composter
 craft 5000 1200x3 Anvil
 craft 5003 1203x6 Anvil
 craft 5200 1200x4 Anvil
@@ -145,6 +235,62 @@ enemy 18014 forkedroad Darkness Wolf
 enemy 18014 rightoftowncenter1 Darkness Bug
 enemy 18014 rightoutskirts Darkness Bug
 enemy 18014 smallbridge Darkness Wolf
+enemy 18020 beachhuntingground2 Peppinch
+enemy 18020 beachhuntingground3 Peppinch
+enemy 18020 beachhuntingground3 Scorpepper
+enemy 18020 foresta1 Leafie
+enemy 18020 forestb Leafie
+enemy 18020 forestc Centipillar
+enemy 18020 forestc Leafie
+enemy 18020 mines3 Centipillar
+enemy 18020 wilderness1 Peppinch
+enemy 18020 wilderness2 Chimchuck
+enemy 18020 wilderness2 Peppinch
+enemy 18020 wilderness2 Scorpepper
+enemy 18020 wilderness3a Chimchuck
+enemy 18020 wilderness3revamp Chimchuck
+enemy 18021 beachhuntingground2 Peppinch
+enemy 18021 beachhuntingground3 Peppinch
+enemy 18021 beachhuntingground3 Scorpepper
+enemy 18021 foresta1 Leafie
+enemy 18021 forestb Leafie
+enemy 18021 forestc Centipillar
+enemy 18021 forestc Leafie
+enemy 18021 mines3 Centipillar
+enemy 18021 wilderness1 Peppinch
+enemy 18021 wilderness2 Chimchuck
+enemy 18021 wilderness2 Peppinch
+enemy 18021 wilderness2 Scorpepper
+enemy 18021 wilderness3a Chimchuck
+enemy 18021 wilderness3revamp Chimchuck
+enemy 18022 beachhuntingground2 Peppinch
+enemy 18022 beachhuntingground3 Peppinch
+enemy 18022 beachhuntingground3 Scorpepper
+enemy 18022 foresta1 Leafie
+enemy 18022 forestb Leafie
+enemy 18022 forestc Centipillar
+enemy 18022 forestc Leafie
+enemy 18022 mines3 Centipillar
+enemy 18022 wilderness1 Peppinch
+enemy 18022 wilderness2 Chimchuck
+enemy 18022 wilderness2 Peppinch
+enemy 18022 wilderness2 Scorpepper
+enemy 18022 wilderness3a Chimchuck
+enemy 18022 wilderness3revamp Chimchuck
+enemy 18023 beachhuntingground2 Peppinch
+enemy 18023 beachhuntingground3 Peppinch
+enemy 18023 beachhuntingground3 Scorpepper
+enemy 18023 foresta1 Leafie
+enemy 18023 forestb Leafie
+enemy 18023 forestc Centipillar
+enemy 18023 forestc Leafie
+enemy 18023 mines3 Centipillar
+enemy 18023 wilderness1 Peppinch
+enemy 18023 wilderness2 Chimchuck
+enemy 18023 wilderness2 Peppinch
+enemy 18023 wilderness2 Scorpepper
+enemy 18023 wilderness3a Chimchuck
+enemy 18023 wilderness3revamp Chimchuck
 enemy 20000 foresta1 Leafie
 enemy 20000 forestb Leafie
 enemy 20000 forestc Leafie
@@ -159,13 +305,22 @@ enemy 20005 elvenforest1 Arcbug
 enemy 20005 elvenforest2 Arcbug
 enemy 20006 elvenforest1 Hornsnake
 enemy 20006 elvenforest2 Hornsnake
+enemy 20007 withergateforest1 Phantome
+enemy 20007 withergateforest2 Phantome
+enemy 20007 withergategloritecaveentrance Phantome
+enemy 20008 withergateforest2 Shadeclaw
+enemy 20008 withergategloritecaveentrance Shadeclaw
 enemy 2001 mines3 Steel Slug
 enemy 2001 wilderness3a Torto
 enemy 2001 wilderness3revamp Torto
+enemy 20011 mines3 Steel Slug
 enemy 20012 beachhuntingground2 Peppinch
 enemy 20012 beachhuntingground3 Peppinch
 enemy 20012 wilderness1 Peppinch
 enemy 20012 wilderness2 Peppinch
+enemy 20013 withergateforest1 Rootwalker
+enemy 20013 withergateforest2 Rootwalker
+enemy 20013 withergategloritecaveentrance Rootwalker
 enemy 20014 beachhuntingground3 Scorpepper
 enemy 20014 wilderness2 Scorpepper
 enemy 2002 foresta1 Leafie
@@ -177,10 +332,24 @@ enemy 2002 wilderness3revamp Chimchuck
 enemy 2002 withergateforest1 Rootwalker
 enemy 2002 withergateforest2 Rootwalker
 enemy 2002 withergategloritecaveentrance Rootwalker
+enemy 20021 ascent1revamp Pricklepop
+enemy 20021 ascent2 Pricklepop
+enemy 20025 sewer2 Sludge Monster
+enemy 20025 sewer3a Sludge Monster
+enemy 20026 sewer1 Cardboard Crab
+enemy 20026 sewer3a Cardboard Crab
+enemy 20027 sewer1 Cone Crab
+enemy 20027 sewer3a Cone Crab
+enemy 20028 sewer1 Can Crab
+enemy 20028 sewer3a Can Crab
+enemy 20029 sewer2 Trash Crab
+enemy 20029 sewer3a Trash Crab
 enemy 20030 beachhuntingground1 Floaty Crab
 enemy 20030 beachhuntingground1 Hat Crab
 enemy 20030 beachhuntingground2 Crab Knight
 enemy 20030 beachhuntingground2 Umbrella Crab
+enemy 20031 sewer2 Trash Croc
+enemy 20031 sewer3a Trash Croc
 enemy 20034 underwaterforest2 Keelhaul Eel
 enemy 2005 darkwilderness1 Wilderness Shade
 enemy 2005 darkwilderness2 Wilderness Shade
@@ -253,745 +422,759 @@ enemy 60002 withergateforest2 Shadeclaw
 enemy 60002 withergategloritecaveentrance Phantome
 enemy 60002 withergategloritecaveentrance Rootwalker
 enemy 60002 withergategloritecaveentrance Shadeclaw
-exit 2playerfarm beachhuntingground1
-exit 2playerfarm foresta
-exit 2playerfarm leftoffarm
-exit 2playerfarm town10
-exit 2playerfarm underwaterwhirlpool
-exit 2playerfarm wheatfieldrevamp
-exit alley northtowncenter
-exit alley sunhavensewer
-exit anne rightoftowncenter1
-exit apartmentsewer playerapartmenthall
-exit apartmentsewer withergatebarn
-exit apartmentsewer withergateplayerapartmentfoyer
-exit apartmentsewer withergaterooftopfarm
-exit aquarium museumentrance
-exit arena quarrytransition
-exit ascent1revamp ascent2
-exit ascent1revamp wilderness3revamp
-exit ascent2 ascent1revamp
-exit ascent2 viewingpoint
-exit bakery wheatfieldrevamp
-exit barracks nathaniel
-exit barracks town10northentrance
-exit beachhuntingground1 2playerfarm
-exit beachhuntingground1 beachrevamp
-exit beachhuntingground2 beachhuntingground3
-exit beachhuntingground2 beachrevamp
-exit beachhuntingground2 kai
-exit beachhuntingground3 beachhuntingground2
-exit beachrevamp beachhuntingground1
-exit beachrevamp beachhuntingground2
-exit beachrevamp beachtransition
-exit beachrevamp fishingstore
-exit beachrevamp shang
-exit beachrevamp shanggalley
-exit beachtransition beachrevamp
-exit beachtransition town10
-exit beachtransition wornhardt
-exit blackmarket sunhavensewer
-exit blacksmith quarry
-exit cafe northtowncenter
-exit catherine town10
-exit cellar rightoftowncenter1
-exit claude wheatfieldrevamp
-exit claudebackyard wheatfieldrevamp
-exit clothingstore town10
-exit combatdungeon1 combatdungeon2
-exit combatdungeon1 combatdungeonentrance
-exit combatdungeon10 combatdungeon11
-exit combatdungeon10 combatdungeonentrance
-exit combatdungeon11 combatdungeon12
-exit combatdungeon11 combatdungeonentrance
-exit combatdungeon12 combatdungeon13
-exit combatdungeon12 combatdungeonentrance
-exit combatdungeon13 combatdungeon14
-exit combatdungeon13 combatdungeonentrance
-exit combatdungeon14 combatdungeon15
-exit combatdungeon14 combatdungeonentrance
-exit combatdungeon15 combatdungeon16
-exit combatdungeon15 combatdungeonentrance
-exit combatdungeon16 combatdungeon17
-exit combatdungeon16 combatdungeonentrance
-exit combatdungeon17 combatdungeon18
-exit combatdungeon17 combatdungeonentrance
-exit combatdungeon18 combatdungeon19
-exit combatdungeon18 combatdungeonentrance
-exit combatdungeon19 combatdungeon20
-exit combatdungeon19 combatdungeonentrance
-exit combatdungeon2 combatdungeon3
-exit combatdungeon2 combatdungeonentrance
-exit combatdungeon20 combatdungeon21
-exit combatdungeon20 combatdungeonentrance
-exit combatdungeon21 combatdungeon22
-exit combatdungeon21 combatdungeonentrance
-exit combatdungeon22 combatdungeon23
-exit combatdungeon22 combatdungeonentrance
-exit combatdungeon23 combatdungeon24
-exit combatdungeon23 combatdungeonentrance
-exit combatdungeon24 combatdungeon25
-exit combatdungeon24 combatdungeonentrance
-exit combatdungeon25 combatdungeon26
-exit combatdungeon25 combatdungeonentrance
-exit combatdungeon26 combatdungeon27
-exit combatdungeon26 combatdungeonentrance
-exit combatdungeon27 combatdungeon28
-exit combatdungeon27 combatdungeonentrance
-exit combatdungeon28 combatdungeon29
-exit combatdungeon28 combatdungeonentrance
-exit combatdungeon29 combatdungeon30
-exit combatdungeon29 combatdungeonentrance
-exit combatdungeon3 combatdungeon4
-exit combatdungeon3 combatdungeonentrance
-exit combatdungeon30 combatdungeonentrance
-exit combatdungeon4 combatdungeon5
-exit combatdungeon4 combatdungeonentrance
-exit combatdungeon5 combatdungeon6
-exit combatdungeon5 combatdungeonentrance
-exit combatdungeon6 combatdungeon7
-exit combatdungeon6 combatdungeonentrance
-exit combatdungeon7 combatdungeon8
-exit combatdungeon7 combatdungeonentrance
-exit combatdungeon8 combatdungeon9
-exit combatdungeon8 combatdungeonentrance
-exit combatdungeon9 combatdungeon10
-exit combatdungeon9 combatdungeonentrance
-exit combatdungeonentrance combatdungeon1
-exit combatdungeonentrance combatdungeon11
-exit combatdungeonentrance combatdungeon21
-exit combatdungeonentrance forestg
-exit culturalmuseum museumentrance
-exit darius withergatecastlehallway
-exit darkwilderness1 darkwilderness2
-exit darkwilderness1 town9northentrance4
-exit darkwilderness2 darkwilderness1
-exit darkwilderness2 darkwilderness3
-exit darkwilderness3 darkwilderness2
-exit darkwilderness3 darkwilderness3a
-exit darkwilderness3 fogmaze
-exit darkwilderness3a darkwilderness3
-exit donovan donovanfrontentrance
-exit donovanfrontentrance donovan
-exit donovanfrontentrance sewer3
-exit donovanfrontentrance withergatesideentrance1
-exit dragonsmeet viewingpoint
-exit dynus dynusaltar
-exit dynusaltar dynus
-exit dynusaltar gloritemines1
-exit dynusaltar withergatecastlehallway
-exit elvenforest1 elvenforest2
-exit elvenforest1 elvenforesttransition
-exit elvenforest2 elvenforest1
-exit elvenforest2 elvenforest2a
-exit elvenforest2 nelvari6
-exit elvenforest2a elvenforest2
-exit elvenforesttransition elvenforest1 UnlockElvenForest
-exit elvenforesttransition forestc
-exit elyssia gcinteriormageinnlobby
-exit epilogue clothingstore
-exit epilogue salon
-exit eventcenter town10
-exit fishingstore beachrevamp
-exit fogmaze darkwilderness3
-exit fogmaze town9northentrance6
-exit foresta 2playerfarm
-exit foresta foresta1
-exit foresta foresta2
-exit foresta forestb
-exit foresta1 foresta
-exit foresta2 foresta
-exit forestb foresta
-exit forestb forestc
-exit forestc elvenforesttransition
-exit forestc forestb
-exit forestc forestf
-exit foreste forestc
-exit foreste forestf
-exit forestf forestc
-exit forestf forestg
-exit forestg combatdungeonentrance
-exit forestg forestf
-exit forkedroad rightoutskirts
-exit forkedroad smallbridge
-exit forkedroad wishingwellpath1
-exit gcdockdistrict gcinteriorgrandmetro
-exit gcdockdistrict gcmagedistrict
-exit gcdockdistrict thorian
-exit gcinteriorbookstore gcmaindistricteasternmarket
-exit gcinteriorcafe gcmaindistrict
-exit gcinteriorclothingstore gcmaindistrictnorth
-exit gcinteriorflorist gcmaindistrictnorth
-exit gcinteriorgeneralstore gcmaindistrictnorth
-exit gcinteriorgrandmetro gcdockdistrict
-exit gcinteriorgrandmetro gcmagedistrict
-exit gcinteriorgrandmetro gcmainelevator
-exit gcinteriorgrandmetro gctraininteriorentrance
-exit gcinteriorinnlobby gcmaindistrictapartmentexterior
-exit gcinteriorinnlobby gcmaindistrictplayerapartment UnlockedGCApartment
-exit gcinteriormageinnlobby elyssia
-exit gcinteriormageinnlobby gcmagedistrict
-exit gcinteriorpotionstore gcmaindistrictnorth
-exit gcinteriortoystore gcmaindistrictapartmentexterior
-exit gcinteriorweaponshop gcmagedistrict
-exit gcmagedistrict gcdockdistrict
-exit gcmagedistrict gcinteriorgrandmetro
-exit gcmagedistrict gcinteriormageinnlobby
-exit gcmagedistrict gcinteriorweaponshop
-exit gcmaindistrict gcinteriorcafe
-exit gcmaindistrict gcmaindistrictapartmentexterior
-exit gcmaindistrict gcmaindistricteasternmarket
-exit gcmaindistrict gcmaindistrictnorth
-exit gcmaindistrict gctraininteriorentrance
-exit gcmaindistrictapartmentexterior gcinteriorinnlobby
-exit gcmaindistrictapartmentexterior gcinteriortoystore
-exit gcmaindistrictapartmentexterior gcmaindistrict
-exit gcmaindistrictapartmentexterior gcmaindistricteasternmarket
-exit gcmaindistricteasternmarket gcinteriorbookstore
-exit gcmaindistricteasternmarket gcmaindistrict
-exit gcmaindistricteasternmarket gcmaindistrictapartmentexterior
-exit gcmaindistricteasternmarket gcmaindistrictnorth
-exit gcmaindistrictnorth gcinteriorclothingstore
-exit gcmaindistrictnorth gcinteriorflorist
-exit gcmaindistrictnorth gcinteriorgeneralstore
-exit gcmaindistrictnorth gcinteriorpotionstore
-exit gcmaindistrictnorth gcmaindistrict
-exit gcmaindistrictnorth gcmaindistricteasternmarket
-exit gcmaindistrictplayerapartment gcinteriorinnlobby
-exit gcmainelevator gcinteriorgrandmetro
-exit gcmainelevator gcmaintrainstationtransition
-exit gcmaintrainstation gcmaintrainstationtransition
-exit gcmaintrainstationtransition gcmainelevator
-exit gcmaintrainstationtransition gcmaintrainstation
-exit gctraininteriorentrance gcinteriorgrandmetro
-exit gctraininteriorentrance gcmaindistrict
-exit generalstore town10
-exit gloritemines1 dynusaltar
-exit gloritemines1 gloritemines2
-exit gloritemines2 dynusaltar
-exit gloritemines3 dynusaltar
-exit gloritemines3 gloritemines2
-exit gloritemines4 dynusaltar
-exit gloritemines4 gloritemines2
-exit gloritemines5 dynusaltar
-exit gloritemines5 gloritemines2
-exit grandcitydlcinterior 2playerfarm
-exit grandtreeconnectorroom grandtreejumppuzzle2
-exit grandtreeconnectorroom grandtreetop TheWorldDragonCutscene1
-exit grandtreeentrance1 grandtreeinteriorlevel1
-exit grandtreeentrance1 iris
-exit grandtreeentrance1 luciusexterior
-exit grandtreeentrance1 nelvari6
-exit grandtreeentrance1 nivaratransition
-exit grandtreeentrance1 vaaninterior
-exit grandtreeentrance1 wesley
-exit grandtreeinteriorlevel1 grandtreeentrance1
-exit grandtreeinteriorlevel1 grandtreeinteriorlevel2
-exit grandtreeinteriorlevel2 grandtreeinteriorlevel1
-exit grandtreeinteriorlevel2 grandtreejumppuzzle1
-exit grandtreeinteriortoplevel grandtreetop
-exit grandtreejumppuzzle1 grandtreeinteriorlevel2
-exit grandtreejumppuzzle2 grandtreeconnectorroom
-exit grandtreejumppuzzle2 grandtreejumppuzzle1
-exit grandtreejumppuzzle_old grandtreeinteriorlevel1
-exit grandtreejumppuzzle_old grandtreeinteriorlevel2
-exit grandtreetop grandtreeconnectorroom
-exit grandtreetop grandtreeinteriortoplevel
-exit greenhouse_fall 2playerfarm
-exit greenhouse_spring 2playerfarm
-exit greenhouse_summer 2playerfarm
-exit greenhouse_winter 2playerfarm
-exit heavystonequarry quarry
-exit herbstore town10
-exit hospital town10
-exit housecustomizationstore northtowncenter
-exit iris grandtreeentrance1
-exit jumppuzzleeasy1 jumppuzzleeasy2
-exit jumppuzzleeasy2 jumppuzzleeasy1
-exit jun wheatfieldrevamp
-exit kai beachhuntingground2
-exit karish karishexterior
-exit karishexterior karish
-exit karishexterior underwaterfactoryexterior
-exit karishhideout karishhideoutexterior
-exit karishhideoutexterior karishhideout BrinestoneHideoutUnlocked
-exit karishhideoutexterior underwatercity
-exit kitty wheatfieldrevamp
-exit kittyanimalfoodstoreinterior wheatfieldrevamp
-exit leftoffarm 2playerfarm
-exit leftoftowncenter petstore
-exit leftoftowncenter salon
-exit leftoftowncenter town10
-exit leftoftowncenter wheatfieldrevamp
-exit liam wheatfieldrevamp
-exit library town10
-exit lobby town10
-exit lucia wheatfieldrevamp
-exit lucius luciusexterior
-exit luciusexterior grandtreeentrance1
-exit luciusexterior lucius
-exit lynn town10
-exit mineboss quarry
-exit mines1 mines2
-exit mines1 quarry
-exit mines10 mines1
-exit mines10 mines3
-exit mines10a mines1
-exit mines10a mines2
-exit mines11 mines2
-exit mines11 quarry
-exit mines12 mines5
-exit mines12 quarry
-exit mines13 mines1
-exit mines13 mines3
-exit mines14 mines1
-exit mines14 mines3
-exit mines15 mines1
-exit mines15 mines3
-exit mines16 mines1
-exit mines16 mines2
-exit mines17 mines1
-exit mines17 mines3
-exit mines18 mines1
-exit mines18 mines3
-exit mines19 mines1
-exit mines19 mines3
-exit mines2 mines1
-exit mines2 mines3
-exit mines20 mines1
-exit mines20 mines3
-exit mines20a mines1
-exit mines20a mines2
-exit mines21 mines1
-exit mines21 mines2
-exit mines22 mines1
-exit mines22 mines3
-exit mines23 mines2
-exit mines23 quarry
-exit mines24 mines1
-exit mines24 mines3
-exit mines25 mines1
-exit mines25 mines3
-exit mines26 mines1
-exit mines26 mines3
-exit mines27 mines5
-exit mines27 quarry
-exit mines28 mines1
-exit mines28 mines3
-exit mines29 mines1
-exit mines29 mines3
-exit mines3 mines1
-exit mines3 mines2
-exit mines30 mines1
-exit mines30 mines3
-exit mines30a mines1
-exit mines30a mines2
-exit mines31 mines1
-exit mines31 mines3
-exit mines32 mines1
-exit mines32 mines3
-exit mines33 mines1
-exit mines33 mines3
-exit mines34 mines1
-exit mines34 mines2
-exit mines35 mines1
-exit mines35 mines3
-exit mines36 mines2
-exit mines36 quarry
-exit mines37 mines5
-exit mines37 quarry
-exit mines38 mines1
-exit mines38 mines3
-exit mines39 mines1
-exit mines39 mines3
-exit mines4 mines5
-exit mines4 quarry
-exit mines40 mines1
-exit mines40 mines3
-exit mines40a mines1
-exit mines40a mines2
-exit mines41 mines1
-exit mines41 mines2
-exit mines42 mines2
-exit mines42 quarry
-exit mines43 mines1
-exit mines43 mines3
-exit mines44 mines1
-exit mines44 mines3
-exit mines45 mines1
-exit mines45 mines3
-exit mines46 mines1
-exit mines46 mines3
-exit mines47 mines1
-exit mines47 mines3
-exit mines48 mines1
-exit mines48 mines3
-exit mines49 mines5
-exit mines49 quarry
-exit mines5 mines1
-exit mines5 mines3
-exit mines50 mines1
-exit mines50 mines3
-exit mines6 mines1
-exit mines6 mines3
-exit mines7 mines1
-exit mines7 mines3
-exit mines8 mines1
-exit mines8 mines3
-exit mines9 mines1
-exit mines9 mines3
-exit miningmuseum museumentrance
-exit miyeon miyeonexterior
-exit miyeonentrance miyeonexterior
-exit miyeonentrance miyeontransition
-exit miyeonexterior miyeon
-exit miyeonexterior miyeonentrance
-exit miyeontransition miyeonentrance
-exit miyeontransition northtowncenter
-exit museumentrance aquarium
-exit museumentrance culturalmuseum
-exit museumentrance miningmuseum
-exit museumentrance town10
-exit nathaniel barracks
-exit nelvari6 elvenforest2
-exit nelvari6 grandtreeentrance1
-exit nelvari6 nelvaricapestore
-exit nelvari6 nelvariclothingstore
-exit nelvari6 nelvaricrossbowstore
-exit nelvari6 nelvarifarmtransition
-exit nelvari6 nelvarigeneralstore
-exit nelvari6 nelvariminehub
-exit nelvari6 nelvarimountstore
-exit nelvari6 nelvaripetstore
-exit nelvaricapestore nelvari6
-exit nelvariclothingstore nelvari6
-exit nelvaricrossbowstore nelvari6
-exit nelvarifarm nelvarifarmtransition
-exit nelvarifarm nelvariplayerhouse
-exit nelvarifarmtransition nelvari6
-exit nelvarifarmtransition nelvarifarm
-exit nelvarigeneralstore nelvari6
-exit nelvariminehub nelvari6
-exit nelvariminehub nelvariminestransition
-exit nelvariminesentrance nelvariminestransition
-exit nelvariminestransition nelvariminehub
-exit nelvariminestransition nelvariminesentrance
-exit nelvarimountstore nelvari6
-exit nelvaripetstore nelvari6
-exit nelvariplayerhouse nelvarifarm
-exit nivara nivaratransition
-exit nivarasecretwaterfall nivaratransition
-exit nivaratransition grandtreeentrance1
-exit nivaratransition nivara
-exit nivaratransition nivarasecretwaterfall
-exit northtowncenter alley
-exit northtowncenter cafe
-exit northtowncenter housecustomizationstore
-exit northtowncenter miyeontransition
-exit northtowncenter petstore
-exit northtowncenter recordstore
-exit northtowncenter town10
-exit orchard rightoutskirts
-exit petstore northtowncenter
-exit playerapartmenthall apartmentsewer
-exit playerapartmenthall withergateplayerapartment
-exit playerapartmenthall withergateplayerapartmentfoyer
-exit playerapartmenthall withergaterooftopfarm
-exit playerapartmenthall xyla
-exit pod town10
-exit quarry blacksmith
-exit quarry heavystonequarry
-exit quarry mines1
-exit quarry quarrytransition
-exit quarrytransition arena
-exit quarrytransition quarry
-exit quarrytransition town10
-exit recordstore northtowncenter
-exit rightoftowncenter1 anne
-exit rightoftowncenter1 cellar
-exit rightoftowncenter1 rightoutskirts
-exit rightoftowncenter1 tavern
-exit rightoftowncenter1 town10
-exit rightoutskirts forkedroad
-exit rightoutskirts orchard
-exit rightoutskirts rightoftowncenter1
-exit rightoutskirts rightoutskirtsnorth
-exit rightoutskirts vivi
-exit rightoutskirtsnorth rightoutskirts
-exit salon town10
-exit sewer sewer1
-exit sewer withergateoutskirts
-exit sewer1 sewer
-exit sewer1 sewer2
-exit sewer2 sewer1
-exit sewer2 sewer3
-exit sewer3 donovanfrontentrance
-exit sewer3 sewer2
-exit sewer3 sewer3a
-exit sewer3a sewer3
-exit sewercutscenetravel sewer
-exit sewercutscenetravel town9northentrance6
-exit shang beachrevamp
-exit shang shangbrig
-exit shangbrig shang
-exit shanggalley beachrevamp
-exit smallbridge forkedroad
-exit smallbridge wilderness1
-exit sunhavensewer alley
-exit sunhavensewer blackmarket
-exit tavern rightoftowncenter1
-exit thorian gcdockdistrict
-exit throneroom withergatecastlehallway
-exit tier1barn0 2playerfarm
-exit tier1barn1 2playerfarm
-exit tier1barn2 2playerfarm
-exit tier1barn3 2playerfarm
-exit tier1coop0 2playerfarm
-exit tier1coop1 2playerfarm
-exit tier1coop2 2playerfarm
-exit tier1coop3 2playerfarm
-exit tier1garden0 nelvarifarm
-exit tier1garden1 nelvarifarm
-exit tier1garden2 nelvarifarm
-exit tier1garden3 nelvarifarm
-exit tier1house0 2playerfarm
-exit tier1house1 2playerfarm
-exit tier1house2 2playerfarm
-exit tier1house3 2playerfarm
-exit tier1house4 2playerfarm
-exit tier1house5 2playerfarm
-exit tier1house6 2playerfarm
-exit tier1house7 2playerfarm
-exit tier1nel'varibarn0 nelvarifarm
-exit tier1nel'varibarn1 nelvarifarm
-exit tier1nel'varibarn2 nelvarifarm
-exit tier1nel'varibarn3 nelvarifarm
-exit tier1nelvariworkshop0 nelvarifarm
-exit tier1nelvariworkshop1 nelvarifarm
-exit tier1nelvariworkshop2 nelvarifarm
-exit tier1nelvariworkshop3 nelvarifarm
-exit tier1shed0 2playerfarm
-exit tier1shed1 2playerfarm
-exit tier1shed10 2playerfarm
-exit tier1shed11 2playerfarm
-exit tier1shed2 2playerfarm
-exit tier1shed3 2playerfarm
-exit tier1shed4 2playerfarm
-exit tier1shed5 2playerfarm
-exit tier1shed6 2playerfarm
-exit tier1shed7 2playerfarm
-exit tier1shed8 2playerfarm
-exit tier1shed9 2playerfarm
-exit tier1warehouse0 2playerfarm
-exit tier1warehouse1 2playerfarm
-exit tier1warehouse2 2playerfarm
-exit tier1warehouse3 2playerfarm
-exit tier1withergateworkshop0 2playerfarm
-exit tier1withergateworkshop1 2playerfarm
-exit tier1withergateworkshop2 2playerfarm
-exit tier1withergateworkshop3 2playerfarm
-exit tier1workshop0 2playerfarm
-exit tier1workshop1 2playerfarm
-exit tier1workshop2 2playerfarm
-exit tier1workshop3 2playerfarm
-exit tier2house0 2playerfarm
-exit tier2house1 2playerfarm
-exit tier2house2 2playerfarm
-exit tier2house3 2playerfarm
-exit tier2house4 2playerfarm
-exit tier2house5 2playerfarm
-exit tier2house6 2playerfarm
-exit tier2house7 2playerfarm
-exit tier3house0 2playerfarm
-exit tier3house1 2playerfarm
-exit tier3house2 2playerfarm
-exit tier3house3 2playerfarm
-exit tier3house4 2playerfarm
-exit tier3house5 2playerfarm
-exit tier3house6 2playerfarm
-exit tier3house7 2playerfarm
-exit topi town10
-exit town10 2playerfarm
-exit town10 beachtransition
-exit town10 catherine
-exit town10 clothingstore
-exit town10 generalstore
-exit town10 herbstore
-exit town10 hospital
-exit town10 library
-exit town10 lobby
-exit town10 lynn
-exit town10 museumentrance
-exit town10 northtowncenter
-exit town10 pod
-exit town10 quarrytransition
-exit town10 rightoftowncenter1
-exit town10 salon
-exit town10 topi
-exit town10 town10northentrance
-exit town10 townhall
-exit town10 wheatfieldrevamp
-exit town10northentrance barracks
-exit town10northentrance town10
-exit town10northentrance town10northentrance1
-exit town10northentrance1 town10northentrance
-exit town10northentrance1 town10northentrance1a
-exit town10northentrance1 town9northentrance2
-exit town10northentrance1a town10northentrance1
-exit town9northentrance2 town10northentrance1
-exit town9northentrance2 town9northentrance3
-exit town9northentrance3 town9northentrance2
-exit town9northentrance3 town9northentrance4
-exit town9northentrance4 darkwilderness1
-exit town9northentrance4 town9northentrance3
-exit town9northentrance5 town9northentrance4
-exit town9northentrance5 town9northentrance6
-exit town9northentrance6 fogmaze
-exit town9northentrance6 sewercutscenetravel
-exit townhall town10
-exit underwaterarmorshop underwatercity
-exit underwaterbossarena underwatergrotto
-exit underwatercity karishhideoutexterior
-exit underwatercity underwaterarmorshop
-exit underwatercity underwaterfactoryexterior
-exit underwatercity underwaterforest2
-exit underwatercity underwatergeneralstore
-exit underwatercity underwatergrottoentrance
-exit underwatercity underwaterpalaceexterior
-exit underwatercity underwaterstaffshop
-exit underwatercity underwatertavern
-exit underwaterclamarea underwaterwhirlpool
-exit underwaterfactoryexterior karishexterior
-exit underwaterfactoryexterior underwatercity
-exit underwaterfactoryexterior underwaterfactoryinteriorbottomfloor
-exit underwaterfactoryinteriorbottomfloor underwaterfactoryexterior
-exit underwaterfactoryinteriorbottomfloor underwaterfactoryinteriortopfloor
-exit underwaterfactoryinterioroffice underwaterfactoryinteriortopfloor
-exit underwaterfactoryinteriortopfloor underwaterfactoryinteriorbottomfloor
-exit underwaterfactoryinteriortopfloor underwaterfactoryinterioroffice
-exit underwaterforest1 underwaterforest2
-exit underwaterforest1 underwaterwhirlpool
-exit underwaterforest2 underwatercity
-exit underwaterforest2 underwaterforest1
-exit underwatergeneralstore underwatercity
-exit underwatergrotto underwaterbossarena
-exit underwatergrotto underwatergrottotransition
-exit underwatergrottoentrance underwatercity
-exit underwatergrottoentrance underwatergrottotransition
-exit underwatergrottoentrance zaria
-exit underwatergrottotransition underwatergrotto
-exit underwatergrottotransition underwatergrottoentrance
-exit underwaterpalaceexterior underwatercity
-exit underwaterpalaceexterior underwaterpalaceinterior
-exit underwaterpalaceinterior underwaterpalaceexterior
-exit underwaterpalaceinterior underwaterpalacejail
-exit underwaterpalacejail underwaterpalaceinterior
-exit underwaterstaffshop underwatercity
-exit underwatertavern underwatercity
-exit underwaterwhirlpool underwaterclamarea
-exit underwaterwhirlpool underwaterforest1
-exit vaanexterior nelvari6
-exit vaanexterior vaaninterior
-exit vaaninterior grandtreeentrance1
-exit viewingpoint ascent2
-exit viewingpoint dragonsmeet
-exit viperboss town9northentrance5 Locked
-exit vivi rightoutskirts
-exit weedboss 2playerfarm
-exit wesley grandtreeentrance1
-exit wheatfieldrevamp 2playerfarm
-exit wheatfieldrevamp bakery
-exit wheatfieldrevamp claude
-exit wheatfieldrevamp claudebackyard
-exit wheatfieldrevamp jun
-exit wheatfieldrevamp kitty
-exit wheatfieldrevamp kittyanimalfoodstoreinterior
-exit wheatfieldrevamp liam
-exit wheatfieldrevamp lucia
-exit wheatfieldrevamp town10
-exit wilderness1 smallbridge
-exit wilderness1 wilderness2
-exit wilderness1 wilderness2a TheSunDragonsProtectionCutscene2
-exit wilderness2 wilderness1
-exit wilderness2 wilderness3revamp
-exit wilderness2 wildernesstaxi
-exit wilderness2a wilderness1
-exit wilderness3a wilderness3revamp
-exit wilderness3revamp ascent1revamp
-exit wilderness3revamp wilderness2
-exit wilderness3revamp wilderness3a
-exit wilderness6 wilderness1
-exit wilderness6 wilderness5
-exit wildernesstaxi wilderness2
-exit wishingwell wishingwellpath1
-exit wishingwellpath1 forkedroad
-exit wishingwellpath1 wishingwell
-exit wishingwellpath2 wishingwell
-exit withergatebarn apartmentsewer
-exit withergatecarnival6 withergatecarnivaltent
-exit withergatecarnival6 withergatecastletransition
-exit withergatecarnival6 withergatemidtown
-exit withergatecarnivaltent withergatecarnival6
-exit withergatecastleentrance withergatecastlefoyer Apartment
-exit withergatecastleentrance withergatecastlehallway
-exit withergatecastleentrance withergatecastlestorage1
-exit withergatecastleentrance withergatecastlestorage2
-exit withergatecastleentrance withergatecastletransition
-exit withergatecastlefoyer withergatecastleentrance
-exit withergatecastlefoyer withergatecastlehallway
-exit withergatecastlehallway darius
-exit withergatecastlehallway dynusaltar TheKingsFavorCutscene12
-exit withergatecastlehallway throneroom
-exit withergatecastlehallway withergatecastleentrance
-exit withergatecastlehallway withergatecastlefoyer
-exit withergatecastlestorage1 withergatecastleentrance
-exit withergatecastlestorage2 withergatecastleentrance
-exit withergatecastletransition withergatecarnival6
-exit withergatecastletransition withergatecastleentrance
-exit withergatedowntown withergategeneralstore
-exit withergatedowntown withergatehatstore
-exit withergatedowntown withergatemidtown
-exit withergatedowntown withergateoutskirts
-exit withergatedowntown withergatepetstore
-exit withergatedowntown withergatetailorstore
-exit withergateforest1 withergateforest2
-exit withergateforest1 withergateforestentrance
-exit withergateforest2 withergateforest1
-exit withergateforest2 withergateforest2a
-exit withergateforest2a withergateforest2
-exit withergateforestentrance withergateforest1
-exit withergateforestentrance withergategloritecaveentrance
-exit withergateforestentrance withergateoutskirts
-exit withergategeneralstore withergatedowntown
-exit withergategloritecave town10 Locked
-exit withergategloritecave withergategloritecaveentrance
-exit withergategloritecaveentrance withergateforestentrance
-exit withergategloritecaveentrance withergategloritecave TheKingsFavorCutscene1
-exit withergatehatstore withergatedowntown
-exit withergatemidtown withergatecarnival6
-exit withergatemidtown withergatedowntown
-exit withergatemidtown withergateplayerapartmentfoyer
-exit withergatemidtown withergatesideentrance1
-exit withergatemidtown withergatesubway
-exit withergateoutskirts sewer
-exit withergateoutskirts withergatedowntown
-exit withergateoutskirts withergateforestentrance
-exit withergatepetstore withergatedowntown
-exit withergateplayerapartment playerapartmenthall
-exit withergateplayerapartmentfoyer apartmentsewer
-exit withergateplayerapartmentfoyer playerapartmenthall
-exit withergateplayerapartmentfoyer withergatemidtown
-exit withergateplayerapartmentfoyer withergaterooftopfarm
-exit withergaterooftopfarm apartmentsewer
-exit withergaterooftopfarm playerapartmenthall
-exit withergaterooftopfarm withergateplayerapartmentfoyer
-exit withergatesideentrance1 donovanfrontentrance
-exit withergatesideentrance1 withergatemidtown
-exit withergatesubway withergatemidtown
-exit withergatetailorstore withergatedowntown
-exit wornhardt beachtransition
-exit xyla playerapartmenthall
-exit zaria underwatergrottoentrance
+exit 2playerfarm beachhuntingground1 375.4 81.8 73.8 216.3
+exit 2playerfarm foresta 287 135.2 283.6 356
+exit 2playerfarm leftoffarm 286.9 102.6 180 118.1
+exit 2playerfarm town10 377 124 232.9 219.7
+exit 2playerfarm underwaterwhirlpool 367.8 60.1 275.7 230.7
+exit 2playerfarm wheatfieldrevamp 351.3 170.6 208.2 236.7
+exit alley northtowncenter 64.4 84.7 181.2 142.9
+exit alley sunhavensewer 84 91.5 217.5 125.6
+exit anne rightoftowncenter1 77.5 46.5 156.2 191.9
+exit apartmentsewer playerapartmenthall 1.2 61 54 69.4
+exit apartmentsewer withergatebarn 155.4 127.2 251.5 178.5
+exit apartmentsewer withergateplayerapartmentfoyer 137.9 139.2 59.9 69.4
+exit apartmentsewer withergaterooftopfarm 139.6 138.9 138 88.6
+exit aquarium museumentrance 132 114.8 136.9 88.5
+exit arena quarrytransition 149.4 237.7 321.5 254.6
+exit ascent1revamp ascent2 118.7 302.9 49.4 46
+exit ascent1revamp wilderness3revamp 82.2 230.7 257.8 153.6
+exit ascent2 ascent1revamp 48.8 42.8 120.6 297.9
+exit ascent2 viewingpoint 57 107.7 87.9 58.6
+exit bakery wheatfieldrevamp 54.5 49.1 192.9 270.3
+exit barracks nathaniel 68 65.6 68 71.2
+exit barracks town10northentrance 71 43.8 94.5 117.4
+exit beachhuntingground1 2playerfarm 70.5 215.3 372 82.1
+exit beachhuntingground1 beachrevamp 110 214.3 79.8 80.4
+exit beachhuntingground2 beachhuntingground3 111.8 215.6 156 56.6
+exit beachhuntingground2 beachrevamp 64.5 195.6 147 63.3
+exit beachhuntingground2 kai 72.5 199.8 77.8 111.9
+exit beachhuntingground3 beachhuntingground2 152.4 57.2 108.3 214.8
+exit beachrevamp beachhuntingground1 76.9 81 107 213.1
+exit beachrevamp beachhuntingground2 151.5 64.8 68 194.9
+exit beachrevamp beachtransition 97 95.6 109.9 87.6
+exit beachrevamp fishingstore 115.8 53.2 59.5 51
+exit beachrevamp shang 150.4 16.4 - -
+exit beachrevamp shanggalley 147 16.3 239.9 78.1
+exit beachtransition beachrevamp 110.2 85.8 96.5 90.6
+exit beachtransition town10 110 134.8 257.2 197.8
+exit beachtransition wornhardt 146.4 108.4 63.5 50.8
+exit blackmarket sunhavensewer 177.1 166.1 241.5 136.8
+exit blacksmith quarry 63.1 49 85.5 111.1
+exit cafe northtowncenter 50 40.4 156.8 145
+exit catherine town10 90.5 56.2 239.3 203.4
+exit cellar rightoftowncenter1 227 103.2 182.5 186.8
+exit claude wheatfieldrevamp 65.1 51.1 229.2 339.4
+exit claudebackyard wheatfieldrevamp 75 85.1 218.7 352
+exit clothingstore town10 49.5 39.2 248.6 304.3
+exit combatdungeon1 combatdungeon2 136.2 124.6 136 102.5
+exit combatdungeon1 combatdungeonentrance 136 94.8 136.5 191.4
+exit combatdungeon10 combatdungeon11 136.5 124.8 135.8 104.2
+exit combatdungeon10 combatdungeonentrance 136 98.6 136.5 191.4
+exit combatdungeon11 combatdungeon12 136.5 124.8 136 99.9
+exit combatdungeon11 combatdungeonentrance 136 100 136.5 191.4
+exit combatdungeon12 combatdungeon13 136.5 125 136 100.2
+exit combatdungeon12 combatdungeonentrance 136 95.9 136.5 191.4
+exit combatdungeon13 combatdungeon14 136.2 124.6 136 99.9
+exit combatdungeon13 combatdungeonentrance 136 96.2 136.5 191.4
+exit combatdungeon14 combatdungeon15 136.5 125 136 102.5
+exit combatdungeon14 combatdungeonentrance 136 95.8 136.5 191.4
+exit combatdungeon15 combatdungeon16 136.5 124.8 135.8 104.2
+exit combatdungeon15 combatdungeonentrance 136 99.2 136.5 191.4
+exit combatdungeon16 combatdungeon17 136.5 124.8 136 100.2
+exit combatdungeon16 combatdungeonentrance 136 100.1 136.5 191.4
+exit combatdungeon17 combatdungeon18 136.2 124.6 135.8 104.2
+exit combatdungeon17 combatdungeonentrance 136 96 136.5 191.4
+exit combatdungeon18 combatdungeon19 136.5 124.8 136 99.9
+exit combatdungeon18 combatdungeonentrance 136 100.4 136.5 191.4
+exit combatdungeon19 combatdungeon20 136.5 125 136 102.5
+exit combatdungeon19 combatdungeonentrance 136 96 136.5 191.4
+exit combatdungeon2 combatdungeon3 136.5 124.8 135.8 104.2
+exit combatdungeon2 combatdungeonentrance 136 97.6 136.5 191.4
+exit combatdungeon20 combatdungeon21 136.5 124.8 135.8 104.2
+exit combatdungeon20 combatdungeonentrance 136 99 136.5 191.4
+exit combatdungeon21 combatdungeon22 136.5 124.8 136 99.9
+exit combatdungeon21 combatdungeonentrance 136 100.2 136.5 191.4
+exit combatdungeon22 combatdungeon23 136.5 125 136 100.2
+exit combatdungeon22 combatdungeonentrance 136 96.1 136.5 191.4
+exit combatdungeon23 combatdungeon24 136.2 124.6 136 102.5
+exit combatdungeon23 combatdungeonentrance 136 96.2 136.5 191.4
+exit combatdungeon24 combatdungeon25 136.5 124.8 135.8 104.2
+exit combatdungeon24 combatdungeonentrance 136 98.8 136.5 191.4
+exit combatdungeon25 combatdungeon26 136.5 124.8 135.8 104.2
+exit combatdungeon25 combatdungeonentrance 136 99.9 136.5 191.4
+exit combatdungeon26 combatdungeon27 136.5 124.8 136 100.2
+exit combatdungeon26 combatdungeonentrance 136 100.1 136.5 191.4
+exit combatdungeon27 combatdungeon28 136.2 124.6 135.8 104.2
+exit combatdungeon27 combatdungeonentrance 136 96.5 136.5 191.4
+exit combatdungeon28 combatdungeon29 136.5 124.8 135.8 104.2
+exit combatdungeon28 combatdungeonentrance 136 99.9 136.5 191.4
+exit combatdungeon29 combatdungeon30 136.5 124.8 136 102.5
+exit combatdungeon29 combatdungeonentrance 136 100.1 136.5 191.4
+exit combatdungeon3 combatdungeon4 136.5 124.8 135.8 104.2
+exit combatdungeon3 combatdungeonentrance 136 99 136.5 191.4
+exit combatdungeon30 combatdungeonentrance 136 98.9 136.5 191.4
+exit combatdungeon30 combatdungeonentrance 136.5 124.8 136.5 192.7
+exit combatdungeon4 combatdungeon5 136.5 124.8 136 102.5
+exit combatdungeon4 combatdungeonentrance 136 99 136.5 191.4
+exit combatdungeon5 combatdungeon6 136.5 124.8 136 99.9
+exit combatdungeon5 combatdungeonentrance 136 97.6 136.5 191.4
+exit combatdungeon6 combatdungeon7 136.5 125 135.8 104.2
+exit combatdungeon6 combatdungeonentrance 136 94.8 136.5 191.4
+exit combatdungeon7 combatdungeon8 136.5 124.8 136 99.9
+exit combatdungeon7 combatdungeonentrance 136 99 136.5 191.4
+exit combatdungeon8 combatdungeon9 136.5 125 136 100.2
+exit combatdungeon8 combatdungeonentrance 136 94.8 136.5 191.4
+exit combatdungeon9 combatdungeon10 136.2 124.6 136 102.5
+exit combatdungeon9 combatdungeonentrance 136 96.2 136.5 191.4
+exit combatdungeonentrance combatdungeon1 136.5 199.3 136 100.2
+exit combatdungeonentrance combatdungeon11 136.5 199.3 136 100.2
+exit combatdungeonentrance combatdungeon21 136.5 199.3 136 100.2
+exit combatdungeonentrance forestg 136.3 173.2 124.4 116.1
+exit culturalmuseum museumentrance 130.7 93.1 132.1 88.5
+exit darius withergatecastlehallway 25.5 74.8 24 87.3
+exit darkwilderness1 darkwilderness2 79.8 124 157.8 173.7
+exit darkwilderness1 town9northentrance4 103.4 90.8 12 134.2
+exit darkwilderness2 darkwilderness1 157.6 171.1 79.7 117.1
+exit darkwilderness2 darkwilderness3 104.2 239.1 169.3 88.7
+exit darkwilderness3 darkwilderness2 171.5 90 106.2 237.6
+exit darkwilderness3 darkwilderness3a 121.2 105.9 79.1 8.6
+exit darkwilderness3 fogmaze 138.3 143.2 101 86.7
+exit darkwilderness3a darkwilderness3 81.7 10 123.4 105.9
+exit donovan donovanfrontentrance 62 65.6 93.3 91.9
+exit donovanfrontentrance donovan 93.4 90.1 62 62.6
+exit donovanfrontentrance sewer3 76.7 90 213.2 209.1
+exit donovanfrontentrance withergatesideentrance1 93.2 95.7 280.5 138.7
+exit dragonsmeet viewingpoint 113.4 81.4 59 91.4
+exit dynus dynusaltar 95.8 101.8 198.9 126
+exit dynusaltar dynus 199.5 128.8 94.5 105
+exit dynusaltar gloritemines1 188.5 132.1 94.5 105
+exit dynusaltar withergatecastlehallway 198.9 86.1 41 121.3
+exit elvenforest1 elvenforest2 28.1 163.4 317.5 134.9
+exit elvenforest1 elvenforesttransition 77 111.3 195 205.1
+exit elvenforest2 elvenforest1 320.6 134.1 31 162.7
+exit elvenforest2 elvenforest2a 262.1 156.7 294 194.3
+exit elvenforest2 nelvari6 292.7 211.8 318.8 88
+exit elvenforest2a elvenforest2 298.5 194.9 265.6 155
+exit elvenforesttransition elvenforest1 193 205.1 74.7 110.7 UnlockElvenForest
+exit elvenforesttransition forestc 244 205.1 262.1 168.1
+exit elyssia gcinteriormageinnlobby 203.7 167.2 260.8 142.8
+exit epilogue clothingstore 248.8 306.3 49.5 41.2
+exit epilogue salon 238.8 305.8 56.5 48.7
+exit eventcenter town10 120 74.3 267.5 297.8
+exit fishingstore beachrevamp 59.4 49 115.8 50.7
+exit fogmaze darkwilderness3 102.2 83.3 138.2 137.2
+exit fogmaze town9northentrance6 100.5 140.7 101.4 99
+exit foresta 2playerfarm 286.8 356.4 288.9 134.5
+exit foresta foresta1 251.9 380.5 265.4 315
+exit foresta foresta2 277.2 379.2 108.3 86.9
+exit foresta forestb 244 355.3 198.5 352
+exit foresta1 foresta 265.4 309.9 252.5 377.7
+exit foresta2 foresta 109 83.6 277.5 374.3
+exit forestb foresta 199.9 352.2 247.4 354.6
+exit forestb forestc 158.1 379.5 315 182.7
+exit forestc elvenforesttransition 259.1 170.1 242 205.1
+exit forestc forestb 318 184.8 160.5 378.8
+exit forestc forestf 289.9 195.2 108 93.9
+exit foreste forestc 92.5 132.6 290 192
+exit foreste forestf 82 169.7 27.7 0.6
+exit forestf forestc 108 91.9 289.9 193.9
+exit forestf forestg 82.1 128.4 147.5 85
+exit forestg combatdungeonentrance 124.4 119.7 136.3 175.7
+exit forestg forestf 119.6 87.9 85 127.7
+exit forestg forestf 149.5 85.8 85 127.7
+exit forkedroad rightoutskirts 129.1 99.4 172.7 77.2
+exit forkedroad smallbridge 169.8 103 85.5 68.5
+exit forkedroad wishingwellpath1 149.3 117.9 97.7 63.3
+exit gcdockdistrict gcinteriorgrandmetro 121 -377.9 156.1 148.2
+exit gcdockdistrict gcmagedistrict 121.1 -377.9 740.7 667.7
+exit gcdockdistrict thorian 731.8 234.9 - -
+exit gcinteriorbookstore gcmaindistricteasternmarket 284.3 336.1 696.7 474
+exit gcinteriorcafe gcmaindistrict 146.6 146.4 514.8 502.3
+exit gcinteriorclothingstore gcmaindistrictnorth 322.1 91 467.4 683.4
+exit gcinteriorflorist gcmaindistrictnorth 527.8 163.5 532.2 692.9
+exit gcinteriorgeneralstore gcmaindistrictnorth 281.7 135.9 511 685.7
+exit gcinteriorgrandmetro gcdockdistrict -534.5 -445.4 811.8 215.6
+exit gcinteriorgrandmetro gcmagedistrict -534.5 -445.4 740.7 667.7
+exit gcinteriorgrandmetro gcmainelevator 139.6 156.7 763.5 186
+exit gcinteriorgrandmetro gcmainelevator 144 156.7 763.5 186
+exit gcinteriorgrandmetro gctraininteriorentrance 156.1 167.8 427.2 452.4
+exit gcinteriorinnlobby gcmaindistrictapartmentexterior 400.2 205.6 467.5 258.4
+exit gcinteriorinnlobby gcmaindistrictplayerapartment 404.7 217.4 399 535.5 UnlockedGCApartment
+exit gcinteriormageinnlobby elyssia 260.7 144.6 - -
+exit gcinteriormageinnlobby gcmagedistrict 253 134.2 734.4 784.1
+exit gcinteriorpotionstore gcmaindistrictnorth 145.5 277.1 576.9 695.2
+exit gcinteriortoystore gcmaindistrictapartmentexterior 205.3 124.2 432.5 294.4
+exit gcinteriorweaponshop gcmagedistrict 428.6 199.1 759.9 787.7
+exit gcmagedistrict gcdockdistrict 48.3 73.9 811.8 215.6
+exit gcmagedistrict gcinteriorgrandmetro 50 73.8 156.1 148.2
+exit gcmagedistrict gcinteriormageinnlobby 734.4 787 253 135.8
+exit gcmagedistrict gcinteriorweaponshop 759.9 790.6 428.6 200.3
+exit gcmaindistrict gcinteriorcafe 514.8 504.8 146.7 147.9
+exit gcmaindistrict gcmaindistrictapartmentexterior 491 429.5 415.9 303.2
+exit gcmaindistrict gcmaindistricteasternmarket 552.3 485.1 631 460.8
+exit gcmaindistrict gcmaindistrictnorth 484.9 522.8 483.8 669.5
+exit gcmaindistrict gctraininteriorentrance 454.7 463.2 453.8 462.3
+exit gcmaindistrictapartmentexterior gcinteriorinnlobby 467.5 261.7 400.2 206.8
+exit gcmaindistrictapartmentexterior gcinteriortoystore 432.4 297 205.3 125.8
+exit gcmaindistrictapartmentexterior gcmaindistrict 415.5 309.9 491.3 432.2
+exit gcmaindistrictapartmentexterior gcmaindistricteasternmarket 502.1 308.6 705.8 431.3
+exit gcmaindistricteasternmarket gcinteriorbookstore 696.8 476.8 284.3 337.3
+exit gcmaindistricteasternmarket gcmaindistrict 627.5 460.2 546.9 486
+exit gcmaindistricteasternmarket gcmaindistrictapartmentexterior 706.1 425.2 502.1 303.2
+exit gcmaindistricteasternmarket gcmaindistrictnorth 713.5 500 574.7 669.7
+exit gcmaindistrictnorth gcinteriorclothingstore 467.2 685.7 322 92.1
+exit gcmaindistrictnorth gcinteriorflorist 532.2 696.8 527.8 164.9
+exit gcmaindistrictnorth gcinteriorgeneralstore 511 689 281.8 137.7
+exit gcmaindistrictnorth gcinteriorpotionstore 576.9 697.7 145.5 278.2
+exit gcmaindistrictnorth gcmaindistrict 483 667.4 484.2 517.1
+exit gcmaindistrictnorth gcmaindistricteasternmarket 574.7 665.7 714.4 492.9
+exit gcmaindistrictplayerapartment gcinteriorinnlobby 399 534.2 404.6 215.4
+exit gcmainelevator gcinteriorgrandmetro 763.7 180.1 144 154.7
+exit gcmainelevator gcmaintrainstationtransition 763.7 180.1 648.8 261.4
+exit gcmaintrainstation gcmaintrainstationtransition 447 221.2 631.3 284.8
+exit gcmaintrainstationtransition gcmainelevator 649 264.5 763.5 186
+exit gcmaintrainstationtransition gcmaintrainstation 627.8 286.6 442.8 223.5
+exit gctraininteriorentrance gcinteriorgrandmetro 427 450 156.2 164.8
+exit gctraininteriorentrance gcmaindistrict 460.5 460.3 459.6 462.3
+exit generalstore town10 77.5 57.9 252.1 249.7
+exit gloritemines1 dynusaltar 123.4 105.8 94.5 105
+exit gloritemines1 gloritemines2 123.4 130.8 94.5 105
+exit gloritemines2 dynusaltar 54.5 144.7 94.5 105
+exit gloritemines3 dynusaltar 103.5 207.7 94.5 105
+exit gloritemines3 gloritemines2 103.5 232.6 94.5 105
+exit gloritemines4 dynusaltar 123.4 105.8 94.5 105
+exit gloritemines4 gloritemines2 123.4 130.8 94.5 105
+exit gloritemines5 dynusaltar 123.4 103.1 94.5 105
+exit gloritemines5 gloritemines2 123.4 129.8 94.5 105
+exit grandcitydlcinterior 2playerfarm 288.2 248.1 366.6 124
+exit grandtreeconnectorroom grandtreejumppuzzle2 64 65.7 53.8 43.6
+exit grandtreeconnectorroom grandtreetop 64.2 97.6 55.8 95.9 TheWorldDragonCutscene1
+exit grandtreeentrance1 grandtreeinteriorlevel1 282.3 251.6 56 51.4
+exit grandtreeentrance1 iris 273.2 222.5 58.5 57.7
+exit grandtreeentrance1 luciusexterior 299 261 200.8 68.4
+exit grandtreeentrance1 nelvari6 283 198 323.4 199.4
+exit grandtreeentrance1 nivaratransition 263.4 259.9 99.1 209
+exit grandtreeentrance1 vaaninterior 314.4 238.2 58.7 58
+exit grandtreeentrance1 wesley 270.7 244.7 202.2 192.7
+exit grandtreeinteriorlevel1 grandtreeentrance1 56 48 282.4 248.2
+exit grandtreeinteriorlevel1 grandtreeinteriorlevel2 55.9 72.2 56 50.4
+exit grandtreeinteriorlevel2 grandtreeinteriorlevel1 56 48 55.9 69
+exit grandtreeinteriorlevel2 grandtreejumppuzzle1 55.9 73.7 53.8 43.5
+exit grandtreeinteriortoplevel grandtreetop 56 47.6 55.5 99.6
+exit grandtreejumppuzzle1 grandtreeinteriorlevel2 53.8 45 56.1 67.8
+exit grandtreejumppuzzle2 grandtreeconnectorroom 54 44.8 64.5 68.5
+exit grandtreejumppuzzle2 grandtreejumppuzzle1 45.2 42.7 49.1 43.5
+exit grandtreejumppuzzle_old grandtreeinteriorlevel1 53.7 44.3 56 67.8
+exit grandtreejumppuzzle_old grandtreeinteriorlevel2 47.1 78.9 56.1 50.2
+exit grandtreetop grandtreeconnectorroom 56 97.3 64 91.8
+exit grandtreetop grandtreeinteriortoplevel 55.4 100.8 56.1 50.7
+exit greenhouse_fall 2playerfarm 160.2 162.3 - -
+exit greenhouse_spring 2playerfarm 160.2 162.3 - -
+exit greenhouse_summer 2playerfarm 160.2 162.3 - -
+exit greenhouse_winter 2playerfarm 160.2 162.3 - -
+exit heavystonequarry quarry 288.2 227.1 112.1 102.2
+exit herbstore town10 87 61.2 261.1 249.7
+exit hospital town10 55.5 47.9 236.5 265.9
+exit hospital town10 70 47.9 244.9 264.2
+exit housecustomizationstore northtowncenter 123.1 120.1 133.8 142.5
+exit iris grandtreeentrance1 58.5 56.4 273.2 220.1
+exit jumppuzzleeasy1 jumppuzzleeasy2 234.6 90.3 128.9 62.8
+exit jumppuzzleeasy2 jumppuzzleeasy1 126.2 63.8 232 89.4
+exit jun wheatfieldrevamp 59.5 49.3 191.2 311.6
+exit kai beachhuntingground2 77.9 110.2 72.6 196.7
+exit karish karishexterior 186.8 124.9 199.4 184.3
+exit karishexterior karish 199.3 187.9 186.9 127.2
+exit karishexterior underwaterfactoryexterior 220.7 166.2 407.3 161.9
+exit karishhideout karishhideoutexterior 66.2 57.2 109.5 315.4
+exit karishhideoutexterior karishhideout 109.5 318.1 66.2 59.3 BrinestoneHideoutUnlocked
+exit karishhideoutexterior underwatercity 125.5 292.6 212.8 316
+exit kitty wheatfieldrevamp 90.5 57.8 222.7 257.6
+exit kittyanimalfoodstoreinterior wheatfieldrevamp 64.5 57.8 234 252.9
+exit leftoffarm 2playerfarm 182 117.6 290.2 100.9
+exit leftoftowncenter petstore 234.8 322.9 181 103.8
+exit leftoftowncenter salon 244.5 322.1 56.5 48.7
+exit leftoftowncenter salon 249.8 321.3 56.5 48.7
+exit leftoftowncenter town10 224 317 232.6 318.8
+exit leftoftowncenter wheatfieldrevamp 185.8 315.6 256.7 270.1
+exit liam wheatfieldrevamp 66.5 56.2 195.4 274.2
+exit library town10 181 97.1 296.7 267.9
+exit lobby town10 118.5 66.1 276.2 262
+exit lucia wheatfieldrevamp 65.5 50.4 242 274.1
+exit lucius luciusexterior 127.5 97.6 198 116.1
+exit luciusexterior grandtreeentrance1 200.2 61.8 298.2 254.4
+exit luciusexterior lucius 198 118 127.6 99.5
+exit luciusexterior lucius 204 118 127.6 99.5
+exit lynn town10 26 21.2 263.1 232.8
+exit mineboss quarry 153.5 26.9 97.9 110.4
+exit mines1 mines2 24.9 32.1 24.9 9.1
+exit mines1 quarry 24.9 7.1 97.9 110.4
+exit mines10 mines1 24.9 7.1 24.9 30.1
+exit mines10 mines3 24.9 32.1 24.9 14.1
+exit mines10a mines1 94.9 100.6 25.4 25.1
+exit mines10a mines2 94.9 75.6 25.4 25.1
+exit mines11 mines2 24.9 32.1 24.9 9.1
+exit mines11 quarry 24.9 7.1 97.9 110.4
+exit mines12 mines5 167.9 46.2 25.5 14.1
+exit mines12 quarry 167.9 21.2 98.3 106
+exit mines13 mines1 124.9 148.5 24.9 30.1
+exit mines13 mines3 124.9 173.5 24.9 14.1
+exit mines14 mines1 24.9 7.1 24.9 30.1
+exit mines14 mines3 24.9 32.1 24.9 14.1
+exit mines15 mines1 24.9 7.1 24.9 30.1
+exit mines15 mines3 24.9 32.1 24.9 14.1
+exit mines16 mines1 94.9 102.2 25.4 25.1
+exit mines16 mines2 94.9 77.2 25.4 25.1
+exit mines17 mines1 124.9 148.5 24.9 30.1
+exit mines17 mines3 124.9 173.5 24.9 14.1
+exit mines18 mines1 124.9 113.1 24.9 30.1
+exit mines18 mines3 124.9 138.1 24.9 14.1
+exit mines19 mines1 24.9 7.1 24.9 30.1
+exit mines19 mines3 24.9 32.1 24.9 14.1
+exit mines2 mines1 24.9 7.1 24.9 30.1
+exit mines2 mines3 24.9 32.1 24.9 14.1
+exit mines20 mines1 24.9 7.1 24.9 30.1
+exit mines20 mines3 24.9 32.1 24.9 14.1
+exit mines20a mines1 95.2 100.6 25.4 25.1
+exit mines20a mines2 94.9 75.6 25.4 25.1
+exit mines21 mines1 94.9 102.2 25.4 25.1
+exit mines21 mines2 94.9 77.2 25.4 25.1
+exit mines22 mines1 124.9 148.5 24.9 30.1
+exit mines22 mines3 124.9 173.5 24.9 14.1
+exit mines23 mines2 24.9 32.1 24.9 9.1
+exit mines23 quarry 24.9 7.1 97.9 110.4
+exit mines24 mines1 124.9 148.5 24.9 30.1
+exit mines24 mines3 124.9 173.5 24.9 14.1
+exit mines25 mines1 24.9 7.1 24.9 30.1
+exit mines25 mines3 24.9 32.1 24.9 14.1
+exit mines26 mines1 24.9 7.1 24.9 30.1
+exit mines26 mines3 24.9 32.1 24.9 14.1
+exit mines27 mines5 167.9 46.2 25.5 14.1
+exit mines27 quarry 167.9 21.2 98.3 106
+exit mines28 mines1 24.9 7.1 24.9 30.1
+exit mines28 mines3 24.9 32.1 24.9 14.1
+exit mines29 mines1 124.9 113.1 24.9 30.1
+exit mines29 mines3 124.9 138.1 24.9 14.1
+exit mines3 mines1 94.9 102.2 25.4 25.1
+exit mines3 mines2 94.9 77.2 25.4 25.1
+exit mines30 mines1 24.9 7.1 24.9 30.1
+exit mines30 mines3 24.9 32.1 24.9 14.1
+exit mines30a mines1 95.2 100.6 25.4 25.1
+exit mines30a mines2 94.9 75.6 25.4 25.1
+exit mines31 mines1 124.9 148.5 24.9 30.1
+exit mines31 mines3 124.9 173.5 24.9 14.1
+exit mines32 mines1 24.9 7.1 24.9 30.1
+exit mines32 mines3 24.9 32.1 24.9 14.1
+exit mines33 mines1 124.9 113.1 24.9 30.1
+exit mines33 mines3 124.9 138.1 24.9 14.1
+exit mines34 mines1 94.9 102.2 25.4 25.1
+exit mines34 mines2 94.9 77.2 25.4 25.1
+exit mines35 mines1 24.9 7.1 24.9 30.1
+exit mines35 mines3 24.9 32.1 24.9 14.1
+exit mines36 mines2 24.9 32.1 24.9 9.1
+exit mines36 quarry 24.9 7.1 97.9 110.4
+exit mines37 mines5 167.9 46.2 25.5 14.1
+exit mines37 quarry 167.9 21.2 98.3 106
+exit mines38 mines1 124.9 148.5 24.9 30.1
+exit mines38 mines3 124.9 173.5 24.9 14.1
+exit mines39 mines1 24.9 7.1 24.9 30.1
+exit mines39 mines3 24.9 32.1 24.9 14.1
+exit mines4 mines5 167.9 46.2 25.5 14.1
+exit mines4 quarry 167.9 21.2 98.3 106
+exit mines40 mines1 24.9 7.1 24.9 30.1
+exit mines40 mines3 24.9 32.1 24.9 14.1
+exit mines40a mines1 95.2 100.6 25.4 25.1
+exit mines40a mines2 94.9 75.6 25.4 25.1
+exit mines41 mines1 94.9 102.2 25.4 25.1
+exit mines41 mines2 94.9 77.2 25.4 25.1
+exit mines42 mines2 24.9 32.1 24.9 9.1
+exit mines42 quarry 24.9 7.1 97.9 110.4
+exit mines43 mines1 124.9 113.1 24.9 30.1
+exit mines43 mines3 124.9 138.1 24.9 14.1
+exit mines44 mines1 124.9 148.5 24.9 30.1
+exit mines44 mines3 124.9 173.5 24.9 14.1
+exit mines45 mines1 24.9 7.1 24.9 30.1
+exit mines45 mines3 24.9 32.1 24.9 14.1
+exit mines46 mines1 24.9 7.1 24.9 30.1
+exit mines46 mines3 24.9 32.1 24.9 14.1
+exit mines47 mines1 24.9 7.1 24.9 30.1
+exit mines47 mines3 24.9 32.1 24.9 14.1
+exit mines48 mines1 124.9 148.5 24.9 30.1
+exit mines48 mines3 124.9 173.5 24.9 14.1
+exit mines49 mines5 167.9 46.2 25.5 14.1
+exit mines49 quarry 167.9 21.2 98.3 106
+exit mines5 mines1 24.9 7.1 24.9 30.1
+exit mines5 mines3 24.9 32.1 24.9 14.1
+exit mines50 mines1 24.9 7.1 24.9 30.1
+exit mines50 mines3 24.9 32.1 24.9 14.1
+exit mines6 mines1 124.9 113.1 24.9 30.1
+exit mines6 mines3 124.9 138.1 24.9 14.1
+exit mines7 mines1 24.9 7.1 24.9 30.1
+exit mines7 mines3 24.9 32.1 24.9 14.1
+exit mines8 mines1 124.9 148.5 24.9 30.1
+exit mines8 mines3 124.9 173.5 24.9 14.1
+exit mines9 mines1 124.9 148.5 24.9 30.1
+exit mines9 mines3 124.9 173.5 24.9 14.1
+exit miningmuseum museumentrance 129.6 102.4 127.3 88.5
+exit miyeon miyeonexterior 181.9 72.7 192.7 145.8
+exit miyeonentrance miyeonexterior 162.1 197.7 199.1 122.4
+exit miyeonentrance miyeontransition 171.5 161.5 295.3 200.3
+exit miyeonexterior miyeon 192.7 148 181.9 74.2
+exit miyeonexterior miyeonentrance 203.1 123.8 161.8 193.6
+exit miyeontransition miyeonentrance 296.2 206.4 171.5 165
+exit miyeontransition northtowncenter 278.5 164.2 144.3 152.4
+exit museumentrance aquarium 136.8 90.5 132.4 117
+exit museumentrance culturalmuseum 132 90.5 131 96.9
+exit museumentrance miningmuseum 127.4 90.5 129.8 103.5
+exit museumentrance town10 138.1 67.5 295.5 297
+exit nathaniel barracks 68 69.2 68 63.6
+exit nelvari6 elvenforest2 319 85.1 292.8 204.8
+exit nelvari6 grandtreeentrance1 323.3 207.3 282.6 202.7
+exit nelvari6 nelvaricapestore 344.6 180.6 67.5 58.3
+exit nelvari6 nelvariclothingstore 342.1 159.6 64.7 62.8
+exit nelvari6 nelvaricrossbowstore 330.9 153.7 65.9 63.2
+exit nelvari6 nelvarifarmtransition 284 133.2 111.6 96.2
+exit nelvari6 nelvarigeneralstore 304.3 153.3 79.1 55
+exit nelvari6 nelvariminehub 352.8 168.8 74.8 110.4
+exit nelvari6 nelvarimountstore 306.8 181.4 206.1 155.2
+exit nelvari6 nelvaripetstore 333 196.4 55 57.3
+exit nelvari6 nelvaripetstore 338 196.4 72.9 56.9
+exit nelvaricapestore nelvari6 67.5 56.5 345 178.1
+exit nelvariclothingstore nelvari6 64.6 61.6 342.2 156.8
+exit nelvaricrossbowstore nelvari6 66 61.5 330.9 151.4
+exit nelvarifarm nelvarifarmtransition 149 101 76.7 93.3
+exit nelvarifarm nelvariplayerhouse 93.8 100.5 51.5 55.1
+exit nelvarifarmtransition nelvari6 113.9 97.2 286.3 133.1
+exit nelvarifarmtransition nelvarifarm 74.1 92.3 146.4 100.3
+exit nelvarigeneralstore nelvari6 78.9 52.9 304.4 151.3
+exit nelvariminehub nelvari6 72.2 110.7 351.2 168.6
+exit nelvariminehub nelvariminestransition 86.5 122.7 137.7 139.5
+exit nelvariminesentrance nelvariminestransition 156.9 148.4 138.5 153.6
+exit nelvariminestransition nelvariminehub 142.9 140.2 91.9 120.9
+exit nelvariminestransition nelvariminesentrance 136.7 154.7 148.9 149.4
+exit nelvarimountstore nelvari6 206.1 151.7 307 176.1
+exit nelvaripetstore nelvari6 54.9 54.4 333.1 194.1
+exit nelvaripetstore nelvari6 72.9 54.4 337.9 194.1
+exit nelvariplayerhouse nelvarifarm 51.5 53 93.8 98.9
+exit nivara nivaratransition 99.1 240.2 99 242.1
+exit nivarasecretwaterfall nivaratransition 197.5 212.7 108.5 235.3
+exit nivaratransition grandtreeentrance1 99 205.4 263.6 255
+exit nivaratransition nivara 99 247.8 99 244.4
+exit nivaratransition nivarasecretwaterfall 108.5 237.2 197.7 217.3
+exit northtowncenter alley 184.8 143.4 67 84.4
+exit northtowncenter cafe 156.9 146.9 50 42.3
+exit northtowncenter housecustomizationstore 133.7 144.6 123 121.9
+exit northtowncenter miyeontransition 144.5 159 278.2 168.3
+exit northtowncenter petstore 151.1 125.5 181 103.8
+exit northtowncenter recordstore 138 125.2 50 42.4
+exit northtowncenter town10 144.1 108.9 279.9 337.3
+exit orchard rightoutskirts 208.1 248.5 152.7 52.7
+exit petstore northtowncenter 181 101.2 151.1 123.6
+exit playerapartmenthall apartmentsewer 48.3 73.9 143.7 130.3
+exit playerapartmenthall withergateplayerapartment 62.1 86.5 63.5 56.3
+exit playerapartmenthall withergateplayerapartmentfoyer 48.3 73.9 59.9 69.4
+exit playerapartmenthall withergaterooftopfarm 50 73.8 138 88.6
+exit playerapartmenthall xyla 70.3 86.3 60.4 49.7
+exit pod town10 57.2 43.3 248.9 224.4
+exit quarry blacksmith 85.3 113 63.1 51.4
+exit quarry heavystonequarry 116.1 102.8 291.6 229.3
+exit quarry mines1 97.9 112.4 24.9 9.1
+exit quarry quarrytransition 73.8 102.1 324.5 229
+exit quarrytransition arena 321.6 259.2 149.3 246.6
+exit quarrytransition quarry 326.8 229.2 76.7 104.3
+exit quarrytransition town10 288.2 229.2 288.1 228
+exit recordstore northtowncenter 50 40.4 137.7 123.3
+exit rightoftowncenter1 anne 156.2 195.3 77.5 48.5
+exit rightoftowncenter1 cellar 182.5 189.1 227 104.5
+exit rightoftowncenter1 rightoutskirts 190.6 183.7 136.9 77.7
+exit rightoftowncenter1 tavern 171.3 190.4 271.5 323.5
+exit rightoftowncenter1 town10 136.2 185.1 299.5 311.1
+exit rightoutskirts forkedroad 176.2 75.1 133.2 98.5
+exit rightoutskirts orchard 152.9 49.9 209.2 244.7
+exit rightoutskirts rightoftowncenter1 134.8 78.1 187.8 183.6
+exit rightoutskirts rightoutskirtsnorth 161.1 123.2 374.6 206.6
+exit rightoutskirts vivi 143.8 105.4 248.7 98.8
+exit rightoutskirtsnorth rightoutskirts 374.3 204.1 161 119.3
+exit salon town10 56.5 46.4 238.6 303.8
+exit sewer sewer1 142.3 152.9 137.1 38.7
+exit sewer withergateoutskirts 149.8 140.9 126.4 93.4
+exit sewer1 sewer 136.8 36 142.5 147
+exit sewer1 sewer2 140.3 85.1 166.3 103.2
+exit sewer2 sewer1 166.2 101.2 139.9 81.6
+exit sewer2 sewer3 136.7 163.3 170.6 117.6
+exit sewer3 donovanfrontentrance 215.1 210.2 78.6 89
+exit sewer3 sewer2 170.5 115.6 136.6 159.6
+exit sewer3 sewer3a 215.5 184.6 235.1 146.4
+exit sewer3a sewer3 232.5 147.2 212.9 184.1
+exit sewercutscenetravel sewer 157.8 77.5 67.5 101.8
+exit sewercutscenetravel town9northentrance6 61.2 76.8 127.7 122.7
+exit shang beachrevamp 168.9 99.4 149.3 15.9
+exit shang shangbrig 179.2 100.4 283.4 126.3
+exit shangbrig shang 283.5 128.6 179.2 97.9
+exit shanggalley beachrevamp 237.3 78.6 145 14.5
+exit smallbridge forkedroad 83.1 69.9 166.2 101.6
+exit smallbridge wilderness1 124 70.9 53.3 58
+exit sunhavensewer alley 217.5 128.5 84.3 88.1
+exit sunhavensewer blackmarket 241.3 143.1 177.9 169.8
+exit tavern rightoftowncenter1 271.5 321.5 171.3 188.3
+exit thorian gcdockdistrict 125.2 271.8 731.9 232.2
+exit throneroom withergatecastlehallway 21.5 7.8 58.2 99.7
+exit tier1barn0 2playerfarm 128.5 70 - -
+exit tier1barn1 2playerfarm 128.5 70 - -
+exit tier1barn2 2playerfarm 128.5 70 - -
+exit tier1barn3 2playerfarm 128.5 70 - -
+exit tier1coop0 2playerfarm 217 140.5 - -
+exit tier1coop1 2playerfarm 217 140.5 - -
+exit tier1coop2 2playerfarm 217 140.5 - -
+exit tier1coop3 2playerfarm 217 140.5 - -
+exit tier1garden0 nelvarifarm 110.1 225.3 - -
+exit tier1garden1 nelvarifarm 110.1 225.3 - -
+exit tier1garden2 nelvarifarm 110.1 225.3 - -
+exit tier1garden3 nelvarifarm 110.1 225.3 - -
+exit tier1house0 2playerfarm 47 63.5 - -
+exit tier1house1 2playerfarm 47 63.5 - -
+exit tier1house2 2playerfarm 47 63.5 - -
+exit tier1house3 2playerfarm 47 63.5 - -
+exit tier1house4 2playerfarm 47 63.5 - -
+exit tier1house5 2playerfarm 47 63.5 - -
+exit tier1house6 2playerfarm 47 63.5 - -
+exit tier1house7 2playerfarm 47 63.5 - -
+exit tier1nel'varibarn0 nelvarifarm 261.8 120.7 - -
+exit tier1nel'varibarn1 nelvarifarm 261.8 120.7 - -
+exit tier1nel'varibarn2 nelvarifarm 261.8 120.7 - -
+exit tier1nel'varibarn3 nelvarifarm 261.8 120.7 - -
+exit tier1nelvariworkshop0 nelvarifarm 66.5 68 - -
+exit tier1nelvariworkshop1 nelvarifarm 66.5 68 - -
+exit tier1nelvariworkshop2 nelvarifarm 66.5 68 - -
+exit tier1nelvariworkshop3 nelvarifarm 66.5 68 - -
+exit tier1shed0 2playerfarm 100.5 135 - -
+exit tier1shed1 2playerfarm 100.5 135 - -
+exit tier1shed10 2playerfarm 100.5 135 - -
+exit tier1shed11 2playerfarm 100.5 135 - -
+exit tier1shed2 2playerfarm 100.5 135 - -
+exit tier1shed3 2playerfarm 100.5 135 - -
+exit tier1shed4 2playerfarm 100.5 135 - -
+exit tier1shed5 2playerfarm 100.5 135 - -
+exit tier1shed6 2playerfarm 100.5 135 - -
+exit tier1shed7 2playerfarm 100.5 135 - -
+exit tier1shed8 2playerfarm 100.5 135 - -
+exit tier1shed9 2playerfarm 100.5 135 - -
+exit tier1warehouse0 2playerfarm 100.9 135.6 - -
+exit tier1warehouse1 2playerfarm 100.9 135.6 - -
+exit tier1warehouse2 2playerfarm 100.9 135.6 - -
+exit tier1warehouse3 2playerfarm 100.9 135.6 - -
+exit tier1withergateworkshop0 2playerfarm 177.4 210.9 - -
+exit tier1withergateworkshop1 2playerfarm 177.4 210.9 - -
+exit tier1withergateworkshop2 2playerfarm 177.4 210.9 - -
+exit tier1withergateworkshop3 2playerfarm 177.4 210.9 - -
+exit tier1workshop0 2playerfarm 177.4 210.9 - -
+exit tier1workshop1 2playerfarm 177.4 210.9 - -
+exit tier1workshop2 2playerfarm 177.4 210.9 - -
+exit tier1workshop3 2playerfarm 177.4 210.9 - -
+exit tier2house0 2playerfarm 97 29 - -
+exit tier2house1 2playerfarm 97 29 - -
+exit tier2house2 2playerfarm 97 29 - -
+exit tier2house3 2playerfarm 97 29 - -
+exit tier2house4 2playerfarm 97 29 - -
+exit tier2house5 2playerfarm 97 29 - -
+exit tier2house6 2playerfarm 97 29 - -
+exit tier2house7 2playerfarm 97 29 - -
+exit tier3house0 2playerfarm 110 57.3 - -
+exit tier3house1 2playerfarm 110 57.3 - -
+exit tier3house2 2playerfarm 110 57.3 - -
+exit tier3house3 2playerfarm 110 57.3 - -
+exit tier3house4 2playerfarm 110 57.3 - -
+exit tier3house5 2playerfarm 110 57.3 - -
+exit tier3house6 2playerfarm 110 57.3 - -
+exit tier3house7 2playerfarm 110 57.3 - -
+exit topi town10 49.6 44.7 236.1 232.8
+exit town10 2playerfarm 229.2 220.1 375 124
+exit town10 beachtransition 257 193.9 109.9 130
+exit town10 catherine 239.3 205.5 - -
+exit town10 clothingstore 248.8 306.3 49.5 41.2
+exit town10 generalstore 252.1 252.1 77.5 60.9
+exit town10 herbstore 261.1 252 87 63.2
+exit town10 hospital 236.7 267.9 55.5 49.9
+exit town10 hospital 244.9 266.3 70 49.9
+exit town10 library 296.8 269.9 181 100.1
+exit town10 lobby 276.2 264.2 118.5 67.4
+exit town10 lynn 263 234.7 26 23.4
+exit town10 museumentrance 295.5 300.5 138.3 70.2
+exit town10 northtowncenter 279.3 339.2 144.3 113.5
+exit town10 pod 248.8 226.7 57.5 44.8
+exit town10 quarrytransition 294.4 226.3 291.6 229.3
+exit town10 rightoftowncenter1 306 311.3 139.2 184.1
+exit town10 salon 238.8 305.8 56.5 48.7
+exit town10 topi 236.1 235.1 50.1 46.6
+exit town10 town10northentrance 251.7 337.9 111.7 92.3
+exit town10 townhall 267.5 324.4 60 40.9
+exit town10 wheatfieldrevamp 229.5 316.1 256.7 270.1
+exit town10northentrance barracks 94.5 119.5 71 45.8
+exit town10northentrance town10 111.3 90.5 252.3 334.1
+exit town10northentrance town10northentrance1 111.3 148.8 140.9 166.6
+exit town10northentrance1 town10northentrance 140.8 161.8 112 143.4
+exit town10northentrance1 town10northentrance1a 110.6 198.8 336.8 240
+exit town10northentrance1 town9northentrance2 151.7 212.1 109.5 137.8
+exit town10northentrance1a town10northentrance1 339.1 242.5 113.4 198.8
+exit town9northentrance2 town10northentrance1 109.3 132.8 150.8 208.8
+exit town9northentrance2 town9northentrance3 109 165.6 53.5 45.5
+exit town9northentrance3 town9northentrance2 53.5 41.2 109 162.6
+exit town9northentrance3 town9northentrance4 53.5 89.6 30 116
+exit town9northentrance4 darkwilderness1 10.2 135.1 100.3 92.7
+exit town9northentrance4 town9northentrance3 29.5 113.3 53.5 84.7
+exit town9northentrance5 town9northentrance4 121 95.2 11.8 134.6
+exit town9northentrance5 town9northentrance6 100.5 140.7 101.4 99
+exit town9northentrance6 fogmaze 101.3 95.2 100.2 134.2
+exit town9northentrance6 sewercutscenetravel 131.7 124.6 64.5 75.5
+exit townhall town10 60 38.9 267.5 322.3
+exit underwaterarmorshop underwatercity 181.8 86.9 272.1 365
+exit underwaterbossarena underwatergrotto 152.7 107.1 434 453.4
+exit underwatercity karishhideoutexterior 209.1 315.4 123.4 292.9
+exit underwatercity underwaterarmorshop 272.1 370.9 181.7 88.1
+exit underwatercity underwaterfactoryexterior 211.9 413.6 432.7 121.9
+exit underwatercity underwaterforest2 248.2 305.5 112.4 429.2
+exit underwatercity underwatergeneralstore 226.3 370.3 116.6 251.7
+exit underwatercity underwatergrottoentrance 294.9 361.2 332.9 369.1
+exit underwatercity underwaterpalaceexterior 278.1 447.2 263.8 466.3
+exit underwatercity underwaterstaffshop 237.7 369.2 148.1 177.1
+exit underwatercity underwatertavern 227.9 419.6 239 190.9
+exit underwaterclamarea underwaterwhirlpool 430.4 226.2 336.9 249.2
+exit underwaterfactoryexterior karishexterior 412.4 172.1 217.1 167
+exit underwaterfactoryexterior underwatercity 435.8 123.1 217.4 412.3
+exit underwaterfactoryexterior underwaterfactoryinteriorbottomfloor 411.5 149.8 108.8 131.5
+exit underwaterfactoryexterior underwaterfactoryinteriorbottomfloor 416 149.4 108.8 131.5
+exit underwaterfactoryinteriorbottomfloor underwaterfactoryexterior 108.8 134.6 415.9 146.5
+exit underwaterfactoryinteriorbottomfloor underwaterfactoryinteriortopfloor 97.7 131.7 77.3 281
+exit underwaterfactoryinterioroffice underwaterfactoryinteriortopfloor 162.8 162.5 97.8 278.1
+exit underwaterfactoryinteriortopfloor underwaterfactoryinteriorbottomfloor 80.4 281.9 97.8 126.3
+exit underwaterfactoryinteriortopfloor underwaterfactoryinterioroffice 97.8 280.5 162.9 163.8
+exit underwaterforest1 underwaterforest2 466.5 259.6 57.1 351.5
+exit underwaterforest1 underwaterwhirlpool 371.9 237.8 348.4 232.5
+exit underwaterforest2 underwatercity 112.3 438.4 248.2 310
+exit underwaterforest2 underwaterforest1 55.6 350 465.1 258.9
+exit underwatergeneralstore underwatercity 116.6 250.4 226.5 367.6
+exit underwatergrotto underwaterbossarena 434 463.1 152.7 109.1
+exit underwatergrotto underwatergrottotransition 433.2 401.8 500.3 337
+exit underwatergrottoentrance underwatercity 327.3 370.2 289.9 359.8
+exit underwatergrottoentrance underwatergrottotransition 371.1 369.6 460.2 328.7
+exit underwatergrottoentrance zaria 343.6 395.1 88 176.5
+exit underwatergrottotransition underwatergrotto 500.4 340.8 433.7 405.6
+exit underwatergrottotransition underwatergrottoentrance 454.1 330.3 369.6 366.5
+exit underwaterpalaceexterior underwatercity 263.7 456.1 278 439.4
+exit underwaterpalaceexterior underwaterpalaceinterior 263.9 505 142.5 61.2 BrinestonePalaceUnlocked
+exit underwaterpalaceexterior underwaterpalaceinterior 267.8 519 151.5 97.9
+exit underwaterpalaceinterior underwaterpalaceexterior 141.9 58.7 264 502.8
+exit underwaterpalaceinterior underwaterpalaceexterior 155.1 100.2 267.4 515.8
+exit underwaterpalaceinterior underwaterpalacejail 159.5 74.5 78.4 150
+exit underwaterpalacejail underwaterpalaceinterior 73.8 150.3 159.6 71.8
+exit underwaterstaffshop underwatercity 148.1 175.8 237.8 366.7
+exit underwatertavern underwatercity 238.9 189.2 227.9 416.4
+exit underwaterwhirlpool underwaterclamarea 337.3 256 430.4 227.6
+exit underwaterwhirlpool underwaterforest1 351.8 234.9 374.2 238.7
+exit vaanexterior nelvari6 145.1 124.1 351.6 170.5
+exit vaanexterior vaaninterior 158.6 147.5 58.7 58
+exit vaaninterior grandtreeentrance1 58.5 56.5 314.4 236.4
+exit viewingpoint ascent2 87.5 54.4 57.1 102
+exit viewingpoint dragonsmeet 59 95.5 113.6 85.7
+exit viperboss town9northentrance5 213.5 115.4 100.2 134.2 Locked
+exit vivi rightoutskirts 248.5 97 143.8 102.1
+exit weedboss 2playerfarm 103.6 88.4 315.5 156.2
+exit wesley grandtreeentrance1 202.2 190.6 270.7 242.5
+exit wheatfieldrevamp 2playerfarm 208.2 232.8 351.2 167
+exit wheatfieldrevamp bakery 193 272.3 54.5 51.1
+exit wheatfieldrevamp claude 229.3 341.5 65 53.8
+exit wheatfieldrevamp claudebackyard 218.1 358.2 75.4 86.1
+exit wheatfieldrevamp jun 191.3 314 59.5 51.3
+exit wheatfieldrevamp kitty 222.7 258 90.5 59.8
+exit wheatfieldrevamp kittyanimalfoodstoreinterior 234 255.1 64.5 60.2
+exit wheatfieldrevamp liam 195.3 276.1 66.5 58.2
+exit wheatfieldrevamp lucia 242 276.2 65.5 52.4
+exit wheatfieldrevamp town10 260.4 271.4 231.5 316.3
+exit wilderness1 smallbridge 51.1 57.9 121.5 69
+exit wilderness1 wilderness2 92 78.5 58.5 125.5
+exit wilderness1 wilderness2a 66.8 89.7 151.6 96.6 TheSunDragonsProtectionCutscene2
+exit wilderness2 wilderness1 56.1 126.5 89.5 77
+exit wilderness2 wilderness3revamp 112.5 111.1 235.3 76.1
+exit wilderness2 wildernesstaxi 96.9 136.2 101.6 108.2
+exit wilderness2a wilderness1 151.5 93.9 66.9 85.1
+exit wilderness2a wilderness1 166.9 108.2 66.9 85.1 Locked
+exit wilderness3a wilderness3revamp 22.8 87 279.2 122
+exit wilderness3revamp ascent1revamp 257.7 157.4 83 234.5
+exit wilderness3revamp wilderness2 232.9 75.4 109 111.4
+exit wilderness3revamp wilderness3a 282.2 121.8 25.4 87.6
+exit wilderness6 wilderness1 88.9 105.3 104.8 55.5
+exit wilderness6 wilderness5 151 170.2 85.5 84
+exit wildernesstaxi wilderness2 101.5 104 96.8 131.4
+exit wishingwell wishingwellpath1 55.5 44.1 110.7 159.7
+exit wishingwellpath1 forkedroad 98.2 59.7 149.4 113.5
+exit wishingwellpath1 wishingwell 110.3 164.6 55.8 47.8
+exit wishingwellpath2 wishingwell 102.4 169.4 55.5 46.2
+exit withergatebarn apartmentsewer 251.5 175.5 155.4 125.1
+exit withergatecarnival6 withergatecarnivaltent 210.8 128.2 63.5 60.9
+exit withergatecarnival6 withergatecastletransition 253.1 215.7 182 176.5
+exit withergatecarnival6 withergatemidtown 210.4 103.2 94.9 206.8
+exit withergatecarnivaltent withergatecarnival6 63.4 58.7 210.3 126.1
+exit withergatecastleentrance withergatecastlefoyer 133.7 231.6 60.1 57.3 Apartment
+exit withergatecastleentrance withergatecastlehallway 133.7 239.6 58 86.7
+exit withergatecastleentrance withergatecastlestorage1 140.8 251.5 63.5 65.2
+exit withergatecastleentrance withergatecastlestorage2 126.5 251.5 63.5 65.2
+exit withergatecastleentrance withergatecastletransition 133.5 191.2 194.6 192
+exit withergatecastlefoyer withergatecastleentrance 60 53.4 133.7 229
+exit withergatecastlefoyer withergatecastlehallway 37.9 74 41 77.1
+exit withergatecastlehallway darius 24 89.5 25.5 77.5
+exit withergatecastlehallway dynusaltar 41 125.2 199 90.7 TheKingsFavorCutscene12
+exit withergatecastlehallway throneroom 58.1 102 21.5 12
+exit withergatecastlehallway withergatecastleentrance 58 83.2 133.7 237.2
+exit withergatecastlehallway withergatecastlefoyer 40.9 72.3 38 65
+exit withergatecastlestorage1 withergatecastleentrance 63.5 63.2 140.7 249.8
+exit withergatecastlestorage2 withergatecastleentrance 63.5 63.2 126.5 249.7
+exit withergatecastletransition withergatecarnival6 175 176.5 251 215
+exit withergatecastletransition withergatecastleentrance 194.4 205.6 133.6 195.3
+exit withergatedowntown withergategeneralstore 140.1 88.3 61 55.5
+exit withergatedowntown withergatehatstore 148.5 101.8 59.5 62.7
+exit withergatedowntown withergatemidtown 143.4 115.8 83.5 154.4
+exit withergatedowntown withergateoutskirts 142.8 35.1 133 114.1
+exit withergatedowntown withergatepetstore 161.9 101.5 57 60.4
+exit withergatedowntown withergatetailorstore 129.5 107.1 59.9 54
+exit withergateforest1 withergateforest2 172.1 150.1 140.2 118.3
+exit withergateforest1 withergateforestentrance 229.8 131.3 179.4 107.4
+exit withergateforest2 withergateforest1 145 118.1 176.1 149.6
+exit withergateforest2 withergateforest2a 117.9 148 230 178.7
+exit withergateforest2a withergateforest2 230.1 173.9 118.5 142.5
+exit withergateforestentrance withergateforest1 174.5 108.8 226.5 133.6
+exit withergateforestentrance withergategloritecaveentrance 190.3 140.9 179.9 35
+exit withergateforestentrance withergateoutskirts 209.7 118.1 116.2 71.1
+exit withergategeneralstore withergatedowntown 61 53.2 140.2 86.1
+exit withergategloritecave town10 186.6 198.6 252.9 408 Locked
+exit withergategloritecave withergategloritecaveentrance 186.7 154.7 179.1 63.9
+exit withergategloritecaveentrance withergateforestentrance 180.1 31.5 190.1 135.9
+exit withergategloritecaveentrance withergategloritecave 179.4 68.2 186.3 165.4 TheKingsFavorCutscene1
+exit withergatehatstore withergatedowntown 59 60.4 148.4 99.6
+exit withergatemidtown withergatecarnival6 95 210.8 210.8 105.8
+exit withergatemidtown withergatedowntown 83.2 150.6 143.5 107.4
+exit withergatemidtown withergateplayerapartmentfoyer 83.2 180.4 60 51.1
+exit withergatemidtown withergatesideentrance1 55.9 191.9 303.1 139.4
+exit withergatemidtown withergatesubway 102.1 171.5 198.1 124
+exit withergateoutskirts sewer 124.5 94.5 149.8 137.9
+exit withergateoutskirts withergatedowntown 133 124 143.4 41.9
+exit withergateoutskirts withergateforestentrance 112.9 71.6 203.9 117.3
+exit withergatepetstore withergatedowntown 57 57.4 161.9 99.2
+exit withergateplayerapartment playerapartmenthall 63.5 53.9 62.2 84.4
+exit withergateplayerapartmentfoyer apartmentsewer 55.7 79 143.7 130.3
+exit withergateplayerapartmentfoyer playerapartmenthall 55.7 79 54 69.4
+exit withergateplayerapartmentfoyer playerapartmenthall 59.9 71.4 54 69.4 Apartment
+exit withergateplayerapartmentfoyer withergatemidtown 60 49.1 83.3 177
+exit withergateplayerapartmentfoyer withergaterooftopfarm 55.7 79 138 88.6
+exit withergaterooftopfarm apartmentsewer 49.5 90.9 143.7 130.3
+exit withergaterooftopfarm playerapartmenthall 49.5 90.9 54 69.4
+exit withergaterooftopfarm withergateplayerapartmentfoyer 48.3 73.9 59.9 69.4
+exit withergatesideentrance1 donovanfrontentrance 280.2 137.6 93.3 94
+exit withergatesideentrance1 withergatemidtown 305.8 139.9 61.8 191.4
+exit withergatesubway withergatemidtown 204.7 125.7 109.2 170.5
+exit withergatetailorstore withergatedowntown 59.9 51.3 132 106.6
+exit wornhardt beachtransition 63.5 47.8 146.4 106.5
+exit xyla playerapartmenthall 60.4 47.7 70.3 83.3
+exit zaria underwatergrottoentrance 88.2 175.2 343.6 391.7
 find 1110 ascent1revamp
 find 1110 ascent2
 find 1111 beachtransition
@@ -1080,6 +1263,20 @@ find 18003 wilderness2
 find 18003 wilderness3a
 find 18003 wilderness3revamp
 find 18003 wildernesstaxi
+find 2055 elvenforest1
+find 2055 elvenforest2
+find 2055 elvenforest2a
+find 2055 elvenforesttransition
+find 2055 grandtreeentrance1
+find 2055 nelvarifarmtransition
+find 2055 nivaratransition
+find 2056 elvenforest1
+find 2056 elvenforest2
+find 2056 elvenforest2a
+find 2056 elvenforesttransition
+find 2056 grandtreeentrance1
+find 2056 nelvarifarmtransition
+find 2056 nivaratransition
 find 2120 sewer1
 find 2120 sewer2
 find 2120 sewer3
@@ -1094,6 +1291,19 @@ find 2120 withergateforestentrance
 find 2120 withergategloritecaveentrance
 find 2120 withergatemidtown
 find 2120 withergateoutskirts
+find 2121 sewer1
+find 2121 sewer2
+find 2121 sewer3
+find 2121 sewer3a
+find 2121 withergatecarnival6
+find 2121 withergatedowntown
+find 2121 withergateforest1
+find 2121 withergateforest2
+find 2121 withergateforest2a
+find 2121 withergateforestentrance
+find 2121 withergategloritecaveentrance
+find 2121 withergatemidtown
+find 2121 withergateoutskirts
 find 2122 sewer1
 find 2122 sewer2
 find 2122 sewer3
@@ -1163,6 +1373,9 @@ fish 15002 beachhuntingground1 0,1,2,3
 fish 15002 beachrevamp 0,1,2,3
 fish 15002 elvenforesttransition 0,1,2,3
 fish 15002 forestc 0,1,2,3
+fish 15003 2playerfarm 0,1,2,3
+fish 15003 beachhuntingground1 0,1,2,3
+fish 15003 beachrevamp 0,1,2,3
 fish 15004 2playerfarm 0,1,2,3
 fish 15004 beachtransition 0,1,2,3
 fish 15004 elvenforesttransition 0,1,2,3
@@ -1181,6 +1394,18 @@ fish 15006 beachrevamp 0,1,2,3
 fish 15007 2playerfarm 0,1,2,3
 fish 15007 beachhuntingground1 0,1,2,3
 fish 15007 beachrevamp 0,1,2,3
+fish 15009 2playerfarm 0,1,2,3
+fish 15009 beachtransition 0,1,2,3
+fish 15009 elvenforesttransition 0,1,2,3
+fish 15009 forestc 0,1,2,3
+fish 15009 miyeonentrance 0,1,2,3
+fish 15009 smallbridge 0,1,2,3
+fish 15009 town10 0,1,2,3
+fish 15009 wheatfieldrevamp 0,1,2,3
+fish 15009 wilderness2 0,1,2,3
+fish 15009 wilderness3revamp 0,1,2,3
+fish 15009 wildernesstaxi 0,1,2,3
+fish 15009 wishingwellpath1 0,1,2,3
 fish 15010 2playerfarm 0,1,2,3
 fish 15010 beachtransition 0,1,2,3
 fish 15010 elvenforesttransition 0,1,2,3
@@ -1193,24 +1418,102 @@ fish 15010 wilderness2 0,1,2,3
 fish 15010 wilderness3revamp 0,1,2,3
 fish 15010 wildernesstaxi 0,1,2,3
 fish 15010 wishingwellpath1 0,1,2,3
+fish 15011 elvenforesttransition 0,1,2,3
+fish 15011 forestc 0,1,2,3
+fish 15011 smallbridge 0,1,2,3
+fish 15011 wilderness2 0,1,2,3
+fish 15011 wilderness3revamp 0,1,2,3
+fish 15011 wildernesstaxi 0,1,2,3
+fish 15011 wishingwellpath1 0,1,2,3
+fish 15012 2playerfarm 0,1,2,3
+fish 15012 beachtransition 0,1,2,3
+fish 15012 elvenforesttransition 0,1,2,3
+fish 15012 forestc 0,1,2,3
+fish 15012 miyeonentrance 0,1,2,3
+fish 15012 smallbridge 0,1,2,3
+fish 15012 town10 0,1,2,3
+fish 15012 wheatfieldrevamp 0,1,2,3
+fish 15012 wilderness2 0,1,2,3
+fish 15012 wilderness3revamp 0,1,2,3
+fish 15012 wildernesstaxi 0,1,2,3
+fish 15012 wishingwellpath1 0,1,2,3
+fish 15013 2playerfarm 0,1,2,3
+fish 15013 beachhuntingground1 0,1,2,3
+fish 15013 beachrevamp 0,1,2,3
+fish 15014 2playerfarm 0,1,2,3
+fish 15014 beachhuntingground1 0,1,2,3
+fish 15014 beachrevamp 0,1,2,3
+fish 15015 2playerfarm 0,1,2,3
+fish 15015 beachhuntingground1 0,1,2,3
+fish 15015 beachrevamp 0,1,2,3
 fish 15017 2playerfarm 0,1,2,3
 fish 15017 beachhuntingground1 0,1,2,3
 fish 15017 beachrevamp 0,1,2,3
+fish 15018 2playerfarm 0,1,2,3
+fish 15018 beachtransition 0,1,2,3
+fish 15018 elvenforesttransition 0,1,2,3
+fish 15018 forestc 0,1,2,3
+fish 15018 miyeonentrance 0,1,2,3
+fish 15018 smallbridge 0,1,2,3
+fish 15018 town10 0,1,2,3
+fish 15018 wheatfieldrevamp 0,1,2,3
+fish 15018 wilderness2 0,1,2,3
+fish 15018 wilderness3revamp 0,1,2,3
+fish 15018 wildernesstaxi 0,1,2,3
+fish 15018 wishingwellpath1 0,1,2,3
+fish 15020 elvenforesttransition 0,1,2,3
+fish 15020 forestc 0,1,2,3
+fish 15020 smallbridge 0,1,2,3
+fish 15020 wilderness2 0,1,2,3
+fish 15020 wilderness3revamp 0,1,2,3
+fish 15020 wildernesstaxi 0,1,2,3
+fish 15020 wishingwellpath1 0,1,2,3
 fish 15022 2playerfarm 0,1,2,3
 fish 15022 beachhuntingground1 0,1,2,3
 fish 15022 beachrevamp 0,1,2,3
+fish 15024 2playerfarm 0,1,2,3
+fish 15024 beachhuntingground1 0,1,2,3
+fish 15024 beachrevamp 0,1,2,3
+fish 15027 sewer 0,1,2,3
+fish 15027 withergatecarnival6 0,1,2,3
+fish 15027 withergateforest1 0,1,2,3
+fish 15027 withergategloritecaveentrance 0,1,2,3
+fish 15027 withergateoutskirts 0,1,2,3
+fish 15027 withergaterooftopfarm 0,1,2,3
 fish 15028 sewer 0,1,2,3
 fish 15028 withergatecarnival6 0,1,2,3
 fish 15028 withergateoutskirts 0,1,2,3
 fish 15028 withergaterooftopfarm 0,1,2,3
+fish 15031 withergatecarnival6 0,1,2,3
+fish 15031 withergateforest1 0,1,2,3
+fish 15031 withergategloritecaveentrance 0,1,2,3
+fish 15031 withergateoutskirts 0,1,2,3
+fish 15031 withergaterooftopfarm 0,1,2,3
 fish 15033 withergatecarnival6 0,1,2,3
 fish 15033 withergateforest1 0,1,2,3
 fish 15033 withergategloritecaveentrance 0,1,2,3
 fish 15033 withergateoutskirts 0,1,2,3
 fish 15033 withergaterooftopfarm 0,1,2,3
+fish 15034 withergatecarnival6 0,1,2,3
+fish 15034 withergateforest1 0,1,2,3
+fish 15034 withergategloritecaveentrance 0,1,2,3
+fish 15034 withergateoutskirts 0,1,2,3
+fish 15034 withergaterooftopfarm 0,1,2,3
+fish 15036 elvenforest1 0,1,2,3
+fish 15036 elvenforest2 0,1,2,3
+fish 15036 elvenforest2a 0,1,2,3
+fish 15036 grandtreeentrance1 0,1,2,3
+fish 15036 nelvari6 0,1,2,3
+fish 15036 nelvarifarm 0,1,2,3
 fish 15038 elvenforest1 0,1,2,3
 fish 15038 elvenforest2 0,1,2,3
 fish 15038 elvenforest2a 0,1,2,3
+fish 15039 elvenforest1 0,1,2,3
+fish 15039 elvenforest2 0,1,2,3
+fish 15039 elvenforest2a 0,1,2,3
+fish 15039 grandtreeentrance1 0,1,2,3
+fish 15039 nelvari6 0,1,2,3
+fish 15039 nelvarifarm 0,1,2,3
 fish 15040 elvenforest1 0,1,2,3
 fish 15040 elvenforest2 0,1,2,3
 fish 15040 elvenforest2a 0,1,2,3
@@ -1220,50 +1523,254 @@ fish 15040 nelvarifarm 0,1,2,3
 fish 15051 elvenforest1 0,1,2,3
 fish 15051 elvenforest2 0,1,2,3
 fish 15051 elvenforest2a 0,1,2,3
+fish 15052 elvenforest1 0,1,2,3
+fish 15052 elvenforest2 0,1,2,3
+fish 15052 elvenforest2a 0,1,2,3
+fish 15053 elvenforest1 0,1,2,3
+fish 15053 elvenforest2 0,1,2,3
+fish 15053 elvenforest2a 0,1,2,3
+fish 15053 grandtreeentrance1 0,1,2,3
+fish 15053 nelvari6 0,1,2,3
+fish 15053 nelvarifarm 0,1,2,3
+fish 15054 elvenforest1 0,1,2,3
+fish 15054 elvenforest2 0,1,2,3
+fish 15054 elvenforest2a 0,1,2,3
+fish 15054 grandtreeentrance1 0,1,2,3
+fish 15054 nelvari6 0,1,2,3
+fish 15054 nelvarifarm 0,1,2,3
+fish 15056 grandtreeentrance1 0,1,2,3
+fish 15056 nelvari6 0,1,2,3
+fish 15056 nelvarifarm 0,1,2,3
+fish 15058 grandtreeentrance1 0,1,2,3
+fish 15058 nelvari6 0,1,2,3
+fish 15058 nelvarifarm 0,1,2,3
+fish 15061 sewer 0,1,2,3
+fish 15061 withergateforest1 0,1,2,3
+fish 15061 withergategloritecaveentrance 0,1,2,3
+fish 15062 withergatecarnival6 0,1,2,3
+fish 15062 withergateforest1 0,1,2,3
+fish 15062 withergategloritecaveentrance 0,1,2,3
+fish 15062 withergateoutskirts 0,1,2,3
+fish 15062 withergaterooftopfarm 0,1,2,3
+fish 15063 withergateforest1 0,1,2,3
+fish 15063 withergategloritecaveentrance 0,1,2,3
+fish 15065 sewer 0,1,2,3
+fish 15066 withergatecarnival6 0,1,2,3
+fish 15066 withergateoutskirts 0,1,2,3
+fish 15066 withergaterooftopfarm 0,1,2,3
+fish 15067 withergateforest1 0,1,2,3
+fish 15067 withergategloritecaveentrance 0,1,2,3
+fish 15068 sewer 0,1,2,3
+fish 15068 withergateforest1 0,1,2,3
+fish 15068 withergategloritecaveentrance 0,1,2,3
+fish 15070 withergatecarnival6 0,1,2,3
+fish 15070 withergateforest1 0,1,2,3
+fish 15070 withergategloritecaveentrance 0,1,2,3
+fish 15070 withergateoutskirts 0,1,2,3
+fish 15070 withergaterooftopfarm 0,1,2,3
+fish 15073 sewer 0,1,2,3
+fish 15073 withergateforest1 0,1,2,3
+fish 15073 withergategloritecaveentrance 0,1,2,3
+fish 15077 sewer 0,1,2,3
+fish 15077 withergatecarnival6 0,1,2,3
+fish 15077 withergateoutskirts 0,1,2,3
+fish 15077 withergaterooftopfarm 0,1,2,3
+fish 15079 withergatecarnival6 0,1,2,3
+fish 15079 withergateoutskirts 0,1,2,3
+fish 15079 withergaterooftopfarm 0,1,2,3
+fish 15080 withergatecarnival6 0,1,2,3
+fish 15080 withergateoutskirts 0,1,2,3
+fish 15080 withergaterooftopfarm 0,1,2,3
+fish 15084 2playerfarm 0,1,2,3
+fish 15084 beachtransition 0,1,2,3
+fish 15084 elvenforesttransition 0,1,2,3
+fish 15084 forestc 0,1,2,3
+fish 15084 miyeonentrance 0,1,2,3
+fish 15084 smallbridge 0,1,2,3
+fish 15084 town10 0,1,2,3
+fish 15084 wheatfieldrevamp 0,1,2,3
+fish 15084 wilderness2 0,1,2,3
+fish 15084 wilderness3revamp 0,1,2,3
+fish 15084 wildernesstaxi 0,1,2,3
+fish 15084 wishingwellpath1 0,1,2,3
+fish 15085 2playerfarm 0,1,2,3
+fish 15085 beachhuntingground1 0,1,2,3
+fish 15085 beachrevamp 0,1,2,3
+fish 15085 elvenforesttransition 0,1,2,3
+fish 15085 forestc 0,1,2,3
+fish 15085 smallbridge 0,1,2,3
+fish 15085 wilderness2 0,1,2,3
+fish 15085 wilderness3revamp 0,1,2,3
+fish 15085 wildernesstaxi 0,1,2,3
+fish 15085 wishingwellpath1 0,1,2,3
+fish 15086 2playerfarm 0,1,2,3
+fish 15086 beachtransition 0,1,2,3
+fish 15086 elvenforesttransition 0,1,2,3
+fish 15086 forestc 0,1,2,3
+fish 15086 miyeonentrance 0,1,2,3
+fish 15086 smallbridge 0,1,2,3
+fish 15086 town10 0,1,2,3
+fish 15086 wheatfieldrevamp 0,1,2,3
+fish 15086 wilderness2 0,1,2,3
+fish 15086 wilderness3revamp 0,1,2,3
+fish 15086 wildernesstaxi 0,1,2,3
+fish 15086 wishingwellpath1 0,1,2,3
 fish 15087 2playerfarm 0,1,2,3
 fish 15087 beachhuntingground1 0,1,2,3
 fish 15087 beachrevamp 0,1,2,3
 fish 15088 2playerfarm 0,1,2,3
 fish 15088 beachhuntingground1 0,1,2,3
 fish 15088 beachrevamp 0,1,2,3
+fish 15089 2playerfarm 0,1,2,3
+fish 15089 beachhuntingground1 0,1,2,3
+fish 15089 beachrevamp 0,1,2,3
+fish 15094 2playerfarm 3
+fish 15094 beachtransition 3
+fish 15094 elvenforesttransition 3
+fish 15094 forestc 3
+fish 15094 miyeonentrance 3
+fish 15094 smallbridge 3
+fish 15094 town10 3
+fish 15094 wheatfieldrevamp 3
+fish 15094 wilderness2 3
+fish 15094 wilderness3revamp 3
+fish 15094 wildernesstaxi 3
+fish 15094 wishingwellpath1 3
+fish 15107 2playerfarm 1
+fish 15107 beachhuntingground1 1
+fish 15107 beachrevamp 1
+fish 15113 2playerfarm 1
+fish 15113 beachtransition 1
+fish 15113 elvenforesttransition 1
+fish 15113 forestc 1
+fish 15113 miyeonentrance 1
+fish 15113 smallbridge 1
+fish 15113 town10 1
+fish 15113 wheatfieldrevamp 1
+fish 15113 wilderness2 1
+fish 15113 wilderness3revamp 1
+fish 15113 wildernesstaxi 1
+fish 15113 wishingwellpath1 1
+fish 15114 2playerfarm 0
+fish 15114 beachhuntingground1 0
+fish 15114 beachrevamp 0
 fish 15115 2playerfarm 0
 fish 15115 beachhuntingground1 0
 fish 15115 beachrevamp 0
+fish 15128 2playerfarm 2
+fish 15128 beachhuntingground1 2
+fish 15128 beachrevamp 2
+fish 15136 sunhavensewer 0,1,2,3
+fish 15137 sunhavensewer 0,1,2,3
+fish 15138 sunhavensewer 0,1,2,3
+fish 15139 sunhavensewer 0,1,2,3
+fish 15140 gcdockdistrict 0,1,2,3
 fish 15141 gcdockdistrict 0,1,2,3
 fish 15141 gcmaindistricteasternmarket 0,1,2,3
+fish 15142 gcmaindistricteasternmarket 0,1,2,3
+fish 15143 gcdockdistrict 0,1,2,3
+fish 15143 gcmaindistricteasternmarket 0,1,2,3
+fish 15144 gcdockdistrict 0,1,2,3
 fish 15145 gcmaindistricteasternmarket 0,1,2,3
+fish 15146 gcmaindistricteasternmarket 0,1,2,3
+fish 15147 gcdockdistrict 0,1,2,3
+fish 2118 town10northentrance1a 0,1,2,3
+foe ascent1revamp Prickletot
+foe ascent2 Prickletot
+foe wilderness2 Chimchuck
+foe wilderness3a Chimchuck
+foe wilderness3revamp Chimchuck
+foe withergateforest1 Phantome
+foe withergateforest2 Phantome
+foe withergateforest2 Shadeclaw
+foe withergategloritecaveentrance Phantome
+foe withergategloritecaveentrance Shadeclaw
 grow 11000 12000 4 0,1,2,3 2playerfarm
 grow 11001 12001 7 0,1,2,3 2playerfarm
 grow 11002 12002 5 0,1,2,3 2playerfarm
 grow 11003 12003 6 0,1,2,3 2playerfarm
+grow 11004 12004 3 0,1,2,3 withergaterooftopfarm
 grow 11005 12005 7 0,1,2,3 withergaterooftopfarm
 grow 11006 12006 6 0,1,2,3 2playerfarm
+grow 11007 12007 14 0,1 2playerfarm
 grow 11008 12008 7 0,1 2playerfarm
 grow 11009 12009 6 0,1,2,3 2playerfarm
 grow 11010 12010 4 0,1,2,3 2playerfarm
 grow 11012 12012 7 0 2playerfarm
 grow 11013 12013 8 0 2playerfarm
 grow 11014 12014 5 0,1,2,3 2playerfarm
+grow 11015 12015 4 0,1,2,3 withergaterooftopfarm
 grow 11016 12016 4 0,1,2,3 withergaterooftopfarm
+grow 11017 12017 6 0,1,2,3 withergaterooftopfarm
 grow 11018 12018 6 0,1,2,3 withergaterooftopfarm
+grow 11019 12019 3 0,1,2,3 withergaterooftopfarm
+grow 11020 12020 6 0,1,2,3 withergaterooftopfarm
+grow 11021 12021 7 0,1,2,3 2playerfarm
 grow 11022 12022 1 0,1,2,3 2playerfarm
+grow 11026 12026 7 0,1,2,3 nelvarifarm
+grow 11027 12027 5 0,1,2,3 nelvarifarm
 grow 11028 12028 3 0,1,2,3 nelvarifarm
+grow 11029 12029 5 0,1,2,3 nelvarifarm
+grow 11030 12030 6 0,1,2,3 nelvarifarm
 grow 11031 12031 4 0,1,2,3 nelvarifarm
+grow 11032 12032 7 0,1,2,3 nelvarifarm
+grow 11033 12033 8 0,1,2,3 nelvarifarm
+grow 11035 12035 8 1,2 2playerfarm
 grow 11036 12036 18 2 2playerfarm
+grow 11037 12037 12 2 2playerfarm
+grow 11038 12038 7 2 2playerfarm
+grow 11039 12039 7 2 2playerfarm
+grow 11040 12040 6 2,3 2playerfarm
+grow 11041 12041 4 2,3 2playerfarm
+grow 11042 12042 8 2,3 2playerfarm
+grow 11044 12044 10 2,3 2playerfarm
+grow 11045 12045 6 2,3 2playerfarm
+grow 11047 12047 8 2,3 2playerfarm
 grow 11048 12048 4 2,3 2playerfarm
+grow 11049 12049 14 2,3 2playerfarm
+grow 11050 12050 9 0 2playerfarm
+grow 11051 12051 12 0,1 2playerfarm
 grow 11052 12052 6 0,1 2playerfarm
 grow 11053 12053 4 0,1 2playerfarm
 grow 11054 12054 6 0,1 2playerfarm
 grow 11055 12055 3 0,1,2,3 2playerfarm
+grow 11056 12056 4 1 2playerfarm
+grow 11057 12057 14 1 2playerfarm
 grow 11058 12058 8 1,2 2playerfarm
 grow 11059 12059 7 1,2 2playerfarm
+grow 11060 12060 7 1,2 2playerfarm
+grow 11061 12061 11 1,2 2playerfarm
+grow 11062 12062 15 1,2 2playerfarm
 grow 11063 12063 8 3 2playerfarm
+grow 11064 12064 14 3 2playerfarm
+grow 11065 12065 6 3 2playerfarm
+grow 11066 12066 10 3 2playerfarm
 grow 11067 12067 10 3 2playerfarm
+grow 11068 12068 8 3 2playerfarm
+grow 11069 12069 13 3 2playerfarm
+grow 11070 12070 7 2 2playerfarm
+grow 11071 12071 8 0 2playerfarm
 grow 11072 12072 12 0 2playerfarm
 grow 11073 12073 12 0 2playerfarm
+grow 11074 12074 14 0,1 2playerfarm
+grow 11075 12075 10 1,2 2playerfarm
+grow 11076 12076 10 1,2 2playerfarm
+grow 11077 12077 7 3 2playerfarm
+grow 11078 12078 7 3 2playerfarm
+grow 11101 12101 4 0,1,2,3 2playerfarm
+grow 11102 12102 6 0,1,2,3 2playerfarm
+grow 11103 12103 5 0,1,2,3 2playerfarm
+grow 11104 12104 6 0,1,2,3 2playerfarm
+grow 11105 12105 5 0,1,2,3 2playerfarm
+grow 11106 12106 6 0,1,2,3 2playerfarm
+grow 11107 12107 4 0,1,2,3 2playerfarm
 grow 11108 12108 4 0,1,2,3 2playerfarm
+grow 11109 12109 5 0,1,2,3 2playerfarm
+grow 11110 12110 6 0,1,2,3 2playerfarm
 grow 11130 12111 4 0,1,2,3 2playerfarm
 grow 12079 13079 6 0,1,2,3 2playerfarm
+grow 12080 13080 10 1,2 2playerfarm
+grow 12081 13081 4 2,3 2playerfarm
 grow 12082 13082 2 3 2playerfarm
 grow 18014 12034 2 0,1,2,3 2playerfarm
 hint 1106 Break rocks in the mines, some drop coal
@@ -1274,12 +1781,16 @@ hint 2119 Break heavystone boulders with a pickaxe
 hint 3002 Pick up the seaweed on the beach
 hint 3008 Collect it from a Bee Hive Box on your farm
 mine 1000 1 18
+mine 1001 9 28
 mine 1002 19 38
 mine 1003 29 50
+mine 1004 39 50
 mine 1100 1 38
 mine 1101 9 43
 mine 1102 19 50
 mine 1103 29 50
+mine 1104 39 50
+mine 1105 14 50
 npc 2playerfarm 230.1 390.3 Emmett
 npc 2playerfarm 314 159.3 Krusty
 npc 2playerfarm 316.6 158.9 Weedil
@@ -1616,6 +2127,12 @@ quest NivarasLessonGrowth4Quest end at nivara 99 290
 quest NivarasLessonGrowth4Quest end at nivara 99.5 265.5
 quest NivarasLessonPerspective1Quest end at nivara 99 290
 quest NivarasLessonPerspective1Quest end at nivara 99.5 265.5
+quest NivarasLessonPerspective3Quest step:infused!infuser1 at nelvari6 331 171.2
+quest NivarasLessonPerspective3Quest step:infused!infuser11 at grandtreeinteriorlevel2 58.7 51.8
+quest NivarasLessonPerspective3Quest step:infused!infuser12 at grandtreeinteriorlevel2 61.1 54.3
+quest NivarasLessonPerspective3Quest step:infused!infuser2 at nelvari6 302.3 134.6
+quest NivarasLessonPerspective3Quest step:infused!infuser3 at nelvari6 291.2 169.1
+quest NivarasLessonPerspective3Quest step:infused!infuser5 at grandtreeentrance1 277.7 239.4
 quest NivarasLessonPerspective5Quest step:poster1 at elvenforest2 285.5 202.9
 quest NivarasLessonPerspective7Quest end at nivara 99 290
 quest NivarasLessonPerspective7Quest end at nivara 99.5 265.5
@@ -1789,11 +2306,28 @@ quest XylaHangout1Quest meet:17-19 at playerapartmenthall 72 85.2
 quest XylaHangout2Quest meet:17-19 at playerapartmenthall 72 85.2
 quest ZariaHangout1Quest meet:17-19 at underwatergrottoentrance 341.4 392.7
 quest ZariaHangout2Quest meet:17-19 at underwatergrottoentrance 341.4 392.7
+shop 10893 npc Paulie
+shop 10893 npc Ur
+shop 10894 npc Ur
+shop 1108 npc Silas
+shop 11111 npc Emmett
+shop 11112 npc Emmett
+shop 11113 npc Emmett
+shop 11114 npc Emmett
+shop 11115 npc Emmett
+shop 11116 npc Fonzo
+shop 11117 npc Fonzo
+shop 11118 npc Fonzo
+shop 1114 npc Silas
+shop 1115 npc Silas
+shop 1116 npc Silas
 shop 12000 npc Emmett
 shop 12001 npc Emmett
 shop 12002 npc Emmett
 shop 12003 npc Emmett
 shop 12006 npc Emmett
+shop 12007@0 npc Herb Merchant
+shop 12007@1 npc Herb Merchant
 shop 12008@0 npc Herb Merchant
 shop 12008@1 npc Herb Merchant
 shop 12009 npc Emmett
@@ -1801,12 +2335,39 @@ shop 12010 npc Emmett
 shop 12012@0 npc Herb Merchant
 shop 12013@0 npc Herb Merchant
 shop 12014 npc Emmett
+shop 12026 npc Clemmett
+shop 12027 npc Clemmett
 shop 12028 npc Clemmett
+shop 12029 npc Clemmett
+shop 12030 npc Clemmett
 shop 12031 npc Clemmett
+shop 12032 npc Clemmett
 shop 12034 npc Otis
+shop 12035@1 npc Herb Merchant
+shop 12035@2 npc Herb Merchant
 shop 12036@2 npc Herb Merchant
+shop 12037@2 npc Herb Merchant
+shop 12038@2 npc Herb Merchant
+shop 12039@2 npc Herb Merchant
+shop 12040@2 npc Herb Merchant
+shop 12040@3 npc Herb Merchant
+shop 12041@2 npc Herb Merchant
+shop 12041@3 npc Herb Merchant
+shop 12042@2 npc Herb Merchant
+shop 12042@3 npc Herb Merchant
+shop 12044@2 npc Herb Merchant
+shop 12044@3 npc Herb Merchant
+shop 12045@2 npc Herb Merchant
+shop 12045@3 npc Herb Merchant
+shop 12047@2 npc Herb Merchant
+shop 12047@3 npc Herb Merchant
 shop 12048@2 npc Herb Merchant
 shop 12048@3 npc Herb Merchant
+shop 12049@2 npc Herb Merchant
+shop 12049@3 npc Herb Merchant
+shop 12050@0 npc Herb Merchant
+shop 12051@0 npc Herb Merchant
+shop 12051@1 npc Herb Merchant
 shop 12052@0 npc Herb Merchant
 shop 12052@1 npc Herb Merchant
 shop 12053@0 npc Herb Merchant
@@ -1817,17 +2378,51 @@ shop 12055@0 npc Herb Merchant
 shop 12055@1 npc Herb Merchant
 shop 12055@2 npc Herb Merchant
 shop 12055@3 npc Herb Merchant
+shop 12056@1 npc Herb Merchant
+shop 12057@1 npc Herb Merchant
 shop 12058@1 npc Herb Merchant
 shop 12058@2 npc Herb Merchant
 shop 12059@1 npc Herb Merchant
 shop 12059@2 npc Herb Merchant
+shop 12060@1 npc Herb Merchant
+shop 12060@2 npc Herb Merchant
+shop 12061@1 npc Herb Merchant
+shop 12061@2 npc Herb Merchant
+shop 12062@1 npc Herb Merchant
+shop 12062@2 npc Herb Merchant
 shop 12063@3 npc Herb Merchant
+shop 12064@3 npc Herb Merchant
+shop 12065@3 npc Herb Merchant
+shop 12066@3 npc Herb Merchant
 shop 12067@3 npc Herb Merchant
+shop 12068@3 npc Herb Merchant
+shop 12069@3 npc Herb Merchant
+shop 12070@2 npc Herb Merchant
+shop 12071@0 npc Herb Merchant
 shop 12072@0 npc Herb Merchant
 shop 12073@0 npc Herb Merchant
+shop 12075@1 npc Herb Merchant
+shop 12075@2 npc Herb Merchant
+shop 12076@1 npc Herb Merchant
+shop 12076@2 npc Herb Merchant
+shop 12077@3 npc Herb Merchant
+shop 12078@3 npc Herb Merchant
+shop 12101 npc Herb Merchant
+shop 12102 npc Herb Merchant
+shop 12103 npc Herb Merchant
+shop 12104 npc Herb Merchant
+shop 12105 npc Herb Merchant
+shop 12106 npc Herb Merchant
+shop 12107 npc Herb Merchant
 shop 12108 npc Herb Merchant
+shop 12109 npc Herb Merchant
+shop 12110 npc Herb Merchant
 shop 12111 npc Herb Merchant
 shop 13079 npc Emmett
+shop 13080@1 npc Herb Merchant
+shop 13080@2 npc Herb Merchant
+shop 13081@2 npc Herb Merchant
+shop 13081@3 npc Herb Merchant
 shop 13082@3 npc Herb Merchant
 shop 13201 npc Cayde
 shop 13201 npc Clemmett
@@ -1835,6 +2430,11 @@ shop 13201 npc Fishing Merchant
 shop 13201 npc Fonzo
 shop 13201 npc Nim
 shop 13201 npc Ur
+shop 16300 npc Herb Merchant
+shop 18020 npc Blossom
+shop 18021 npc Blossom
+shop 18022 npc Blossom
+shop 18023 npc Blossom
 shop 2003 npc Lewis
 shop 2008 npc Lewis
 shop 2052 npc Paulie
@@ -1859,6 +2459,9 @@ shop 31021 npc Emmett
 shop 31024 npc Emmett
 shop 3400 npc Fishing Merchant
 shop 3616 npc Coral
+shop 3759 npc Bloberta
+shop 3760 npc Bloberta
+shop 3761 npc Bloberta
 shop 4501 npc Herb Merchant
 tree 11392 elvenforest1
 tree 11392 elvenforest2
@@ -1867,6 +2470,16 @@ tree 11392 nivaratransition
 tree 11393 elvenforest1
 tree 11393 elvenforest2
 tree 11393 nelvari6
+tree 11394 elvenforest2
+tree 11394 nelvari6
+tree 11396 withergateforest2
+tree 11396 withergateforestentrance
+tree 11396 withergateoutskirts
+tree 11397 withergateforest2
+tree 11397 withergateforestentrance
+tree 11397 withergateoutskirts
+tree 11398 withergateforest1
+tree 11398 withergateforestentrance
 tree 11399 underwaterforest2
 tree 11399 underwaterwhirlpool
 tree 30001 underwaterforest1
@@ -1921,6 +2534,10 @@ tree 3047 town10northentrance
 tree 3047 town9northentrance4
 tree 3047 wilderness2
 tree 3047 wilderness3revamp
+tree 3048 forestf
+tree 3048 forestg
+tree 3048 miyeontransition
+tree 3048 town9northentrance4
 tree 3049 beachtransition
 tree 3049 darkwilderness2
 tree 3049 darkwilderness3

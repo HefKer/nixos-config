@@ -182,6 +182,7 @@ namespace UnityEngine
     public class Behaviour : Component { public bool enabled { get; set; } = true; }
     public class MonoBehaviour : Behaviour { }
     public class Collider2D : Behaviour { }
+    public class Rigidbody2D : Component { public Vector2 velocity { get; set; } }
 
     public enum KeyCode { RightShift = 303, LeftShift = 304 }
 
@@ -192,7 +193,7 @@ namespace UnityEngine
         public static bool GetKey(KeyCode key) { return shift; }
     }
 
-    public static class Time { public static float unscaledTime { get; set; } }
+    public static class Time { public static float unscaledTime { get; set; } public static float fixedDeltaTime { get { return 0.02f; } } }
     public enum FilterMode { Point, Bilinear }
     public enum TextureWrapMode { Repeat, Clamp }
 

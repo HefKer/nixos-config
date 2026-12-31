@@ -12,9 +12,12 @@ import glob
 import multiprocessing
 import os
 import re
+import struct
 import sys
+import tempfile
 
 import UnityPy
+from UnityPy.helpers import CompressionHelper
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 
 if len(sys.argv) < 2:
@@ -52,7 +55,7 @@ wanted = {
     "ScenePortalSpot", "GreenhousePortal", "Shop", "MerchantTable", "Progress", "QuestAsset", "NPCAI", "NPCSpawnManager",
     "ProgressTrigger", "QuestPickup", "QuestPlaceable", "QuestRock", "QuestWood", "QuestCrop", "NivaraQuestCrop",
     "QuestInspect", "QuestDialogueOverride", "QuestCompleter", "BookShelf", "QuestItemData", "ItemInfo",
-    "FishSpawner", "Forageable", "EnemySpawner", "FoliageManager", "SceneSettings",
+    "ManaInfuser", "FishSpawner", "Forageable", "EnemySpawner", "FoliageManager", "SceneSettings",
 } | {c for c in {*ends, *steps} if ends.get(c) or steps.get(c)}
 # What items come from. Most of it is in a file per item, beside the main data file.
 SOURCES = {"ItemData", "Placeable", "Crop", "ForageTree", "Tree", "Rock", "Wood", "EnemyAI", "Animal", "CraftingTable", "RecipeList", "Recipe"}
@@ -101,6 +104,53 @@ def resolve(file, v):
     return [resolve(file, x) for x in v] if isinstance(v, list) else v
 
 
+def unpack(packed, to):
+    """The packed file's parts, without pictures and sounds: all 9 GB at once don't fit in memory."""
+
+    def text(f):
+        return b"".join(iter(lambda: f.read(1), b"\0")).decode()
+
+    def plain(raw, size, kind):
+        return raw if kind == 0 else CompressionHelper.decompress_lzma(raw) if kind == 1 else CompressionHelper.decompress_lz4(raw, size)
+
+    with open(packed, "rb") as f:
+        text(f), f.read(4), text(f), text(f)
+        size, packed_info, info, flags = struct.unpack(">QIII", f.read(20))
+        f.seek((f.tell() + 15) // 16 * 16)
+        start = f.tell()
+        if flags & 0x80:
+            f.seek(size - packed_info)
+        info = plain(f.read(packed_info), info, flags & 0x3F)
+        if not flags & 0x80:
+            start = f.tell()
+        if flags & 0x200:
+            start = (start + 15) // 16 * 16
+        count, at = struct.unpack_from(">I", info, 16)[0], 20
+        blocks = [struct.unpack_from(">IIH", info, at + 10 * i) for i in range(count)]
+        at += 10 * count
+        parts, at = struct.unpack_from(">I", info, at)[0], at + 4
+        wanted_parts = []
+        for _ in range(parts):
+            offset, length, _flags = struct.unpack_from(">QQI", info, at)
+            end = info.index(b"\0", at + 20)
+            name, at = info[at + 20 : end].decode(), end + 1
+            if "/" not in name and not name.endswith((".resS", ".resource")):
+                wanted_parts.append((offset, offset + length, name))
+        wanted_parts.sort()
+        where, read = 0, start
+        for whole, less, how in blocks:
+            here = [p for p in wanted_parts if p[0] < where + whole and p[1] > where]
+            if here:
+                f.seek(read)
+                block = plain(f.read(less), whole, how & 0x3F)
+                for first, last, name in here:
+                    with open(os.path.join(to, name), "ab") as out:
+                        out.write(block[max(0, first - where) : last - where])
+            wanted_parts = [p for p in wanted_parts if p[1] > where + whole]
+            where += whole
+            read += less
+
+
 bundles = data + "/StreamingAssets/aa/StandaloneWindows64/"
 files = sorted(glob.glob(bundles + "items_*.bundle") + glob.glob(bundles + "otherassets_*recipe*.bundle"))
 chunks = [files[i : i + 150] for i in range(0, len(files), 150)]
@@ -110,7 +160,9 @@ with multiprocessing.get_context("fork").Pool(6) as pool:
         names |= some
     items = [i for some in pool.starmap(read_items, [(c, names) for c in chunks], 1) for i in some]
 
-env = UnityPy.load(data + "/data.unity3d")
+unpacked = tempfile.TemporaryDirectory(prefix="make-places-")
+unpack(data + "/data.unity3d", unpacked.name)
+env = UnityPy.load(unpacked.name)
 env.typetree_generator = TypeTreeGenerator("2022.3.62f2")
 env.typetree_generator.load_local_dll_folder(data + "/Managed")
 scenes = next(o for o in env.objects if o.type.name == "BuildSettings").read_typetree()["scenes"]
@@ -194,14 +246,20 @@ def carrier(d):
 
 
 # Exits, and the scenes they connect to the town.
-exits = collections.defaultdict(set)
+exits, doors = collections.defaultdict(set), collections.defaultdict(set)
 for p in found["ScenePortalSpot"] + found["GreenhousePortal"]:
     to = (p.get("sceneToLoadString") or "").lower()
     if p["scene"] and to in scenes and to != p["scene"]:
         locks = sorted({by_id[c]["progressID"] for c in p.get("_progessChecks", []) if c in by_id})
         exits[p["scene"], to].add(",".join(locks))
-for (a, b), locks in exits.items():
-    lines.add(f"exit {a} {b}" + ("" if "" in locks else " " + sorted(locks, key=len)[0]))
+        # Where it lets out. A door of something the player built opens beside that, wherever it stands.
+        out = p["_teleportDestination"]
+        known = not (p["buildingPortal"] or p["_playerHousePortal"] or p["_returnPortal"]) and (out["x"] or out["y"])
+        spot = f"{number(p['x'])} {number(p['y'])} " + (f"{number(out['x'])} {number(out['y'])}" if known else "- -")
+        doors[f"exit {p['scene']} {to} {spot}"].add(",".join(locks))
+# The same door twice: whichever asks least.
+for door, locks in doors.items():
+    lines.add((door + " " + min(locks, key=len)).rstrip())
 near, todo = {"town10"}, ["town10"]
 while todo:
     a = todo.pop()
@@ -238,6 +296,8 @@ for cls in ("QuestPickup", "QuestPlaceable", "QuestRock", "QuestWood", "QuestCro
                     lines.add(f"quest {quest} item:{need} {where}")
 
 asked = {i["id"] for q in quests.values() for r in q["itemRequirements"] for i in r["items2"]}
+# And what recipes take, for the Crafting Book's list of what to gather.
+asked |= {i["id"] for r in found["Recipe"] for i in r["input2"] if i["id"] < 60000}
 
 
 def item(ref):
@@ -322,6 +382,7 @@ for i, spots in fish.items():
     for scene in {s for s, _ in good}:
         lines.add(f"fish {i} {scene} {','.join(str(n) for s, n in good if s == scene)}")
 
+hunted = {k["enemy"] for q in quests.values() for k in q["killRequirements"]}
 haunts = collections.defaultdict(set)
 for e in found["EnemySpawner"]:
     if e["scene"] in near:
@@ -330,6 +391,8 @@ for e in every("EnemyAI"):
     if e["scene"]:
         continue
     spawner = re.sub("_(Spring|Summer|Fall|Winter)$", "", e.get("enemySpawnerName") or "")
+    if e["enemyName"] in hunted:
+        lines |= {f"foe {scene} {e['enemyName']}" for scene in haunts[spawner]}
     for table in e.get("_drops2", []):
         total = sum(d["dropChance"] for d in table["drops"])
         for d in table["drops"]:
@@ -386,6 +449,11 @@ for s in found["Shop"]:
                 lines.add(f"quest {quest_name(i['requiredQuest'])} item:{i['id']} {where}")
             else:
                 lines.add(f"shop {i['id']}{season} {where}")
+
+# The conduits count towards one step, each once.
+for d in found["ManaInfuser"]:
+    if d["scene"] and d["progress"] and (d["x"] or d["y"]):
+        lines.add(f"quest NivarasLessonPerspective3Quest step:infused!{d['progress']} {at(d)}")
 
 # Hangouts: the NPC waits at a spot during some hours, from the day after the quest is taken.
 hangouts = collections.defaultdict(set)

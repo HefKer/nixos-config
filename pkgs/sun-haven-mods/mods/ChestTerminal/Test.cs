@@ -193,8 +193,14 @@ static class Test
         tools.sellingInventory.Items[0] = Slots(1, 0, AdamantPickaxe, 1).Items[0];
         Is(Keeps(MithrilOre), all, "a lesser one doesn't do");
         held[Key] = 3;
-        Is(all - Keeps(MithrilOre), 36, "a few keys are enough");
+        Is(all - Keeps(MithrilOre), 36, "less for keys already made");
         held.Remove(Key);
+        GameSave.Instance.world.Add("minesUnlock31");
+        GameSave.Instance.world.Add("minesUnlockTemp32");
+        Is(all - Keeps(MithrilOre), 12, "or gates open for good");
+        foreach (var gate in Enumerable.Range(31, 10).Select(g => g.ToString()).Concat(new[] { "40A" })) GameSave.Instance.world.Add("minesUnlock" + gate);
+        Is(all - Keeps(MithrilOre), 11 * 12, "none once all are");
+        GameSave.Instance.world.Clear();
         held[MithrilBar] = 10;
         Is(all - Keeps(MithrilOre), 30, "bars there need no ore");
         held.Remove(MithrilBar);
@@ -209,6 +215,42 @@ static class Test
         Is(logs - Keeps(ElvenLog), 100, "which stands by now");
         Far(Smelt, ZeroFormatterSerializer.Serialize(new CraftingTableData { items = new List<ItemCraftInfo> { new ItemCraftInfo { item = new NormalItem(Pickaxe), amount = 1 } } }));
         Is(all - Keeps(MithrilOre), 33, "one being made on another farm counts as there");
+    }
+
+    // Right click, as in the bag.
+    static void Boxes()
+    {
+        const int Box = 18000;
+        Yards();
+        ItemInfoDatabase.Instance.allItemSellInfos[Box] = new ItemSellInfo { name = "Small Chest", stackSize = 99 };
+        PSS.Database.items[Box] = new ItemData { id = Box, useItem = new ConsumableBag { id = Box, gives = Coal } };
+        var terminal = Near("Terminal", 0, Box, 4);
+        var root = Open(terminal);
+        Is(Text(root, "Info").StartsWith("Right click opens boxes"), true, "said when there is one");
+        Input.right = true;
+        Cell(root, Box).onPointerDown();
+        Is(Text(root, "Info") + " " + Keep(Coal) + " " + Keep(Box), "Opened 1 Small Chest 3 3", "one");
+        Input.shift = true;
+        Cell(root, Box).onPointerDown();
+        Input.right = Input.shift = false;
+        Is(Text(root, "Info") + " " + Keep(Coal) + " " + Keep(Box), "Opened 3 Small Chest 12 0", "with Shift all");
+        PSS.Database.items.Remove(Box);
+    }
+
+    static int Keep(int id) { return ChestTerminal.Keep.Owned(id); }
+
+    // What was just begun at a station is no longer an upgrade to make, at once.
+    static void Begun()
+    {
+        const int Pickaxe = 3104, Smelt = 10690, Forge = 9352;
+        Yards();
+        Stands(Smelt, Forge);
+        GameSave.Instance.progress.Add("MiningLevel20");
+        Time.unscaledTime += 6f;
+        Is(ChestTerminal.Plugin.Upgrades().Any(u => u.EndsWith("Mithril Pickaxe")), true, "worth making");
+        Far(Smelt, ZeroFormatterSerializer.Serialize(new CraftingTableData { items = new List<ItemCraftInfo> { new ItemCraftInfo { item = new NormalItem(Pickaxe), amount = 1 } } }));
+        var better = ChestTerminal.Plugin.Upgrades();
+        Is(better.Any(u => u.EndsWith("Mithril Pickaxe") || u.EndsWith("Adamant Pickaxe")), false, "nor any below it");
     }
 
     // What belongs to two kinds goes where the name says, and what doesn't pile up only to its own kind.
@@ -882,15 +924,15 @@ static class Test
     static void Kinds()
     {
         Yards();
-        Is(ChestTerminal.Plugin.KindLine(Ore), "<b>Storage:</b> Ores", "ore");
-        Is(ChestTerminal.Plugin.KindLine(Soup), "<b>Storage:</b> Food", "soup");
-        Is(ChestTerminal.Plugin.KindLine(13201), "<b>Storage:</b> Supplies", "animal food is no food");
-        Is(ChestTerminal.Plugin.KindLine(Table), "<b>Storage:</b> Furniture", "a table");
-        Is(ChestTerminal.Plugin.KindLine(Sword), "<b>Storage:</b> Tools", "the scythe is no weapon");
-        Is(ChestTerminal.Plugin.KindLine(4000), "<b>Storage:</b> Weapons", "a sword");
-        Is(ChestTerminal.Plugin.KindLine(22000), "<b>Storage:</b> Cosmetics", "clothes that only look good");
-        Is(ChestTerminal.Plugin.KindLine(5000), "<b>Storage:</b> Armor", "clothes that protect");
-        Is(ChestTerminal.Plugin.KindLine(21000), "<b>Storage:</b> Quest items", "a quest item");
+        Is(ChestTerminal.Plugin.KindLine(Ore), "Ores", "ore");
+        Is(ChestTerminal.Plugin.KindLine(Soup), "Food", "soup");
+        Is(ChestTerminal.Plugin.KindLine(13201), "Supplies", "animal food is no food");
+        Is(ChestTerminal.Plugin.KindLine(Table), "Furniture", "a table");
+        Is(ChestTerminal.Plugin.KindLine(Sword), "Tools", "the scythe is no weapon");
+        Is(ChestTerminal.Plugin.KindLine(4000), "Weapons", "a sword");
+        Is(ChestTerminal.Plugin.KindLine(22000), "Cosmetics", "clothes that only look good");
+        Is(ChestTerminal.Plugin.KindLine(5000), "Armor", "clothes that protect");
+        Is(ChestTerminal.Plugin.KindLine(21000), "Quest items", "a quest item");
         Is(ChestTerminal.Plugin.KindLine(13100), null, "a pet has none");
     }
 
@@ -1058,6 +1100,8 @@ static class Test
         Keeping();
         Overstock();
         Planning();
+        Boxes();
+        Begun();
         Leaving();
         Breaking();
         Browsing();

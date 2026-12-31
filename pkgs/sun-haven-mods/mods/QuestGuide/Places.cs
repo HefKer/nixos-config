@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 
 namespace QuestGuide
 {
@@ -11,23 +12,17 @@ namespace QuestGuide
         public string Npc, Scene, Hours, From;
         public float X, Y;
         public bool Exact;
+        // An item that lies or hangs around there: which one is nearest shows only on the spot.
+        public int Lies;
     }
 
-    public class Hop
-    {
-        public int Count;
-        public string First;
-    }
-
-    // places.txt, which make-places writes: the lines are "exit FROM TO [LOCKS]", "npc SCENE X Y NAME", "shop ITEM WHERE"
+    // places.txt, which make-places writes: the lines are "exit FROM TO X Y OUTX OUTY [LOCKS]", OUT being where one arrives, "- -" when the game doesn't say, "npc SCENE X Y NAME", "shop ITEM WHERE"
     // and "quest QUEST WHEN WHERE", WHERE being "npc NAME" or "at SCENE [X Y]".
     // The rest say where an item comes from: "shop ITEM@SEASON WHERE", "find|tree|break ITEM SCENE", "fish ITEM SCENE SEASONS",
-    // "enemy ITEM SCENE NAME", "beach ITEM", "mine ITEM FIRST LAST", "grow ITEM SEED DAYS SEASONS FARM", "craft ITEM IDxN,IDxN STATION",
+    // "enemy ITEM SCENE NAME", "foe SCENE NAME" for the monsters quests want beaten, "beach ITEM", "mine ITEM FIRST LAST", "grow ITEM SEED DAYS SEASONS FARM", "craft ITEM IDxN,IDxN STATION",
     // "animal ITEM NAME" and "hint ITEM TEXT", a season being 0 to 3 from spring.
     public class Places
     {
-        class Exit { public string To; public string[] Locks; }
-
         static readonly List<Spot> nowhere = new List<Spot>();
         readonly Dictionary<string, List<Exit>> exits = new Dictionary<string, List<Exit>>();
         readonly Dictionary<string, List<Spot>> spots = new Dictionary<string, List<Spot>>();
@@ -39,6 +34,7 @@ namespace QuestGuide
             var places = new Places();
             for (var line = from.ReadLine(); line != null; line = from.ReadLine())
                 if (line != "" && line[0] != '#') places.Add(line.Split(' '));
+            places.Pair();
             return places;
         }
 
@@ -47,7 +43,12 @@ namespace QuestGuide
             switch (f[0])
             {
                 case "exit":
-                    To(exits, f[1]).Add(new Exit { To = f[2], Locks = f.Length > 3 ? f[3].Split(',') : new string[0] });
+                    var lands = f[5] != "-";
+                    To(exits, f[1]).Add(new Exit
+                    {
+                        To = f[2], X = Number(f[3]), Y = Number(f[4]), Lands = lands, OutX = lands ? Number(f[5]) : 0f, OutY = lands ? Number(f[6]) : 0f,
+                        Locks = f.Length > 7 ? f[7].Split(',') : new string[0],
+                    });
                     break;
                 case "npc":
                     To(spots, "npc " + Rest(f, 4)).Add(new Spot { Scene = f[1], X = Number(f[2]), Y = Number(f[3]), Exact = true });
@@ -59,7 +60,10 @@ namespace QuestGuide
                 case "tree":
                 case "break":
                 case "enemy":
-                    To(spots, f[0] + " " + f[1]).Add(new Spot { Scene = f[2], From = f.Length > 3 ? Rest(f, 3) : null });
+                    To(spots, f[0] + " " + f[1]).Add(new Spot { Scene = f[2], From = f.Length > 3 ? Rest(f, 3) : null, Lies = f[0] == "find" || f[0] == "tree" ? int.Parse(f[1]) : 0 });
+                    break;
+                case "foe":
+                    To(spots, "foe " + Rest(f, 2)).Add(new Spot { Scene = f[1], From = Rest(f, 2) });
                     break;
                 case "fish":
                 case "beach":
@@ -120,6 +124,8 @@ namespace QuestGuide
         public List<Spot> End(string quest) { return At(quest + " end"); }
         public List<Spot> Meet(string quest) { return At(quest + " meet"); }
 
+        public List<Spot> Foe(string name) { return At("foe " + name); }
+
         public List<Spot> Item(string quest, int item) { return At(quest + " item:" + item); }
         // Kind is a line's first word.
         public List<Spot> Source(string kind, int item) { return At(kind + " " + item); }
@@ -148,25 +154,122 @@ namespace QuestGuide
             return list;
         }
 
-        // Every scene that can be walked to, with how many exits away it is and the first scene on the way.
-        public Dictionary<string, Hop> Walk(string from, Func<string, bool> unlocked)
+        // Every way on foot from a place, doors that `unlocked` refuses left out.
+        public Trip Walk(string from, float x, float y, Func<string, bool> unlocked)
         {
-            var reached = new Dictionary<string, Hop> { { from, new Hop() } };
-            var todo = new Queue<string>();
-            todo.Enqueue(from);
+            var trip = new Trip(from, x, y);
+            var reached = new Dictionary<Exit, Arrival>();
+            var todo = new List<Arrival> { trip.Start };
             while (todo.Count > 0)
             {
-                var scene = todo.Dequeue();
+                var at = todo[0];
+                foreach (var a in todo) if (a.Steps < at.Steps) at = a;
+                todo.Remove(at);
                 List<Exit> ways;
-                if (!exits.TryGetValue(scene, out ways)) continue;
+                if (!exits.TryGetValue(at.Scene, out ways)) continue;
                 foreach (var way in ways)
                 {
-                    if (reached.ContainsKey(way.To) || !Array.TrueForAll(way.Locks, l => unlocked(l))) continue;
-                    reached[way.To] = new Hop { Count = reached[scene].Count + 1, First = reached[scene].First ?? way.To };
-                    todo.Enqueue(way.To);
+                    if (!Array.TrueForAll(way.Locks, l => unlocked(l))) continue;
+                    var steps = at.Steps + at.To(way.X, way.Y) + Trip.Door;
+                    Arrival known;
+                    if (reached.TryGetValue(way, out known) && known.Steps <= steps) continue;
+                    if (known != null) trip.Forget(known);
+                    todo.Remove(known);
+                    var next = new Arrival { Scene = way.To, X = way.OutX, Y = way.OutY, Exact = way.Lands, Steps = steps, First = at.First ?? way, Maps = at.Maps + 1 };
+                    reached[way] = next;
+                    trip.Add(next);
+                    todo.Add(next);
                 }
             }
-            return reached;
+            return trip;
+        }
+
+        // Where a door lets out is told by the one back, when the game doesn't say.
+        void Pair()
+        {
+            foreach (var from in exits)
+                foreach (var way in from.Value.Where(w => !w.Lands))
+                {
+                    var back = exits.ContainsKey(way.To) ? exits[way.To].Find(b => b.To == from.Key) : null;
+                    if (back == null) continue;
+                    way.OutX = back.X;
+                    way.OutY = back.Y;
+                    way.Lands = true;
+                }
+        }
+    }
+
+    public class Exit
+    {
+        public string To;
+        public float X, Y, OutX, OutY;
+        public string[] Locks;
+        internal bool Lands;
+    }
+
+    // In a scene, after so many steps through so many maps. First is the door to take now, null where the player already is.
+    public class Arrival
+    {
+        // The game's ground is tilted: a step north is this much longer than one east.
+        internal const float Tilt = 1.4142135f;
+
+        public string Scene;
+        public float X, Y, Steps;
+        public int Maps;
+        public Exit First;
+        internal bool Exact = true;
+
+        internal float To(float x, float y)
+        {
+            if (!Exact) return Trip.Unknown;
+            var up = (y - Y) / Tilt;
+            return (float)Math.Sqrt((x - X) * (x - X) + up * up);
+        }
+    }
+
+    public class Trip
+    {
+        // What a change of map is worth in steps, and a way across one when it isn't known.
+        internal const float Door = 8f, Unknown = 30f;
+
+        readonly Dictionary<string, List<Arrival>> scenes = new Dictionary<string, List<Arrival>>();
+        internal readonly Arrival Start;
+
+        internal Trip(string scene, float x, float y)
+        {
+            Start = new Arrival { Scene = scene, X = x, Y = y };
+            Add(Start);
+        }
+
+        internal void Add(Arrival at)
+        {
+            List<Arrival> there;
+            if (!scenes.TryGetValue(at.Scene, out there)) scenes[at.Scene] = there = new List<Arrival>();
+            there.Add(at);
+        }
+
+        internal void Forget(Arrival at) { scenes[at.Scene].Remove(at); }
+
+        public bool Reaches(string scene)
+        {
+            List<Arrival> there;
+            return scenes.TryGetValue(scene, out there) && there.Count > 0;
+        }
+
+        // The shortest way to it, null without one.
+        public Arrival To(Spot spot, out float steps)
+        {
+            Arrival best = null;
+            steps = float.MaxValue;
+            if (!Reaches(spot.Scene)) return null;
+            foreach (var at in scenes[spot.Scene])
+            {
+                var all = at.Steps + (spot.Exact ? at.To(spot.X, spot.Y) : Unknown);
+                if (all >= steps) continue;
+                best = at;
+                steps = all;
+            }
+            return best;
         }
     }
 }

@@ -132,13 +132,13 @@ namespace WhatToDo
                     Fill();
                 }, 14f);
                 foreach (var task in visible) Row(task);
-                if (some.Count > visible.Count) sheet.Bar("Show more (" + (some.Count - visible.Count) + ")", () =>
+                if (some.Count > visible.Count) sheet.More(some.Count - visible.Count, () =>
                 {
                     more[name] = extra + Batch;
                     Show();
                 });
             }
-            if (!any) sheet.Bar("Nothing left to do. Go explore, or call it a day.", () => { });
+            if (!any) sheet.Say("Nothing left to do. Go explore, or call it a day.");
         }
 
         static bool Added(Task task) { return task.Id != null && chosen.Contains(task.Id); }
@@ -175,7 +175,7 @@ namespace WhatToDo
                 {
                     task.Act();
                     if (sheet.IsOpen) Fill();
-                });
+                }, 18f, false);
                 x -= 45f;
             }
             if (guided) Button("Guide", body, x, leading != null && task.Quest == null && leading() == task.Heading ? "Stop" : "Guide me", () => Guide(task));
@@ -190,9 +190,9 @@ namespace WhatToDo
             return label;
         }
 
-        static void Button(string name, Transform body, float x, string text, Action click, float height = 18f)
+        static void Button(string name, Transform body, float x, string text, Action click, float height = 18f, bool quiet = true)
         {
-            Sheet.Text(Vanilla.Button(name, body, Sheet.Middle, new Vector2(x, 0f), new Vector2(43f, height), sheet.RowLike.buyButtonTMP, 10f, () => Plugin.Try(click))).text = text;
+            Sheet.Text(Vanilla.Button(name, body, Sheet.Middle, new Vector2(x, 0f), new Vector2(43f, height), sheet.RowLike.buyButtonTMP, 10f, () => Plugin.Try(click), quiet)).text = text;
         }
 
         static void Guide(Task task)

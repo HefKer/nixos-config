@@ -8,7 +8,7 @@ namespace ChestTerminal
     // What the player still has reason to craft at stations they have: better tools and gear, stations and farm things they lack, keys. And what that takes, down to the ore.
     static class Plans
     {
-        const int Keys = 5, Deepest = 4, FirstMoney = 60000;
+        const int Deepest = 4, FirstMoney = 60000;
 
         class Plan { internal Craft Craft; internal int Times; }
 
@@ -26,7 +26,7 @@ namespace ChestTerminal
             what = new Dictionary<int, List<int>>();
             left = new Dictionary<int, int>();
             var placed = Farm.Placed();
-            var have = new HashSet<int>(held.Concat(placed).Concat(Moves.InTheWorks()));
+            var have = new HashSet<int>(held.Concat(placed).Concat(Keep.Making));
             var can = Recipes.All.Where(c => c.Stations.Any(placed.Contains) && c.Unlocked).ToList();
             makes = can.Where(c => c.Kind == "material" && !c.Drains && c.Amount > 0).GroupBy(c => c.Output).ToDictionary(g => g.Key, g => g.First());
             foreach (var want in accepted) Reserve(want.Key, want.Value, 0, 0);
@@ -74,7 +74,7 @@ namespace ChestTerminal
                 var times = craft.Kind == "station" ? Recipes.Stations.TryGetValue(craft.Output, out station) && stations.Contains(station) || have.Contains(craft.Output) ? 0 : 1
                     // Chests, wardrobes and fridges are a matter of taste.
                     : craft.Kind == "farm" ? have.Contains(craft.Output) || Farm.IsChest(craft.Output) ? 0 : 1
-                    : craft.Name.EndsWith(" Key", StringComparison.Ordinal) ? Math.Max(0, Keys - Keep.Owned(craft.Output)) : 0;
+                    : Gates.Floors(craft.Output) != null ? Math.Max(0, Gates.Closed(craft.Output) - Keep.Owned(craft.Output)) : 0;
                 if (times > 0) yield return new Plan { Craft = craft, Times = times };
             }
         }

@@ -174,7 +174,7 @@ namespace CraftingBook
             foreach (var craft in found)
             {
                 var one = craft;
-                var button = Vanilla.Button(ElsewhereName, ui.craftingPane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 22f), ui.titleText, 12f, () => Try(() => Go(one)));
+                var button = Vanilla.Button(ElsewhereName, ui.craftingPane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 22f), ui.titleText, 12f, () => Try(() => Go(one)), true);
                 button.Find("Label").GetComponent<TextMeshProUGUI>().text = Known.Name(craft.Output) + ": made at " + Known.At(craft).Name;
             }
         }

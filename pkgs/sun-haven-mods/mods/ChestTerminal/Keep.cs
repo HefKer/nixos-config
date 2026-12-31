@@ -30,6 +30,8 @@ namespace ChestTerminal
         // What accepted quests and the museum ask.
         static Dictionary<int, int> promised;
         static HashSet<int> used;
+        // What any recipe takes.
+        static HashSet<int> crafted;
         static string file;
         static Dictionary<int, int> byHand = new Dictionary<int, int>();
         static HashSet<int> inBag = new HashSet<int>();
@@ -38,6 +40,9 @@ namespace ChestTerminal
         static Dictionary<int, int> supplies = new Dictionary<int, int>();
         static Dictionary<int, List<int>> dishes = new Dictionary<int, List<int>>();
         static List<Craft> uneaten = new List<Craft>();
+
+        // What the stations are at, as of the last count.
+        internal static HashSet<int> Making = new HashSet<int>();
 
         // Goes up with every new count.
         internal static int Counts { get; private set; }
@@ -65,8 +70,7 @@ namespace ChestTerminal
             WorthMore.Forget();
         }
 
-        // An open chest has the bag's items in slots of its own.
-        internal static Inventory Bag { get { return ItemIcon.PrimaryInventory ? ItemIcon.PrimaryInventory : Player.Instance.Inventory; } }
+        internal static Inventory Bag { get { return Supply.Bag; } }
 
         public static int Owned(int id) { return Bag.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value); }
 
@@ -82,6 +86,8 @@ namespace ChestTerminal
 
         internal static List<string> Better()
         {
+            // One just begun is no longer missing.
+            if (!Making.SetEquals(Works.Items())) Forget();
             Look();
             return new List<string>(Plans.Better);
         }
@@ -197,9 +203,11 @@ namespace ChestTerminal
                 likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
             }
             lookedForOthers = true;
+            Making = Works.Items();
             accepted = new Dictionary<int, int>();
             later = new Dictionary<int, int>();
             used = new HashSet<int>();
+            crafted = new HashSet<int>();
             ForQuests();
             ForRecipes();
             var museum = museumWants == null ? null : museumWants();
@@ -216,7 +224,7 @@ namespace ChestTerminal
             foreach (var need in Plans.Needs) Add(later, need.Key, need.Value);
             supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
             foreach (var supply in supplies) Add(later, supply.Key, supply.Value);
-            foreach (var id in used) Add(later, id, Spare);
+            foreach (var id in used.Union(crafted)) Add(later, id, crafted.Contains(id) ? Math.Max(0, Plugin.ForCrafting.Value) : Spare);
         }
 
         static void ForQuests()
@@ -256,9 +264,8 @@ namespace ChestTerminal
         {
             dishes = new Dictionary<int, List<int>>();
             var stations = Farm.Placed();
-            var works = Moves.InTheWorks();
             uneaten = Recipes.All.Where(c => !c.Drains && Recipes.Uneaten(c.Output) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(c.Output) && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney) && c.Stations.Any(stations.Contains) && c.Unlocked)
-                .GroupBy(c => c.Output).Select(g => g.First()).Where(c => Owned(c.Output) == 0 && !works.Contains(c.Output)).ToList();
+                .GroupBy(c => c.Output).Select(g => g.First()).Where(c => Owned(c.Output) == 0 && !Making.Contains(c.Output)).ToList();
             foreach (var dish in uneaten)
                 foreach (var need in dish.Needs)
                 {
@@ -335,7 +342,7 @@ namespace ChestTerminal
                 var unlocked = recipe.Unlocked;
                 foreach (var need in recipe.Needs.Where(n => n.Key < FirstMoney))
                 {
-                    used.Add(need.Key);
+                    crafted.Add(need.Key);
                     if (unlocked) most[need.Key] = Math.Max(Of(most, need.Key), need.Value);
                 }
             }

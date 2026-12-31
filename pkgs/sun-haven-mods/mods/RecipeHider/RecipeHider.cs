@@ -27,7 +27,7 @@ namespace RecipeHider
         static Parts parts;
         internal static ConfigEntry<bool> Stations, Tools, Gear, Furniture;
         static ConfigEntry<bool> order;
-        static FieldInfo recipes, gameOrder, tableUi, tablePanels;
+        static FieldInfo recipes, gameOrder, tableUi, tableWindow, tablePanels;
         static bool showHidden;
 
         void Awake()
@@ -45,10 +45,12 @@ namespace RecipeHider
                 recipes = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_craftingRecipes"));
                 gameOrder = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_saveCraftingRecipes"));
                 tableUi = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingUI"));
+                tableWindow = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "ui"));
                 tablePanels = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingPanels"));
                 var fill = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "InitializeCraftingPanelsRoutine"));
                 var open = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "OpenUI"));
                 var row = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingPanel), "Initialize"));
+                var craft = Parts.Need(AccessTools.DeclaredMethod(typeof(CraftingTable), "Craft"));
                 var harmony = new Harmony(Id);
                 // Around Hiccups' search, which then picks from what is left.
                 var last = Parts.Patch(typeof(Plugin), "AfterFill");
@@ -56,6 +58,7 @@ namespace RecipeHider
                 harmony.Patch(fill, postfix: last);
                 harmony.Patch(open, prefix: Parts.Patch(typeof(Plugin), "BeforeOpen"));
                 harmony.Patch(row, postfix: Parts.Patch(typeof(Plugin), "AfterRow"));
+                harmony.Patch(craft, postfix: Parts.Patch(typeof(Plugin), "AfterCraft"));
             });
             Logger.LogInfo(Name + " loaded: " + parts.State(Lists));
         }
@@ -134,7 +137,7 @@ namespace RecipeHider
             Hiding.Look();
             Count(table);
             var all = (List<Recipe>)recipes.GetValue(table);
-            var searching = !string.IsNullOrWhiteSpace(((CraftingUI)tableUi.GetValue(table)).sortByInput.text);
+            var searching = Searching(table);
             var hidden = new HashSet<Recipe>(all.Where(r => r && Known(r) && Hiding.Is(r.name)));
             var shown = all.Where(r => r && (showHidden || searching || !hidden.Contains(r)));
             var ours = order.Value && ReferenceEquals(all, gameOrder.GetValue(table));
@@ -143,6 +146,27 @@ namespace RecipeHider
 
         // Its skill tomes are another thing every day.
         static bool Known(Recipe recipe) { return !(recipe is SkillTomeRecipe); }
+
+        static void AfterCraft(CraftingTable __instance, Recipe recipe) { Try(() => Thin(__instance, recipe)); }
+
+        // Once a tool is being made, neither it nor what it beats is offered any longer.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Thin(CraftingTable table, Recipe made)
+        {
+            if (!Known(made) || !Hiding.HasRule(made.name) || !((GameObject)tableWindow.GetValue(table)).activeInHierarchy) return;
+            Hiding.Look();
+            Count(table);
+            if (showHidden || Searching(table)) return;
+            var rows = (Dictionary<Recipe, CraftingPanel>)tablePanels.GetValue(table);
+            foreach (var row in rows.Where(r => r.Key && r.Value && Known(r.Key) && Hiding.Is(r.Key.name)).ToList()) Drop(rows, row.Key, row.Value);
+        }
+
+        static void Drop(Dictionary<Recipe, CraftingPanel> rows, Recipe recipe, CraftingPanel row)
+        {
+            if (rows.Remove(recipe)) UnityEngine.Object.Destroy(row.gameObject);
+        }
+
+        static bool Searching(CraftingTable table) { return !string.IsNullOrWhiteSpace(((CraftingUI)tableUi.GetValue(table)).sortByInput.text); }
 
         static void AfterRow(CraftingPanel __instance, CraftingTable craftingTable, Recipe recipe) { Try(() => ShowButton(__instance, craftingTable, recipe)); }
 
@@ -153,7 +177,7 @@ namespace RecipeHider
             var row = panel.buy20Button.transform.parent;
             var button = row.Find(ButtonName);
             // Under the name, where the row is empty.
-            if (!button) button = Vanilla.Button(ButtonName, row, new Vector2(0.5f, 0.5f), new Vector2(-124f, -17f), new Vector2(30f, 12f), panel.buyButtonTMP, 8f, () => Try(() => Click(panel, table, recipe)));
+            if (!button) button = Vanilla.Button(ButtonName, row, new Vector2(0.5f, 0.5f), new Vector2(-124f, -17f), new Vector2(30f, 12f), panel.buyButtonTMP, 8f, () => Try(() => Click(panel, table, recipe)), true);
             Label(button, recipe);
         }
 
@@ -169,10 +193,8 @@ namespace RecipeHider
             Hiding.Set(recipe.name, !Hiding.Is(recipe.name));
             Count(table);
             Label(panel.buy20Button.transform.parent.Find(ButtonName), recipe);
-            var searching = !string.IsNullOrWhiteSpace(((CraftingUI)tableUi.GetValue(table)).sortByInput.text);
             // Only this row goes: filling the list anew would scroll it to the top. One still loading isn't among the panels, and the game waits for it.
-            if (showHidden || searching || !Hiding.Is(recipe.name) || !((Dictionary<Recipe, CraftingPanel>)tablePanels.GetValue(table)).Remove(recipe)) return;
-            UnityEngine.Object.Destroy(panel.gameObject);
+            if (!showHidden && !Searching(table) && Hiding.Is(recipe.name)) Drop((Dictionary<Recipe, CraftingPanel>)tablePanels.GetValue(table), recipe, panel);
         }
     }
 }

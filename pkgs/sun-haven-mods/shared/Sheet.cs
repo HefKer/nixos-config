@@ -166,7 +166,7 @@ namespace Shared
         // In the strip under the list, empty in a station's window too.
         internal Transform Below(string name, float x, float width, Action click)
         {
-            return Vanilla.Button(name, Frame, Middle, new Vector2(x, -174f), new Vector2(width, 20f), RowLike.buyButtonTMP, 11f, () => guard(click));
+            return Vanilla.Button(name, Frame, Middle, new Vector2(x, -174f), new Vector2(width, 20f), RowLike.buyButtonTMP, 11f, () => guard(click), true);
         }
 
         internal void Clear()
@@ -188,11 +188,38 @@ namespace Shared
 
         internal static TextMeshProUGUI Text(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>(); }
 
-        internal Transform Bar(string text, Action click)
+        // A section's heading: a dark strip, no button to look at, although a click folds it.
+        internal Transform Bar(string text, Action click = null)
         {
-            var bar = Vanilla.Button("Bar", Pane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 20f), RowLike.buyButtonTMP, 13f, () => guard(click));
-            Text(bar).text = text;
+            var bar = Vanilla.Button("Bar", Pane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 20f), RowLike.buyButtonTMP, 14f, () => guard(click ?? (() => { })));
+            Vanilla.Strip(bar.GetComponent<Image>());
+            var label = Text(bar);
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.color = Vanilla.Gold;
+            label.GetComponent<RectTransform>().sizeDelta = new Vector2(324f, 20f);
+            label.text = text;
             return bar;
+        }
+
+        internal void More(int left, Action click) { Middling("Show " + left + " more", 130f, true, click); }
+
+        // One button for a whole list.
+        internal void All(string text, Action click) { Middling(text, 200f, false, click); }
+
+        internal void Say(string text)
+        {
+            var line = Vanilla.Label("Bar", Pane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 24f), RowLike.buyButtonTMP, 13f);
+            line.alignment = TextAlignmentOptions.Center;
+            line.color = Color.white;
+            line.text = text;
+        }
+
+        // The list makes its lines as wide as itself: a button that isn't needs one to stand in.
+        void Middling(string text, float width, bool quiet, Action click)
+        {
+            var line = new GameObject("Bar", typeof(RectTransform));
+            Vanilla.Place(line, Pane, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(340f, 24f));
+            Text(Vanilla.Button("Press", line.transform, Middle, new Vector2(0f, 0f), new Vector2(width, 20f), RowLike.buyButtonTMP, 13f, () => guard(click), quiet)).text = text;
         }
 
         // A row as in a station's list. `body` holds its parts.

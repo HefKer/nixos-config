@@ -50,7 +50,7 @@ static class Test
         ScenePortalManager.ActiveSceneName = "NorthTownCenter";
     }
 
-    static void Item(int id, string name) { ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = name }; }
+    static void Item(int id, string name, int stack = 1) { ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = name, stackSize = stack }; }
     static void Hold(int id, int amount) { Player.Instance.Inventory.held[id] = amount; }
     static DialogueController Talk { get { return DialogueController.Instance; } }
     static string Logged { get { log.Refresh(); return string.Join("|", log.questLog.Values.Select(q => q.quest.questAsset.questName).OrderBy(n => n).ToArray()); } }
@@ -181,9 +181,36 @@ static class Test
         return s;
     }
 
+    // From the bag, then the chests around the player.
+    static void FedFromChests()
+    {
+        World();
+        Item(Wheat, "Wheat", 999);
+        Item(Potato, "Potato", 999);
+        Player.Instance.Inventory.SetSlots(Enumerable.Range(0, 50).Select(i => new SlotItemData(new NormalItem(i == 12 ? Wheat : 0), i == 12 ? 2 : 0, i, new Slot()) { id = i == 12 ? Wheat : 0 }).ToArray());
+        var chest = new Chest { sellingInventory = new Inventory() };
+        chest.sellingInventory.SetSlots(new SlotItemData(new NormalItem(Wheat), 30, 0, new Slot()) { id = Wheat }, new SlotItemData(new NormalItem(Potato), 4, 1, new Slot()) { id = Potato });
+        ChestManager.associatedChests[chest.sellingInventory] = chest;
+        UnityEngine.Object.scene.Add(chest);
+        Prefabs.Instance = new Prefabs { ItemIcon = new ItemIcon() };
+        var s = Snaccoon("QuarrySnaccoon", 4);
+        s.Interact(0);
+        Is(Talk.Options, "Feed it what you have|See what it wants|Add to my quests|Not right now.", "offered");
+        Talk.Pick(0);
+        Is(s.opened, 0, "without its window");
+        Is(string.Join(",", s.sellingInventory.Items.Select(i => i.id + "x" + i.amount).ToArray()), Wheat + "x10," + Potato + "x4", "never more than it wants");
+        Is(string.Join(",", chest.sellingInventory.Items.Select(i => i.id + "x" + i.amount).ToArray()), Wheat + "x26,0x0", "the bag gives first");
+        Is(Player.Instance.Inventory.GetAmount(Wheat), 0, "all it had");
+        Is(s.saves + "/" + chest.saves + "/" + s.closed, "1/2/1", "both saved, and it looks whether it is full");
+        s.Interact(0);
+        Is(Talk.Options, "See what it wants|Add to my quests|Not right now.", "nothing left it wants");
+        UnityEngine.Object.scene.Clear();
+        ChestManager.associatedChests.Clear();
+    }
+
     static SlotItemData Slot(int item, int wants, int has)
     {
-        return new SlotItemData { amount = has, slot = new Slot { onlyAcceptSpecificItem = true, numberOfItemToAccept = wants, serializedItemToAccept = new SerializedItemData { id = item } } };
+        return new SlotItemData { id = has > 0 ? item : 0, item = new NormalItem(has > 0 ? item : 0), amount = has, slot = new Slot { onlyAcceptSpecificItem = true, numberOfItemToAccept = wants, serializedItemToAccept = new SerializedItemData { id = item } } };
     }
 
     static void Snaccoons()
@@ -404,6 +431,7 @@ static class Test
         Repairs();
         LogButtons();
         Snaccoons();
+        FedFromChests();
         Recipes();
         Todo();
         Signs();

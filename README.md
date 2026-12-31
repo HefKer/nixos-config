@@ -908,7 +908,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   the mine cart.** Pickaxe, axe, hoe, watering can and scythe swing twice as fast, on top of
   your own bonuses, with the speed set from F1; weapons and the fishing rod keep theirs.
   Picking a mine floor goes straight there: the mod enters the portal the cart was rolling
-  towards, so the game's own checks still run, and any failure leaves the normal ride. The
+  towards, so the game's own checks still run, and any failure leaves the normal ride. Items on
+  the ground reach you and your bag three times as fast. The
   build compiles it without the game's files and runs it under the real BepInEx against
   stand-in game classes.
   [`pkgs/sun-haven-mods/`](pkgs/sun-haven-mods/)
@@ -921,7 +922,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-quest-guide"></a>**A Sun Haven mod that leads you to a quest's NPC, shop or
   place.** A "Guide me" button in the quest log puts an arrow on screen, through doors and areas:
-  first to what the quest wants, then to the NPC, wherever they are right now. For things no shop
+  first to what the quest wants, whichever of it is the shortest walk away, then to the NPC, wherever they are right now. For things no shop
   sells it says how to get them: crop and season, fishing spot, mine floors, recipe, monster. Its list is generated from the installed game's own files:
   [`pkgs/sun-haven-mods/mods/QuestGuide/`](pkgs/sun-haven-mods/mods/QuestGuide/)
 
@@ -937,7 +938,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
   bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
   quest and how many it wants, and each person, and how many your chests hold on each farm; an arrow
-  stands over the chests near you that have it. A seed's says whether it still ripens this season, what a
+  stands over the chests near you that have it. A mine key's says how many gates it can still open for good. A seed's says whether it still ripens this season, what a
   plant earns a day and what its crop is needed for. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
@@ -945,7 +946,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   window to all of them.** It lists and searches what every chest on every farm holds, and a click takes
   a stack straight into the bag. Stash sends the bag to the chests that already hold each item, then to
   those named `Storage: Ores`, `Storage: Food, !Forage` or plain `Storage`, and what is over to the shipping portal, unless it
-  sells for more crafted: a button crafts that at your stations, dishes you never ate first. It packs the
+  sells for more crafted: a button crafts that at your stations, dishes you never ate first. Boxes you found open right from the list. It packs the
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
   better tools and gear, stations and farm buildings you can craft and lack would take, down to the ore. It can be set by
@@ -987,12 +988,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   taken, plus what their journal and the things in their home gave away, what in your bag they haven't
   tried yet, and what you own that they like. Whoever can still get a gift today has a button that
   [leads you to them](#sun-haven-quest-guide). A birthday shows as a card
-  among your tracked quests until you gave a gift. Notes sit beside the saves, never in them:
+  among your tracked quests until you gave a gift. Beside a person, a second key gives them something they
+  like out of any chest, or something you have to spare that they never got. Notes sit beside the saves, never in them:
   [`pkgs/sun-haven-mods/mods/GiftNotes/`](pkgs/sun-haven-mods/mods/GiftNotes/)
 
 - <a id="sun-haven-track-anything"></a>**A Sun Haven mod that puts repairs, sleeping Snaccoons and
   recipes in your quest log.** A broken building's sign and a Snaccoon get an "Add to my quests"
-  answer, and a recipe you can't make yet a "Track" button. Each then counts its materials and gold
+  answer, a Snaccoon also "Feed it what you have" from every chest, and a recipe you can't make yet a "Track" button. Each then counts its materials and gold
   like a quest, and goes away once done. The entries stay out of the save, so it loads without the mod:
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
@@ -1019,7 +1021,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/QueueTimes/`](pkgs/sun-haven-mods/mods/QueueTimes/)
 
 - <a id="sun-haven-recipe-hider"></a>**A Sun Haven mod that shortens crafting lists.** Stations and
-  furniture you have, and tools, weapons and armor you have as good or better, stay out of the list unless a
+  furniture you have, and tools, weapons and armor you have or are making as good or better, stay out of the list unless a
   quest asks for one; a small button hides or brings back any other. Search still finds them all, one switch shows them,
   and what you track or can make now comes first:
   [`pkgs/sun-haven-mods/mods/RecipeHider/`](pkgs/sun-haven-mods/mods/RecipeHider/)

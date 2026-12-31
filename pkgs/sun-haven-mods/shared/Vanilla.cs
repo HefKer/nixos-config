@@ -23,6 +23,20 @@ namespace Shared
             "oooooooooo",
             ".oooooooo.",
         };
+        // The same shape in brown, for what only shows or changes something: red ones do things.
+        static readonly string[] brown =
+        {
+            "ollllllllo",
+            "olLbbbbLlo",
+            "olbBBBBblo",
+            "olBBBBBBlo",
+            "olLBBBBLlo",
+            "ollllllllo",
+            "oooooooooo",
+            ".oooooooo.",
+        };
+        // What a list's heading stands on.
+        static readonly string[] strip = { "ooo", "ooo", "ooo" };
         // The paper of a recipe's row, without its columns: d dark edge, l the line inside it, p paper.
         static readonly string[] paper =
         {
@@ -32,15 +46,16 @@ namespace Shared
             "dllld",
             "ddddd",
         };
-        static Sprite button, blank;
+        static Sprite button, quietButton, blank, dark;
 
         // Its text is in a child named Label.
-        internal static Transform Button(string name, Transform parent, Vector2 anchor, Vector2 at, Vector2 size, TMP_Text like, float fontSize, UnityAction click)
+        internal static Transform Button(string name, Transform parent, Vector2 anchor, Vector2 at, Vector2 size, TMP_Text like, float fontSize, UnityAction click, bool quiet = false)
         {
             var box = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             Place(box, parent, anchor, at, size);
             var image = box.GetComponent<Image>();
-            Show(image, button ? button : button = Draw(picture, new Vector4(3f, 4f, 3f, 3f)));
+            if (quiet) Show(image, quietButton ? quietButton : quietButton = Draw(brown, new Vector4(3f, 4f, 3f, 3f)));
+            else Show(image, button ? button : button = Draw(picture, new Vector4(3f, 4f, 3f, 3f)));
             box.GetComponent<Button>().onClick.AddListener(click);
             // Above the rim's thicker lower edge.
             var label = Label("Label", box.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), size, like, fontSize);
@@ -74,6 +89,8 @@ namespace Shared
         }
 
         internal static void Paper(Image image) { Show(image, blank ? blank : blank = Draw(paper, new Vector4(2f, 2f, 2f, 2f))); }
+
+        internal static void Strip(Image image) { Show(image, dark ? dark : dark = Draw(strip, new Vector4(1f, 1f, 1f, 1f))); }
 
         static void Show(Image image, Sprite sprite)
         {
@@ -119,12 +136,16 @@ namespace Shared
                 case 's': return Rgb(144, 51, 3);
                 case 'r': return Rgb(161, 38, 30);
                 case 'd': return Rgb(68, 14, 4);
+                case 'b': return Rgb(94, 58, 34);
+                case 'B': return Rgb(118, 76, 46);
+                case 'L': return Rgb(226, 190, 150);
                 case 'l': return Rgb(206, 162, 132);
                 case 'p': return Rgb(196, 170, 122);
                 default: return new Color(0f, 0f, 0f, 0f);
             }
         }
 
+        internal static readonly Color Gold = Rgb(255, 215, 100);
         // For words on paper.
         internal static readonly Color Ink = Rgb(72, 14, 4);
 

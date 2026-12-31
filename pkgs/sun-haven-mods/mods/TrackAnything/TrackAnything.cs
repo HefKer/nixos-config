@@ -71,6 +71,7 @@ namespace TrackAnything
             });
             parts.Start(Snaccoons, () =>
             {
+                Farm.Read("chests.txt");
                 Speaks(harmony, typeof(HungryMonster));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(HungryMonster), "EndInteract")), postfix: Parts.Patch(typeof(Plugin), "AfterFeeding"));
             });
@@ -278,16 +279,64 @@ namespace TrackAnything
         static UnityAction OfferFeeding(HungryMonster snaccoon, DialogueNode dialogue, UnityAction feed)
         {
             if (snaccoon.bundleType != BundleType.Snaccoon || !snaccoon.progressTokenWhenFull || dialogue.responses != null || feed == null) return feed;
-            if (IsQuest(snaccoon.progressTokenWhenFull.progressID, Player.Instance.QuestList)) return feed;
+            var quest = IsQuest(snaccoon.progressTokenWhenFull.progressID, Player.Instance.QuestList);
+            var meal = Meal(snaccoon);
+            if (quest && meal.Count == 0) return feed;
             var feeding = false;
             dialogue.responses = new Dictionary<int, Response>
             {
                 { 1, new Response { responseText = () => "See what it wants", action = () => feeding = true } },
-                { 2, Offer(Hungry(snaccoon), () => { }) },
                 { 3, new Response { responseText = () => ScriptLocalization.Quest_NotRightNow } },
             };
+            if (!quest) dialogue.responses[2] = Offer(Hungry(snaccoon), () => { });
+            if (meal.Count > 0)
+            {
+                dialogue.dialogueText = new List<string> { string.Join("\n", dialogue.dialogueText.ToArray()) + "\nYour bag and chests have: " + string.Join(", ", meal.Select(m => m.Value + " " + ItemName(m.Key)).ToArray()) };
+                var all = meal.Sum(m => m.Value) == Hungry(snaccoon).Needs.Values.Sum();
+                dialogue.responses[0] = new Response
+                {
+                    responseText = () => all ? "Feed it all it wants" : "Feed it what you have",
+                    action = () => Try(Snaccoons, () => Feed(snaccoon)),
+                };
+            }
             // The game runs this after any answer.
             return () => { if (feeding) feed(); };
+        }
+
+        // What it still wants and the player has anywhere.
+        static Dictionary<int, int> Meal(HungryMonster snaccoon)
+        {
+            Stock.Forget();
+            return Hungry(snaccoon).Needs.ToDictionary(n => n.Key, n => Math.Min(n.Value, Supply.Bag.GetAmount(n.Key) + Stock.InChests(n.Key).Sum(c => c.Value))).Where(n => n.Value > 0).ToDictionary(n => n.Key, n => n.Value);
+        }
+
+        // Into its slots without its window. What finds no place comes back to the bag.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Feed(HungryMonster snaccoon)
+        {
+            var into = snaccoon.sellingInventory;
+            for (var i = 0; i < into.Items.Count; i++)
+            {
+                var slot = into.Items[i];
+                if (!slot.slot || !slot.slot.onlyAcceptSpecificItem || slot.slot.serializedItemToAccept == null) continue;
+                var lacks = slot.slot.numberOfItemToAccept - slot.amount;
+                if (lacks <= 0) continue;
+                foreach (var food in Supply.Take(slot.slot.serializedItemToAccept.id, lacks))
+                {
+                    var left = food.amount;
+                    try { Slots.Add(into, food.item, ref left, i, i + 1); }
+                    finally { if (left > 0) Supply.Land(food.item, left); }
+                }
+            }
+            snaccoon.UpdateChestForMultiplayer();
+            // Wakes it up when it had enough, as closing its window does.
+            snaccoon.EndInteract(0);
+        }
+
+        static string ItemName(int id)
+        {
+            var item = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
+            return LocalizeText.TranslateText(item.keyName, item.name);
         }
 
         static Entry Hungry(HungryMonster snaccoon)
@@ -386,7 +435,7 @@ namespace TrackAnything
             {
                 InLog.Toggle(Craft(table, recipe));
                 Label(button, recipe);
-            }));
+            }), true);
             return button;
         }
 

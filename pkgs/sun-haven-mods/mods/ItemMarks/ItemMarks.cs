@@ -138,45 +138,50 @@ namespace ItemMarks
         static void BeforeHover(object __instance) { filling = __instance; }
         static void AfterHover() { filling = null; }
 
-        static void BeforeText(ref string description)
+        static void BeforeText(ref string description, int lineHeight)
         {
             var text = description;
-            Try(Reasons, () => text = Why() + text);
+            Try(Reasons, () => text = Why(lineHeight) + text);
             description = text;
         }
 
-        // In the look of Hiccups QOL Fixes' own lines, which stand below it.
+        // Small and close together: the game's own text stands below it, in the line height it asked for, since closing ours would leave it at none.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static string Why()
+        static string Why(int lineHeight)
         {
             var icon = filling as ItemIcon ?? (filling == null ? (ItemIcon)hoveredIcon.GetValue(null) : null);
             var image = filling as ItemImage ?? (filling == null && !icon ? (ItemImage)hoveredImage.GetValue(null) : null);
             var item = icon ? icon.item : image ? image.Item : null;
             if (item == null || item.ID() == 0) return "";
             var lines = new List<string>();
-            Try(Spares, () =>
-            {
-                var kinds = kindLine == null ? null : kindLine(item.ID());
-                if (kinds != null) lines.Add(kinds);
-            });
+            string kind = null;
+            Try(Spares, () => kind = kindLine == null ? null : kindLine(item.ID()));
             string wanted;
             if (quests.TryGetValue(item.ID(), out wanted)) lines.Add("<b>Needed for:</b> " + wanted);
             Try(Planting, () => lines.AddRange(Seeds.Lines(item.ID(), museumWants, quests, dishLine)));
             string likers;
             if (liked.TryGetValue(item.ID(), out likers)) lines.Add("<b>Gift for:</b> " + likers);
+            Try(Counts, () =>
+            {
+                var closed = Gates.Closed(item.ID());
+                if (closed > 0) lines.Add("<b>Mine gates:</b> " + closed + " still to open for good, " + Gates.Floors(item.ID()));
+            });
             var heart = icon ? icon.transform.Find(FoodMark) : null;
-            if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> the first one gives a lasting bonus");
+            if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> lasting bonus");
             Try(Counts, () =>
             {
                 var held = Chests.Line(item.ID());
-                if (held != null) lines.Add(held);
+                if (held == null) return;
+                lines.Add(held + (kind == null ? "" : ", " + kind));
+                kind = null;
             });
+            if (kind != null) lines.Add("<b>Kind:</b> " + kind);
             Try(Spares, () =>
             {
                 var keep = keepLine == null ? null : keepLine(item.ID());
                 if (keep != null) lines.Add(keep);
             });
-            return lines.Count == 0 ? "" : "<align=center><line-height=100%>" + string.Join("\n\n", lines.ToArray()) + "\n\n</line-height></align>";
+            return lines.Count == 0 ? "" : "<align=center><size=66%><line-height=64%>" + string.Join("\n", lines.ToArray()) + "\n</size><line-height=" + lineHeight + "%></align>";
         }
 
         static void AfterInitialize(ItemIcon __instance)

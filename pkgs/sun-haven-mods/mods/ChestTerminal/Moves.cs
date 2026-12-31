@@ -29,10 +29,10 @@ namespace ChestTerminal
     {
         delegate void Placing(Item item, ref int amount);
 
-        // The hotbar stays as it is; from 50 on are clothes.
-        const int Bag = 10, BagEnd = 50;
+        // The hotbar stays as it is.
+        const int Bag = Supply.Hotbar, BagEnd = Supply.BagEnd;
 
-        static FieldInfo chestData, recipes, crafting;
+        static FieldInfo chestData, recipes;
 
         internal static string Name(int id)
         {
@@ -50,55 +50,13 @@ namespace ChestTerminal
         {
             chestData = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "data"));
             recipes = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_saveCraftingRecipes"));
-            crafting = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "craftingData"));
+            Works.Start();
         }
 
         static string Title(Chest chest)
         {
             var data = (ChestData)chestData.GetValue(chest);
             return data == null ? null : data.name;
-        }
-
-        // Online, another player may have one open.
-        static IEnumerable<Chest> Chests(Chest terminal)
-        {
-            return Stock.Live.Where(c => c == terminal || ChestManager.associatedChests.ContainsKey(c.sellingInventory)).ToList();
-        }
-
-        static List<ItemAmount> FromChests(Chest terminal, int id, int amount)
-        {
-            var taken = new List<ItemAmount>();
-            try
-            {
-                foreach (var chest in Chests(terminal))
-                {
-                    var before = taken.Count;
-                    Slots.Take(chest.sellingInventory, id, amount - Sum(taken), taken);
-                    if (taken.Count > before) chest.UpdateChestForMultiplayer();
-                }
-                foreach (var farm in GameManager.Multiplayer ? new Farm[0] : Farm.All)
-                {
-                    if (Sum(taken) >= amount) break;
-                    farm.Take(id, amount - Sum(taken), taken, true);
-                }
-            }
-            catch (Exception)
-            {
-                foreach (var item in taken) Land(item.item, item.amount);
-                throw;
-            }
-            return taken;
-        }
-
-        static int Sum(List<ItemAmount> items) { return items.Sum(i => i.amount); }
-
-        static void Land(Item item, int amount)
-        {
-            var bag = Keep.Bag;
-            Slots.Add(bag, item, ref amount, Bag, BagEnd);
-            if (amount > 0) Slots.Add(bag, item, ref amount, 0, Bag);
-            var at = Player.Instance.transform.position;
-            if (amount > 0) Pickup.Spawn(at.x, at.y, at.z, item, amount);
         }
 
         // Returns how many found a place. The rest lands in the bag, after a failure too.
@@ -114,13 +72,13 @@ namespace ChestTerminal
                     left = items[next].amount;
                     place(items[next].item, ref left);
                     moved += items[next].amount - left;
-                    if (left > 0) Land(items[next].item, left);
+                    if (left > 0) Supply.Land(items[next].item, left);
                 }
             }
             catch (Exception)
             {
-                if (left > 0) Land(items[next].item, left);
-                foreach (var item in items.Skip(next + 1)) Land(item.item, item.amount);
+                if (left > 0) Supply.Land(items[next].item, left);
+                Supply.Land(items.Skip(next + 1).ToList());
                 throw;
             }
             return moved;
@@ -130,10 +88,23 @@ namespace ChestTerminal
         internal static int Take(Chest terminal, int id, int amount)
         {
             var room = Slots.Room(Keep.Bag, id, 0, BagEnd);
-            var taken = FromChests(terminal, id, Math.Min(amount, room));
+            var taken = Supply.FromChests(terminal, id, Math.Min(amount, room));
             Forget();
-            foreach (var item in taken) Land(item.item, item.amount);
-            return Sum(taken);
+            Supply.Land(taken);
+            return Supply.Sum(taken);
+        }
+
+        // One box after another, opened as from the bag, while it has room. Returns how many.
+        internal static int Unbox(Chest terminal, int id, ConsumableBag box, int most)
+        {
+            var opened = 0;
+            while (opened < most && Take(terminal, id, 1) == 1)
+            {
+                box.Consume(Keep.Bag.Items.FindIndex(s => s.amount > 0 && s.item.ID() == id));
+                opened++;
+            }
+            Forget();
+            return opened;
         }
 
         static int ToPortals(List<Portal> portals, List<ItemAmount> items, Moved moved)
@@ -160,9 +131,9 @@ namespace ChestTerminal
             {
                 var id = item.ID();
                 // Where it already is, then the storage for its kind, then any storage.
-                if (Stacks(id)) Into(Chests(terminal).Where(c => Slots.Holds(c.sellingInventory, id) && !Storage.Refuses(Title(c), id)), null, item, ref amount);
-                Into(Chests(terminal).Where(c => Storage.TakesKind(Title(c), id)), name => Storage.TakesKind(name, id), item, ref amount);
-                if (Stacks(id)) Into(Chests(terminal).Where(c => Storage.TakesAll(Title(c), id)), name => Storage.TakesAll(name, id), item, ref amount);
+                if (Stacks(id)) Into(Supply.Chests(terminal).Where(c => Slots.Holds(c.sellingInventory, id) && !Storage.Refuses(Title(c), id)), null, item, ref amount);
+                Into(Supply.Chests(terminal).Where(c => Storage.TakesKind(Title(c), id)), name => Storage.TakesKind(name, id), item, ref amount);
+                if (Stacks(id)) Into(Supply.Chests(terminal).Where(c => Storage.TakesAll(Title(c), id)), name => Storage.TakesAll(name, id), item, ref amount);
             });
         }
 
@@ -182,7 +153,7 @@ namespace ChestTerminal
         static bool HasHome(Chest terminal, int id)
         {
             Func<string, bool> takes = name => Stacks(id) && Storage.TakesAll(name, id) || Storage.TakesKind(name, id);
-            return Stacks(id) && Stock.InChests(id).Count > 0 || Chests(terminal).Any(c => takes(Title(c))) || !GameManager.Multiplayer && Farm.All.Any(f => f.Names().Any(takes));
+            return Stacks(id) && Stock.InChests(id).Count > 0 || Supply.Chests(terminal).Any(c => takes(Title(c))) || !GameManager.Multiplayer && Farm.All.Any(f => f.Names().Any(takes));
         }
 
         // One of an item as it lies in a chest or as the game makes it, for its price.
@@ -249,7 +220,7 @@ namespace ChestTerminal
             try { Slots.Take(bag, id, amount, taken, from, BagEnd); }
             catch (Exception)
             {
-                foreach (var item in taken) Land(item.item, item.amount);
+                Supply.Land(taken);
                 throw;
             }
             return taken;
@@ -273,12 +244,12 @@ namespace ChestTerminal
         // Takes exactly so many out and hands over one of them; `place` writes the amount. False when there are fewer after all.
         internal static bool Give(Chest terminal, int id, int amount, Action<Item> place)
         {
-            var taken = FromChests(terminal, id, amount);
+            var taken = Supply.FromChests(terminal, id, amount);
             try
             {
-                var lacks = amount - Sum(taken);
+                var lacks = amount - Supply.Sum(taken);
                 if (lacks > 0 && !Keep.InBag.Contains(id)) taken.AddRange(FromBag(Keep.Bag, id, lacks));
-                if (Sum(taken) == amount)
+                if (Supply.Sum(taken) == amount)
                 {
                     place(taken[0].item);
                     return true;
@@ -286,28 +257,11 @@ namespace ChestTerminal
             }
             catch (Exception)
             {
-                foreach (var item in taken) Land(item.item, item.amount);
+                Supply.Land(taken);
                 throw;
             }
-            foreach (var item in taken) Land(item.item, item.amount);
+            Supply.Land(taken);
             return false;
-        }
-
-        // Being made, or done and waiting, at a station around the player or on a farm.
-        internal static HashSet<int> InTheWorks()
-        {
-            var works = new HashSet<int>();
-            var far = GameManager.Multiplayer ? new List<CraftingTableData>() : Farm.Far(Recipes.Stations.ContainsKey).Select(p =>
-            {
-                CraftingTableData data = null;
-                return Decoration.DeserializeMeta(p.Value.meta, ref data) ? data : null;
-            }).ToList();
-            foreach (var data in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Concat(far).Where(d => d != null))
-            {
-                if (data.items != null) works.UnionWith(data.items.Where(i => i.item != null).Select(i => i.item.ID()));
-                if (data.completeItems != null) works.UnionWith(data.completeItems.Where(i => i.item != null).Select(i => i.item.ID()));
-            }
-            return works;
         }
 
         // Stations around the player that make it.
@@ -377,7 +331,7 @@ namespace ChestTerminal
                 int over;
                 now.TryGetValue(want.Key, out over);
                 var sell = Math.Min(Math.Min(want.Value, over), portals.Sum(p => p.Room(want.Key)));
-                if (sell > 0) ToPortals(portals, FromChests(terminal, want.Key, sell), moved);
+                if (sell > 0) ToPortals(portals, Supply.FromChests(terminal, want.Key, sell), moved);
             }
             Forget();
         }

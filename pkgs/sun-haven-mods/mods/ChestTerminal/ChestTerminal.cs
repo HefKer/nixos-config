@@ -22,7 +22,7 @@ namespace ChestTerminal
 
         static Parts parts;
         internal static ConfigEntry<bool> SellToo;
-        internal static ConfigEntry<int> Supplies;
+        internal static ConfigEntry<int> Supplies, ForCrafting;
         static HashSet<int> over = new HashSet<int>();
         static float nextOver;
 
@@ -33,6 +33,7 @@ namespace ChestTerminal
             SellToo = Config.Bind("Stash", "Sell overstock when I stash", false,
                 "The terminal's Stash button also sends what your chests hold more of than to keep to the shipping portal. Off: only what is over in your bag. The switch in the terminal changes this.");
             Supplies = Config.Bind("Stash", "Food to carry", 20, "The terminal's Stash button leaves this many of your best mana food and of your best health food in your bag, and fills up from your chests. 0: none.");
+            ForCrafting = Config.Bind("Stash", "Kept for crafting", 50, "Of anything a recipe somewhere takes, this many are kept beyond what is already asked for, before the rest counts as overstock to sell.");
             parts.Start(Whole, () =>
             {
                 Keep.Start();
@@ -88,7 +89,7 @@ namespace ChestTerminal
         public static string KindLine(int id)
         {
             var kinds = parts.Off(Whole) ? new List<string>() : Storage.Of(id);
-            return kinds.Count == 0 ? null : "<b>Storage:</b> " + string.Join(", ", kinds.ToArray());
+            return kinds.Count == 0 ? null : string.Join(", ", kinds.ToArray());
         }
 
         // For Item Marks: the dishes not eaten yet that this goes into, null for none.

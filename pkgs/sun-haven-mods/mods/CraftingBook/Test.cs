@@ -154,11 +154,12 @@ static class Test
     static List<Transform> Lines { get { return Enumerable.Range(0, Pane.childCount).Select(Pane.GetChild).Where(l => l.gameObject.activeSelf).ToList(); } }
     static List<CraftingPanel> Rows { get { return Lines.Select(l => l.GetComponent<CraftingPanel>()).Where(p => p != null).ToList(); } }
     static List<Transform> Bars { get { return Lines.Where(l => l.gameObject.name == "Bar").ToList(); } }
-    static string Label(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>().text; }
+    static string Label(Transform button) { return (button.GetComponent<TextMeshProUGUI>() ?? In(button).Find("Label").GetComponent<TextMeshProUGUI>()).text; }
+    static Transform In(Transform line) { return line.Find("Press") ?? line; }
     static string Heads { get { return string.Join("|", Bars.Select(Label).ToArray()); } }
     static CraftingPanel Row(string recipe) { return Rows.FirstOrDefault(r => r.name.EndsWith(" - " + recipe)); }
     static Transform Body(string recipe) { return Row(recipe).buyButton.transform.parent; }
-    static void Press(Transform button) { button.GetComponent<Button>().onClick.Invoke(); }
+    static void Press(Transform button) { In(button).GetComponent<Button>().onClick.Invoke(); }
     static void Go(string recipe) { Press(Body(recipe).Find("Go")); }
     static Toggle Switch(string name) { return Window.Find("Offset/Filter/" + name).GetComponent<Toggle>(); }
     static void Search(string words)
@@ -247,7 +248,7 @@ static class Test
         FromBag();
         Is(Rows.First().name, "Recipe 1200 - Copper Bar", "makeable first");
         Is(Rows.Count, 30, "a batch at a time");
-        Is(Bars.Select(Label).Last().StartsWith("Show more ("), true, "with the rest a click away");
+        Is(Bars.Select(Label).Last().StartsWith("Show "), true, "with the rest a click away");
         Press(Bars.Last());
         Is(Rows.Count > 30, true, "more");
         Switch("Can make now").isOn = true;

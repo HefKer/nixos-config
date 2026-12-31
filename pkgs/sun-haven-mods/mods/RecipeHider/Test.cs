@@ -113,6 +113,28 @@ static class Test
         Is(Listed.Contains("Iron Pickaxe"), false, "the best makes them all useless");
     }
 
+    // What a station makes counts from the click on, on any farm.
+    static void InTheWorks()
+    {
+        World();
+        Object.scene.Add(table);
+        UIHandler.Instance = new UIHandler();
+        table.Interact(0);
+        Hold(1, 9);
+        var pick = table.Known.Find(r => r.name == MakePick);
+        pick.output2.id = IronPick;
+        pick.output2.amount = 1;
+        table.Craft(pick, 1);
+        Is(Rows, "Anvil,Loom,Blue Bed,Charcoal", "gone from the open list at once");
+        Is(Hidden, "Show hidden (1)", "and counted");
+        World();
+        Place(2, OldAnvil, ZeroFormatterSerializer.Serialize(new CraftingTableData { items = new List<ItemCraftInfo> { new ItemCraftInfo { item = new NormalItem(AdamantPick), amount = 1 } } }));
+        Is(Listed.Contains("Iron Pickaxe"), false, "a better one being made on another farm");
+        World();
+        Place(2, 10690, ZeroFormatterSerializer.Serialize(new CraftingTableData { completeItems = new List<ItemAmount> { new ItemAmount { item = new NormalItem(Anvil), amount = 1 } } }));
+        Is(Listed.StartsWith("Anvil"), false, "a station waiting to be taken");
+    }
+
     static void AxesAndArms()
     {
         const string CopperAxe = "Recipe 3300 - Copper Axe", CopperSword = "Recipe 4000 - Copper Sword";
@@ -209,6 +231,7 @@ static class Test
         ByItself();
         ByTool();
         AxesAndArms();
+        InTheWorks();
         ByHand();
         Order();
         Breaking();

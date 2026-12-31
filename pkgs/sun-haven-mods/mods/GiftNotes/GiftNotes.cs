@@ -25,6 +25,7 @@ namespace GiftNotes
         const string Showing = "showing the notes";
         const string Celebrations = "showing birthdays";
         const string Round = "showing today's gifts";
+        const string Handing = "giving from your chests";
         const string GuideName = "GiftNotesGuide", OwnedName = "GiftNotesOwned";
 
         // Wedding ring, love letter and memory potion: given for what they do, not for taste.
@@ -72,6 +73,14 @@ namespace GiftNotes
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Relationships), "SetupRelationshipPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterPanels"));
             });
             parts.Start(Round, () => Parts.Need(refuses));
+            parts.Start(Handing, () =>
+            {
+                Parts.Need(refuses);
+                Farm.Read("chests.txt");
+                Giving.Start();
+                harmony.Patch(Parts.Need(AccessTools.PropertyGetter(typeof(NPCAI), "InteractionPoint")), postfix: Parts.Patch(typeof(Plugin), "AfterPrompt"));
+                harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(NPCAI), "Interact")), postfix: Parts.Patch(typeof(Plugin), "AfterInteract"));
+            });
             parts.Start(Celebrations, () =>
             {
                 Parts.Need(giftTable);
@@ -79,7 +88,7 @@ namespace GiftNotes
                 trackingPanel = Parts.Need(AccessTools.DeclaredField(typeof(QuestList), "questTrackingPanel"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "ResizeQuestTrackingPanel")), postfix: Parts.Patch(typeof(Plugin), "AfterTracker"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Celebrations, birthdays.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Noting) + ", " + parts.State(Hints) + ", " + parts.State(Showing) + ", " + parts.State(Round) + ", " + parts.State(Handing) + ", " + parts.State(Celebrations, birthdays.Value));
         }
 
         void Update() { parts.Tell(); }
@@ -95,6 +104,19 @@ namespace GiftNotes
         static void AfterInspect(Inspectable __instance, int interactType) { Try(Hints, () => NoteHint(__instance, interactType)); }
         static void AfterPanels(Relationships __instance) { Try(Showing, () => ShowNotes(__instance)); }
 
+        // The game answers its second key only where there is a second line.
+        static void AfterPrompt(NPCAI __instance, InteractionInfo __result)
+        {
+            Try(Handing, () =>
+            {
+                var line = Giving.Line(__instance);
+                if (line != null) __result.interactionText.Add(line);
+            });
+        }
+
+        static void AfterInteract(NPCAI __instance, int interactType) { if (interactType == 1) TryGiving(() => Giving.Ask(__instance)); }
+        internal static void TryGiving(Action work) { Try(Handing, work); }
+
         static void AfterTracker(QuestList __instance)
         {
             Try(Celebrations, () => ShowBirthdays(__instance));
@@ -102,7 +124,7 @@ namespace GiftNotes
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static Notes Known()
+        internal static Notes Known()
         {
             var file = Parts.Beside("GiftNotes");
             if (notes != null && file == notesOf) return notes;
@@ -119,7 +141,7 @@ namespace GiftNotes
             Known().Gave(npc.OriginalName, item.id, table.GetGiftIncrease(item.id, item.hearts));
         }
 
-        static bool Refuses(NPCAI npc) { return (bool)refuses.Invoke(npc, null); }
+        internal static bool Refuses(NPCAI npc) { return (bool)refuses.Invoke(npc, null); }
 
         // A journal isn't noted: the game itself remembers which ones were read.
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -180,14 +202,14 @@ namespace GiftNotes
             var button = panel.transform.Find(GuideName);
             if (open && !button)
                 button = Vanilla.Button(GuideName, panel.transform, middle, new Vector2(-62f, -47f), new Vector2(54f, 16f), panel.npcNameTMP, 12f,
-                    () => Try(Round, () => lead(title, "Give them a gift", npc.OriginalName, null, 0f, 0f)));
+                    () => Try(Round, () => lead(title, "Give them a gift", npc.OriginalName, null, 0f, 0f)), true);
             if (!button) return;
             button.gameObject.SetActive(open);
             button.Find("Label").GetComponent<TextMeshProUGUI>().text = leading() == title ? "Stop" : "Guide me";
         }
 
         // What they like, as far as known: by item, how much.
-        static Dictionary<int, int> Wants(Notes known, string npc)
+        internal static Dictionary<int, int> Wants(Notes known, string npc)
         {
             var wants = new Dictionary<int, int>();
             var journal = Journal(npc);
@@ -254,7 +276,7 @@ namespace GiftNotes
             return Wants(Known(), npc).Where(w => Held(w.Key) > 0).OrderByDescending(w => w.Value).Select(w => ItemName(w.Key)).Where(n => n != null).Distinct();
         }
 
-        static int Held(int item)
+        internal static int Held(int item)
         {
             return Player.Instance.Inventory.GetAmount(item) + Stock.InChests(item).Sum(c => c.Value);
         }
@@ -264,12 +286,18 @@ namespace GiftNotes
         {
             var bag = Player.Instance.Inventory.Items;
             if (bag == null) return new string[0];
-            var told = new HashSet<int>(new[] { Notes.Loves, Notes.Likes, Notes.Fine, Notes.Dislikes }.SelectMany(t => known.Given(npc, t))
-                .Concat(Wants(known, npc).Keys).Concat(Words(known, npc, true).SelectMany(Names.Items)));
+            var told = Told(known, npc);
             return bag.Where(s => s.amount > 0).Select(s => s.id).Distinct().Where(i => !told.Contains(i) && IsGift(i)).Select(ItemName).Take(MostNames);
         }
 
-        static bool IsGift(int id)
+        // What a gift or hint has told about.
+        internal static HashSet<int> Told(Notes known, string npc)
+        {
+            return new HashSet<int>(new[] { Notes.Loves, Notes.Likes, Notes.Fine, Notes.Dislikes }.SelectMany(t => known.Given(npc, t))
+                .Concat(Wants(known, npc).Keys).Concat(Words(known, npc, true).SelectMany(Names.Items)));
+        }
+
+        internal static bool IsGift(int id)
         {
             ItemSellInfo item;
             return !notGifts.Contains(id) && SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.TryGetValue(id, out item)
@@ -306,7 +334,7 @@ namespace GiftNotes
             return known.Given(npc, taste).Select(ItemName).Where(n => n != null).OrderBy(n => n);
         }
 
-        static string ItemName(int id)
+        internal static string ItemName(int id)
         {
             ItemSellInfo item;
             return SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.TryGetValue(id, out item) ? LocalizeText.TranslateText(item.keyName, item.name) : null;

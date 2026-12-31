@@ -148,7 +148,8 @@ static class Test
     static Transform Window { get { return UIHandler.Instance.external == null ? null : UIHandler.Instance.external.transform; } }
     static List<Transform> Lines { get { var pane = Window.Find("Offset/ScrollPanel/Scroll View/Content"); return Enumerable.Range(0, pane.childCount).Select(pane.GetChild).Where(l => l.gameObject.activeSelf).ToList(); } }
     static string Summary { get { return Window.Find("Offset/Summary").GetComponent<TextMeshProUGUI>().text; } }
-    static string Label(Transform button) { return button.Find("Label").GetComponent<TextMeshProUGUI>().text; }
+    static string Label(Transform button) { return (button.GetComponent<TextMeshProUGUI>() ?? In(button).Find("Label").GetComponent<TextMeshProUGUI>()).text; }
+    static Transform In(Transform line) { return line.Find("Press") ?? line; }
     static string Say(Transform line)
     {
         if (line.gameObject.name == "Bar") return Label(line);
@@ -160,7 +161,7 @@ static class Test
     static void Press(string title, string button)
     {
         var line = Lines.First(l => Say(l).StartsWith(title));
-        var at = line.gameObject.name == "Bar" ? line : line.GetComponent<CraftingPanel>().buyButton.transform.parent;
+        var at = line.gameObject.name == "Bar" ? In(line) : line.GetComponent<CraftingPanel>().buyButton.transform.parent;
         (button == "" ? at : at.Find(button)).GetComponent<Button>().onClick.Invoke();
     }
     static void Later(float seconds)

@@ -71,6 +71,18 @@ namespace Wish
             if (DayCycle.Instance.Time.Hour >= 18) node.responses = new Dictionary<int, Response> { { 0, new Response { responseText = () => "Yes", action = () => slept++ } } };
             DialogueController.Instance.PushDialogue(node);
         }
+        // Callbacks inside each other, as in the game.
+        public List<float> waits = new List<float>();
+        void Later(float delay, System.Action then) { waits.Add(delay); then(); }
+        public void Pickup(int item, int amount = 1, bool rollForExtra = false)
+        {
+            System.Action<int> shown = id => Later(0.13f, () =>
+            {
+                Inventory.held[item] = amount;
+                Later(0.4f, () => pauses.Clear());
+            });
+            shown(item);
+        }
         public void SetPosition(Vector3 position, bool resetPlayerCamera = true)
         {
             transform.position = position;
@@ -95,6 +107,19 @@ namespace Wish
         protected Player player;
         public Player Player { get { return player; } }
         public void SetPlayer(Player p) { player = p; }
+        public virtual void Consume(int slot) { }
+    }
+
+    public class ConsumableBag : UseItem
+    {
+        public int id, gives;
+        public override void Consume(int slot)
+        {
+            // As the game's own: its bag is the open chest's while one is open.
+            var bag = ItemIcon.PrimaryInventory ? ItemIcon.PrimaryInventory : Player.Instance.Inventory;
+            bag.AddItem(new NormalItem(gives), 3, 0, true);
+            bag.RemoveItemAt(slot, 1);
+        }
     }
 
     public enum HitType { Normal, Projectile, Scythe }
@@ -225,7 +250,21 @@ namespace Wish
         public List<QuestKillRequirement> killRequirements = new List<QuestKillRequirement>();
     }
 
-    public class QuestKillRequirement { }
+    public class QuestKillRequirement : QuestRequirement
+    {
+        public string enemy, keyEnemy;
+        public int killAmount;
+        public override bool CheckForCompletion(Quest quest, TextMeshProUGUI questProgressTMP) { return false; }
+    }
+    public class EnemyAI : AI { public string enemyName; }
+    public class Forageable : MonoBehaviour
+    {
+        protected ItemData itemData;
+        public InteractionInfo InteractionPoint { get { return new InteractionInfo { canInteract = active }; } }
+        bool active;
+        public Forageable Of(int id, bool there) { itemData = new ItemData { id = id }; active = there; return this; }
+    }
+    public class ForageTree : MonoBehaviour { public ItemData fruitItem; public ForageTreeSaveData data; }
 
     public class SerializedItemData { public int id; }
     public class SerializedItemDataAmount : SerializedItemData { public int amount = 1; }
@@ -316,7 +355,7 @@ namespace Wish
         {
             if (slot < 0 || slot >= Items.Count) return;
             currentAmounts.Remove(Items[slot].id);
-            if ((Items[slot].amount -= amount) <= 0) Items[slot] = new SlotItemData(new NormalItem(0), 0, slot, null);
+            if ((Items[slot].amount -= amount) <= 0) Items[slot] = new SlotItemData(new NormalItem(0), 0, slot, Items[slot].slot);
         }
         public List<SlotItemData> Items { get; protected set; }
         public Inventory() { Items = new List<SlotItemData>(); }
@@ -327,7 +366,7 @@ namespace Wish
             return this;
         }
         public int updates;
-        public void SetSlots(params SlotItemData[] slots) { Items = new List<SlotItemData>(slots); }
+        public void SetSlots(params SlotItemData[] slots) { currentAmounts.Clear(); Items = new List<SlotItemData>(slots); }
         public void NeedToRecalculateAmounts(int id) { currentAmounts.Remove(id); }
         public void UpdateInventory() { updates++; }
         // Like the game, counts a slot once and remembers.
@@ -542,7 +581,7 @@ namespace Wish
 
     public enum BundleType { Snaccoon, DynusAltar, Slime, MuseumBundle }
     public class Progress : ScriptableObject { public string progressID; }
-    public class InteractionInfo { public List<string> interactionText; }
+    public class InteractionInfo { public List<string> interactionText; public bool canInteract = true; }
 
     public class Chest : Decoration
     {
@@ -602,6 +641,22 @@ namespace Wish
     {
         public enum BounceAnimation { Normal, Fish, Fall }
         public static List<string> ground = new List<string>();
+        private Rigidbody2D rb = new Rigidbody2D();
+        private Player player;
+        public float waited;
+        public Rigidbody2D Body { get { return rb; } }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void GoToPlayer(float delay = 0f) { waited = delay; }
+        public System.Collections.IEnumerator Fly(Player to) { player = to; return goToPlayer(); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private System.Collections.IEnumerator goToPlayer()
+        {
+            for (var count = 1; count < 4; count++)
+            {
+                rb.velocity = new Vector2(2 + count, 0f);
+                yield return null;
+            }
+        }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public static void Spawn(float x, float y, float z, Item item, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
         {
@@ -904,7 +959,8 @@ namespace Wish
         {
             DialogueController.Instance.PushDialogue(new DialogueNode { dialogueText = new List<string> { "This big fella looks like it wants something." } }, () => opened++);
         }
-        public void EndInteract(int interactType) { }
+        public int closed;
+        public void EndInteract(int interactType) { closed++; }
     }
 
     public delegate string StringFunction();
@@ -927,6 +983,9 @@ namespace Wish
     {
         public static DialogueController Instance;
         public DialogueNode shown;
+        public NPCAI bust;
+        public bool DialogueOnGoing { get { return shown != null; } }
+        public void SetDialogueBustVisuals(NPCAI npc) { bust = npc; }
         UnityAction after;
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void PushDialogue(DialogueNode dialogue, UnityAction onComplete = null, bool animateOnComplete = true, bool ignoreDialogueOnGoing = false)
@@ -1213,7 +1272,7 @@ namespace Wish
         public string name, keyName;
         public float sellPrice = 1f, orbSellPrice, ticketSellPrice;
         public int stackSize = 1;
-        public bool isPotion, isForageable, isGem, isAnimalProduct;
+        public bool isPotion, isForageable, isGem, isAnimalProduct, isFruit, isArtisanryItem;
         public DecorationType decorationType;
         public ItemType itemType;
         public ItemRarity rarity;
@@ -1298,6 +1357,8 @@ namespace Wish
         public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();
         public FarmingTileInfo GetFarmingInfo(Vector2Int position, short sceneIndex) { FarmingTileInfo info; return soil.TryGetValue(position, out info) ? info : FarmingTileInfo.Blank; }
         public HashSet<string> progress = new HashSet<string>();
+        public Dictionary<string, float> floats = new Dictionary<string, float>();
+        public float GetProgressFloatCharacter(string progressID) { float n; return floats.TryGetValue(progressID, out n) ? n : 0f; }
         public bool GetProgressBoolCharacter(string progressID) { return progress.Contains(progressID); }
         public System.Action<KeyValuePair<string, bool>> onCharacter;
         public void SetProgressBoolCharacter(string progressID, bool value)
@@ -1527,8 +1588,19 @@ namespace Wish
         public string GiftResponse(ItemData item, out bool response)
         {
             response = true;
-            return "";
+            return "Oh, a gift!";
         }
+        public List<int> gifts = new List<int>();
+        public bool breaksGift;
+        public void Gift(Item item)
+        {
+            if (breaksGift) throw new System.InvalidOperationException("gift");
+            gifts.Add(item.ID());
+            gaveGiftForDay = true;
+        }
+        public InteractionInfo InteractionPoint { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] get { return new InteractionInfo { interactionText = new List<string> { LocalizedActualNPCName } }; } }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public virtual void Interact(int interactType) { }
         public string ready;
         public List<string> completed = new List<string>();
         public bool throws, menuOpenOnComplete;

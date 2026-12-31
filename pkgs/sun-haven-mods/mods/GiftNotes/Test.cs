@@ -310,6 +310,71 @@ static class Test
         Is(Tip("Lynn"), "Loves: Pot Pie", "an item the game no longer has");
     }
 
+    // Beside a person, the game's second key.
+    static string Prompt(NPCAI npc) { return string.Join("|", npc.InteractionPoint.interactionText.ToArray()); }
+
+    static void Hold(params int[] slotItemAmount)
+    {
+        var slots = Enumerable.Range(0, 50).Select(i => new SlotItemData(new NormalItem(0), 0, i, new Slot())).ToArray();
+        for (var i = 0; i < slotItemAmount.Length; i += 3)
+            slots[slotItemAmount[i]] = new SlotItemData(new NormalItem(slotItemAmount[i + 1]), slotItemAmount[i + 2], slotItemAmount[i], new Slot()) { id = slotItemAmount[i + 1] };
+        Player.Instance.Inventory.SetSlots(slots);
+        foreach (var item in ItemInfoDatabase.Instance.allItemSellInfos.Values) item.stackSize = 99;
+        Time.unscaledTime += 6f;
+    }
+
+    static void Handing()
+    {
+        World();
+        foreach (var id in new[] { Pie, Coal, Beer, Tea }) PSS.Database.items[id] = new ItemData { id = id };
+        Prefabs.Instance = new Prefabs { ItemIcon = new ItemIcon() };
+        var talk = DialogueController.Instance = new DialogueController();
+        Hold(12, Beer, 2);
+        Is(Prompt(lynn), "Lynn", "nothing known to like, and too few to try");
+        lynn.Interact(1);
+        Is(talk.shown, null, "so nothing to ask");
+
+        Hold(12, Beer, 9, 13, Coal, 30);
+        Is(Prompt(lynn), "Lynn|Give something new", "there is plenty");
+        lynn.Interact(0);
+        Is(talk.shown, null, "talking stays the game's");
+        lynn.Interact(1);
+        Is(talk.Options, "Coal (new, you have 30)|Bitter Beer (new, you have 9)|Not right now.", "the most plentiful first");
+        talk.Pick(2);
+        Is(lynn.gifts.Count + " " + lynn.gaveGiftForDay, "0 False", "nothing given");
+
+        // Known from earlier days, one of them only in a chest.
+        Give(lynn, Pie);
+        Give(lynn, Tea);
+        Give(lynn, Coal);
+        var chest = new Chest { sellingInventory = new Inventory() };
+        chest.sellingInventory.SetSlots(new SlotItemData(new NormalItem(Pie), 2, 0, new Slot()) { id = Pie });
+        ChestManager.associatedChests[chest.sellingInventory] = chest;
+        UnityEngine.Object.scene.Add(chest);
+        Hold(12, Beer, 9, 13, Coal, 30, 14, Tea, 1);
+        Is(Prompt(lynn), "Lynn|Give a gift: Pot Pie", "the one they love, from a chest");
+        lynn.Interact(1);
+        Is(talk.Options, "Pot Pie (loves, you have 2)|Tea (likes, you have 1)|Bitter Beer (new, you have 9)|Not right now.", "what they dislike isn't offered");
+        lynn.Interact(1);
+        talk.Pick(0);
+        Is(string.Join(",", lynn.gifts.Select(g => g.ToString()).ToArray()), Pie.ToString(), "given");
+        Is(chest.sellingInventory.Items[0].amount + "/" + chest.saves, "1/1", "taken from there");
+        Is(talk.shown.dialogueText[0] + " " + ReferenceEquals(talk.bust, lynn), "Oh, a gift! True", "and they answer");
+        talk.shown = null;
+        Is(Prompt(lynn), "Lynn", "one a day");
+
+        // The game fails: the item comes back.
+        lynn.gaveGiftForDay = false;
+        lynn.breaksGift = true;
+        Time.unscaledTime += 6f;
+        lynn.Interact(1);
+        talk.Pick(1);
+        Is(Player.Instance.Inventory.GetAmount(Tea), 1, "back in the bag");
+        Is(Prompt(lynn), "Lynn", "and it is off");
+        UnityEngine.Object.scene.Clear();
+        ChestManager.associatedChests.Clear();
+    }
+
     static void Breaking()
     {
         World();
@@ -336,6 +401,7 @@ static class Test
         TodaysRound();
         Birthday();
         Files();
+        Handing();
         Breaking();
         return Done();
     }

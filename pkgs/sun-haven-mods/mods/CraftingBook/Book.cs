@@ -225,7 +225,7 @@ namespace CraftingBook
                 any |= section.Crafts.Count > 0;
                 var name = section.Name;
                 var closed = name != "" && folded.Contains(name);
-                if (name != "") Bar((closed ? "+ " : "- ") + name + " (" + section.Crafts.Count + ")", () =>
+                if (name != "") sheet.Bar((closed ? "+ " : "- ") + name + " (" + section.Crafts.Count + ")", () =>
                 {
                     if (!folded.Remove(name)) folded.Add(name);
                     Fill();
@@ -236,25 +236,23 @@ namespace CraftingBook
                 // Only the first few of a section, so a long one doesn't bury the next.
                 var room = extra + (name == "" ? Batch : StartOf);
                 foreach (var craft in section.Crafts.Take(room)) Row(craft);
-                if (section.Crafts.Count > room) Bar("Show more (" + (section.Crafts.Count - room) + ")", () =>
+                if (section.Crafts.Count > room) sheet.More(section.Crafts.Count - room, () =>
                 {
                     more[name] = extra + Batch;
                     Fill();
                 });
             }
-            if (!any) Bar("Nothing here. Search finds every recipe you know.", () => { });
+            if (!any) sheet.Say("Nothing here. Search finds every recipe you know.");
         }
 
         static TextMeshProUGUI Text(Transform button) { return Sheet.Text(button); }
-
-        static void Bar(string text, Action click) { sheet.Bar(text, click); }
 
         // What waits to be taken first, then what is ready soonest.
         static void Works()
         {
             var done = jobs.Where(j => j.Done).ToList();
-            if (jobs.Count == 0) Bar("Nothing in the works", () => { });
-            if (done.Count > 1) Bar("Take all that is done", () => { foreach (var job in done) Take(job); });
+            if (jobs.Count == 0) sheet.Say("Nothing in the works");
+            if (done.Count > 1) sheet.All("Take all that is done", () => { foreach (var job in done) Take(job); });
             foreach (var job in jobs) Row(job);
         }
 
@@ -264,15 +262,15 @@ namespace CraftingBook
             var steps = new Steps(goal, times, jobs);
             Row(goal, times);
             var soon = jobs.Where(j => steps.Coming.Contains(j.Item)).ToList();
-            if (soon.Count > 0) Bar("On its way (" + soon.Count + ")", () => { });
+            if (soon.Count > 0) sheet.Bar("On its way (" + soon.Count + ")");
             foreach (var job in soon) Row(job);
-            if (steps.Make.Count > 0) Bar("To make first (" + steps.Make.Count + ")", () => { });
+            if (steps.Make.Count > 0) sheet.Bar("To make first (" + steps.Make.Count + ")");
             var can = steps.Make.Where(s => s.Can > 0).ToList();
-            if (can.Count > 1) Bar("Make all that can be made now", () => { foreach (var step in can) Make(step.Craft, step.Can); });
+            if (can.Count > 1) sheet.All("Make all that can be made now", () => { foreach (var step in can) Make(step.Craft, step.Can); });
             foreach (var step in steps.Make) Row(step.Craft, step.Times);
-            if (steps.Gather.Count > 0) Bar("To gather (" + steps.Gather.Count + ")", () => { });
+            if (steps.Gather.Count > 0) sheet.Bar("To gather (" + steps.Gather.Count + ")");
             foreach (var want in steps.Gather) Row(want);
-            if (soon.Count + steps.Make.Count + steps.Gather.Count == 0) Bar("You have everything it takes", () => { });
+            if (soon.Count + steps.Make.Count + steps.Gather.Count == 0) sheet.Say("You have everything it takes");
         }
 
         static void Row(Want want)
@@ -293,7 +291,7 @@ namespace CraftingBook
                 // Its card only shows once the window is gone.
                 if (fetch(want.Item, more)) UIHandler.Instance.CloseExternalUI();
                 else Plugin.Say("No place known for " + Known.Name(want.Item));
-            }))).text = "Guide me";
+            }), true)).text = "Guide me";
         }
 
         static void ShowParts(Craft craft)
@@ -370,6 +368,8 @@ namespace CraftingBook
             where.color = Color.white;
             where.text = station.Name + (station.Reach == Reach.Here ? ", <color=" + Vanilla.Green + ">right here</color>"
                 : station.Reach == Reach.Placed ? ", " + station.Farm.Name : station.Reach == Reach.Held ? ", not placed" : station.Reach == Reach.Seen ? ", elsewhere" : ", not made yet");
+            var closed = Gates.Closed(craft.Output) - Known.Have(craft.Output);
+            if (closed > 0) where.text = "<color=#FFD666>" + closed + " more</color> open " + Gates.Floors(craft.Output);
             if (craft.Cost != "")
             {
                 var cost = Vanilla.Label("Cost", body, middle, new Vector2(125f, 19f), new Vector2(88f, 9f), row.buyButtonTMP, 9f);
@@ -379,7 +379,7 @@ namespace CraftingBook
             }
             if (track != null) Track(craft, station, row, body);
             // Until a station to craft at turns up, the way to one.
-            var go = Vanilla.Button("Go", body, middle, new Vector2(126f, 4f), new Vector2(88f, 20f), row.buyButtonTMP, 10f, () => Plugin.Try(() => Plugin.Go(craft)));
+            var go = Vanilla.Button("Go", body, middle, new Vector2(126f, 4f), new Vector2(88f, 20f), row.buyButtonTMP, 10f, () => Plugin.Try(() => Plugin.Go(craft)), true);
             Text(go).text = station.Reach == Reach.Unmade ? "How to make it" : station.Reach == Reach.Seen ? "Where?" : "Go there";
             Benches.Ask(craft, (table, recipe) =>
             {
@@ -397,7 +397,7 @@ namespace CraftingBook
                 }
                 if (!table.CanCraft(recipe, 1) && Steps.Any(craft))
                 {
-                    Wide("Parts", body, row, "Make the parts", () => ShowParts(craft));
+                    Wide("Parts", body, row, "Make the parts", () => ShowParts(craft), true);
                     return;
                 }
                 var texts = new[] { row.buyButtonTMP, row.buy5ButtonTMP, row.buy20ButtonTMP };
@@ -417,9 +417,9 @@ namespace CraftingBook
             });
         }
 
-        static Button Wide(string name, Transform body, CraftingPanel row, string text, Action click)
+        static Button Wide(string name, Transform body, CraftingPanel row, string text, Action click, bool quiet = false)
         {
-            var button = Vanilla.Button(name, body, middle, new Vector2(126f, 4f), new Vector2(88f, 20f), row.buyButtonTMP, 10f, () => Plugin.Try(click));
+            var button = Vanilla.Button(name, body, middle, new Vector2(126f, 4f), new Vector2(88f, 20f), row.buyButtonTMP, 10f, () => Plugin.Try(click), quiet);
             Text(button).text = text;
             return button.GetComponent<Button>();
         }
@@ -430,6 +430,8 @@ namespace CraftingBook
             {
                 Plugin.Say("Crafting " + (amount * craft.Amount) + " " + Known.Name(craft.Output) + ": " + Recipes.Stations[bench.Id] + (bench.Where == "" ? "" : ", " + bench.Where));
                 Known.Look();
+                // What is being made isn't offered again, nor what it beats.
+                if (recount != null) recount();
                 if (IsOpen) Fill();
             });
         }
@@ -444,7 +446,7 @@ namespace CraftingBook
                 var scene = station.Table ? ScenePortalManager.ActiveSceneName : station.Scene ?? "";
                 track(craft.Name, Known.Name(craft.Output), craft.Needs.GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.Sum(craft.Takes)), station.Name, scene, at.x, at.y);
                 Text(button).text = tracks(craft.Name) ? "Stop" : "Track";
-            }));
+            }), true);
             Text(button).text = tracks(craft.Name) ? "Stop" : "Track";
         }
     }

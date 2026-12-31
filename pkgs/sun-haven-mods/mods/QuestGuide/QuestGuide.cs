@@ -32,8 +32,6 @@ namespace QuestGuide
         public const string ButtonName = "QuestGuide";
 
         const string Guiding = "guiding to quests";
-        // The game's ground is tilted: a step north is this much longer than one east.
-        const float Tilt = 1.4142135f;
         // Guided to when another mod named the place; no quest is called this.
         const string Elsewhere = "\n";
         const float Arrived = 3f;
@@ -42,7 +40,7 @@ namespace QuestGuide
         static bool lookedForWhom;
         static Parts parts;
         static Places places;
-        static FieldInfo leadsTo;
+        static FieldInfo leadsTo, lies;
 
         // The quest the arrow is on, and the next chapter of its story.
         static string guided, follow;
@@ -75,6 +73,7 @@ namespace QuestGuide
                 using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("places.txt")))
                     places = Places.Read(file);
                 leadsTo = Parts.Need(AccessTools.DeclaredField(typeof(ScenePortalSpot), "sceneToLoadString"));
+                lies = Parts.Need(AccessTools.DeclaredField(typeof(Forageable), "itemData"));
                 new Harmony(Id).Patch(
                     Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "UpdateQuestVisualsAndText")),
                     postfix: Parts.Patch(typeof(Plugin), "AfterLogUpdate"));
@@ -129,7 +128,7 @@ namespace QuestGuide
         static Transform AddButton(QuestPanel panel, string quest)
         {
             // Under the "Turn in to" line, in the panel's to-do column, right of Hand In Anywhere's button.
-            return Vanilla.Button(ButtonName, panel.transform, new Vector2(0f, 0.5f), new Vector2(248f, -36f), new Vector2(60f, 18f), panel.questProgress, 13f, () => Click(quest));
+            return Vanilla.Button(ButtonName, panel.transform, new Vector2(0f, 0.5f), new Vector2(248f, -36f), new Vector2(60f, 18f), panel.questProgress, 13f, () => Click(quest), true);
         }
 
         static void Click(string quest)
@@ -232,6 +231,7 @@ namespace QuestGuide
 
             var missing = false;
             string lacks = null;
+            var stops = new List<Stop>();
             foreach (var need in asset.itemRequirements)
             {
                 if (need.CheckForCompletion(quest, null)) continue;
@@ -241,10 +241,19 @@ namespace QuestGuide
                     if (Player.Instance.Inventory.GetAmount(item.id) >= item.amount) continue;
                     // Gold, orbs and tickets come from everywhere.
                     var from = item.id >= 60000 && item.id <= 60002 ? null : Source(quest.name, item.id, item.amount, 1);
-                    if (from != null) return from;
-                    lacks = lacks ?? ItemName(item.id);
+                    if (from == null) lacks = lacks ?? ItemName(item.id);
+                    else stops.Add(from);
                 }
             }
+            foreach (var foe in asset.killRequirements)
+            {
+                var left = foe.killAmount - (int)(SingletonBehaviour<GameSave>.Instance.GetProgressFloatCharacter(foe.enemy + "killed") - quest.GetProgress(foe.enemy));
+                if (left <= 0) continue;
+                missing = true;
+                var at = places.Foe(foe.enemy);
+                if (at.Count > 0) stops.Add(new Stop(at, "Defeat " + left + " more: " + LocalizeText.TranslateText(foe.keyEnemy, foe.enemy)));
+            }
+            if (stops.Count > 0) return Any(stops);
             // The quest itself can say where it ends, as Track Anything's do.
             var own = new List<Spot>();
             if (!string.IsNullOrWhiteSpace(asset.turnInMap))
@@ -263,9 +272,10 @@ namespace QuestGuide
                 {
                     if (quest.GetProgress(step.progress) >= step.amount) continue;
                     var at = places.Step(quest.name, step.progress, part => quest.GetProgress(part) >= 1f);
-                    if (at.Count > 0) return new Stop(at, what);
+                    if (at.Count > 0) stops.Add(new Stop(at, what));
                 }
             }
+            if (stops.Count > 0) return Any(stops);
 
             var end = places.End(quest.name);
             if (end.Count == 0) end = own;
@@ -282,6 +292,17 @@ namespace QuestGuide
             return new Stop(end, string.IsNullOrWhiteSpace(where) ? "Go there to finish" : where);
         }
 
+        // Several things to do, in no order: the nearest is pointed at. One without a place is told only when none has one.
+        static Stop Any(List<Stop> stops)
+        {
+            if (stops.Count == 1) return stops[0];
+            var of = new Dictionary<Spot, Stop>();
+            foreach (var stop in stops)
+                foreach (var spot in stop.Spots)
+                    if (!of.ContainsKey(spot)) of[spot] = stop;
+            return of.Count == 0 ? stops[0] : new Stop(new List<Spot>(of.Keys), at => (of.ContainsKey(at) ? of[at] : stops[0]).Todo(at));
+        }
+
         // An NPC's spot is wherever the NPC is now.
         static List<Spot> Find(Spot spot)
         {
@@ -291,6 +312,27 @@ namespace QuestGuide
             if (!npc || string.IsNullOrEmpty(npc.Scene) || npc.transform.position.x <= -1000f) return places.Npc(spot.Npc);
             var at = npc.transform.position;
             return new List<Spot> { new Spot { Scene = npc.Scene.ToLowerInvariant(), X = at.x, Y = at.y, Exact = true } };
+        }
+
+        // What the player sees around them of something that is only known to be somewhere here.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static List<Spot> Around(Spot spot)
+        {
+            var there = new List<Vector3>();
+            if (spot.Lies > 0)
+            {
+                foreach (var plant in UnityEngine.Object.FindObjectsOfType<Forageable>())
+                {
+                    var item = (ItemData)lies.GetValue(plant);
+                    if (item && item.id == spot.Lies && plant.InteractionPoint.canInteract) there.Add(plant.transform.position);
+                }
+                foreach (var tree in UnityEngine.Object.FindObjectsOfType<ForageTree>())
+                    if (tree.fruitItem && tree.fruitItem.id == spot.Lies && tree.data != null && (tree.data.spot1 || tree.data.spot2 || tree.data.spot3)) there.Add(tree.transform.position);
+            }
+            else if (spot.From != null)
+                foreach (var enemy in UnityEngine.Object.FindObjectsOfType<EnemyAI>())
+                    if (enemy.enemyName == spot.From) there.Add(enemy.transform.position);
+            return there.Count == 0 ? new List<Spot> { spot } : there.ConvertAll(p => new Spot { Scene = spot.Scene, X = p.x, Y = p.y, Exact = true });
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -338,58 +380,64 @@ namespace QuestGuide
         static void Point(Stop stop)
         {
             var here = ScenePortalManager.ActiveSceneName.ToLowerInvariant();
-            var open = places.Walk(here, Unlocked);
-            // A locked door says itself what it takes.
-            var any = places.Walk(here, l => true);
+            var p = Player.Instance.transform.position;
+            var open = places.Walk(here, p.x, p.y, Unlocked);
             Spot best = null;
-            Hop bestHop = null;
+            Arrival by = null;
+            var least = float.MaxValue;
             todo = stop.Todo(stop.Spots.Count > 0 ? stop.Spots[0] : null);
             if (stop.Spots.Count == 0) return;
             foreach (var known in stop.Spots)
-                foreach (var spot in Find(known))
-                {
-                    Hop hop;
-                    if (!open.TryGetValue(spot.Scene, out hop)) any.TryGetValue(spot.Scene, out hop);
-                    if (best != null && !Closer(spot, hop, best, bestHop)) continue;
-                    best = spot;
-                    bestHop = hop;
-                    todo = stop.Todo(known);
-                }
+                foreach (var found in Find(known))
+                    foreach (var spot in !found.Exact && found.Scene == here ? Around(found) : new List<Spot> { found })
+                    {
+                        float steps;
+                        var end = open.To(spot, out steps);
+                        if (best != null && steps >= least) continue;
+                        best = spot;
+                        by = end;
+                        least = steps;
+                        todo = stop.Todo(known);
+                    }
             if (best == null)
             {
                 way = "Not around right now";
                 return;
             }
-            if (bestHop == null)
+            if (by == null)
+            {
+                // A locked door says itself what it takes.
+                float steps;
+                by = places.Walk(here, p.x, p.y, l => true).To(best, out steps);
+            }
+            if (by == null)
             {
                 way = SceneName(best.Scene) + ", no way there on foot";
                 return;
             }
-            if (bestHop.Count == 0)
+            if (by.First == null)
             {
                 if (best.Exact) target = new Vector2(best.X, best.Y);
                 else way = "Somewhere around here";
                 return;
             }
-            way = SceneName(best.Scene) + (bestHop.Count > 1 ? ", through " + SceneName(bestHop.First) : "");
-            target = PortalTo(bestHop.First);
+            way = SceneName(best.Scene) + (by.Maps > 1 ? ", through " + SceneName(by.First.To) : "");
+            target = Door(by.First);
         }
 
-        static bool Closer(Spot a, Hop aHop, Spot b, Hop bHop)
-        {
-            if (aHop == null || bHop == null) return aHop != null;
-            if (aHop.Count != bHop.Count) return aHop.Count < bHop.Count;
-            return aHop.Count == 0 && a.Exact && (!b.Exact || Steps(new Vector2(a.X, a.Y)) < Steps(new Vector2(b.X, b.Y)));
-        }
-
-        static Vector2? PortalTo(string scene)
+        // The door itself, where the game shows it: some move with what is built.
+        static Vector2? Door(Exit exit)
         {
             Vector2? nearest = null;
+            var least = float.MaxValue;
             foreach (var portal in UnityEngine.Object.FindObjectsOfType<ScenePortalSpot>())
             {
-                if (!string.Equals((string)leadsTo.GetValue(portal), scene, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals((string)leadsTo.GetValue(portal), exit.To, StringComparison.OrdinalIgnoreCase)) continue;
                 var at = new Vector2(portal.transform.position.x, portal.transform.position.y);
-                if (nearest == null || Steps(at) < Steps(nearest.Value)) nearest = at;
+                var off = Vector2.Distance(at, new Vector2(exit.X, exit.Y));
+                if (off >= least) continue;
+                nearest = at;
+                least = off;
             }
             return nearest;
         }
@@ -397,7 +445,7 @@ namespace QuestGuide
         static Vector2 FromPlayer(Vector2 at)
         {
             var p = Player.Instance.transform.position;
-            return new Vector2(at.x - p.x, (at.y - p.y) / Tilt);
+            return new Vector2(at.x - p.x, (at.y - p.y) / Arrival.Tilt);
         }
 
         static float Steps(Vector2 at)

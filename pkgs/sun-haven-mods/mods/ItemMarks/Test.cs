@@ -260,7 +260,7 @@ static class Test
 
     static void Why()
     {
-        const string Before = "<align=center><line-height=100%>", After = "\n\n</line-height></align>";
+        const string Before = "<align=center><size=66%><line-height=64%>", After = "\n</size><line-height=55%></align>";
         Start();
         Wish.Tooltip.Instance = new Wish.Tooltip();
         Player.Instance.QuestList = new QuestList();
@@ -292,7 +292,7 @@ static class Test
         GameSave.Instance.CurrentSave = new GameSaveData();
         var stew = Plate(21, Raises(StatIncrease.Small));
         Tick(1);
-        Is(Read(stew), Before + "<b>Not eaten yet:</b> the first one gives a lasting bonus" + After + "item 21", "the heart says why");
+        Is(Read(stew), Before + "<b>Not eaten yet:</b> lasting bonus" + After + "item 21", "the heart says why");
         rock.item = null;
         Player.Instance.QuestList.questLog.Clear();
         Player.Instance.QuestList.Add("broken", new Quest());
@@ -337,7 +337,7 @@ static class Test
 
     static string Lines(int seed)
     {
-        return Read(Icon(seed)).Replace("<align=center><line-height=100%>", "").Replace("\n\n</line-height></align>item " + seed, "").Replace("\n\n", "|");
+        return Read(Icon(seed)).Replace("<align=center><size=66%><line-height=64%>", "").Replace("\n</size><line-height=55%></align>item " + seed, "").Replace("\n", "|");
     }
 
     static void ForGifts()
@@ -387,6 +387,9 @@ static class Test
         Is(wants[Wheat] + " " + wants[Corn] + " " + wants.ContainsKey(Rock), "3 1 False", "what the museum lacks");
         Is(Shows(rock, ItemMarks.Plugin.SpareMark) && !Shows(Icon(Corn), ItemMarks.Plugin.SpareMark), true, "a coin on what can go");
         Is(Read(rock).Contains("<b>Keep:</b> 30"), true, "and how many to keep");
+        // A lasting key for floors 21 to 30: ten gates and the treasure room's.
+        foreach (var gate in new[] { "21", "22", "30A" }) GameSave.Instance.world.Add("minesUnlock" + gate);
+        Is(Read(Icon(1253)).Contains("<b>Mine gates:</b> 8 still to open for good, floors 21 to 30"), true, "how many of a key");
         ChestTerminal.Plugin.spare = null;
         Tick(2);
         Is(Shows(rock, ItemMarks.Plugin.SpareMark), false, "Chest Terminal broke");
@@ -422,7 +425,7 @@ static class Test
         var other = Box(Corn, 1);
         Object.scene.Add(new Hopper { sellingInventory = near.sellingInventory });
         Tick(3);
-        Is(Read(rock), "<align=center><line-height=100%><b>In chests:</b> 30 (Sun Haven)\n\n</line-height></align>item 14", "in one here, a hopper is none");
+        Is(Read(rock), "<align=center><size=66%><line-height=64%><b>In chests:</b> 30 (Sun Haven)\n</size><line-height=55%></align>item 14", "in one here, a hopper is none");
         var data = new ChestData { name = "kept out\u2063\u2063\u2063" };
         data.items[0] = new InventoryItemData { Item = new NormalItem(Rock), Amount = 15 };
         var meta = new byte[] { 7 };

@@ -20,6 +20,8 @@ namespace RecipeHider
         static Dictionary<string, bool> byHand = new Dictionary<string, bool>();
         // Placed on any farm, by name for stations: an old and a new anvil make the same things.
         static HashSet<int> placed = new HashSet<int>();
+        // One being made counts as had.
+        static HashSet<int> works = new HashSet<int>();
         static HashSet<string> stations = new HashSet<string>();
         static HashSet<int> asked = new HashSet<int>();
         static List<ToolRank> tools = new List<ToolRank>();
@@ -30,6 +32,7 @@ namespace RecipeHider
         {
             Recipes.Read("recipes.txt");
             Farm.Read("chests.txt");
+            Works.Start();
             Stock.Forget();
             crafts = Recipes.All.GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First());
             file = null;
@@ -41,14 +44,17 @@ namespace RecipeHider
         {
             Load();
             placed = Farm.Placed();
-            stations = new HashSet<string>(Recipes.Stations.Where(s => Has(s.Key)).Select(s => s.Value));
+            works = Works.Items();
+            stations = new HashSet<string>(Recipes.Stations.Where(s => Here(s.Key)).Select(s => s.Value));
             tools = Recipes.Tools.Where(t => Has(t.Key)).Select(t => t.Value).ToList();
             worn = Recipes.Gear.Where(g => Has(g.Key)).GroupBy(g => g.Value.Slot).ToDictionary(g => g.Key, g => g.Max(i => i.Value.Good));
             asked = new HashSet<int>(Player.Instance.QuestList.questLog.Values.Select(q => q.quest.questAsset).Where(q => q && q.itemRequirements != null)
                 .SelectMany(q => q.itemRequirements).Where(r => r != null && r.items2 != null).SelectMany(r => r.items2).Select(i => i.id));
         }
 
-        static bool Has(int id) { return placed.Contains(id) || Player.Instance.Inventory.GetAmount(id) > 0 || Stock.InChests(id).Count > 0; }
+        static bool Has(int id) { return works.Contains(id) || Here(id); }
+
+        static bool Here(int id) { return placed.Contains(id) || Player.Instance.Inventory.GetAmount(id) > 0 || Stock.InChests(id).Count > 0; }
 
         internal static bool IsTracked(string recipe) { return Player.Instance.QuestList.questLog.ContainsKey(Tracked + recipe); }
 
@@ -59,6 +65,13 @@ namespace RecipeHider
             return byHand.TryGetValue(recipe, out hand) ? hand : ByItself(recipe);
         }
 
+        // Whether having one can hide it, or others.
+        internal static bool HasRule(string recipe)
+        {
+            Craft craft;
+            return crafts.TryGetValue(recipe, out craft) && (craft.Kind == "station" || craft.Kind == "tool" || craft.Kind == "gear" || craft.Kind == "furniture");
+        }
+
         static bool ByItself(string recipe)
         {
             Craft craft;
@@ -66,8 +79,8 @@ namespace RecipeHider
             switch (craft.Kind)
             {
                 case "station":
-                    string name;
-                    return Plugin.Stations.Value && (Recipes.Stations.TryGetValue(craft.Output, out name) ? stations.Contains(name) : Has(craft.Output));
+                    string name, making;
+                    return Plugin.Stations.Value && (Recipes.Stations.TryGetValue(craft.Output, out name) ? stations.Contains(name) || works.Any(w => Recipes.Stations.TryGetValue(w, out making) && making == name) : Has(craft.Output));
                 case "tool": return Plugin.Tools.Value && (Has(craft.Output) || Beaten(craft.Output) && !LeadsOn(craft.Output));
                 case "gear": return Plugin.Gear.Value && (Has(craft.Output) || Beaten(craft.Output) && !LeadsOn(craft.Output));
                 case "furniture": return Plugin.Furniture.Value && Has(craft.Output);
