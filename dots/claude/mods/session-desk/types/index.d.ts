@@ -5,9 +5,22 @@ export type Status = 'active' | 'waiting' | 'parked' | 'finished'
 /** `filed` is the section the mod last put the session in, `declined` the one the person took it out of. */
 export type Desk = { status: Status; note: string; filed: string | null; declined: string | null; isLeaving: boolean }
 export type Keep = { until: number | null; pingedAt: number; span?: number; hold?: string }
+export type Issue = { number: number; title: string; labels: string[]; url: string }
+/** `typed` is what the search box starts from: fed `query` back, it could lose letters typed since. `open` is the one being read, its `text` null while it loads. */
+export type IssueView = {
+  repo: string | null
+  list: Issue[]
+  isLoading: boolean
+  error: string | null
+  query: string
+  typed: string
+  label: string
+  shown: number
+  open: (Issue & { text: string | null }) | null
+}
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-desk': { steps: Shaped<Step[]>; desk: Shaped<Desk>; keep: Shaped<Keep>; now: number; isPicking: boolean; isDoneShown: boolean }
+    'session-desk': { steps: Shaped<Step[]>; desk: Shaped<Desk>; keep: Shaped<Keep>; now: number; isPicking: boolean; isDoneShown: boolean; issues: IssueView }
   }
 }

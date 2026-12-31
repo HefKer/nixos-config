@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Desk, Keep, Step } from '../types'
 import { archiveSession, fileSession, isBuilt, isPinned, readBuild } from './desk'
+import { registerIssues } from './issues'
 import { applyFound, findSteps, isRebuild, sectionFor } from './steps'
 
 const PANE = 'session-desk'
@@ -215,10 +216,12 @@ const isApp = async ($: EngineInterface) => (await $.session.surfaces()).some(s 
 
 export const register: Register = on => {
   let message = ''
+  registerIssues(on)
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'keep', description: 'Keep the prompt cache warm: /keep 2h, or /keep off' })
     await $.command.register({ name: 'steps', description: 'Open steps panel; /steps <text> adds one' })
+    await $.command.register({ name: 'issues', description: "This repo's open issues; /issues <words> searches, /issues 12 opens one" })
     const { until } = await read($, keep)
     const at = await $.clock.now()
 

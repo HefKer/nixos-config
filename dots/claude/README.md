@@ -55,6 +55,11 @@ at the right end of the line under the message box.
   session 30 minutes after you leave it unless a background task runs in it, so
   this starts a `sleep` there and stops it at the end. The computer has to stay
   awake.
+- **`/issues`** opens the open issues of the session's repo in a panel, with
+  search, a label filter, each one's text and last comments, and **Ask**, which
+  starts a message about it. `/issues niri` searches, `/issues 12` opens one.
+  The tracker is the `backlog` project the folder is in
+  (`~/.config/backlog/projects.yaml`), else the git remote's repo.
 - **Style:** the button lists the output styles and switches this session
   through the app's own tool, from the next message on.
 
@@ -77,6 +82,10 @@ at the right end of the line under the message box.
   session with a step open for you moves to `Waiting on me`, a parked one to
   `Later`, through the desktop app's own tools; what you move by hand stays put.
   [`desk.ts`](mods/session-desk/hooks/desk.ts)
+- <a id="issues-panel"></a>**The repo's GitHub issues beside the chat.**
+  `/issues` lists, searches and shows them in a panel of the desktop app, from
+  a separate tracker repo if the project has one, and **Ask** hands one to
+  Claude. [`issues.tsx`](mods/session-desk/hooks/issues.tsx)
 - <a id="keep-cache"></a>**`/keep 2h`: the prompt cache survives lunch.** The
   hour-long cache is renewed by a one-word request on the session's own
   prefix five minutes before it expires, which costs a cache read in place of
