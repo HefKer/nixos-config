@@ -193,6 +193,8 @@ def kinds(item):
         found.append("Materials")
     if found:
         return found
+    if decoration(d) == "CraftingTable":
+        return ["Crafting tables"]
     if cls in ("WallpaperData", "FloorpaperData") or used == "TilePlaceable" or is_a(used, {"Placeable"}):
         return ["Furniture"]
     return ["Loot"] if cls == "ItemData" and used in (None, "UseItem") and d["category"] == 3 else []

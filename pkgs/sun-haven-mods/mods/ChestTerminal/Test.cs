@@ -969,7 +969,9 @@ static class Test
         Is(ChestTerminal.Plugin.KindLine(Ore), "Ores", "ore");
         Is(ChestTerminal.Plugin.KindLine(Soup), "Food", "soup");
         Is(ChestTerminal.Plugin.KindLine(13201), "Supplies", "animal food is no food");
-        Is(ChestTerminal.Plugin.KindLine(Table), "Furniture", "a table");
+        Is(ChestTerminal.Plugin.KindLine(Table), "Crafting tables", "a table to work at");
+        Is(ChestTerminal.Plugin.KindLine(10716), "Crafting tables", "a loom");
+        Is(ChestTerminal.Plugin.KindLine(800), "Furniture", "what only stands there");
         Is(ChestTerminal.Plugin.KindLine(Sword), "Tools", "the scythe is no weapon");
         Is(ChestTerminal.Plugin.KindLine(4000), "Weapons", "a sword");
         Is(ChestTerminal.Plugin.KindLine(22000), "Cosmetics", "clothes that only look good");
