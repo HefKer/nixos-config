@@ -207,6 +207,13 @@ file as it is now and to the commit that added it, which explains why.
   force 1080p ([`youtube-quality.js`](.config/qutebrowser/greasemonkey/youtube-quality.js))
   and skip sponsor segments
   ([`sponsorblock-lite.js`](.config/qutebrowser/greasemonkey/sponsorblock-lite.js)).
+- <a id="instagram"></a>**Instagram without ads, comments kept open on reels.**
+  [`instagram-no-ads.js`](.config/qutebrowser/greasemonkey/instagram-no-ads.js)
+  takes the ads out of the feed, reels and stories data before the page renders
+  it, so no empty slide is left to scroll past.
+  [`instagram-reel-comments.js`](.config/qutebrowser/greasemonkey/instagram-reel-comments.js)
+  opens the comments again on each reel, since Instagram closes them on every
+  scroll, and gives the focus back so `j` / `k` still move between reels.
 - <a id="twitch-ffz"></a>**FrankerFaceZ on Twitch, with auto-claim on.**
   [`twitch-ffz.js`](.config/qutebrowser/greasemonkey/twitch-ffz.js) loads FFZ
   without its injector's settings provider, which needs GM APIs qutebrowser
