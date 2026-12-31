@@ -54,7 +54,8 @@ ones, the issues button, and the reply style.
 - **`/keep 2h`** (`90m`, `off`, 8 hours at most) sends a one-word request
   shortly before the cache would expire, until the time is up. The app pauses a
   session 30 minutes after you leave it unless a background task runs in it, so
-  this starts a `sleep` there and stops it at the end. The computer has to stay
+  this starts a `sleep` there and stops it at the end. A cache already cold is
+  refused, with how long ago it went. The computer has to stay
   awake.
 - **`/warm`**, or a click on the cache time above the prompt, lists the day's
   sessions by how long their cache has left, with their size and a button that

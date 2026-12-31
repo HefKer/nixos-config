@@ -11,12 +11,13 @@ const usage = (read: number, written: number) => ({ input_tokens: 1, output_toke
 const PANE_PROPS = { title: 'Open steps', isFocused: false, bodyColumns: 40, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as const
 
 const world = (on: On, cache: { expiresAt: number; ttl: '5m' | '1h' }, read = 100) => {
-  const seen = { forks: 0, toasts: [] as string[], tools: [] as string[], styles: [] as unknown[], moves: [] as unknown[], archives: 0, group: null as { name: string } | null, isOnScreen: true, isBuilt: false }
+  const seen = { forks: 0, toasts: [] as string[], tools: [] as string[], styles: [] as unknown[], moves: [] as unknown[], archives: 0, group: null as { name: string } | null, isOnScreen: true, isBuilt: false, isRestarted: false, scan: '' }
   const clock = mock.clock(on)
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.surfaces', () => ({ value: ['desktop'] }))
-  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100 }, rateLimits: [], promptCache: { isWarm: true, ...cache } } }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 100 }, rateLimits: [], ...(seen.isRestarted ? {} : { promptCache: { isWarm: true, ...cache } }) } }))
+  on('session.id', () => ({ value: 's' }))
   on('config.list', () => ({ value: [{ key: 'outputStyle', label: 'Output style', kind: 'choice', value: 'default', options: ['default', 'Concise'], provider: { plugin: 'engine', tier: 'core' }, isLocked: false }] }) as never)
   on('tool.call', (_, e) => {
     seen.tools.push(e.tool === 'TaskStop' ? `TaskStop ${e.task_id}` : e.tool)
@@ -57,6 +58,9 @@ const world = (on: On, cache: { expiresAt: number; ttl: '5m' | '1h' }, read = 10
     return { value: undefined }
   })
   on('process.run', (_, e) => {
+    if (e.argv[0] === 'bash') {
+      return { value: { exitCode: 0, stdout: seen.scan, stderr: '' } } as never
+    }
     const isCheck = e.argv.length > 3
 
     return { value: { exitCode: isCheck && !seen.isBuilt ? 1 : 0, stdout: isCheck ? '' : '/nix/store/old\nabc123\n', stderr: '' } } as never
@@ -123,6 +127,31 @@ test('a 5 minute cache is refused', async ($, on) => {
   expect((await $.command.run({ command: 'keep', args: '', ...TYPED })).text).toMatch(/5 minutes only/)
   await clock.advance(10 * MINUTE)
   expect(seen.forks).toBe(0)
+})
+
+test('Keep says it is too late once the cache is cold, and that nothing is cached yet', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 60 * MINUTE, ttl: '1h' })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(100 * MINUTE)
+  expect((await $.command.run({ command: 'keep', args: '6h', ...TYPED })).text).toMatch(/Too late.*cold 40m ago/)
+  seen.isRestarted = true
+  expect((await $.command.run({ command: 'keep', args: '6h', ...TYPED })).text).toMatch(/nothing is cached here yet/)
+  expect(seen.tools).toEqual([])
+})
+
+test('after a restart the saved conversation says whether the cache is warm', async ($, on) => {
+  const { clock, seen } = world(on, { expiresAt: 0, ttl: '1h' })
+  seen.isRestarted = true
+  seen.scan = [
+    JSON.stringify({ app: 'local_s', id: 's', title: 'This', isArchived: false }),
+    JSON.stringify({ id: 's', title: null, from: 'claude-desktop', cwd: '/', at: new Date(0).toISOString(), isShort: false, tokens: 1 }),
+  ].join('\n')
+  await clock.advance(20 * MINUTE)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(1)
+  expect((await $.command.run({ command: 'keep', args: '2h', ...TYPED })).text).toMatch(/kept warm for 2h/)
+  await clock.advance(39 * MINUTE)
+  expect(seen.forks).toBe(1)
 })
 
 test('a step is ticked off in the panel, and brought back', async ($, on) => {

@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Desk, Keep, Step } from '../types'
 import { archiveSession, fileSession, isBuilt, isPinned, readBuild } from './desk'
 import { openIssues, registerIssues } from './issues'
-import { openWarm, refreshWarm, registerWarm, shareKeep, showSpan } from './warm'
+import { openWarm, readOwnEnd, refreshWarm, registerWarm, shareKeep, showSpan } from './warm'
 import { applyFound, findSteps, isRebuild, sectionFor } from './steps'
 
 const PANE = 'session-desk'
@@ -20,6 +20,8 @@ const desk = atom({ plugin: 'session-desk', key: 'desk' } as const, { status: 'a
 const keep = atom({ plugin: 'session-desk', key: 'keep' } as const, { until: null, pingedAt: 0 } as Keep, { shape: 'keep-1' })
 // Moves once a minute, so what shows a time left is drawn again.
 const now = atom({ plugin: 'session-desk', key: 'now' } as const, 0)
+// When the cache ends by the saved conversation, until a reply tells.
+const savedEnd = atom({ plugin: 'session-desk', key: 'savedEnd' } as const, null as number | null)
 const isPicking = atom({ plugin: 'session-desk', key: 'isPicking' } as const, false)
 const isDoneShown = atom({ plugin: 'session-desk', key: 'isDoneShown' } as const, false)
 
@@ -35,7 +37,9 @@ const expiry = async ($: EngineInterface) => {
   const cache = (await $.session.usage()).promptCache
   const { pingedAt } = await read($, keep)
 
-  return cache?.expiresAt === undefined ? null : Math.max(cache.expiresAt, pingedAt === 0 ? 0 : pingedAt + HOUR)
+  const ends = cache?.expiresAt ?? (await read($, savedEnd))
+
+  return ends === null ? null : Math.max(ends, pingedAt === 0 ? 0 : pingedAt + HOUR)
 }
 
 // The app pauses a session left for 30 minutes, unless a background task runs in it: a sleep is the lightest one.
@@ -102,8 +106,18 @@ const start = async ($: EngineInterface, span: number): Promise<string> => {
   if (cache?.ttl === '5m') {
     return 'This session caches for 5 minutes only, so keeping it warm would cost more than it saves.'
   }
+  const at = await $.clock.now()
+  const ends = await expiry($)
+
+  if (ends === null) {
+    return 'Keep not turned on: nothing is cached here yet. Turn it on after the next reply.'
+  }
+
+  if (ends <= at) {
+    return `Too late to keep: the cache went cold ${showSpan(at - ends)} ago. Your next message warms it again, then turn Keep on.`
+  }
   const kept = Math.min(span, LONGEST)
-  const until = (await $.clock.now()) + kept
+  const until = at + kept
   await update($, keep, k => ({ ...k, until, span: kept }), { lasts: 'transcript' })
   await shareKeep($, { until, pingedAt: (await read($, keep)).pingedAt })
 
@@ -234,9 +248,23 @@ export const register: Register = on => {
     const at = await $.clock.now()
 
     // The process is new, so the task that held the last one open is gone.
-    if (until !== null && until > at) {
-      $.clock.after(0, () => holdOpen($, until - at))
-    }
+    $.clock.after(0, async () => {
+      if ((await $.session.usage()).promptCache?.expiresAt === undefined) {
+        const end = await readOwnEnd($)
+        await update($, savedEnd, () => end)
+      }
+
+      if (until === null || until <= at) {
+        return
+      }
+      const ends = await expiry($)
+
+      if (ends !== null && ends > at) {
+        await holdOpen($, until - at)
+      } else {
+        await stop($, 'Keep is off: the cache went cold while this session was closed.')
+      }
+    })
     $.clock.every(MINUTE, async () => {
       const at = await $.clock.now()
       await update($, now, () => at)

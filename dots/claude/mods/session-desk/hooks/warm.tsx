@@ -105,6 +105,20 @@ async function load($: EngineInterface): Promise<void> {
   }
 }
 
+/** When this session's cache ends by its saved conversation, for a restarted one: the engine knows nothing before the first reply. */
+export async function readOwnEnd($: EngineInterface): Promise<number | null> {
+  try {
+    const { stdout } = await $.process.run(['bash', '-c', SCAN])
+    const self = await $.session.id()
+
+    return joinSessions(stdout, {}, await $.clock.now()).find(one => one.id === self)?.ends ?? null
+  } catch (error) {
+    $.ui.log(`cache end not read: ${String(error)}`)
+
+    return null
+  }
+}
+
 export async function openWarm($: EngineInterface): Promise<void> {
   await $.ui.open({ id: PANE, title: 'Warm sessions' })
   $.clock.after(0, () => load($))

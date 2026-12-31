@@ -26,6 +26,6 @@ export type WarmView = { list: WarmSession[]; isLoading: boolean; error: string 
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-desk': { steps: Shaped<Step[]>; desk: Shaped<Desk>; keep: Shaped<Keep>; now: number; isPicking: boolean; isDoneShown: boolean; issues: IssueView; warm: WarmView }
+    'session-desk': { steps: Shaped<Step[]>; desk: Shaped<Desk>; keep: Shaped<Keep>; now: number; isPicking: boolean; isDoneShown: boolean; issues: IssueView; warm: WarmView; savedEnd: number | null }
   }
 }
