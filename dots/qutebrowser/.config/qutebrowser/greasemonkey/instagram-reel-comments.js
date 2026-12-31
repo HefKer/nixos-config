@@ -2,7 +2,7 @@
 // @name         instagram-reel-comments
 // @namespace    https://github.com/hefker/dots
 // @version      1.0.0
-// @description  Keep the comments open while scrolling Instagram's reels.
+// @description  Keep the comments open while scrolling Instagram's reels, and the first reel playing.
 // @match        *://www.instagram.com/*
 // @run-at       document-idle
 // @grant        none
@@ -20,7 +20,13 @@
   const RETRY_MS = 1500;
   const MAX_TRIES = 3;
 
+  const START_MS = 10000;
+  const INPUT_MS = 1000;
+
   let scroller = null;
+  let startedAt = 0;
+  let resumed = false;
+  let lastInput = 0;
   let reel = null;
   let opened = false;
   let tries = 0;
@@ -31,6 +37,10 @@
     scroller = null;
     let el = document.querySelector('main video');
     while (el && !getComputedStyle(el).scrollSnapType.startsWith('y')) el = el.parentElement;
+    if (el) {
+      startedAt = Date.now();
+      resumed = false;
+    }
     return (scroller = el);
   }
 
@@ -54,7 +64,10 @@
     const el = document.activeElement;
     if (!el || !el.closest('[role="dialog"]') || el.matches('input, textarea, [contenteditable]')) return;
     const button = commentButton(slide);
-    if (button) button.focus({ preventScroll: true });
+    if (!button) return;
+    button.style.outline = 'none';
+    button.addEventListener('blur', () => { button.style.outline = ''; }, { once: true });
+    button.focus({ preventScroll: true });
   }
 
   const commentsOpen = () => !!document.querySelector('[role="dialog"] svg[aria-label="Close"]');
@@ -86,5 +99,25 @@
     button.click();
   }
 
+  // Seconds after the first reel starts, Instagram inserts the next batch, takes the reel for
+  // off-screen while the list shifts, pauses it and never resumes it. Undone once, and only when
+  // no input could have meant the pause.
+  function resumeFirst(event) {
+    const video = event.target;
+    if (resumed || Date.now() - startedAt > START_MS || Date.now() - lastInput < INPUT_MS) return;
+    setTimeout(() => {
+      if (resumed || !video.paused || video.ended || document.hidden || !document.hasFocus()) return;
+      if (!location.pathname.startsWith('/reels/') || !scroller || !scroller.isConnected) return;
+      const current = settledReel(scroller);
+      if (!current || !current.contains(video)) return;
+      resumed = true;
+      video.play().catch(() => {});
+    }, 300);
+  }
+
+  for (const type of ['pointerdown', 'keydown', 'wheel']) {
+    document.addEventListener(type, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  }
+  document.addEventListener('pause', resumeFirst, true);
   setInterval(tick, TICK_MS);
 })();
