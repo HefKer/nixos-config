@@ -139,7 +139,7 @@ in
               "playback.props" = {
                 "node.name" = "soundboard-pass.out";
                 "node.passive" = true;
-                # voxtype-call-mute mutes this stream while dictating, and the bar's micStatus widget shows its mute; unsaved by WirePlumber, a mute left by a crash ends with the session.
+                # voxtype-call-mute mutes this stream while dictating, and the micStatus plugin toasts its mute; unsaved by WirePlumber, a mute left by a crash ends with the session.
                 "state.restore-props" = false;
                 "audio.rate" = 48000;
                 "target.object" = "soundboard-in";

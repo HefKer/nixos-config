@@ -581,8 +581,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   updates in place instead of letting it expire, and dismisses it on any other
   state, so stop, cancel and the duration cap all clear it. Each re-post checks
   the default source, so muting mid-take turns it into `Recording: MIC MUTED`
-  within a second; the `Mod+'` wrapper `voxtype-dictate` refuses to start a
-  take at all while the mic is muted, so no silent take gets recorded.
+  within a second, and says when [calls can't hear you](#voxtype-call-mute);
+  the `Mod+'` wrapper `voxtype-dictate` refuses to start a take at all while the
+  mic is muted, so no silent take gets recorded.
   [`pkgs/voxtype-toast/`](pkgs/voxtype-toast/),
   [`pkgs/voxtype-dictate/`](pkgs/voxtype-dictate/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix)
@@ -663,11 +664,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   user service follows `voxtype status --follow`, and `pw-dump --monitor` for
   Claude's capture stream, and mutes that filter chain's output stream from
   recording until voxtype is idle again or 0.5 s after Claude lets go of the
-  mic, so soundboard sounds still reach the call. The bar shows "Calls can't
-  hear you" while PipeWire reports that stream muted. Following state rather
-  than voxtype's hooks covers every ending: typed, cancelled, no speech, errors,
-  a model that fails to load, and the daemon stopping or crashing. It unmutes only a mute it made, gives up after
-  660 s if a recorder hangs, and the stream's mute isn't saved by WirePlumber,
+  mic, so soundboard sounds still reach the call. A toast says "Calls can't
+  hear you" for as long as PipeWire reports that stream muted. Following state
+  rather than voxtype's hooks covers every ending: typed, cancelled, no speech,
+  errors, a model that fails to load, and the daemon stopping or crashing. It
+  unmutes only a mute it made, gives up after 660 s if a recorder hangs, and the stream's mute isn't saved by WirePlumber,
   so a crash can't leave it muted past the session.
   [`pkgs/voxtype-call-mute/`](pkgs/voxtype-call-mute/),
   [`modules/roles/workstation/dictation.nix`](modules/roles/workstation/dictation.nix),
