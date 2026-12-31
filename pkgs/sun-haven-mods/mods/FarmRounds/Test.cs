@@ -229,9 +229,9 @@ static class Test
         Start();
         Is(FarmRounds.Plugin.Jobs(), null, "not counted yet");
         ItemInfoDatabase.Instance.allItemSellInfos[Oak] = new ItemSellInfo { name = "Oak", decorationType = DecorationType.Trees };
+        Put(1, Oak, new TreeSaveData { stage = 7 });
         Put(1, Oak, new TreeSaveData { stage = 6 });
-        Put(1, Oak, new TreeSaveData { stage = 5 });
-        Put(1, Oak, new TreeSaveData { stage = 6, fallen = true });
+        Put(1, Oak, new TreeSaveData { stage = 7, fallen = true });
         Pass();
         Is(string.Join("|", FarmRounds.Plugin.Jobs().Single()), "Sun Haven: full-grown trees|1 full-grown tree|Sun Haven|2PlayerFarm|1|7.071068|701|Tree", "a tree to fell");
         Is(Shown(), null, "but it can wait, so not on the card");
@@ -254,7 +254,7 @@ static class Test
         Put(1, Wheat, null, FarmingTileInfo.Hoed);
         Put(2, Wheat, Planted(6));
         ItemInfoDatabase.Instance.allItemSellInfos[701] = new ItemSellInfo { name = "Oak", decorationType = DecorationType.Trees };
-        Put(1, 701, new TreeSaveData { stage = 6 });
+        Put(1, 701, new TreeSaveData { stage = 7 });
         Is(FarmRounds.Plugin.FarmsToDo(), null, "not counted yet");
         Pass();
         Is(string.Join("|", FarmRounds.Plugin.FarmsToDo().Select(f => string.Join(";", f)).ToArray()), "Sun Haven;1 ripe crop, 2 dry crops;", "farms with several things, without the trees");

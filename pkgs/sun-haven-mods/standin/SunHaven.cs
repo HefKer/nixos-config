@@ -547,7 +547,7 @@ namespace Wish
     {
         public TreeSaveData data = new TreeSaveData();
         public bool Dying { get; set; }
-        protected bool FullyGrown { get { return data.stage == 6; } }
+        protected bool FullyGrown { get { return data.stage == 7; } }
     }
 
     public class Rock : Decoration

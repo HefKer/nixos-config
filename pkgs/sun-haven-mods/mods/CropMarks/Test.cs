@@ -135,7 +135,7 @@ static class Test
         var axe = new Axe();
         var tree = Stand(new Wish.Tree(), 14);
         Is(With(axe) + Under(tree), "plainplain", "a young tree");
-        tree.data.stage = 6;
+        tree.data.stage = 7;
         Is(With(axe) + Under(tree), "plainmarked", "grown, and no crop");
         Is(tree.transform.Find(CropMarks.Plugin.MarkName).GetComponent<SpriteRenderer>().sprite == CropMarks.Ground.Gold, false, "wider than the trunk");
         tree.data.fallen = true;
@@ -150,7 +150,7 @@ static class Test
         Is(Under(tree), "plain", "another tool");
         Field("[Trees]\nMark grown ones = false\n");
         tree = Stand(new Wish.Tree(), 14);
-        tree.data.stage = 6;
+        tree.data.stage = 7;
         With(axe);
         Is(Under(tree), "plain", "turned off");
     }

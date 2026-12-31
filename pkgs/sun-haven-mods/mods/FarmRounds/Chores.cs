@@ -37,7 +37,8 @@ namespace FarmRounds
     // Read from the save, which the game keeps up to date for the area around the player too.
     static class Chores
     {
-        const int BeeBox = 9360, FullGrown = 6;
+        // The last stage of a tree, one past its six pictures of growing.
+        const int BeeBox = 9360, FullGrown = 7;
         // Things looked at in one go.
         const int AtOnce = 250;
 
