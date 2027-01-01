@@ -181,6 +181,7 @@ namespace UnityEngine
     }
 
     public class Behaviour : Component { public bool enabled { get; set; } = true; }
+    public class AudioClip : Object { }
     public class MonoBehaviour : Behaviour { }
     public struct LayerMask
     {

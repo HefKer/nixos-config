@@ -395,6 +395,7 @@ namespace Wish
         public bool repeatable;
         public List<SerializedItemDataAmount> removeItemsOnComplete2 = new List<SerializedItemDataAmount>();
         public int daysToDo;
+        public List<SerializedItemDataAmount> choiceRewards2 = new List<SerializedItemDataAmount>(), guaranteeRewards2 = new List<SerializedItemDataAmount>();
         public bool hidden;
         public string questName = "";
         public string npcToTurnInTo = "Kitty";
@@ -915,7 +916,12 @@ namespace Wish
     public class ItemCraftInfo { public virtual float craftTime { get; set; } public virtual Item item { get; set; } public virtual int amount { get; set; } public virtual IList<ItemAmount> input { get; set; } }
     public class RecipeList : ScriptableObject { public List<Recipe> craftingRecipes = new List<Recipe>(); }
     public class CraftingTableData { public virtual float timeStart { get; set; } public virtual IList<ItemCraftInfo> items { get; set; } = new List<ItemCraftInfo>(); public virtual IList<ItemAmount> completeItems { get; set; } = new List<ItemAmount>(); }
-    public class Prefabs : SingletonBehaviour<Prefabs> { public ItemIcon ItemIcon = new ItemIcon(); }
+    public class Prefabs : SingletonBehaviour<Prefabs> { public ItemIcon ItemIcon = new ItemIcon(); public AudioClip questCompleteSound; }
+    public class AudioManager : MonoBehaviour
+    {
+        public static AudioManager Instance;
+        public void PlayAudio(AudioClip clip, float volume = 0.25f, float delay = 0f, float pitchMin = 1f, float pitchMax = 1f, bool immediately = false) { }
+    }
 
     public class Pickup : MonoBehaviour
     {
@@ -1650,6 +1656,7 @@ namespace Wish
 
     public class Profession
     {
+        public int level { get; set; }
         public Dictionary<string, int> nodes = new Dictionary<string, int>();
         public bool GetNode(string node, bool checkMultiplayer = true) { return nodes.ContainsKey(node); }
         public int GetNodeAmount(string node, int maxNodePoints = 3, bool checkMultiplayer = true) { int n; return nodes.TryGetValue(node, out n) ? n : 0; }
@@ -1658,6 +1665,7 @@ namespace Wish
     public class CharacterData
     {
         public virtual string characterName { get; set; }
+        public Dictionary<ProfessionType, Profession> Professions { get; } = new Dictionary<ProfessionType, Profession>();
         public Dictionary<string, Dictionary<string, byte[]>> QuestData { get; } = new Dictionary<string, Dictionary<string, byte[]>>();
         public Dictionary<int, int> FoodStats { get; set; } = new Dictionary<int, int>();
         public Dictionary<short, EncylopediaData> Encylopdeia { get; } = new Dictionary<short, EncylopediaData>();
@@ -1718,6 +1726,11 @@ namespace Wish
         {
             return done && questAsset.itemRequirements.TrueForAll(r => r.CheckForCompletion(this, null))
                 && questAsset.questProgressRequirements.TrueForAll(r => r.CheckForCompletion(this, null));
+        }
+        public void CompleteQuest(Player player, UnityAction onAccept)
+        {
+            QuestRewards.Instance.SetRewards(questAsset.choiceRewards2, questAsset.guaranteeRewards2, onAccept);
+            QuestRewards.Instance.EnableRewardsPopup();
         }
         public float GetProgress(string progressCheck) { byte[] v; return progress.TryGetValue(progressCheck, out v) ? System.BitConverter.ToSingle(v, 0) : 0f; }
         // Like the game, breaks on a quest the save doesn't hold.
@@ -1860,6 +1873,23 @@ namespace Wish
     public class QuestRewards : SingletonBehaviour<QuestRewards>
     {
         public bool AcceptingRewards;
+        private List<SerializedItemDataAmount> questChoiceRewards, questGuaranteedRewards;
+        private UnityAction onAcceptRewards;
+        public bool open;
+        public List<string> given = new List<string>();
+        public void SetRewards(List<SerializedItemDataAmount> questChoiceRewards, List<SerializedItemDataAmount> questGuaranteedRewards, UnityAction onAccept)
+        {
+            this.questChoiceRewards = questChoiceRewards;
+            this.questGuaranteedRewards = questGuaranteedRewards;
+            onAcceptRewards = onAccept;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void EnableRewardsPopup() { open = questChoiceRewards != null; }
+        public void AcceptRewards()
+        {
+            foreach (var reward in questGuaranteedRewards) given.Add(reward.id + "x" + reward.amount);
+            if (onAcceptRewards != null) onAcceptRewards();
+        }
     }
 
     public interface IExternalUIHandler { }

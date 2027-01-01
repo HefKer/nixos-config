@@ -498,6 +498,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # A quest's choice of rewards is made for you, unless it is a matter of taste.
+    reward-picker = {
+      own = "RewardPicker";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Forage is picked up as you pass, without a key or a stop.
     walk-by-foraging = {
       own = "WalkByForaging";

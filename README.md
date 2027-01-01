@@ -920,6 +920,11 @@ together](#how-it-fits-together) for what that means when you copy one.
   quests. Quests that end in a cutscene or at a place, and the main story, get no button.
   [`pkgs/sun-haven-mods/mods/HandInAnywhere/`](pkgs/sun-haven-mods/mods/HandInAnywhere/)
 
+- <a id="sun-haven-reward-picker"></a>**A Sun Haven mod that picks your quest rewards.** Where a quest lets
+  you choose, it takes what a quest, the museum, better gear or a new dish needs, else a lasting bonus, else experience for
+  your lowest skill, else money, and says what it picked over what. Gear, pets and cosmetics still open the window:
+  [`pkgs/sun-haven-mods/mods/RewardPicker/`](pkgs/sun-haven-mods/mods/RewardPicker/)
+
 - <a id="sun-haven-quest-guide"></a>**A Sun Haven mod that leads you to a quest's NPC, shop or
   place.** A "Guide me" button in the quest log puts an arrow on screen, through doors and areas:
   first to what the quest wants, whichever of it is the shortest walk away, then to the NPC, wherever they are right now. For things no shop
