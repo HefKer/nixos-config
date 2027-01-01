@@ -257,6 +257,7 @@ namespace CraftingBook
             foreach (var job in jobs) Row(job);
             var ideas = Suggest.All();
             if (ideas.Count > 0) sheet.Bar("Stations with time to spare could make (" + ideas.Count + ")");
+            if (ideas.Count > 1) sheet.All("Make all of it", Plugin.MakeIdeas);
             foreach (var idea in ideas) Row(idea.Craft, idea.Times);
         }
 

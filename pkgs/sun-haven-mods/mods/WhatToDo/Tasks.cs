@@ -54,7 +54,7 @@ namespace WhatToDo
         static Func<string[]> earnings;
         static Action<string, int> makeIdea;
         static Func<string[]> finished;
-        static Action takeFinished;
+        static Action takeFinished, makeIdeas;
         static Action<string, string, Dictionary<int, int>, string, string, float, float> trackRecipe;
         static Action<string, string, string, string, string, string, float, float, Dictionary<int, int>> put;
 
@@ -85,6 +85,7 @@ namespace WhatToDo
             startGifts = Others.Find<Func<bool>>("GiftNotes.Plugin", "StartRound");
             ideas = Others.Find<Func<List<string[]>>>("CraftingBook.Plugin", "Ideas");
             makeIdea = Others.Find<Action<string, int>>("CraftingBook.Plugin", "MakeIdea");
+            makeIdeas = Others.Find<Action>("CraftingBook.Plugin", "MakeIdeas");
             earnings = Others.Find<Func<string[]>>("ChestTerminal.Plugin", "Earnings");
             broken = Others.Find<Func<List<string[]>>>("TrackAnything.Plugin", "Broken");
             toggleRepair = Others.Find<Action<string>>("TrackAnything.Plugin", "ToggleRepair");
@@ -372,6 +373,9 @@ namespace WhatToDo
                 all.Add(task);
             }
         }
+
+        // Everything the stations could be making at once, null without the mod that does it.
+        internal static Action MakeAll { get { return makeIdeas; } }
 
         static void Stations(List<Task> all)
         {

@@ -260,7 +260,7 @@ for ref, at in sorted(stations.items(), key=lambda s: (by_ref[s[0]][1]["m_Name"]
     tokens = [f"{mark}{by_ref[t][1].get('progressID') or by_ref[t][1]['m_Name']}" for mark, field in (("c", "characterProgressTokens"), ("w", "worldProgressTokens"), ("q", "questProgressTokens")) for t in r[field] if t]
     makes = r["output2"]
     needs = ",".join(f"{'mana' if i['name'] == 'Mana' else 'health' if i['name'] == 'Health' else i['id']}:{i['amount']}" for i in r["input2"])
-    lines.append("\t".join(("recipe", r["m_Name"].strip(), str(makes["id"]), str(makes["amount"]), kind(makes["id"]), needs, ",".join(tokens), ",".join(map(str, at)), f"{r['recipeType']}{'f' if r['isFood'] else ''}")))
+    lines.append("\t".join(("recipe", r["m_Name"].strip(), str(makes["id"]), str(makes["amount"]), kind(makes["id"]), needs, ",".join(tokens), ",".join(map(str, at)), f"{r['recipeType']}{'f' if r['isFood'] else ''}", f"{r['hoursToCraft']:g}")))
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "recipes.txt"), "w") as out:
     out.write("# Made by make-recipes from the game's files.\n" + "\n".join(lines) + "\n")
 print(collections.Counter(l.split("\t")[0] for l in lines), collections.Counter(l.split("\t")[4] for l in lines if l.startswith("recipe")))

@@ -13,7 +13,7 @@ static class Test
     {
         plugin = Launch<Replant.Plugin>(Replant.Plugin.Id, settings);
         NotificationStack.Instance = new NotificationStack();
-        Player.Instance = new Player();
+        Player.Instance = new Player { QuestList = new QuestList() };
         Player.Instance.Inventory.SetSlots(new SlotItemData(new NormalItem(Wheat), seeds, 0, new Slot()), new SlotItemData(new NormalItem(Slow), 9, 1, new Slot()));
         Prefabs.Instance = new Prefabs();
         GameManager.Instance = new GameManager();
@@ -83,6 +83,104 @@ static class Test
         GameSave.Coins = 50;
         Cut(Grown(1));
         Is(Planted + " " + GameSave.Coins, "0 50", "turned off");
+    }
+
+    const int WheatCrop = 11000, TomatoSeeds = 12003, Tomato = 11003, TeaSeeds = 12048, Leaves = 11048, Tea = 3914, Brewer = 10738, MelonSeeds = 12057, Melon = 11057;
+
+    static void Market()
+    {
+        Field(9);
+        SceneSettingsManager.Instance.sceneDictionary[1] = new SceneSettings { sceneName = "2PlayerFarm" };
+        System.Action<int, string, float> sells = (id, name, price) => ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = name, sellPrice = price, stackSize = 99 };
+        sells(Wheat, "Wheat Seeds", 10f);
+        sells(WheatCrop, "Wheat", 30f);
+        sells(TomatoSeeds, "Tomato Seeds", 10f);
+        sells(Tomato, "Tomato", 20f);
+        sells(MelonSeeds, "Melon Seeds", 10f);
+        sells(Melon, "Melon", 90f);
+        foreach (var seed in new[] { TomatoSeeds, MelonSeeds })
+        {
+            ItemInfoDatabase.Instance.cropInfos[seed] = new CropInfo { cropStages = new[] { 0, 2, 4 }, seasons = new List<Season> { Season.Spring } };
+            PSS.Database.items[seed] = new SeedData { id = seed };
+            Sells("FarmingStore_SpringTable", new ShopItemInfo2 { id = seed, price = 10 });
+        }
+        GameSave.Coins = 1000;
+    }
+
+    static string Grew { get { return string.Join(",", GameManager.Instance.placed.GroupBy(p => p.id).Select(g => g.Key + "x" + g.Count()).ToArray()); } }
+
+    static void Asks(int item, int amount, int days = 0)
+    {
+        var asset = new QuestAsset { daysToDo = days };
+        asset.itemRequirements.Add(new ItemCollectionQuestRequirement());
+        asset.itemRequirements[0].items2.Add(new SerializedItemDataAmount { id = item, amount = amount });
+        Player.Instance.QuestList.Add("Order " + item, new Quest { questAsset = asset });
+    }
+
+    static void Needed()
+    {
+        Market();
+        plugin.Config.Bind("Harvest", "Then plant what earns most", true).Value = false;
+        Asks(Tomato, 3);
+        Player.Instance.Inventory.held[Tomato] = 1;
+        Cut(Grown(1), Grown(2), Grown(3));
+        Is(Grew, TomatoSeeds + "x2," + Wheat + "x1", "what the quest still lacks, then the same");
+        Cut(Grown(4));
+        Is(Grew, TomatoSeeds + "x2," + Wheat + "x2", "what grows already counts");
+        Wait(2.1f);
+        Is(Said, "Bought to replant, 20 gold: Tomato Seeds|Planted for a quest: Tomato Seeds", "told");
+        Market();
+        plugin.Config.Bind("Harvest", "Then plant what earns most", true).Value = false;
+        Asks(Tomato, 3, 3);
+        Cut(Grown(1));
+        Is(Grew, Wheat + "x1", "not for a quest that is over by then");
+        Market();
+        plugin.Config.Bind("Harvest", "Then plant what earns most", true).Value = false;
+        Asks(Tomato, 3);
+        ItemInfoDatabase.Instance.cropInfos[Wheat].isFlower = true;
+        Cut(Grown(1));
+        Is(Grew, Wheat + "x1", "flowers stay");
+    }
+
+    static void Earning()
+    {
+        Market();
+        Cut(Grown(1), Grown(2));
+        Is(Grew, MelonSeeds + "x2", "what earns most");
+        Wait(2.1f);
+        Is(Said, "Bought to replant, 20 gold: Melon Seeds|Planted to sell: Melon Seeds", "told");
+        Market();
+        GameSave.Coins = 10;
+        Cut(Grown(1), Grown(2));
+        Is(Grew, Wheat + "x1," + MelonSeeds + "x1", "the same where the money ends");
+        Market();
+        ItemInfoDatabase.Instance.cropInfos[MelonSeeds].farmType = FarmType.Nelvari;
+        Cut(Grown(1));
+        Is(Grew, Wheat + "x1", "what doesn't grow on this farm");
+        Market();
+        SaleManager.Instance.merchantTables.Clear();
+        Sells("Elsewhere", new ShopItemInfo2 { id = MelonSeeds, price = 10 });
+        Cut(Grown(1));
+        Is(Grew, Wheat + "x1", "nothing the player has never seen");
+        GameSave.Instance.CurrentSave.characterData.Encylopdeia[(short)Melon] = null;
+        Cut(Grown(2));
+        Is(Grew, Wheat + "x1," + MelonSeeds + "x1", "until they have");
+        Market();
+        ItemInfoDatabase.Instance.allItemSellInfos[TeaSeeds] = new ItemSellInfo { name = "Tea Leaf Seeds", sellPrice = 10f, stackSize = 99 };
+        ItemInfoDatabase.Instance.allItemSellInfos[Leaves] = new ItemSellInfo { name = "Tea Leaves", sellPrice = 15f, stackSize = 99 };
+        ItemInfoDatabase.Instance.allItemSellInfos[Tea] = new ItemSellInfo { name = "Tea", sellPrice = 800f, stackSize = 99 };
+        ItemInfoDatabase.Instance.cropInfos[TeaSeeds] = new CropInfo { cropStages = new[] { 0, 2, 4 }, seasons = new List<Season> { Season.Spring } };
+        PSS.Database.items[TeaSeeds] = new SeedData { id = TeaSeeds };
+        Sells("FarmingStore_SpringTable", new ShopItemInfo2 { id = TeaSeeds, price = 10 });
+        Cut(Grown(1));
+        Is(Grew, MelonSeeds + "x1", "no station to brew it");
+        var area = GameSave.Instance.CurrentWorld.Decorations[1];
+        area[new DecorationKey { X = 1 }] = new DecorationPositionData { id = Brewer };
+        for (var x = 2; x < 8; x++) Cut(Grown(x));
+        // Four days of brewing are two teas, of four leaves each, two a plant.
+        Is(Grew, MelonSeeds + "x3," + TeaSeeds + "x4", "as much as the station gets done while it grows");
+        Wait(2.1f);
+        Is(Said.Contains("Planted to sell as Tea: Tea Leaf Seeds"), true, "told as what: " + Said);
     }
 
     static Crop Grown(int x, bool wet = true, int seed = Wheat)
@@ -202,6 +300,8 @@ static class Test
         Refusing();
         Leaving();
         Buying();
+        Needed();
+        Earning();
         return Done();
     }
 }

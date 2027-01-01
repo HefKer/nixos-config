@@ -23,6 +23,7 @@ namespace QuestOverview
         const string Overview = "the quest list's overview";
         const string Growing = "days a crop takes";
         const string Sorting = "sorting the quests";
+        const string Idle = "hiding quests that only need waiting";
         // With this many days left or fewer, a quest goes before the main story.
         const int Soon = 3;
         // Track Anything's repairs and recipes.
@@ -30,7 +31,7 @@ namespace QuestOverview
         static readonly Color green = new Color(0x92 / 255f, 1f, 0x86 / 255f);
 
         static Parts parts;
-        static ConfigEntry<bool> sort;
+        static ConfigEntry<bool> sort, hide;
         // The list's own colours, from a quest not yet painted.
         static Color nameColor, countColor;
 
@@ -44,12 +45,18 @@ namespace QuestOverview
             parts.Start(Sorting, () => new Harmony(Id).Patch(
                 Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "SetSiblingIndexesForQuestsPanel")),
                 prefix: Parts.Patch(typeof(Plugin), "BeforePlacing")));
+            hide = Config.Bind("Quests", "Hide what only needs waiting", true, "A quest leaves the side of the screen while all it still wants is growing or being made, and is back once there is something to do. The quest list keeps it.");
+            parts.Start(Idle, () =>
+            {
+                Waiting.Start();
+                new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "SetSiblingIndexesForQuestsPanel")), prefix: Parts.Patch(typeof(Plugin), "BeforeCards"));
+            });
             parts.Start(Growing, () =>
             {
                 Crops.Start();
                 new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(ItemCollectionQuestRequirement), "CheckForCompletion")), postfix: Parts.Patch(typeof(Plugin), "AfterItems"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Overview) + ", " + parts.State(Growing) + ", " + parts.State(Sorting, sort.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Overview) + ", " + parts.State(Growing) + ", " + parts.State(Sorting, sort.Value) + ", " + parts.State(Idle, hide.Value));
         }
 
         void Update() { parts.Tell(); }
@@ -76,6 +83,14 @@ namespace QuestOverview
             if (parts.Off(Sorting) || !sort.Value) return;
             try { Sort(__instance.quests); }
             catch (Exception e) { parts.TurnOff(Sorting, e); }
+        }
+
+        // The side of the screen is laid out from the cards in sight right after.
+        static void BeforeCards(QuestList __instance)
+        {
+            if (parts.Off(Idle) || !Player.Instance) return;
+            try { Waiting.Hide(__instance, hide.Value); }
+            catch (Exception e) { parts.TurnOff(Idle, e); }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

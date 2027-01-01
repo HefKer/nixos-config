@@ -53,6 +53,7 @@ namespace CraftingBook
         internal static List<string[]> ideas = new List<string[]>();
         public static List<string[]> Ideas() { return ideas; }
         public static void MakeIdea(string recipe, int times) { opened = recipe + " x" + times; }
+        public static void MakeIdeas() { opened = "all of it"; }
         internal static string[] finished;
         public static string[] Finished() { return finished; }
         public static void TakeFinished() { opened = "taken"; finished = null; }
@@ -410,6 +411,10 @@ static class Test
         Is(Said.StartsWith("- Idle stations (1)\nMake 1,200 Mithril Bar: Goes into Mithril Pickaxe. [Make]\n- Money"), true, "what a station could make: " + Said);
         Press("Make 1,200", "Do");
         Is(CraftingBook.Plugin.opened, "Recipe 1203 x600", "started from here");
+        CraftingBook.Plugin.ideas.Add(new[] { "Recipe 1103", Ore.ToString(), "1", "1", "Why not." });
+        Later(5f);
+        Window.GetComponentsInChildren<Transform>(true).First(t => t.gameObject.name == "MakeAll").GetComponent<Button>().onClick.Invoke();
+        Is(CraftingBook.Plugin.opened, "all of it", "or all with one click");
     }
 
     static void GoingRound()

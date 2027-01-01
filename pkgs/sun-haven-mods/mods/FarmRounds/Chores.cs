@@ -44,8 +44,8 @@ namespace FarmRounds
         // Things looked at in one go.
         const int AtOnce = 250;
 
-        // Fills `jobs`, and by crop how many are in the ground and the days until the first is ripe. Stops now and then, so no frame takes long.
-        internal static IEnumerable<bool> Count(List<Job> jobs, Dictionary<int, int[]> growing)
+        // A tree counts from `fruit` of its three on. Fills `jobs`, and by crop how many are in the ground and the days until the first is ripe. Stops now and then, so no frame takes long.
+        internal static IEnumerable<bool> Count(List<Job> jobs, Dictionary<int, int[]> growing, int fruit)
         {
             var world = SingletonBehaviour<GameSave>.Instance.CurrentWorld;
             // The area around the player first, so the way there is the short one.
@@ -56,7 +56,7 @@ namespace FarmRounds
                 if (!SceneSettingsManager.Instance.sceneDictionary.TryGetValue(index, out scene) || !scene || !world.Decorations.TryGetValue(index, out places)) continue;
                 var farm = Farm.Of(scene.sceneName);
                 if (farm == null) continue;
-                foreach (var pause in Area(jobs, growing, farm, scene.sceneName, index, places.Values.ToList())) yield return pause;
+                foreach (var pause in Area(jobs, growing, fruit, farm, scene.sceneName, index, places.Values.ToList())) yield return pause;
             }
             foreach (var animal in SingletonBehaviour<NPCManager>.Instance.animals.Values)
             {
@@ -69,7 +69,7 @@ namespace FarmRounds
             }
         }
 
-        static IEnumerable<bool> Area(List<Job> jobs, Dictionary<int, int[]> growing, Farm farm, string scene, short index, List<DecorationPositionData> places)
+        static IEnumerable<bool> Area(List<Job> jobs, Dictionary<int, int[]> growing, int fruit, Farm farm, string scene, short index, List<DecorationPositionData> places)
         {
             var known = SingletonBehaviour<ItemInfoDatabase>.Instance;
             var flowers = new List<DecorationPositionData>();
@@ -101,7 +101,7 @@ namespace FarmRounds
                 else if (known.allItemSellInfos.TryGetValue(place.id, out info) && info.decorationType == DecorationType.FruitTrees && !hardwood.Contains(place.id))
                 {
                     ForageTreeSaveData tree = null;
-                    if (Decoration.DeserializeMeta(place.meta, ref tree) && (tree.spot1 || tree.spot2 || tree.spot3)) kind = Kind.Fruit;
+                    if (Decoration.DeserializeMeta(place.meta, ref tree) && new[] { tree.spot1, tree.spot2, tree.spot3 }.Count(s => s) >= fruit) kind = Kind.Fruit;
                 }
                 else if (info != null && info.decorationType == DecorationType.Trees)
                 {

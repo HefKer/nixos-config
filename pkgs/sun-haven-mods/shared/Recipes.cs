@@ -12,6 +12,8 @@ namespace Shared
     {
         internal string Name, Kind;
         internal int Output, Amount;
+        // Game hours for one, without the player's skills.
+        internal float Hours;
         // Items and money, not the mana or health some cost.
         internal List<KeyValuePair<int, int>> Needs;
         internal List<string> Tokens;
@@ -142,7 +144,7 @@ namespace Shared
             else if (f[0] == "recipe")
                 All.Add(new Craft
                 {
-                    Name = f[1], Output = Number(f[2]), Amount = Number(f[3]), Kind = f[4],
+                    Name = f[1], Output = Number(f[2]), Amount = Number(f[3]), Kind = f[4], Hours = float.Parse(f[9], CultureInfo.InvariantCulture),
                     Needs = List(f[5]).Select(n => n.Split(':')).Where(n => char.IsDigit(n[0][0])).Select(n => new KeyValuePair<int, int>(Number(n[0]), Number(n[1]))).ToList(),
                     Tokens = List(f[6]).ToList(), Stations = List(f[7]).Select(Number).ToList(), Type = f[8][0] - '0', IsFood = f[8].EndsWith("f"), Drain = List(f[5]).All(n => char.IsDigit(n[0])) ? null : List(f[5]).Where(n => !char.IsDigit(n[0])).Select(n => n.Split(':')).ToDictionary(n => n[0], n => Number(n[1])),
                 });

@@ -981,17 +981,18 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/AnimalCare/`](pkgs/sun-haven-mods/mods/AnimalCare/)
 
 - <a id="sun-haven-farm-rounds"></a>**A Sun Haven mod that says what your farms need today.** A card
-  among your tracked quests counts ripe and dry crops, fruit, full machines and hungry animals on every
+  among your tracked quests counts ripe and dry crops, trees full of fruit, full machines and hungry animals on every
   farm, read from the save one area a frame; a click [leads you there](#sun-haven-quest-guide), or from
   one chore to the next until the farm is done. Near water it lists the fish you still need that bite there today. In a
   season's last week it lists the fish and crops you still need, only ones you have had before. Going to
   bed first shows what you would miss:
   [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
 
-- <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again what you harvest.** Cutting a crop
-  that gives only once puts the same seed back, from your bag or the chests of any farm, on ground as
-  wet as before. Seeds you don't have are bought at the shop's price. It leaves the plot empty when the
-  crop would no longer ripen this season or your money is out, and says so once you are done harvesting:
+- <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again when you harvest.** Cutting a crop
+  that gives only once puts in what your quests, the museum or a dish you haven't eaten still lack, else what earns
+  the most a day, sold as it is or crafted at your stations as far as they keep up, else the same again. Flowers stay
+  flowers. Seeds come from your bag or the chests of any farm, and the ground is as wet as before. Seeds you don't have are bought at the shop's price. It leaves the plot empty when
+  nothing would ripen this season or your money is out, and says what it planted and why once you are done harvesting:
   [`pkgs/sun-haven-mods/mods/Replant/`](pkgs/sun-haven-mods/mods/Replant/)
 
 - <a id="sun-haven-walk-by-foraging"></a>**A Sun Haven mod that picks up forage as you walk by.** No
@@ -1049,7 +1050,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-quest-overview"></a>**A Sun Haven mod that says what your quests still need, at a
   glance.** Each name in the quest list gets a small second line with what is missing, and turns green
   with where to go once you have it all. A crop still wanted says how many days it takes, or when those
-  you planted are ripe, in red when that is past the quest's last day. Ready quests come first, then those about to run out:
+  you planted are ripe, in red when that is past the quest's last day. Ready quests come first, then those about to run out, and
+  one that only waits for crops or crafts under way leaves the side of the screen until they are done:
   [`pkgs/sun-haven-mods/mods/QuestOverview/`](pkgs/sun-haven-mods/mods/QuestOverview/)
 
 - <a id="sun-haven-queue-times"></a>**A Sun Haven mod that says how long the crafting queue takes.**
@@ -1067,7 +1069,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   of what it takes and crafts it on the spot, at a station around you or on another farm of yours. Lacking
   parts? One click, also from a quest that asks for something you can make, lists what to make first, in order and with a button each, and what is left to gather. The
   same window lists what every station is making, with the time left, and takes out what is done, and suggests what the idle ones could
-  make of what your chests can spare. A
+  make of what your chests can spare, days of it at once and all with one click. A
   station you only used somewhere else it [leads you to](#sun-haven-quest-guide). It lists only stations you have, have used or could make,
   so nothing later in the game is given away. A station's own search that finds nothing says who makes it:
   [`pkgs/sun-haven-mods/mods/CraftingBook/`](pkgs/sun-haven-mods/mods/CraftingBook/)

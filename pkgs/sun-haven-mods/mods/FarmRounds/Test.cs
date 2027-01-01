@@ -196,12 +196,16 @@ static class Test
         Put(1, Net, new CraftingTableData { timeStart = now - 60f, items = new List<ItemCraftInfo> { new ItemCraftInfo { craftTime = 60f } } });
         Put(1, Net, new CraftingTableData { timeStart = now - 60f, items = new List<ItemCraftInfo> { new ItemCraftInfo { craftTime = 61f } } });
         Put(1, Net, new CraftingTableData());
-        Put(1, Tree, new ForageTreeSaveData { spot2 = true });
+        Put(1, Tree, new ForageTreeSaveData { spot1 = true, spot2 = true, spot3 = true });
+        Put(1, Tree, new ForageTreeSaveData { spot1 = true, spot2 = true });
         Put(1, Tree, new ForageTreeSaveData());
         ItemInfoDatabase.Instance.allItemSellInfos[16214] = new ItemSellInfo { name = "Hard Deadwood Tree", decorationType = DecorationType.FruitTrees };
         Put(1, 16214, new ForageTreeSaveData { spot1 = true });
         Pass();
         Is(Shown(), "Farm rounds: - 1 tree with fruit - 2 full machines - Do them all, nearest first", "full ones, those done by the clock too");
+        plugin.Config.Bind("Card", "Fruit on a tree", 3).Value = 2;
+        Pass();
+        Is(Shown().Contains("- 2 trees with fruit"), true, "from as many as asked for");
     }
 
     static void Animals()

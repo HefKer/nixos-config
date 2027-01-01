@@ -29,6 +29,7 @@ namespace CraftingBook
         static Parts parts;
         internal static Dictionary<string, ConfigEntry<bool>> Kinds;
         internal static ConfigEntry<Sorting> Sort;
+        internal static ConfigEntry<int> Days;
         internal static ConfigEntry<Grouping> Group;
         static FieldInfo tableUi, tablePanels;
         // What to search for in the station about to open, and until when.
@@ -45,6 +46,7 @@ namespace CraftingBook
             foreach (var kind in Listing.Kinds) Kinds[kind] = Config.Bind("Kinds", kind, kind != "Furniture", "The book lists these. Its own switches change this, and search finds every kind.");
             Sort = Config.Bind("List", "Sort", Sorting.Makeable, "What comes first. The button under the list changes this.");
             Group = Config.Bind("List", "Group", Grouping.Kind, "How the list is divided. The button under the list changes this.");
+            Days = Config.Bind("Stations", "Days to queue", 3, new ConfigDescription("How many days of work a station is given at once by what it could be making, as far as your chests go.", new AcceptableValueRange<int>(1, 7)));
             parts.Start(Whole, () =>
             {
                 Known.Start();
@@ -124,6 +126,15 @@ namespace CraftingBook
             {
                 var idea = Suggest.All().Find(i => i.Craft.Name == recipe);
                 if (idea != null) Book.Make(idea.Craft, Math.Min(times, idea.Times));
+            });
+        }
+
+        // Each only as far as what the ones before it leave.
+        public static void MakeIdeas()
+        {
+            Try(() =>
+            {
+                foreach (var idea in Suggest.All().ToList()) Book.Make(idea.Craft, idea.Times);
             });
         }
 

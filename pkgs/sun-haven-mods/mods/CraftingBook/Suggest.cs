@@ -20,9 +20,11 @@ namespace CraftingBook
     static class Suggest
     {
         const float LookEvery = 5f;
-        // In game minutes: what counts as nearly done, and how much to give a station at once.
-        const float Low = 120f, Fill = 12f * 60f;
-        const int PerStation = 2;
+        // In game minutes: with less than this left, a night would leave a station with nothing to do.
+        const float Low = 12f * 60f;
+        const int PerStation = 4;
+        // The game lays out every single craft of a queue.
+        const int MostCrafts = 300;
 
         static Func<List<string[]>> ideas;
         static bool looked;
@@ -55,7 +57,10 @@ namespace CraftingBook
             if (some.Count == 0) return known;
             Benches.Look();
             var recipes = Recipes.All.GroupBy(c => c.Name).ToDictionary(g => g.Key, g => g.First());
+            var fill = Plugin.Days.Value * 24f * 60f;
             var full = new Dictionary<string, int>();
+            // Minutes the ones before it in the list take there.
+            var given = new Dictionary<string, float>();
             foreach (var one in some)
             {
                 Craft craft;
@@ -67,17 +72,30 @@ namespace CraftingBook
                 int already;
                 full.TryGetValue(station, out already);
                 if (already == PerStation) continue;
+                float before;
+                given.TryGetValue(station, out before);
+                var room = free.Sum(b => fill - Benches.Left(b)) - before;
+                if (room <= 0f) continue;
                 var most = int.Parse(one[1], System.Globalization.CultureInfo.InvariantCulture);
                 var times = 0;
                 Benches.Ask(craft, (table, recipe) =>
                 {
                     var each = minutes[craft.Name] = Math.Max(1f, Benches.Minutes(table, recipe));
-                    times = Math.Min(most, Math.Max(1, (int)(free.Count * Fill / each)));
-                    while (times > 0 && !table.CanCraft(recipe, times)) times--;
+                    times = Math.Min(Math.Min(most, MostCrafts), Math.Max(1, (int)(room / each)));
+                    if (table.CanCraft(recipe, times)) return;
+                    // The most there is enough for lies between these two.
+                    var no = times;
+                    for (times = 0; no - times > 1;)
+                    {
+                        var half = (times + no) / 2;
+                        if (table.CanCraft(recipe, half)) times = half;
+                        else no = half;
+                    }
                 });
                 // One the game has yet to load answers by the next look.
                 if (times == 0) continue;
                 full[station] = already + 1;
+                given[station] = before + minutes[craft.Name] * times;
                 known.Add(new Idea { Craft = craft, Times = times, Why = one[2], Station = station, Where = free[0].Where, Minutes = minutes[craft.Name] * times / free.Count, Idle = idle });
             }
             return known;
@@ -86,7 +104,7 @@ namespace CraftingBook
         internal static string Detail(Idea idea)
         {
             var takes = idea.Craft.Needs.GroupBy(n => n.Key).Select(g => (g.Sum(idea.Craft.Takes) * idea.Times).ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " " + Known.Name(g.Key));
-            return idea.Why + ". " + idea.Station + (idea.Where == "" ? "" : " in " + idea.Where) + (idea.Idle ? " is idle" : " is nearly done") + ". Takes " + string.Join(", ", takes.ToArray()) + ", " + Span.Text(idea.Minutes) + ".";
+            return idea.Why + ". " + idea.Station + (idea.Where == "" ? "" : " in " + idea.Where) + (idea.Idle ? " is idle" : " is done soon") + ". Takes " + string.Join(", ", takes.ToArray()) + ", " + Span.Text(idea.Minutes) + ".";
         }
     }
 }

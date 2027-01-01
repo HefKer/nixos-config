@@ -29,11 +29,13 @@ namespace Replant
         class Bed { internal int Seed; internal Vector2Int At; internal short Scene; internal bool Wet; }
 
         static Parts parts;
-        static ConfigEntry<bool> on, buy;
+        static ConfigEntry<bool> on, buy, needed, earning;
         static List<Bed> beds;
         // What stayed empty, by message and seed, and since when nothing was added.
         static Dictionary<KeyValuePair<string, int>, int> empty;
         static float since;
+        // What went in instead of the same, by why and seed.
+        static Dictionary<KeyValuePair<string, int>, int> changed;
         // What was bought for it, by seed.
         static Dictionary<int, Bill> bills;
 
@@ -45,10 +47,14 @@ namespace Replant
             beds = new List<Bed>();
             empty = new Dictionary<KeyValuePair<string, int>, int>();
             bills = new Dictionary<int, Bill>();
-            on = Config.Bind("Harvest", "Plant again", true, "Harvesting a crop that gives only once plants the same seed again, from your bag or any chest, on ground as wet as before. Not when it would no longer ripen.");
+            changed = new Dictionary<KeyValuePair<string, int>, int>();
+            on = Config.Bind("Harvest", "Plant again", true, "Harvesting a crop that gives only once plants again, from your bag or any chest, on ground as wet as before. Not when it would no longer ripen.");
             buy = Config.Bind("Harvest", "Buy missing seeds", true, "Seeds you don't have are bought at the price of the shop that sells them, as far as your money goes.");
+            needed = Config.Bind("Harvest", "Plant what is needed first", true, "What goes in is what your quests, the museum or a dish you haven't eaten still lack, as much as isn't growing yet. Flowers stay flowers.");
+            earning = Config.Bind("Harvest", "Then plant what earns most", true, "With nothing needed, what goes in earns the most a day, as it is or crafted at your stations. Off: the same crop again.");
             parts.Start(Whole, () =>
             {
+                Choice.Start();
                 Farm.Read("chests.txt");
                 Stock.Forget();
                 var harmony = new Harmony(Id);
@@ -100,7 +106,7 @@ namespace Replant
         {
             parts.Tell();
             if (beds.Count > 0) Try(Plant);
-            if (empty.Count + bills.Count > 0 && Time.unscaledTime - since >= Quiet) Try(Tell);
+            if (empty.Count + bills.Count + changed.Count > 0 && Time.unscaledTime - since >= Quiet) Try(Tell);
         }
 
         // A frame later, when the old plant is really gone, and all of a swing at once.
@@ -110,21 +116,30 @@ namespace Replant
             var due = beds.Where(b => b.Scene == ScenePortalManager.ActiveSceneIndex).GroupBy(b => b.Seed).ToList();
             beds.Clear();
             if (!Player.Instance || GameManager.SceneTransitioning) return;
+            if (due.Count > 0 && (needed.Value || earning.Value)) Choice.Look();
             foreach (var some in due)
             {
-                var seed = some.Key;
                 var here = some.ToList();
-                if (!Ripens(seed))
+                foreach (var pick in needed.Value || earning.Value ? Choice.For(some.Key, here.Count, needed.Value, earning.Value) : new List<Pick> { new Pick { Seed = some.Key, Beds = here.Count } })
                 {
-                    Empty("too late in the season", seed, here.Count);
-                    continue;
+                    Plant(pick.Seed, here.Take(pick.Beds).ToList(), pick.Why);
+                    here = here.Skip(pick.Beds).ToList();
                 }
-                // Once it is loaded the game plants without a wait.
-                Database.GetData(seed, (ItemData item) => Try(() => Sow(seed, item, here)), () => { });
             }
         }
 
-        static bool Ripens(int seed)
+        static void Plant(int seed, List<Bed> here, string why)
+        {
+            if (!Ripens(seed))
+            {
+                Empty("too late in the season", seed, here.Count);
+                return;
+            }
+            // Once it is loaded the game plants without a wait.
+            Database.GetData(seed, (ItemData item) => Try(() => Sow(seed, item, here, why)), () => { });
+        }
+
+        internal static bool Ripens(int seed)
         {
             CropInfo crop;
             if (!SingletonBehaviour<ItemInfoDatabase>.Instance.cropInfos.TryGetValue(seed, out crop) || crop.cropStages.Length == 0) return false;
@@ -133,7 +148,7 @@ namespace Replant
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Sow(int seed, ItemData data, List<Bed> here)
+        static void Sow(int seed, ItemData data, List<Bed> here, string why)
         {
             here = here.Where(b => b.Scene == ScenePortalManager.ActiveSceneIndex).ToList();
             if (here.Count == 0) return;
@@ -144,29 +159,34 @@ namespace Replant
                 if (bought > 0) seeds.Add(new ItemAmount { item = data.GenerateItemFromShop(), amount = bought });
             }
             var left = Supply.Sum(seeds);
-            if (left < here.Count) Empty("no seeds left", seed, here.Count - left);
+            // What can't be had after all makes way for the same again.
+            if (left < here.Count && why != null) Plant(here[0].Seed, here.Skip(left).ToList(), null);
+            else if (left < here.Count) Empty("no seeds left", seed, here.Count - left);
+            var sown = 0;
             try
             {
                 foreach (var bed in here.Take(left).ToList())
-                    if (Sow(bed)) left--;
+                    if (Sow(bed, seed))
+                    {
+                        left--;
+                        sown++;
+                    }
             }
             finally
             {
                 if (left > 0) Supply.Land(seeds[0].item, left);
             }
+            if (why != null && sown > 0) Count(changed, why, seed, sown);
         }
 
         // At the cheapest price a shop has it at today, paid as at its counter. How many it bought.
         [MethodImpl(MethodImplOptions.NoInlining)]
         static int Buy(int seed, int missing)
         {
-            var sale = SingletonBehaviour<SaleManager>.Instance;
-            var offer = !sale ? null : sale.merchantTables.Where(t => t && InSeason(t.name)).SelectMany(t => t.startingItems2).Where(i => i.id == seed && Sold(i)).OrderBy(i => (i.price + i.orbs + i.tickets) / (float)i.amount).FirstOrDefault();
+            var offer = Offer(seed);
             if (offer == null) return 0;
             var times = (missing + offer.amount - 1) / offer.amount;
-            if (offer.price > 0) times = Math.Min(times, GameSave.Coins / offer.price);
-            if (offer.orbs > 0) times = Math.Min(times, GameSave.Orbs / offer.orbs);
-            if (offer.tickets > 0) times = Math.Min(times, GameSave.Tickets / offer.tickets);
+            times = Math.Min(times, Affords(offer));
             if (times <= 0) return 0;
             Player.Instance.AddMoneyAndRegisterSource(-offer.price * times, 60101, 1, MoneySource.Exploration);
             Player.Instance.AddOrbsAndRegisterSource(-offer.orbs * times, 60001, 1, MoneySource.Exploration);
@@ -181,8 +201,45 @@ namespace Replant
             return offer.amount * times;
         }
 
+        static ShopItemInfo2 Offer(int seed, string table = "")
+        {
+            var sale = SingletonBehaviour<SaleManager>.Instance;
+            return !sale ? null : sale.merchantTables.Where(t => t && InSeason(t.name) && t.name.StartsWith(table, StringComparison.Ordinal)).SelectMany(t => t.startingItems2).Where(i => i.id == seed && Sold(i)).OrderBy(i => (i.price + i.orbs + i.tickets) / (float)i.amount).FirstOrDefault();
+        }
+
+        static int Affords(ShopItemInfo2 offer)
+        {
+            var times = int.MaxValue;
+            if (offer.price > 0) times = Math.Min(times, GameSave.Coins / offer.price);
+            if (offer.orbs > 0) times = Math.Min(times, GameSave.Orbs / offer.orbs);
+            if (offer.tickets > 0) times = Math.Min(times, GameSave.Tickets / offer.tickets);
+            return times;
+        }
+
+        static bool InStock(int seed) { return Player.Instance.Inventory.GetAmount(seed) > 0 || Stock.InChests(seed).Count > 0; }
+
+        internal static bool AtFarmingStore(int seed) { return Offer(seed, Store) != null; }
+
+        // From the bag, a chest or a shop.
+        internal static bool Gets(int seed)
+        {
+            if (InStock(seed)) return true;
+            var offer = buy.Value ? Offer(seed) : null;
+            return offer != null && Affords(offer) > 0;
+        }
+
+        // What a seed takes of gold, orbs or tickets: bought, or what one at hand would sell for. Below 0 when it is paid in something else.
+        internal static float Cost(int seed, int money)
+        {
+            var offer = InStock(seed) || !buy.Value ? null : Offer(seed);
+            if (offer == null) return -1f;
+            var cost = new[] { offer.price, offer.orbs, offer.tickets };
+            return cost.Where((c, i) => i != money && c > 0).Any() ? -1f : cost[money] / (float)offer.amount;
+        }
+
         // The farming store has a list for each season.
-        static bool InSeason(string table) { return !table.StartsWith("FarmingStore_", StringComparison.Ordinal) || table.Contains("_" + SingletonBehaviour<DayCycle>.Instance.Season); }
+        const string Store = "FarmingStore_";
+        static bool InSeason(string table) { return !table.StartsWith(Store, StringComparison.Ordinal) || table.Contains("_" + SingletonBehaviour<DayCycle>.Instance.Season); }
 
         // For plain money, to this player, as often as they like.
         static bool Sold(ShopItemInfo2 item)
@@ -192,12 +249,12 @@ namespace Replant
                 && item.characterProgressIDs.All(p => save.GetProgressBoolCharacter(p.progressID)) && item.worldProgressIDs.All(p => save.GetProgressBoolWorld(p.progressID));
         }
 
-        static bool Sow(Bed bed)
+        static bool Sow(Bed bed, int seed)
         {
             var ground = SingletonBehaviour<TileManager>.Instance;
             var planted = false;
             ground.Hoe(bed.At, bed.Scene);
-            SingletonBehaviour<GameManager>.Instance.SetDecorationSubTile(new Vector3Int(bed.At.x * Tile, bed.At.y * Tile, 0), bed.Seed, new byte[0], true, true, true, false, false, 0, plant =>
+            SingletonBehaviour<GameManager>.Instance.SetDecorationSubTile(new Vector3Int(bed.At.x * Tile, bed.At.y * Tile, 0), seed, new byte[0], true, true, true, false, false, 0, plant =>
             {
                 planted = true;
                 plant.OnPlaced();
@@ -205,22 +262,24 @@ namespace Replant
             if (!planted) return false;
             if (bed.Wet) ground.Water(bed.At, bed.Scene);
             // Quests count what is planted.
-            if (Seeds.onPlant != null) Seeds.onPlant(bed.Seed);
+            if (Seeds.onPlant != null) Seeds.onPlant(seed);
             return true;
         }
 
-        static string Named(int id)
+        internal static string Named(int id)
         {
             ItemSellInfo item;
             return SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.TryGetValue(id, out item) ? LocalizeText.TranslateText(item.keyName, item.name) : "This crop";
         }
 
-        static void Empty(string why, int seed, int beds)
+        static void Empty(string why, int seed, int beds) { Count(empty, why, seed, beds); }
+
+        static void Count(Dictionary<KeyValuePair<string, int>, int> told, string why, int seed, int beds)
         {
             var what = new KeyValuePair<string, int>(why, seed);
             int already;
-            empty.TryGetValue(what, out already);
-            empty[what] = already + beds;
+            told.TryGetValue(what, out already);
+            told[what] = already + beds;
             since = Time.unscaledTime;
         }
 
@@ -229,6 +288,8 @@ namespace Replant
         {
             var all = empty.ToList();
             empty.Clear();
+            var other = changed.ToList();
+            changed.Clear();
             var paid = bills.ToList();
             bills.Clear();
             foreach (var one in paid)
@@ -237,6 +298,7 @@ namespace Replant
                 var cost = string.Join(", ", new[] { Cost(bill.Coins, "gold"), Cost(bill.Orbs, "orbs"), Cost(bill.Tickets, "tickets") }.Where(c => c != null).ToArray());
                 SingletonBehaviour<NotificationStack>.Instance.SendNotification("Bought to replant, " + cost + ": " + Named(one.Key), one.Key, bill.Seeds);
             }
+            foreach (var some in other) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Planted " + some.Key.Key + ": " + Named(some.Key.Value), some.Key.Value, some.Value);
             foreach (var some in all) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Not replanted, " + some.Key.Key + ": " + Named(some.Key.Value), some.Key.Value, some.Value);
         }
 

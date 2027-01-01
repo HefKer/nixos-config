@@ -26,6 +26,7 @@ namespace FarmRounds
 
         static Parts parts;
         static ConfigEntry<bool> rounds, last, bedtime, fishing;
+        static ConfigEntry<int> fruit;
         static FieldInfo trackingPanel;
         static Card farms, season, fish;
         static List<Job> jobs;
@@ -62,6 +63,7 @@ namespace FarmRounds
             asking = lookedForOthers = known = false;
             rounds = Config.Bind("Card", "Show what the farms need", true,
                 "A card among your tracked quests lists ripe and dry crops, fruit, full machines and animals on every farm. Click a line to be led there.");
+            fruit = Config.Bind("Card", "Fruit on a tree", 3, new ConfigDescription("A fruit tree is listed once it bears this many. It holds 3, and they stay on it until picked.", new AcceptableValueRange<int>(1, 3)));
             last = Config.Bind("Card", "Show what goes out of season", true,
                 "In a season's last week, a card lists fish and crops you have had before that the museum, a quest or a dish not eaten yet still needs.");
             bedtime = Config.Bind("Bed", "Remind before bed", true,
@@ -135,7 +137,7 @@ namespace FarmRounds
                 countedOn = DayCycle.Day;
                 counted = new List<Job>();
                 planted = new Dictionary<int, int[]>();
-                counting = Chores.Count(counted, planted).GetEnumerator();
+                counting = Chores.Count(counted, planted, fruit.Value).GetEnumerator();
                 Try(Last, () => leaving = last.Value ? LastChance.Look() : new List<string>());
             }
             if (counting.MoveNext()) return;
@@ -291,7 +293,7 @@ namespace FarmRounds
             {
                 // What was done since the last count is off the list.
                 var now = new List<Job>();
-                foreach (var _ in Chores.Count(now, new Dictionary<int, int[]>())) { }
+                foreach (var _ in Chores.Count(now, new Dictionary<int, int[]>(), fruit.Value)) { }
                 foreach (var kind in new[] { Kind.Dry, Kind.Hungry })
                 {
                     var some = now.Where(j => j.Kind == kind).ToList();

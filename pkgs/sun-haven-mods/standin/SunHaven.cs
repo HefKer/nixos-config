@@ -68,6 +68,12 @@ namespace Wish
             var plant = new Crop { id = id, Position = position };
             plant._seedItem.id = id;
             placed.Add(plant);
+            if (saveDecoration && GameSave.Instance && GameSave.Instance.CurrentWorld != null)
+            {
+                Dictionary<DecorationKey, DecorationPositionData> area;
+                if (!GameSave.Instance.CurrentWorld.Decorations.TryGetValue(ScenePortalManager.ActiveSceneIndex, out area)) GameSave.Instance.CurrentWorld.Decorations[ScenePortalManager.ActiveSceneIndex] = area = new Dictionary<DecorationKey, DecorationPositionData>();
+                area[new DecorationKey { X = (ushort)(1000 + area.Count) }] = new DecorationPositionData { id = id, sceneID = ScenePortalManager.ActiveSceneIndex, meta = meta };
+            }
             if (onDecorationPlaced != null) onDecorationPlaced(plant);
         }
     }
@@ -783,6 +789,7 @@ namespace Wish
     {
         public int[] cropStages;
         public bool alwaysWatered, neverWatered, isFlower, manaInfusable;
+        public FarmType farmType;
         public List<Season> seasons = new List<Season>();
     }
     public class ForageTreeSaveData { public virtual bool spot1 { get; set; } public virtual bool spot2 { get; set; } public virtual bool spot3 { get; set; } }
@@ -834,6 +841,7 @@ namespace Wish
 
     public class TileManager : SingletonBehaviour<TileManager>
     {
+        public static FarmType farmType;
         public HashSet<Vector2Int> dry = new HashSet<Vector2Int>();
         public bool IsWaterable(Vector2Int position) { return dry.Contains(position); }
         public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();

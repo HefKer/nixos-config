@@ -24,6 +24,8 @@ static class Test
         Player.Instance = new Player();
         NotificationStack.Instance = new NotificationStack();
         QuestManager.Instance = null;
+        GameSave.Instance = new GameSave { CurrentWorld = new WorldData(), CurrentSave = new GameSaveData() };
+        SceneSettingsManager.Instance = new SceneSettingsManager();
         log = new QuestList();
         quest = log.Add("Smith", new Quest { questAsset = new QuestAsset(), done = done });
         quest.questNavigation = new QuestNavigation();
@@ -101,8 +103,57 @@ static class Test
         Is(Asks(0, 0, Wheat), "", "enough of it");
     }
 
+    static void OnlyWaiting()
+    {
+        const int Wheat = 11000, Seed = 12000, Coal = 1108;
+        FarmRounds.Plugin.growing.Clear();
+        Log("", false);
+        log.questLog.Clear();
+        log.quests.Clear();
+        ItemInfoDatabase.Instance = new ItemInfoDatabase();
+        System.Func<string, int, int, QuestBundle> order = (name, item, days) =>
+        {
+            var asset = new QuestAsset { daysToDo = days };
+            asset.name = name;
+            asset.itemRequirements.Add(new ItemCollectionQuestRequirement());
+            asset.itemRequirements[0].items2.Add(new SerializedItemDataAmount { id = item, amount = 5 });
+            var b = log.Add(name, new Quest { questAsset = asset });
+            GameSave.Instance.CurrentSave.characterData.QuestData[name] = new System.Collections.Generic.Dictionary<string, byte[]>();
+            b.quest.SetProgress("tracking", 1f);
+            return b;
+        };
+        var first = order("First", Wheat, 3);
+        var second = order("Second", Wheat, 0);
+        var mine = order("Mine", Coal, 0);
+        System.Func<string> seen = () =>
+        {
+            Time.unscaledTime += 6f;
+            log.Refresh();
+            return string.Join(",", log.quests.FindAll(b => b.questTrackingDescription.gameObject.activeSelf).ConvertAll(b => b.quest.name).ToArray());
+        };
+        Is(seen(), "First,Second,Mine", "nothing on its way");
+        FarmRounds.Plugin.growing[Wheat] = new[] { 7, 2 };
+        Is(seen(), "Second,Mine", "enough in the ground for one of them");
+        FarmRounds.Plugin.growing[Wheat] = new[] { 10, 2 };
+        Is(seen(), "Mine", "for both");
+        second.quest.SetProgress("tracking", 0f);
+        FarmRounds.Plugin.growing[Wheat] = new[] { 10, 0 };
+        Is(seen(), "First,Mine", "ripe: back, but not one the player stopped tracking");
+        FarmRounds.Plugin.growing[Wheat] = new[] { 10, 4 };
+        Is(seen(), "First,Mine", "too late is nothing to wait for");
+        FarmRounds.Plugin.growing[Wheat] = new[] { 10, 2 };
+        Is(seen(), "Mine", "off again");
+        Player.Instance.Inventory.held[Wheat] = 5;
+        Is(seen(), "First,Mine", "ready to hand in");
+        Player.Instance.Inventory.held[Wheat] = 0;
+        Is(seen(), "Mine", "and once more");
+        plugin.Config.Bind("Quests", "Hide what only needs waiting", true).Value = false;
+        Is(seen(), "First,Mine", "turned off");
+    }
+
     static int Main()
     {
+        OnlyWaiting();
         Growing();
         Order();
         Log("<color=#FFFFFF> - Mithril Bar 1/15</color>\n<color=#92FF86> - Coal 5/5</color>\n<color=#FFFFFF> - Gold 20/6000</color>\n", false);

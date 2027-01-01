@@ -142,7 +142,7 @@ namespace CraftingBook
         }
 
         // Minutes of the queue that are left.
-        static float Left(Bench bench)
+        internal static float Left(Bench bench)
         {
             if (bench.Data == null || bench.Data.items == null || bench.Data.items.Count == 0) return 0f;
             var gone = Math.Max(0f, Math.Min(Each(bench, bench.Data.items[0]), Now - bench.Data.timeStart));

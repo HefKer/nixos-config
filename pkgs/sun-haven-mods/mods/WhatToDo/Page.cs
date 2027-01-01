@@ -136,6 +136,11 @@ namespace WhatToDo
                     foreach (var task in open) task.Toggle();
                     Fill();
                 }, 14f);
+                if (section == Tasks.Idle && some.Count > 1 && Tasks.MakeAll != null) Button("MakeAll", bar, 138f, "Make all", () =>
+                {
+                    Tasks.MakeAll();
+                    if (sheet.IsOpen) Fill();
+                }, 14f);
                 foreach (var task in visible) Row(task);
                 if (some.Count > visible.Count) sheet.More(some.Count - visible.Count, () =>
                 {
