@@ -209,6 +209,30 @@ static class Test
         Is(new OneTimeChest().Takes(Iron).Sign, "Locked", "turned off");
     }
 
+    static void Trips()
+    {
+        const int Mithril = 1254;
+        Floor(12, "", Mithril, "11");
+        SceneSettingsManager.Instance = new SceneSettingsManager();
+        GameSave.Instance.CurrentWorld = new WorldData();
+        bag.held.Clear();
+        ItemInfoDatabase.Instance.allItemSellInfos[Mithril].stackSize = 99;
+        var wilt = new WiltMinesCutscene();
+        Is(wilt.Ask(Mithril, 1) + " " + wilt.Give(1), "<color=\"red\">A key False", "no key anywhere");
+        var store = Store(Mithril);
+        Is(wilt.Ask(Mithril, 1), "A key", "one in a chest at home");
+        Is(wilt.Give(1) + " " + store.Items[0].amount, "True 0", "pays for the trip");
+        Is(Told(), "Used the Right Key from your chests", "and told");
+        Is(wilt.Ask(Mithril, 1) + " " + wilt.Give(1), "<color=\"red\">A key False", "once");
+        store = Store(Mithril);
+        bag.held[Mithril] = 1;
+        wilt.Ask(Mithril, 1);
+        wilt.Give(1);
+        Is(bag.GetAmount(Mithril) + " " + store.Items[0].amount, "0 1", "the bag's key goes first");
+        plugin = Launch<MineKeysAnywhere.Plugin>(MineKeysAnywhere.Plugin.Id, "[Keys]\nFrom your chests = false\n");
+        Is(wilt.Ask(Mithril, 1), "<color=\"red\">A key", "turned off");
+    }
+
     static void Breaking()
     {
         Floor(12, "", Iron, "11");
@@ -242,6 +266,7 @@ static class Test
         MoreKeys();
         KeepingKeys();
         StoredKeys();
+        Trips();
         Breaking();
         return Done();
     }

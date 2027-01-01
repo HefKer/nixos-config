@@ -32,7 +32,7 @@ namespace ShorterAnimations
         void Awake()
         {
             parts = new Parts(Name, Logger);
-            toolSpeed = Config.Bind("Tools", "Tool speed", 2f, new ConfigDescription(
+            toolSpeed = Config.Bind("Tools", "Swing speed", 2.5f, new ConfigDescription(
                 "How many times faster you swing the pickaxe, axe, hoe, watering can and scythe. 1 is the game's own speed. Weapons and the fishing rod keep theirs.",
                 new AcceptableValueRange<float>(1f, 4f)));
             pickupSpeed = Config.Bind("Picking up", "Pickup speed", 3f, new ConfigDescription(

@@ -403,7 +403,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Tools swing twice as fast, and picking a mine floor skips the cart ride.
+    # Tools swing two and a half times as fast, and picking a mine floor skips the cart ride.
     shorter-animations = {
       own = "ShorterAnimations";
       side = "client";

@@ -56,7 +56,7 @@ namespace FarmRounds
 }
 
 namespace GiftNotes { static class Plugin { internal static List<string[]> today = new List<string[]>(); public static List<string[]> Today() { return today; } internal static string[] round; internal static bool started; public static string[] GiftRound() { return round; } public static bool StartRound() { return started = true; } } }
-namespace ChestTerminal { static class Plugin { internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } internal static string[] earned; public static string[] Earnings() { return earned; } } }
+namespace ChestTerminal { static class Plugin { internal static int spare; public static int Spare(int id) { return spare; } internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } internal static string[] earned; public static string[] Earnings() { return earned; } } }
 namespace ItemMarks { static class Plugin { internal static Dictionary<int, int> wants; public static Dictionary<int, int> MuseumWants() { return wants; } } }
 namespace CraftingBook
 {
@@ -214,6 +214,38 @@ static class Test
         NPCManager.Instance._npcs[name] = npc;
         GameSave.Instance.CurrentSave.characterData.Relationships[name] = 5f;
         return npc;
+    }
+
+    static void Eating()
+    {
+        const int Apple = 3001, Plain = 9999;
+        World();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        known[Soup].itemType = ItemType.Food;
+        known[Apple] = new ItemSellInfo { name = "Apple", sellPrice = 9f, itemType = ItemType.Food, isFruit = true, isMeal = false };
+        known[Plain] = new ItemSellInfo { name = "Stick" };
+        foreach (var id in new[] { Soup, Apple, Plain }) Player.Instance.Inventory.held[id] = 3;
+        var ate = GameSave.Instance.CurrentSave.characterData.FoodStats;
+        ate[Soup] = 3;
+        ate[Apple] = 8;
+        ChestTerminal.Plugin.spare = 3;
+        Open();
+        Is(Said, "- Collections (1)\nEat more of 1 dish: Up to 5 of each make you stronger for good: 2 Tomato Soup. [Add]", "the bites that still count, while the skills aren't learned");
+        UIHandler.Instance.CloseExternalUI();
+        ate[Soup] = 5;
+        GameSave.Exploration.nodes["Exploration6c"] = 1;
+        GameSave.Farming.nodes["Farming3b"] = 1;
+        GameSave.Instance.characterCounts["Exploration6c"] = 38;
+        Open();
+        Is(Said, "- Collections (2)\nEat 2 fruit: Any fruit adds 0.25 mana for good, 2 more times. To spare: Apple. [Add]\nEat 3 meals: Any meal adds 0.5 mana for good, 20 more times. To spare: Tomato Soup. [Add]", "and what skills make of any fruit or meal");
+        UIHandler.Instance.CloseExternalUI();
+        GameSave.Instance.characterCounts["Exploration6c"] = 40;
+        ChestTerminal.Plugin.spare = 0;
+        Open();
+        Is(Said.Contains("Eat"), false, "not past the skill's limit, nor what is kept");
+        UIHandler.Instance.CloseExternalUI();
+        GameSave.Exploration.nodes.Clear();
+        GameSave.Farming.nodes.Clear();
     }
 
     static void Lists()
@@ -570,6 +602,7 @@ static class Test
     static int Main()
     {
         Lists();
+        Eating();
         Idling();
         GoingRound();
         Boards();

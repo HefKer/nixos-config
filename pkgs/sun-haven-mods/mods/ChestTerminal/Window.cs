@@ -198,7 +198,7 @@ namespace ChestTerminal
             var from = offer ?? Stock.All();
             var words = (search.text ?? "").Trim();
             var known = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos;
-            listed = from.Keys.Where(known.ContainsKey).Where(i => words == "" || Moves.Name(i).IndexOf(words, System.StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(i => offer != null && doing == Doing.Crafting && Recipes.Uneaten(i) ? 0 : 1).ThenBy(i => i).ToList();
+            listed = from.Keys.Where(known.ContainsKey).Where(i => words == "" || Moves.Name(i).IndexOf(words, System.StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(i => offer != null && doing == Doing.Crafting ? -Recipes.Bites(i) : 0).ThenBy(i => i).ToList();
             page = System.Math.Max(0, System.Math.Min(at, (listed.Count - 1) / PageSize));
             Fill();
         }
@@ -235,7 +235,7 @@ namespace ChestTerminal
             cell.name = id.ToString();
             cell.SetDisabled(id != 0 && (offer == null ? amount == 0 : unticked.Contains(id)));
             cell.Initialize(new NormalItem(0));
-            if (heart != null) heart(cell.transform, id != 0 && Recipes.Uneaten(id));
+            if (heart != null) heart(cell.transform, id != 0 && Recipes.Bites(id) > 0);
             cell.SetAmount(id == 0 ? "" : amount.ToString(), amount);
             if (id == 0) return;
             Database.GetData(id, (ItemData item) => Plugin.Try(() =>
@@ -382,7 +382,7 @@ namespace ChestTerminal
                 if (offer.Count > 0) return;
                 offer = null;
                 List(0);
-                Tell(Keep.Ready ? WorthMore.Makes.Count > 0 ? "What is over sells for more crafted" : "Nothing over what to keep" : "Still counting, try again in a moment");
+                Tell(Keep.Ready ? WorthMore.Makes.Count > 0 ? "What is over is better crafted" : "Nothing over what to keep" : "Still counting, try again in a moment");
                 return;
             }
             var moved = new Moved();

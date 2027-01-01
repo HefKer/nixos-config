@@ -1,4 +1,5 @@
 // Compiled into each mod: every recipe and what kind of thing it makes, by make-recipes.
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -105,11 +106,20 @@ namespace Shared
         internal static Dictionary<int, Season> Seasonal = new Dictionary<int, Season>();
         static HashSet<int> bonus = new HashSet<int>();
 
-        // A food whose first bite still gives a lasting bonus.
-        internal static bool Uneaten(int id)
+        // Of one food: after the first bite's lasting bonus the second gives 70% of it, the next three 40% each, from the sixth on 15% and less.
+        internal const int Worthwhile = 5;
+
+        static int Eaten(int id)
         {
-            return bonus.Contains(id) && !SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.FoodStats.ContainsKey(id);
+            int bites;
+            return SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.FoodStats.TryGetValue(id, out bites) ? bites : 0;
         }
+
+        // A food whose first bite still gives a lasting bonus.
+        internal static bool Uneaten(int id) { return bonus.Contains(id) && Eaten(id) == 0; }
+
+        // How many more of a food are worth eating for theirs.
+        internal static int Bites(int id) { return bonus.Contains(id) ? Math.Max(0, Worthwhile - Eaten(id)) : 0; }
 
         internal static void Read(string resource)
         {

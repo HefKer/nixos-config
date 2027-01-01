@@ -116,9 +116,9 @@ static class Test
         Is(Keeps(Wood), before + 517, "the museum and gifts");
         ItemInfoDatabase.Instance.allItemSellInfos[Soup] = new ItemSellInfo { name = "Tomato Soup", stackSize = 999, sellPrice = 9f, itemType = ItemType.Food };
         var soups = Keeps(Soup);
-        Is(Line(Soup), "<b>Keep:</b> " + soups + " (to eat 1)", "with why");
+        Is(Line(Soup), "<b>Keep:</b> " + soups + " (to eat 5)", "with why");
         GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 1;
-        Is(Keeps(Soup), soups - 1, "one of a food never eaten");
+        Is(Keeps(Soup), soups - 1, "one bite less to come");
         Is(Line(Table), null, "a table is no goods");
         foreach (var supply in new[] { 13201, 4501, 4509 })
         {
@@ -933,7 +933,16 @@ static class Test
         stove.Data.items.Clear();
         GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 1;
         Press(root, "Craft");
-        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "nor once eaten");
+        Is(Text(root, "Info"), "Nothing new to eat or worth more crafted", "once eaten, not from what is kept");
+        ChestTerminal.Keep.Set(Tomato, 2);
+        ChestTerminal.Keep.Set(Water, 1);
+        Press(root, "Craft");
+        Is(Shown(root), "3019x2", "more of it from what is over");
+        Is(Worth(), "2 Tomato Soup: Eating more of it still makes you stronger", "for idle stations too");
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 4;
+        Is(Worth(), "1 Tomato Soup: Eating more of it still makes you stronger", "no more than worth eating");
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Soup] = 5;
+        Is(Worth(), "", "five is enough");
     }
 
     static string Worth()
@@ -986,6 +995,18 @@ static class Test
         Player.Instance.Inventory.held[Key] = 12;
         Is(Worth().Contains("Iron Key"), false, "no more than will ever be used");
         Player.Instance.Inventory.held.Remove(Key);
+        // Adamant, for Nel'Vari: every gate and chest it opens is open.
+        for (var floor = 21; floor <= 30; floor++) GameSave.Instance.world.Add("minesUnlock" + floor);
+        GameSave.Instance.world.Add("minesUnlock30A");
+        foreach (var chest in new[] { 16, 18, 19, 20, 21, 22 }) GameSave.Instance.progress.Add("RecurringChest" + chest);
+        known[1202] = new ItemSellInfo { name = "Adamant Bar", stackSize = 999, sellPrice = 5f };
+        known[1253] = new ItemSellInfo { name = "Adamant Key", stackSize = 999, sellPrice = 5f };
+        foreach (var id in new[] { 1202, 1253 }) PSS.Database.items[id] = new ItemData { id = id };
+        Near("More bars", 0, 1202, 900);
+        GameSave.Instance.progress.Add("MiningLevel10");
+        Player.Instance.Inventory.held[1253] = 1;
+        Is(Worth().Contains("2 Adamant Key: For trips into the Nel'Vari mines, you have 1"), true, "three at hand for trips: " + Worth());
+        Player.Instance.Inventory.held.Remove(1253);
     }
 
     static CurrencySource Paid(int gold, int item, int amount, GoldType coin = GoldType.Gold, MoneySource from = MoneySource.ShippingPortal)

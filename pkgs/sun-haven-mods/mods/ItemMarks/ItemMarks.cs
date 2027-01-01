@@ -58,6 +58,8 @@ namespace ItemMarks
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
         static int eatenCount;
+        // The game stops counting those that give the same each time there.
+        const int SameBites = 100;
         // Icons whose item data the game is still loading.
         static HashSet<ItemIcon> unknown;
         static FieldInfo hoveredIcon, hoveredImage;
@@ -208,7 +210,7 @@ namespace ItemMarks
                 if (floor > 0) lines.Add("<b>Most in the mines:</b> floor " + floor + " of those open to you");
             });
             var heart = icon ? icon.transform.Find(FoodMark) : null;
-            if (heart && heart.gameObject.activeSelf) lines.Add("<b>Not eaten yet:</b> lasting bonus");
+            if (heart && heart.gameObject.activeSelf) lines.Add(eaten != null && eaten.ContainsKey(item.ID()) ? "<b>Eat more:</b> still a lasting bonus" : "<b>Not eaten yet:</b> lasting bonus");
             Try(Counts, () =>
             {
                 var held = Chests.Line(item.ID());
@@ -353,7 +355,7 @@ namespace ItemMarks
         {
             var save = Player.Instance && SingletonBehaviour<GameSave>.Instance ? SingletonBehaviour<GameSave>.Instance.CurrentSave : null;
             var now = save == null ? null : save.characterData.FoodStats;
-            var count = now == null ? 0 : now.Count;
+            var count = now == null ? 0 : now.Values.Sum();
             if (ReferenceEquals(now, eaten) && count == eatenCount) return false;
             eaten = now;
             eatenCount = count;
@@ -372,9 +374,9 @@ namespace ItemMarks
 
         static bool Known(ItemIcon icon) { return icon.itemData && icon.item != null && icon.itemData.id == icon.item.ID(); }
 
-        // A food that raises a stat for good, most of all the first time.
+        // A food that still raises a stat for good: less each time, or the same up to a hundred times.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static bool Uneaten(ItemIcon icon)
+        static bool Strengthens(ItemIcon icon)
         {
             if (eaten == null || icon.item == null || icon.item.ID() == 0) return false;
             if (!Known(icon))
@@ -383,8 +385,10 @@ namespace ItemMarks
                 return false;
             }
             var food = icon.itemData as FoodData;
-            return food && !food.isPotion && !eaten.ContainsKey(food.id)
-                && (food.foodStat.increase != StatIncrease.None || food.maxStats != null && food.maxStats.Count > 0);
+            if (!food || food.isPotion) return false;
+            int bites;
+            eaten.TryGetValue(food.id, out bites);
+            return food.foodStat.increase != StatIncrease.None && bites < Recipes.Worthwhile || food.maxStats != null && food.maxStats.Count > 0 && bites < SameBites;
         }
 
         static void MarkAll()
@@ -399,15 +403,15 @@ namespace ItemMarks
             var at = new Vector2(1f, -1f);
             Show(icon.transform, MuseumMark, museum.Contains(id), Badge.Temple, ref at);
             Show(icon.transform, QuestMark, quests.ContainsKey(id), Badge.Exclamation, ref at);
-            var uneaten = false;
+            var eat = false;
             if (!parts.Off(Food))
-                try { uneaten = Uneaten(icon); }
+                try { eat = Strengthens(icon); }
                 catch (Exception e)
                 {
                     Fail(Food, e);
                     return;
                 }
-            Show(icon.transform, FoodMark, uneaten, Badge.Heart, ref at);
+            Show(icon.transform, FoodMark, eat, Badge.Heart, ref at);
             Show(icon.transform, GiftMark, liked.ContainsKey(id), Badge.Present, ref at);
             Show(icon.transform, SpareMark, spare.Contains(id), Badge.Coin, ref at);
         }

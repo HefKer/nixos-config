@@ -938,13 +938,13 @@ together](#how-it-fits-together) for what that means when you copy one.
   you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent.
   A floor also goes on dropping rusty keys after its first, each as rare as that one, and they stay in
   your bag where the game takes them away in every new area. Keys in your chests, on any farm, open mine
-  gates and the world's locked chests as if you carried them:
+  gates, the world's locked chests and the mines of Nel'Vari as if you carried them:
   [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
 
 - <a id="sun-haven-item-marks"></a>**A Sun Haven mod that marks the items worth keeping.** Small
   pictures sit on an item's icon in the bag, hotbar and chests: a temple while the museum still needs
-  it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
-  bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
+  it, an exclamation mark while a quest wants it, a heart on food whose next bites still give
+  a good lasting bonus, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
   quest and how many it wants, and each person, and how many your chests hold on each farm; an arrow
   stands over the chests near you that have it. A mine key's says how many gates and locked chests it can still open for good. A seed's says whether it still ripens this season, what a
   plant earns a day and what its crop is needed for. A shop's list says how many you still need of each thing, and which seed earns the most before the season ends. All of it is read from the game while it runs:
@@ -954,7 +954,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   window to all of them.** It lists and searches what every chest on every farm holds, and a click takes
   a stack straight into the bag. Stash sends the bag to the chests that already hold each item, then to
   those named `Storage: Ores`, `Storage: Food, !Forage` or plain `Storage`, and what is over to the shipping portal, unless it
-  sells for more crafted: a button crafts that at your stations, dishes you never ate first. Boxes you found open right from the list. It packs the
+  sells for more crafted: a button crafts that at your stations, dishes you never ate first, then more of those that still make you stronger. Boxes you found open right from the list. It packs the
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
   better tools and gear, stations, farm buildings and mine keys you can craft and lack would take, down to the ore. Each item's

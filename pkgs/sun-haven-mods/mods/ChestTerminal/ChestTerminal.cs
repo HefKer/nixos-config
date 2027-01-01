@@ -133,6 +133,14 @@ namespace ChestTerminal
             return line;
         }
 
+        // For What To Do: how many of an item are over what to keep.
+        public static int Spare(int id)
+        {
+            var spare = 0;
+            Try(() => spare = Keep.Over(id));
+            return spare;
+        }
+
         // For What To Do: the recipes of tools and gear better than what the player has.
         public static List<string> Upgrades()
         {

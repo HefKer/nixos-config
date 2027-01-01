@@ -9,11 +9,13 @@ using Wish;
 
 namespace MineKeysAnywhere
 {
-    // Keys lying in the player's chests, on any farm, open locked chests and mine gates as if they were in the bag.
+    // Keys lying in the player's chests, on any farm, open locked chests, mine gates and the mines of Nel'Vari as if they were in the bag.
     static class FromChests
     {
         const int Rusty = 1250;
-        static FieldInfo key, opening;
+        // What Wilt takes, in the order of his answers.
+        static readonly int[] trips = { 1253, 1254, 1255 };
+        static FieldInfo key, opening, hasKey;
 
         internal static void Start(Harmony harmony)
         {
@@ -24,6 +26,40 @@ namespace MineKeysAnywhere
             harmony.Patch(Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(OneTimeChest), "CanOpen")), postfix: Parts.Patch(typeof(FromChests), "AfterCanOpen"));
             harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(OneTimeChest), "Interact")), Parts.Patch(typeof(FromChests), "BeforeChest"));
             harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(MineLock), "Interact")), Parts.Patch(typeof(FromChests), "BeforeGate"));
+        }
+
+        internal static void StartTrips(Harmony harmony)
+        {
+            hasKey = Parts.Need(AccessTools.DeclaredField(typeof(WiltMinesCutscene), "hasKeyType"));
+            harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(WiltMinesCutscene), "CheckHasKey")), postfix: Parts.Patch(typeof(FromChests), "AfterAsked"));
+            harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(WiltMinesCutscene), "DetermineMineSize")), Parts.Patch(typeof(FromChests), "BeforePaying"));
+        }
+
+        // His answer for a key stands in red while the bag has none.
+        static void AfterAsked(WiltMinesCutscene __instance, int cost, string optionText, int item, int keyType, ref string __result)
+        {
+            if (!Plugin.Trips) return;
+            try
+            {
+                var has = (bool[])hasKey.GetValue(__instance);
+                if (has[keyType] || Stored(item) < cost) return;
+                has[keyType] = true;
+                // The game's own name for it, before it turned red.
+                __result = optionText.Replace("<color=\"red\">", "");
+            }
+            catch (Exception e) { Plugin.NoTrips(e); }
+        }
+
+        // The game takes the key out of the bag next, and nothing where there is none.
+        static void BeforePaying(int keyType)
+        {
+            if (!Plugin.Trips) return;
+            try
+            {
+                var id = trips[keyType];
+                if (!InBag(id) && Supply.FromChests(null, id, 1).Count > 0) Plugin.Say("Used the " + Plugin.ItemName(id) + " from your chests");
+            }
+            catch (Exception e) { Plugin.NoTrips(e); }
         }
 
         static bool InBag(int id, int amount = 1) { return Player.Instance.Inventory.HasEnough(id, amount); }

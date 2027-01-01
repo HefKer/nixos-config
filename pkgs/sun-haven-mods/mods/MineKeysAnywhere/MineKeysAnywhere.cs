@@ -20,6 +20,7 @@ namespace MineKeysAnywhere
         const string More = "more rusty keys";
         const string Kept = "keeping rusty keys";
         const string Far = "using keys from your chests";
+        const string Elves = "paying for the Nel'Vari mines from your chests";
         const int Rusty = 1250;
         // Copper up to glorite. The next id is the king's key, for a gate outside the floors.
         const int LastKey = 1256;
@@ -40,8 +41,9 @@ namespace MineKeysAnywhere
             keep = Config.Bind("Rusty keys", "Keep them", true,
                 "Rusty keys stay in your bag until you use them. Off: the game takes them in every new area, the next mine floor included.");
             stored = Config.Bind("Keys", "From your chests", true,
-                "A locked chest or a mine gate takes its key out of your chests, on any farm, when you have none with you. Off: only keys in the bag count, as in the game.");
+                "A locked chest, a mine gate or Wilt at the Nel'Vari mines takes its key out of your chests, on any farm, when you have none with you. Off: only keys in the bag count, as in the game.");
             parts.Start(Far, () => FromChests.Start(new Harmony(Id)));
+            parts.Start(Elves, () => FromChests.StartTrips(new Harmony(Id)));
             parts.Start(Kept, () =>
             {
                 var harmony = new Harmony(Id);
@@ -66,12 +68,14 @@ namespace MineKeysAnywhere
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(MineGate), "Open")), prefix: Parts.Patch(typeof(Plugin), "BeforeGateOpens"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "ClickIcon")), prefix: Parts.Patch(typeof(Plugin), "BeforeClick"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Keys) + ", " + parts.State(More, more.Value) + ", " + parts.State(Kept, keep.Value) + ", " + parts.State(Far, stored.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Keys) + ", " + parts.State(More, more.Value) + ", " + parts.State(Kept, keep.Value) + ", " + parts.State(Far, stored.Value) + ", " + parts.State(Elves, Trips));
         }
 
         void Update() { parts.Tell(); }
 
         internal static bool Stored { get { return stored.Value && !parts.Off(Far); } }
+        internal static bool Trips { get { return Stored && !parts.Off(Elves); } }
+        internal static void NoTrips(Exception e) { parts.TurnOff(Elves, e); }
         internal static void NotStored(Exception e) { parts.TurnOff(Far, e); }
         internal static void Say(string text) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(text); }
 

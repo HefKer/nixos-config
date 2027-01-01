@@ -1773,6 +1773,8 @@ namespace Wish
         public float sellPrice = 1f, orbSellPrice, ticketSellPrice;
         public int stackSize = 1;
         public bool isPotion, isForageable, isGem, isAnimalProduct, isFruit, isArtisanryItem;
+        // True for what is no food as well.
+        public bool isMeal = true;
         public DecorationType decorationType;
         public ItemType itemType;
         public ItemRarity rarity;
@@ -1833,6 +1835,32 @@ namespace Wish
         public static bool Active { get; set; }
     }
 
+    public class WiltMinesCutscene : Cutscene
+    {
+        private bool[] hasKeyType = new bool[3];
+        public string Ask(int item, int keyType) { return CheckHasKey(1, "A key", item, keyType); }
+        // Whether he lets the player in.
+        public bool Give(int keyType)
+        {
+            if (!hasKeyType[keyType]) return false;
+            DetermineMineSize(keyType);
+            return true;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private string CheckHasKey(int cost, string optionText, int item, int keyType)
+        {
+            hasKeyType[keyType] = Player.Instance.Inventory.HasEnough(item, cost);
+            if (!hasKeyType[keyType]) optionText = "<color=\"red\">" + optionText;
+            return optionText;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private string DetermineMineSize(int keyType)
+        {
+            Player.Instance.Inventory.RemoveItem(1253 + keyType, 1);
+            return "Small";
+        }
+    }
+
     public class EncylopediaData { }
 
     public class Profession
@@ -1866,6 +1894,7 @@ namespace Wish
         public static int Orbs { get; set; }
         public static int Tickets { get; set; }
         public static Profession Exploration { get; set; } = new Profession();
+        public static Profession Farming { get; set; } = new Profession();
         public static Profession Mining { get; set; } = new Profession();
         public WorldData CurrentWorld { get; set; }
         public GameSaveData CurrentSave { get; set; }
@@ -1888,6 +1917,8 @@ namespace Wish
         public System.Action<string> onWorld;
         public bool GetProgressBoolWorld(string progressID) { return world.Contains(progressID); }
         public Dictionary<string, int> counts = new Dictionary<string, int>();
+        public Dictionary<string, int> characterCounts = new Dictionary<string, int>();
+        public int GetProgressIntCharacter(string progressID) { int n; return characterCounts.TryGetValue(progressID, out n) ? n : 0; }
         public int GetProgressIntWorld(string progressID) { int n; return counts.TryGetValue(progressID, out n) ? n : 0; }
         public void SetProgressIntWorld(string progressID, int value, bool fromLocal = true) { counts[progressID] = value; }
         public void SetProgressBoolWorld(string progressID, bool value)

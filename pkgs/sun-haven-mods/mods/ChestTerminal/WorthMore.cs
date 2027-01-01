@@ -6,8 +6,8 @@ using Wish;
 
 namespace ChestTerminal
 {
-    // One recipe, for its price or as a dish not eaten yet, and how often what is over is enough for it.
-    class Make { internal Craft Craft; internal int Times; internal float Gain; internal bool Dish; }
+    // One recipe, for its price, as a dish not eaten yet or for more bites of one, and how often what is over is enough for it.
+    class Make { internal Craft Craft; internal int Times; internal float Gain; internal bool Dish, More; }
 
     // What is over but sells for more once crafted, by recipes the player knows at stations they have.
     static class WorthMore
@@ -77,23 +77,37 @@ namespace ChestTerminal
             }
             if (left.Count == 0) return;
             var stations = Farm.Placed();
+            // Then more of dishes that go on making the player stronger, the fewest times eaten first.
+            foreach (var dish in Recipes.All.Where(c => !c.Drains && Recipes.Bites(c.Output) > 0 && c.Needs.Count > 0 && c.Needs.All(n => left.ContainsKey(n.Key)) && c.Stations.Any(stations.Contains) && c.Unlocked)
+                .GroupBy(c => c.Output).Select(g => g.First()).Where(c => !Keep.Making.Contains(c.Output) && !makes.Any(m => m.Craft.Output == c.Output)).OrderByDescending(c => Recipes.Bites(c.Output)).ToList())
+            {
+                var lacks = Recipes.Bites(dish.Output) - Keep.Owned(dish.Output);
+                if (lacks > 0) Take(new Make { Craft = dish, More = true }, (lacks + dish.Amount - 1) / Math.Max(1, dish.Amount), left);
+            }
             // The best first, each from what the ones before it leave.
             foreach (var make in Recipes.All.Where(c => !c.Drains && c.Needs.Count > 0 && c.Needs.All(n => n.Key < FirstMoney && left.ContainsKey(n.Key)) && Keep.CanSell(c.Output) && c.Stations.Any(stations.Contains) && c.Unlocked)
                 .Select(c => new Make { Craft = c, Gain = Gain(c) }).Where(m => m.Gain > 1f).OrderByDescending(m => m.Gain).ToList())
             {
-                make.Times = make.Craft.Needs.Min(n => left[n.Key] / Math.Max(1, make.Craft.Takes(n)));
-                if (make.Times == 0) continue;
-                makes.Add(make);
-                foreach (var need in make.Craft.Needs)
-                {
-                    var takes = make.Times * make.Craft.Takes(need);
-                    left[need.Key] -= takes;
-                    int already;
-                    held.TryGetValue(need.Key, out already);
-                    held[need.Key] = already + takes;
-                    if (!better.ContainsKey(need.Key)) better[need.Key] = make;
-                }
+                if (makes.Any(m => m.More && m.Craft.Name == make.Craft.Name) || !Take(make, int.MaxValue, left)) continue;
+                foreach (var need in make.Craft.Needs.Where(n => !better.ContainsKey(n.Key))) better[need.Key] = make;
             }
+        }
+
+        // False when not even one can be made.
+        static bool Take(Make make, int most, Dictionary<int, int> left)
+        {
+            make.Times = Math.Min(most, make.Craft.Needs.Min(n => left[n.Key] / Math.Max(1, make.Craft.Takes(n))));
+            if (make.Times == 0) return false;
+            makes.Add(make);
+            foreach (var need in make.Craft.Needs)
+            {
+                var takes = make.Times * make.Craft.Takes(need);
+                left[need.Key] -= takes;
+                int already;
+                held.TryGetValue(need.Key, out already);
+                held[need.Key] = already + takes;
+            }
+            return true;
         }
 
         // What it sells for against what goes in, 0 where they sell for different money.

@@ -1,4 +1,4 @@
-// Compiled into each mod: how many of the mine's gates and of the world's locked chests each lasting key still has to open.
+// Compiled into each mod: how many lasting keys are still of use, for the mine's gates, the world's locked chests and the mines of Nel'Vari.
 using System.Collections.Generic;
 using System.Linq;
 using Wish;
@@ -9,6 +9,8 @@ namespace Shared
     {
         internal const int First = 1251, Last = 1256;
         const int Deepest = 4;
+        // Adamant to sunite: each trip into the mines of Nel'Vari takes one. So many to have at hand.
+        const int FirstTrip = 1253, LastTrip = 1255, Trips = 3;
 
         // By key from copper to sunite, the game's numbers of the chests it opens, each once. None takes a glorite key.
         static readonly int[][] chests = { new[] { 12 }, new[] { 6, 7, 9, 10, 11, 13, 37 }, new[] { 16, 18, 19, 20, 21, 22 }, new[] { 23, 29, 34, 36 }, new[] { 24, 28, 30, 35 } };
@@ -19,8 +21,8 @@ namespace Shared
             return key < First || key - First >= chests.Length ? 0 : chests[key - First].Count(c => !SingletonBehaviour<GameSave>.Instance.GetProgressBoolCharacter("RecurringChest" + c));
         }
 
-        // How many of this key will ever be needed.
-        internal static int Wanted(int key) { return Closed(key) + Locked(key); }
+        // How many of this key to have: what it still opens for good, and some for trips.
+        internal static int Wanted(int key) { return Closed(key) + Locked(key) + (key >= FirstTrip && key <= LastTrip ? Trips : 0); }
 
         static IEnumerable<string> Of(int key)
         {

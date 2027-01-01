@@ -50,6 +50,7 @@ namespace WhatToDo
         static Func<string[]> giftRound, forageRound, fishTrip;
         static Func<bool> startGifts, startForage, startFishing;
         static Func<Dictionary<int, int>> museum;
+        static Func<int, int> spare;
         static Func<string, bool> staysOpen;
         static Action<string> handInNew;
         static Action<string> handIn, toggleRepair, drop, showRecipe;
@@ -80,6 +81,7 @@ namespace WhatToDo
             leaving = Others.Find<Func<List<string>>>("FarmRounds.Plugin", "Leaving");
             today = Others.Find<Func<List<string[]>>>("GiftNotes.Plugin", "Today");
             upgrades = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Upgrades");
+            spare = Others.Find<Func<int, int>>("ChestTerminal.Plugin", "Spare");
             museum = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
             finished = Others.Find<Func<string[]>>("CraftingBook.Plugin", "Finished");
             takeFinished = Others.Find<Action>("CraftingBook.Plugin", "TakeFinished");
@@ -483,7 +485,22 @@ namespace WhatToDo
             if (give.Count > 0) all.Add(Mine("museum", Rest, "Give " + Count(give.Count, "item") + " to the museum", "It still wants your " + Names(give.Select(ItemName)) + ".", give[0]));
             var eat = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(i => Recipes.Uneaten(i) && Owned(i) > 0).ToList();
             if (eat.Count > 0) all.Add(Mine("eat", Rest, "Eat " + Count(eat.Count, "new dish", "new dishes"), "The first bite of each makes you stronger for good: " + Names(eat.Select(ItemName)) + ".", eat[0]));
+            var more = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(i => !Recipes.Uneaten(i) && Recipes.Bites(i) > 0 && Owned(i) > 0).OrderByDescending(Recipes.Bites).ToList();
+            if (more.Count > 0) all.Add(Mine("eat more", Rest, "Eat more of " + Count(more.Count, "dish", "dishes"), "Up to " + Recipes.Worthwhile + " of each make you stronger for good: " + Names(more.Select(i => Math.Min(Recipes.Bites(i), Owned(i)) + " " + ItemName(i))) + ".", more[0]));
+            Skilled(all, "Exploration6c", GameSave.Exploration, 40, "fruit", "fruit", "0.25", i => i.isFruit);
+            Skilled(all, "Farming3b", GameSave.Farming, 20, "meal", "meals", "0.5", i => i.isMeal);
             foreach (var line in leaving == null ? new List<string>() : leaving()) all.Add(Mine("season " + line, Rest, line, "Still needed, and gone when this season ends."));
+        }
+
+        // Two skills make any fruit or meal raise mana for good, so many times a point. Only what the Chest Terminal counts as over, cheapest first.
+        static void Skilled(List<Task> all, string node, Profession skills, int each, string one, string many, string mana, Func<ItemSellInfo, bool> counts)
+        {
+            if (spare == null || !skills.GetNode(node)) return;
+            var left = each * skills.GetNodeAmount(node) - SingletonBehaviour<GameSave>.Instance.GetProgressIntCharacter(node);
+            if (left <= 0) return;
+            var food = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Where(i => i.Value.itemType == ItemType.Food && counts(i.Value) && Owned(i.Key) > 0 && spare(i.Key) > 0).OrderBy(i => i.Value.sellPrice).Select(i => i.Key).ToList();
+            if (food.Count == 0) return;
+            all.Add(Mine("eat " + node, Rest, "Eat " + Count(Math.Min(left, food.Sum(spare)), one, many), "Any " + one + " adds " + mana + " mana for good, " + left + " more times. To spare: " + Names(food.Select(ItemName)) + ".", food[0]));
         }
 
         static string Count(int amount, string one, string many = null) { return amount + " " + (amount == 1 ? one : many ?? one + "s"); }

@@ -350,7 +350,7 @@ namespace CraftingBook
             var buttons = new[] { row.buyButton, row.buy5Button, row.buy20Button };
             foreach (var button in buttons) button.gameObject.SetActive(false);
             Sheet.Timer(row, body, false);
-            if (heart != null) heart(row.outputImage.transform, Recipes.Uneaten(craft.Output));
+            if (heart != null) heart(row.outputImage.transform, Recipes.Bites(craft.Output) > 0);
             var inputs = new[] { row.input1Image, row.input2Image, row.input3Image };
             for (var i = 0; i < inputs.Length; i++)
             {

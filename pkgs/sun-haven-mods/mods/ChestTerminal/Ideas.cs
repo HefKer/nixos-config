@@ -40,7 +40,7 @@ namespace ChestTerminal
                 int want = Gates.Wanted(craft.Output), have = Keep.Owned(craft.Output);
                 if (want <= have) continue;
                 int floors = Gates.Closed(craft.Output), chests = Gates.Locked(craft.Output);
-                var why = "Opens " + (floors > 0 ? floors + " more mine floor" + (floors == 1 ? "" : "s") : "") + (floors > 0 && chests > 0 ? " and " : "") + (chests > 0 ? chests + " locked chest" + (chests == 1 ? "" : "s") : "") + ", you have " + have;
+                var why = floors + chests == 0 ? "For trips into the Nel'Vari mines, you have " + have : "Opens " + (floors > 0 ? floors + " more mine floor" + (floors == 1 ? "" : "s") : "") + (floors > 0 && chests > 0 ? " and " : "") + (chests > 0 ? chests + " locked chest" + (chests == 1 ? "" : "s") : "") + ", you have " + have;
                 if (have < Keys) Add(craft, Math.Min(want, Keys) - have, Keep.Free, why);
                 else Add(craft, want - have, i => Keep.Free(i) - (Plans.Gear.ContainsKey(i) ? Plans.Gear[i] : 0), why);
             }
@@ -49,7 +49,8 @@ namespace ChestTerminal
                 int keep = Keep.Amount(craft.Output), have = Keep.Owned(craft.Output);
                 if (keep > have) Add(craft, (keep - have + craft.Amount - 1) / craft.Amount, Keep.Over, "You have " + have + " of the " + keep + " to keep");
             }
-            foreach (var make in makes.Where(m => !m.Dish)) Add(make.Craft, make.Times, Keep.Over, "Sells for " + Math.Max(1, (int)Math.Round(make.Gain * 100f - 100f)) + "% more than what goes in", true);
+            foreach (var make in makes.Where(m => m.More)) Add(make.Craft, make.Times, Keep.Over, "Eating more of it still makes you stronger");
+            foreach (var make in makes.Where(m => !m.Dish && !m.More)) Add(make.Craft, make.Times, Keep.Over, "Sells for " + Math.Max(1, (int)Math.Round(make.Gain * 100f - 100f)) + "% more than what goes in", true);
             return all;
         }
 

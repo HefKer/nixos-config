@@ -37,25 +37,25 @@ static class Test
     {
         Launch("");
         var me = Player.Instance = new Player();
-        Near(Held<Pickaxe>(me).AttackSpeed(), 2.4f, "pickaxe doubles, on top of the player's own bonuses");
-        Near(Held<Sword>(me, HitType.Scythe).AttackSpeed(), 2.4f, "scythe doubles");
+        Near(Held<Pickaxe>(me).AttackSpeed(), 3f, "pickaxe is faster, on top of the player's own bonuses");
+        Near(Held<Sword>(me, HitType.Scythe).AttackSpeed(), 3f, "scythe too");
         Near(Held<Sword>(me).AttackSpeed(), 1.2f, "sword keeps its speed");
         Near(Held<FishingRod>(me).AttackSpeed(), 1.2f, "rod keeps its speed");
         Near(Held<Pickaxe>(new Player()).AttackSpeed(), 1.2f, "another player's pickaxe keeps its speed");
         Near(Held<Pickaxe>(null).AttackSpeed(), 1.2f, "a tool nobody holds keeps its speed");
         var can = Held<WateringCan>(me);
-        Near(can.AttackSpeed(), 2.4f, "watering doubles once");
+        Near(can.AttackSpeed(), 3f, "watering, once");
         can.Fill(true);
-        Near(can.AttackSpeed(), 0.75f, "filling the can doubles");
+        Near(can.AttackSpeed(), 0.9375f, "filling the can");
 
-        var plugin = Launch("[Tools]\nTool speed = 1.5\n");
+        var plugin = Launch("[Tools]\nSwing speed = 1.5\n");
         Near(Held<Pickaxe>(me).AttackSpeed(), 1.8f, "the setting is read");
-        plugin.Config[new BepInEx.Configuration.ConfigDefinition("Tools", "Tool speed")].BoxedValue = 1f;
+        plugin.Config[new BepInEx.Configuration.ConfigDefinition("Tools", "Swing speed")].BoxedValue = 1f;
         Near(Held<Pickaxe>(me).AttackSpeed(), 1.2f, "a change applies at once, 1 is the game's speed");
-        Launch("[Tools]\nTool speed = 50\n");
+        Launch("[Tools]\nSwing speed = 50\n");
         Near(Held<Pickaxe>(me).AttackSpeed(), 4.8f, "too high a speed is held at 4");
-        Launch("[Tools]\nTool speed = fast\n");
-        Near(Held<Pickaxe>(me).AttackSpeed(), 2.4f, "a broken setting is the default");
+        Launch("[Tools]\nSwing speed = fast\n");
+        Near(Held<Pickaxe>(me).AttackSpeed(), 3f, "a broken setting is the default");
     }
 
     static void CartRides()
@@ -153,7 +153,7 @@ static class Test
         cart = NewCart(out next, out prev);
         cart.Ride(here, north, MinecartRide.Start);
         Is(next.used + "/" + cart.rides.Count, "0/1", "the part stays off");
-        Near(Held<Pickaxe>(Player.Instance).AttackSpeed(), 2.4f, "the other part stays on");
+        Near(Held<Pickaxe>(Player.Instance).AttackSpeed(), 3f, "the other part stays on");
     }
 
     static int Main()

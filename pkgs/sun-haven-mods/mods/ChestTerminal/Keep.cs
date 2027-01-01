@@ -231,12 +231,12 @@ namespace ChestTerminal
             foreach (var want in museum) Add(promised, want.Key, want.Value);
             foreach (var want in museum) Later(want.Key, want.Value, "museum");
             foreach (var liked in likedBy == null ? new List<int>() : likedBy().Keys.ToList()) Later(liked, Gift, "gifts");
-            foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(Recipes.Uneaten)) Later(id, 1, "to eat");
+            foreach (var id in SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(i => Recipes.Bites(i) > 0)) Later(id, Recipes.Bites(id), "to eat");
             ForDishes();
             var held = Held();
             Plans.Look(accepted, held);
             foreach (var need in Plans.Needs) Later(need.Key, need.Value, "better gear");
-            for (var key = Gates.First; key <= Gates.Last; key++) Later(key, Gates.Wanted(key), "floors and chests");
+            for (var key = Gates.First; key <= Gates.Last; key++) Later(key, Gates.Wanted(key), "mines and chests");
             supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
             foreach (var supply in supplies) Later(supply.Key, supply.Value, "your bag");
             foreach (var id in used.Union(crafted))
@@ -323,7 +323,7 @@ namespace ChestTerminal
         {
             Look();
             if (Of(byHand, id) == Never) return selling;
-            return Math.Min(selling, Math.Max(0, Of(promised, id) + Of(Plans.Needs, id) + (Recipes.Uneaten(id) ? 1 : 0) - Owned(id)));
+            return Math.Min(selling, Math.Max(0, Of(promised, id) + Of(Plans.Needs, id) + Recipes.Bites(id) - Owned(id)));
         }
 
         internal static Dictionary<int, int> ForGear
