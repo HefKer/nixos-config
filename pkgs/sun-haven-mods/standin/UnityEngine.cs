@@ -220,6 +220,7 @@ namespace UnityEngine
         public static int OverlapPoint(Vector2 point, ContactFilter2D contactFilter, Collider2D[] results) { return Hits(point.x, point.x, contactFilter); }
     }
 
+    public class CircleCollider2D : Collider2D { }
     public class Collider2D : Behaviour
     {
         public Vector3 size = new Vector3(0.6f, 0.4f, 0f);

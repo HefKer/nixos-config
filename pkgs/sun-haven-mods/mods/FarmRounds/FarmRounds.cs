@@ -20,13 +20,13 @@ namespace FarmRounds
         public const string Name = "Farm Rounds";
 
         const string Rounds = "showing what the farms need", Last = "showing what goes out of season", Bedtime = "reminding before bed", Fishing = "showing what bites here";
-        const string Foraging = "the foraging round", ForageTitle = "Foraging";
+        const string Foraging = "the foraging round", ForageTitle = "Foraging", Trips = "fishing trips", TripTitle = "Fishing trip";
         const string RoundOf = "Round: ";
         const float CountEvery = 15f, CountOnRound = 3f;
         const int MostStops = 40, MostFish = 5, MostJobs = 8, MostLast = 5, MostBedtime = 5;
 
         static Parts parts;
-        static ConfigEntry<bool> rounds, last, bedtime, fishing;
+        static ConfigEntry<bool> rounds, last, bedtime, fishing, trips;
         static ConfigEntry<int> fruit;
         static FieldInfo trackingPanel;
         static Card farms, season, fish;
@@ -43,6 +43,7 @@ namespace FarmRounds
         static Func<string> leading;
         static Func<string, Func<List<string[]>>, bool> tour;
         static Func<HashSet<string>> reach;
+        static Func<List<string[]>> waters;
         static Func<List<string>> birthdays, regrets;
         static bool lookedForOthers, known;
         static Func<List<string>> chosen;
@@ -63,6 +64,7 @@ namespace FarmRounds
             trackingPanel = null;
             LastChance.Forget();
             Forage.Forget();
+            Trip.Forget();
             asking = lookedForOthers = known = false;
             rounds = Config.Bind("Card", "Show what the farms need", true,
                 "A card among your tracked quests lists ripe and dry crops, fruit, full machines and animals on every farm. Click a line to be led there.");
@@ -81,6 +83,8 @@ namespace FarmRounds
                 Tracker(harmony);
             });
             parts.Start(Foraging, () => { });
+            trips = Config.Bind("Card", "Offer fishing trips", true, "What To Do offers to lead you to the water with the most fish that the museum, a quest or a dish not eaten yet still needs.");
+            parts.Start(Trips, () => Farm.Read("chests.txt"));
             parts.Start(Last, () =>
             {
                 Farm.Read("chests.txt");
@@ -97,7 +101,7 @@ namespace FarmRounds
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Player), "RequestSleep")), Parts.Patch(typeof(Plugin), "BeforeSleep"), finalizer: Parts.Patch(typeof(Plugin), "AfterSleep"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(DialogueController), "PushDialogue")), Parts.Patch(typeof(Plugin), "BeforeDialogue"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Rounds, rounds.Value) + ", " + parts.State(Last, last.Value) + ", " + parts.State(Fishing, fishing.Value) + ", " + parts.State(Bedtime, bedtime.Value) + ", " + parts.State(Foraging));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Rounds, rounds.Value) + ", " + parts.State(Last, last.Value) + ", " + parts.State(Fishing, fishing.Value) + ", " + parts.State(Bedtime, bedtime.Value) + ", " + parts.State(Foraging) + ", " + parts.State(Trips, trips.Value));
         }
 
         static void Tracker(Harmony harmony)
@@ -159,6 +163,7 @@ namespace FarmRounds
             leading = Others.Find<Func<string>>("QuestGuide.Plugin", "Leading");
             tour = Others.Find<Func<string, Func<List<string[]>>, bool>>("QuestGuide.Plugin", "Tour");
             reach = Others.Find<Func<HashSet<string>>>("QuestGuide.Plugin", "OnFoot");
+            waters = Others.Find<Func<List<string[]>>>("QuestGuide.Plugin", "Waters");
             birthdays = Others.Find<Func<List<string>>>("GiftNotes.Plugin", "Birthdays");
             regrets = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Regrets");
             chosen = Others.Find<Func<List<string>>>("TrackAnything.Plugin", "Chosen");
@@ -256,6 +261,39 @@ namespace FarmRounds
                 {
                     var stops = new List<string[]>();
                     Try(Foraging, () => stops = Forage.Stops(reach(), what => SingletonBehaviour<NotificationStack>.Instance.SendNotification("Left out for today: " + what)));
+                    return stops;
+                });
+            });
+            return shows;
+        }
+
+        // For Easy Fishing: what a fish is still needed for, null for nothing.
+        public static string FishNeed(int fish) { return LastChance.Why(fish); }
+
+        // For What To Do: how many kinds of fish are needed from water to be reached on foot, which, and "on" while the player is led there. Null for none or without Quest Guide.
+        public static string[] FishTrip()
+        {
+            string[] trip = null;
+            Try(Trips, () =>
+            {
+                LookForOthers();
+                var sum = !trips.Value || tour == null || waters == null ? null : Trip.Sum(waters);
+                if (sum != null) trip = new[] { sum[0], sum[1], leading != null && leading() == TripTitle ? "on" : "" };
+            });
+            return trip;
+        }
+
+        // False when there is nothing to show it on.
+        public static bool StartFishing()
+        {
+            var shows = false;
+            Try(Trips, () =>
+            {
+                LookForOthers();
+                shows = tour != null && waters != null && tour(TripTitle, () =>
+                {
+                    var stops = new List<string[]>();
+                    Try(Trips, () => stops = Trip.Stops(waters));
                     return stops;
                 });
             });

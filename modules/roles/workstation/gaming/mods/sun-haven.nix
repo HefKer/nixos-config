@@ -474,6 +474,18 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Fish come to the bobber, needed ones first, and are caught without waiting; the line goes out again by itself.
+    easy-fishing = {
+      own = "EasyFishing";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Crushing Blow's splash damage goes to ores anywhere, then to pots, then to the farthest stones.
     smart-crushing-blow = {
       own = "SmartCrushingBlow";

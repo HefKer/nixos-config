@@ -21,6 +21,8 @@ namespace QuestGuide
         }
         public static HashSet<string> reach = new HashSet<string> { "2playerfarm", "town10", "elvenforest1" };
         public static HashSet<string> OnFoot() { return reach; }
+        public static List<string[]> waters = new List<string[]>();
+        public static List<string[]> Waters() { return waters; }
         public static string Leading() { return to; }
         public static bool can;
         public static Func<List<string[]>> stops;
@@ -400,6 +402,42 @@ static class Test
         Is(Bites(), null, "switched off");
     }
 
+    static void Trips()
+    {
+        const int Bluegill = 15114, Sunfish = 15104, Bass = 15105;
+        Start();
+        var waters = QuestGuide.Plugin.waters;
+        waters.Clear();
+        Is(FarmRounds.Plugin.FishTrip(), null, "no water");
+        waters.Add(new[] { "town10", "1.0", "2.0", "15104", "-", "-", "-" });
+        waters.Add(new[] { "lake", "3.0", "4.0", "15105,15114", "-", "-", "-" });
+        waters.Add(new[] { "pond", "5.0", "6.0", "1", "15104", "-", "-" });
+        Pass();
+        Is(FarmRounds.Plugin.FishTrip(), null, "nothing needed");
+        foreach (var fish in new[] { Bluegill, Sunfish, Bass }) ItemMarks.Plugin.museum[fish] = 1;
+        GameSave.Instance.CurrentSave.characterData.Encylopdeia[Bluegill] = new EncylopediaData();
+        Pass();
+        Is(string.Join("|", FarmRounds.Plugin.FishTrip()), "3|Bluegill (museum), 2 new kinds (museum)|", "no spoilers");
+        Is(FarmRounds.Plugin.FishNeed(Bass) + FarmRounds.Plugin.FishNeed(1), "museum", "what for");
+        Is(FarmRounds.Plugin.StartFishing(), true, "starts");
+        Is(FarmRounds.Plugin.FishTrip()[2], "on", "and says so");
+        Is(Stops(), "Fish here: Bluegill (museum), Something new (museum) lake 3.0", "the best water");
+        Player.Instance.Inventory.held[Bluegill] = 1;
+        ScenePortalManager.ActiveSceneName = "Town10";
+        Pass();
+        Is(Stops(), "Fish here: Something new (museum) lake 3.0", "stays until it has no more");
+        Player.Instance.Inventory.held[Bass] = 1;
+        Pass();
+        Is(Stops(), "Fish here: Something new (museum) town10 1.0", "then another");
+        DayCycle.Instance.Season = Season.Fall;
+        Pass();
+        Is(Stops(), "", "over once there is none this season");
+        DayCycle.Instance.Season = Season.Spring;
+        Start("[Card]\nOffer fishing trips = false\n");
+        Is(FarmRounds.Plugin.FishTrip(), null, "switched off");
+        waters.Clear();
+    }
+
     static void Click(int line) { Card("Farm Rounds").transform.Find("Line " + line).GetComponent<Button>().onClick.Invoke(); }
 
     static void Clicks()
@@ -531,6 +569,7 @@ static class Test
         AllOfThem();
         Foraging();
         Fish();
+        Trips();
         Clicks();
         LastDays();
         Sleeping();

@@ -382,6 +382,19 @@ for i, spots in fish.items():
     for scene in {s for s, _ in good}:
         lines.add(f"fish {i} {scene} {','.join(str(n) for s, n in good if s == scene)}")
 
+# Every water there is with all that bites in it, for who doesn't mind long odds: one spot for all alike in a scene.
+alike = collections.defaultdict(list)
+for f in found["FishSpawner"]:
+    if f["scene"] in near and (f["x"] or f["y"]):
+        tables = [f[t if f["hasSeasonalFish"] else "fish"]["drops"] for t in ("fishSpring", "fishSummer", "fishFall", "fishWinter")]
+        bites = tuple(",".join(str(i) for i in sorted({item(d["fish"]) for d in t if d["dropChance"] > 0} - {None})) or "-" for t in tables)
+        if set(bites) != {"-"}:
+            alike[f["scene"], bites].append((f["x"], f["y"]))
+for (scene, bites), at_all in alike.items():
+    mid = [sum(v) / len(at_all) for v in zip(*at_all)]
+    x, y = min(at_all, key=lambda p: (p[0] - mid[0]) ** 2 + (p[1] - mid[1]) ** 2)
+    lines.add(f"water {scene} {x:.1f} {y:.1f} {' '.join(bites)}")
+
 hunted = {k["enemy"] for q in quests.values() for k in q["killRequirements"]}
 haunts = collections.defaultdict(set)
 for e in found["EnemySpawner"]:

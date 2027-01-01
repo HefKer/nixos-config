@@ -229,6 +229,13 @@ namespace QuestGuide
             return new HashSet<string>(places.Walk(ScenePortalManager.ActiveSceneName.ToLowerInvariant(), at.x, at.y, Unlocked).Reached);
         }
 
+        // For Farm Rounds: the waters in those areas, as area, x, y and what bites there in each season.
+        public static List<string[]> Waters()
+        {
+            var reached = OnFoot();
+            return reached.Count == 0 ? new List<string[]>() : places.Waters.FindAll(w => reached.Contains(w[1])).ConvertAll(w => w.Skip(1).ToArray());
+        }
+
         static Stop Round(List<string[]> stops)
         {
             return Any(stops.ConvertAll(s => new Stop(new List<Spot> { s[1] != "" ? new Spot { Npc = s[1] } : new Spot { Scene = s[2].ToLowerInvariant(), X = Coordinate(s[3]), Y = Coordinate(s[4]), Exact = true } }, s[0])));

@@ -37,8 +37,8 @@ namespace WhatToDo
     // What there is to do, gathered from the game and our other mods. A mod that isn't there leaves its lines out.
     static class Tasks
     {
-        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Forage = "Foraging", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
-        internal static readonly string[] Sections = { Now, HandIn, New, Farms, Forage, Idle, Gifts, Repairs, Gear, Rest, Money };
+        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Forage = "Foraging", Fish = "Fishing", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
+        internal static readonly string[] Sections = { Now, HandIn, New, Farms, Forage, Fish, Idle, Gifts, Repairs, Gear, Rest, Money };
         const string Own = "todo ", Ignore = "ignored ";
         const int MostNames = 3;
 
@@ -47,8 +47,8 @@ namespace WhatToDo
         static Func<List<string>> ready, upgrades, leaving, chosen;
         static Func<List<string[]>> jobs, today, broken, ideas, farmRounds;
         static Func<string, bool> startFarm;
-        static Func<string[]> giftRound, forageRound;
-        static Func<bool> startGifts, startForage;
+        static Func<string[]> giftRound, forageRound, fishTrip;
+        static Func<bool> startGifts, startForage, startFishing;
         static Func<Dictionary<int, int>> museum;
         static Func<string, bool> staysOpen;
         static Action<string> handInNew;
@@ -90,6 +90,8 @@ namespace WhatToDo
             startGifts = Others.Find<Func<bool>>("GiftNotes.Plugin", "StartRound");
             forageRound = Others.Find<Func<string[]>>("FarmRounds.Plugin", "ForageRound");
             startForage = Others.Find<Func<bool>>("FarmRounds.Plugin", "StartForage");
+            fishTrip = Others.Find<Func<string[]>>("FarmRounds.Plugin", "FishTrip");
+            startFishing = Others.Find<Func<bool>>("FarmRounds.Plugin", "StartFishing");
             ideas = Others.Find<Func<List<string[]>>>("CraftingBook.Plugin", "Ideas");
             makeIdea = Others.Find<Action<string, int>>("CraftingBook.Plugin", "MakeIdea");
             makeIdeas = Others.Find<Action>("CraftingBook.Plugin", "MakeIdeas");
@@ -120,6 +122,7 @@ namespace WhatToDo
             People(all);
             Farm(all);
             Foraging(all);
+            Fishing(all);
             Stations(all);
             Giving(all);
             Broken(all);
@@ -387,6 +390,12 @@ namespace WhatToDo
         {
             var round = forageRound == null || startForage == null ? null : forageRound();
             if (round != null) all.Add(Round(Forage, "Forage " + round[0] + (round[0] == "1" ? " thing" : " things"), "Leads you from one to the next, nearest first: " + round[1] + ".", round[2] != "", startForage));
+        }
+
+        static void Fishing(List<Task> all)
+        {
+            var trip = fishTrip == null || startFishing == null ? null : fishTrip();
+            if (trip != null) all.Add(Round(Fish, "Fishing trip, " + trip[0] + (trip[0] == "1" ? " kind" : " kinds") + " you need", "Leads you to the water with the most of them, then the next. Bring a rod: " + trip[1] + ".", trip[2] != "", startFishing));
         }
 
         // Everything the stations could be making at once, null without the mod that does it.

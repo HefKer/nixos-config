@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Shared;
 using UnityEngine;
 using Wish;
 
@@ -38,24 +39,23 @@ namespace FarmRounds
                 searchedIn = ScenePortalManager.ActiveSceneIndex;
                 spots = Object.FindObjectsOfType<FishSpawner>().ToList();
             }
-            Lines = new List<string>();
             var at = Player.Instance.transform.position;
             // With a rod in hand, all of this area's water.
             var fishing = Player.Instance.UseItem is FishingRod;
-            var bites = spots.Where(s => s && (fishing || Vector2.Distance(s.transform.position, at) <= Near)).Select(Today).Where(f => f != null && f.drops != null)
+            var bites = spots.Where(s => s && (fishing || Vector2.Distance(s.transform.position, at) <= Near)).Select(Seasons.Today).Where(f => f != null && f.drops != null)
                 .SelectMany(f => f.drops).Where(d => d.fish && d.dropChance > 0f).Select(d => d.fish.id).Distinct().ToList();
-            var had = SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Encylopdeia;
-            var wanted = bites.Select(f => new { Fish = f, Why = LastChance.Why(f) }).Where(f => f.Why != null).ToList();
-            foreach (var fish in wanted.Where(f => had.ContainsKey((short)f.Fish))) Lines.Add(LastChance.Name(fish.Fish) + " (" + fish.Why + ")");
-            foreach (var some in wanted.Where(f => !had.ContainsKey((short)f.Fish)).GroupBy(f => f.Why)) Lines.Add((some.Count() == 1 ? "Something new" : some.Count() + " new kinds") + " (" + some.Key + ")");
+            Lines = Named(bites);
         }
 
-        // As the game picks from.
-        static RandomFishArray Today(FishSpawner spot)
+        // Those still needed, with what for. Kinds never caught only by how many.
+        internal static List<string> Named(List<int> kinds)
         {
-            if (!spot.hasSeasonalFish) return spot.fish;
-            var season = SingletonBehaviour<DayCycle>.Instance.Season;
-            return season == Season.Spring ? spot.fishSpring : season == Season.Summer ? spot.fishSummer : season == Season.Fall ? spot.fishFall : spot.fishWinter;
+            var lines = new List<string>();
+            var had = SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Encylopdeia;
+            var wanted = kinds.Select(f => new { Fish = f, Why = LastChance.Why(f) }).Where(f => f.Why != null).ToList();
+            foreach (var fish in wanted.Where(f => had.ContainsKey((short)f.Fish))) lines.Add(LastChance.Name(fish.Fish) + " (" + fish.Why + ")");
+            foreach (var some in wanted.Where(f => !had.ContainsKey((short)f.Fish)).GroupBy(f => f.Why)) lines.Add((some.Count() == 1 ? "Something new" : some.Count() + " new kinds") + " (" + some.Key + ")");
+            return lines;
         }
     }
 }

@@ -994,7 +994,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   one chore to the next until the farm is done. Near water it lists the fish you still need that bite there today. In a
   season's last week it lists the fish and crops you still need, only ones you have had before. Going to
   bed first shows what you would miss. A foraging round leads past everything to pick up, shake down or open
-  in the areas you can walk to, nearest first:
+  in the areas you can walk to, nearest first, and a fishing trip to the water with the most fish you still need:
   [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
 
 - <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again when you harvest.** Cutting a crop
@@ -1007,6 +1007,12 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-walk-by-foraging"></a>**A Sun Haven mod that picks up forage as you walk by.** No
   key and no stop, with your foraging bonuses. Trees, chests and what has to be broken stay as they are:
   [`pkgs/sun-haven-mods/mods/WalkByForaging/`](pkgs/sun-haven-mods/mods/WalkByForaging/)
+
+- <a id="sun-haven-easy-fishing"></a>**A Sun Haven mod that fishes for you.** Cast once: a fish comes to the
+  bobber wherever it was, bites soon and is pulled in without the minigame, and the line goes out again until you
+  move, click or fill the bag. Fish you still need, as [Farm Rounds](#sun-haven-farm-rounds) knows them, come first, if that water
+  has them this season. Each of the four can be switched off:
+  [`pkgs/sun-haven-mods/mods/EasyFishing/`](pkgs/sun-haven-mods/mods/EasyFishing/)
 
 - <a id="sun-haven-dash-flight"></a>**A Sun Haven mod that lets you keep dashing in mid-air.** Once the
   game's own dashes are used up, each jump is another full dash at the same height, for a little mana.
@@ -1044,7 +1050,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
-  lists what waits: quests to hand in or accept, mail, farm chores, forage, useful crafts for idle stations, trees to fell, gifts, repairs, better
+  lists what waits: quests to hand in or accept, mail, farm chores, forage, fish, useful crafts for idle stations, trees to fell, gifts, repairs, better
   gear, things for the museum, and what is there only on some days, like the arena or a festival. Add any of them to your quests, and each leaves the log by itself once it
   is done. A new quest you don't want can be ignored, and restored from the end of the page, and one you lack items for says how to get them. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:

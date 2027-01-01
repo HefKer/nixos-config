@@ -20,7 +20,7 @@ namespace QuestGuide
     // and "quest QUEST WHEN WHERE", WHERE being "npc NAME" or "at SCENE [X Y]".
     // The rest say where an item comes from: "shop ITEM@SEASON WHERE", "find|tree|break ITEM SCENE", "fish ITEM SCENE SEASONS",
     // "enemy ITEM SCENE NAME", "foe SCENE NAME" for the monsters quests want beaten, "beach ITEM", "mine ITEM FIRST LAST", "grow ITEM SEED DAYS SEASONS FARM", "craft ITEM IDxN,IDxN STATION",
-    // "animal ITEM NAME" and "hint ITEM TEXT", a season being 0 to 3 from spring.
+    // "animal ITEM NAME", "hint ITEM TEXT" and "water SCENE X Y FISH,FISH FISH FISH FISH" with all that bites there by season, a season being 0 to 3 from spring.
     public class Places
     {
         static readonly List<Spot> nowhere = new List<Spot>();
@@ -28,6 +28,10 @@ namespace QuestGuide
         readonly Dictionary<string, List<Spot>> spots = new Dictionary<string, List<Spot>>();
         readonly Dictionary<string, List<string[]>> facts = new Dictionary<string, List<string[]>>();
         readonly Dictionary<string, List<string>> parts = new Dictionary<string, List<string>>();
+
+        readonly List<string[]> waters = new List<string[]>();
+
+        public List<string[]> Waters { get { return waters; } }
 
         public static Places Read(TextReader from)
         {
@@ -73,6 +77,9 @@ namespace QuestGuide
                 case "animal":
                 case "hint":
                     To(facts, f[0] + " " + f[1]).Add(f);
+                    break;
+                case "water":
+                    waters.Add(f);
                     break;
                 case "quest":
                     var spot = Where(f, 3);

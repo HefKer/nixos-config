@@ -1,4 +1,4 @@
-// Compiled into each mod: how long the season still lasts for something that grows.
+// Compiled into each mod: how long the season still lasts for something that grows, and what bites in it.
 using System.Collections.Generic;
 using System.Linq;
 using Wish;
@@ -26,6 +26,14 @@ namespace Shared
 
         // From planting to ripe, watered every day.
         internal static int Growing(CropInfo crop) { return crop.cropStages[crop.cropStages.Length - 1]; }
+
+        // What the game picks from there now.
+        internal static RandomFishArray Today(FishSpawner spot)
+        {
+            if (!spot.hasSeasonalFish) return spot.fish;
+            var season = SingletonBehaviour<DayCycle>.Instance.Season;
+            return season == Season.Spring ? spot.fishSpring : season == Season.Summer ? spot.fishSummer : season == Season.Fall ? spot.fishFall : spot.fishWinter;
+        }
 
         internal static string On(int daysAhead)
         {

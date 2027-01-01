@@ -349,6 +349,8 @@ static class Test
         Is(Tick() + Target(), "Give Kitty Tea | 100 0", "then the next");
         Is(QuestGuide.Plugin.Leading(), "Round", "which one it is");
         Is(QuestGuide.Plugin.OnFoot().Contains("town10"), true, "where one can walk to");
+        var waters = QuestGuide.Plugin.Waters();
+        Is(waters.Count > 0 && waters.All(w => w.Length == 7 && QuestGuide.Plugin.OnFoot().Contains(w[0])), true, "and fish");
         NotificationStack.Instance = new NotificationStack();
         left.Clear();
         Is(Tick(), null, "over once all is done");
@@ -573,6 +575,7 @@ static class Test
         places.Walk("a", 0f, 10f, k => true).To(new QuestGuide.Spot { Scene = "d", X = 0f, Y = 5f, Exact = true }, out steps);
         Near(steps, 8f, "a door lets out at the one back");
         Is(string.Join(" ", places.Walk("e", 0f, 0f, k => true).Reached.OrderBy(s => s).ToArray()), "c e", "only areas with a way to them");
+        Is(QuestGuide.Places.Read(new StringReader("water lake 1.5 2 7,8 - 9 7\n")).Waters[0].Length, 8, "a water, with a list for each season");
         Is(places.Step("Q", "total", p => p == "one")[0].X, 3f, "only the parts not done yet");
         Is(places.Item("Q", 7)[0].Exact, false, "a quest's own source first");
         Is(places.Item("R", 7).Count, 0, "only its own");

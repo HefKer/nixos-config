@@ -83,6 +83,8 @@ namespace Wish
     public class PlayerInput
     {
         public static Button? down, held;
+        public static float east, north;
+        public static float GetAxis(string axis, bool ignoreAllowInput = false) { return axis == "Horizontal" ? east : north; }
         public static bool GetButton(Button button, bool ignoreAllowInput = false) { return down == button || held == button; }
         public static bool GetButtonDown(Button button, bool ignoreAllowInput = false) { return down == button; }
     }
@@ -234,6 +236,9 @@ namespace Wish
         public Player Player { get { return player; } }
         public void SetPlayer(Player p) { player = p; }
         public virtual void Consume(int slot) { }
+        public static Vector2 mouse;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected Vector2 GetOffset() { return mouse; }
     }
 
     public class ConsumableBag : UseItem
@@ -263,6 +268,10 @@ namespace Wish
         protected System.Collections.Generic.List<DamageSource> _damageSources = new System.Collections.Generic.List<DamageSource>();
         public void Hits(HitType hit) { _damageSources.Add(new DamageSource(hit)); }
         public virtual float AttackSpeed() { return 1.2f; }
+        protected bool _attacking;
+        public bool Attacking { get { return _attacking; } }
+        public void Rest() { _attacking = false; }
+        protected virtual bool Attack(Vector2 offset, bool ignoreCanAttack = false) { return _attacking = true; }
     }
 
     public class Tool : Weapon { protected virtual void Action(Vector2Int position) { } }
@@ -291,7 +300,134 @@ namespace Wish
     public class Axe : Tool { }
     public class Hoe : Tool { }
     public class Seeds : UseItem { public static UnityAction<int> onPlant; }
-    public class FishingRod : Tool { }
+    // Its animations are steps a test takes: Lands, Pulled and Arrives.
+    public class FishingRod : Tool
+    {
+        private Bobber _bobber;
+        private bool _fishing, _startCastingLine, _canUseFishingRod = true, _collectingReward, wonMiniGame;
+        private float _power, hitSweetSpot;
+        private Vector2 offset;
+        public int casts, cancels;
+        public string extra;
+        public List<string> caught = new List<string>();
+        public Vector2 Thrown { get { return offset; } }
+        public float Hard { get { return _power; } }
+        public bool Starting { get { return _startCastingLine; } }
+        public bool ReadyForFish { get; set; }
+        public Fish CurrentFish { get; set; }
+        public Fish TargetFish { get; set; }
+        public bool Reeling { get; private set; }
+        public FishingRod() { _bobber = new Bobber { FishingRod = this }; }
+        public Bobber Float { get { return _bobber; } }
+        public void Cast(float power)
+        {
+            Attack(GetOffset());
+            StartCast();
+            _power = power;
+            _startCastingLine = false;
+            CastLine();
+        }
+        public void Lands(Vector3 at)
+        {
+            _bobber.transform.position = at;
+            offset = GetOffset();
+            ReadyForFish = true;
+        }
+        private void StartCast()
+        {
+            _startCastingLine = true;
+            _power = 0.33f;
+            _fishing = false;
+            offset = GetOffset();
+        }
+        private void CastLine()
+        {
+            casts++;
+            ReadyForFish = Reeling = false;
+            _fishing = true;
+        }
+        private void DisableFishingPowerSlider() { }
+        private void ReelInFish()
+        {
+            ReadyForFish = false;
+            Reeling = true;
+            _fishing = !_fishing;
+        }
+        public void Pulled()
+        {
+            if (wonMiniGame && CurrentFish)
+            {
+                caught.Add(CurrentFish.fishData.id + (hitSweetSpot > 0f ? "!" : ""));
+                CurrentFish.Catch();
+                Object.Destroy(CurrentFish.gameObject);
+                Object.scene.Remove(CurrentFish);
+                _canUseFishingRod = false;
+                _collectingReward = true;
+            }
+            CurrentFish = TargetFish = null;
+            Reeling = _attacking = false;
+        }
+        public void Arrives()
+        {
+            DialogueController.Instance.PushDialogue(new DialogueNode { dialogueText = new List<string> { "You caught it!" } }, () =>
+            {
+                _canUseFishingRod = true;
+                _collectingReward = false;
+            });
+        }
+        public void CancelLine() { CancelFishingAnimation(); }
+        protected void CancelFishingAnimation()
+        {
+            cancels++;
+            CurrentFish = TargetFish = null;
+            Reeling = _fishing = _startCastingLine = _attacking = false;
+            ReadyForFish = true;
+        }
+    }
+    public class Bobber : MonoBehaviour
+    {
+        public int bites;
+        public FishingRod FishingRod { get; set; }
+        public bool MiniGameInProgress { get; set; }
+        public Bobber() { gameObject.AddComponent<CircleCollider2D>(); }
+        public void Bite() { bites++; }
+        public void ResetMiniGame() { MiniGameInProgress = false; }
+    }
+    public class Fish : AI
+    {
+        public FishData fishData;
+        protected Bobber _targetBobber;
+        public int homes, fled;
+        public bool Caught { get; private set; }
+        public void SetHomePosition() { homes++; }
+        public void Catch() { Caught = true; }
+        public void Flee()
+        {
+            fled++;
+            if (_targetBobber && _targetBobber.FishingRod.TargetFish == this) _targetBobber.FishingRod.TargetFish = null;
+            _targetBobber = null;
+        }
+        public void Nears(Bobber bobber) { TargetBobber(bobber.GetComponent<CircleCollider2D>(), bobber); }
+        private void TargetBobber(Collider2D collider, Bobber bobber)
+        {
+            if (!collider) throw new System.InvalidOperationException("collider");
+            _targetBobber = bobber;
+            bobber.FishingRod.TargetFish = this;
+        }
+    }
+    public class FishSpawnManager : SingletonBehaviour<FishSpawnManager>
+    {
+        public static bool CanSpawnFish = true;
+        public Dictionary<string, FishData> known = new Dictionary<string, FishData>();
+        public Fish SpawnFishLocal(string fishName, Vector3 position, ushort spawnerID)
+        {
+            if (!known.ContainsKey(fishName)) return null;
+            var fish = new Fish { fishData = known[fishName] };
+            fish.transform.position = position;
+            Object.scene.Add(fish);
+            return fish;
+        }
+    }
     public class FishData : ItemData { }
     public class FishLoot { public FishData fish; public float dropChance; }
     public class RandomFishArray { public FishLoot[] drops; }
@@ -299,6 +435,7 @@ namespace Wish
     {
         public RandomFishArray fish, fishSpring, fishSummer, fishFall, fishWinter;
         public bool hasSeasonalFish;
+        public FishData GetFish() { return fish.drops[0].fish; }
     }
     public class Sword : Weapon { }
 

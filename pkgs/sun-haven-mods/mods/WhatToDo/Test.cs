@@ -40,7 +40,10 @@ namespace FarmRounds
         internal static Dictionary<int, int[]> grown = new Dictionary<int, int[]>();
         public static Dictionary<int, int[]> Growing() { return grown; }
         public static List<string> Leaving() { return leaving; }
-        internal static string[] forage;
+        internal static string[] forage, trip;
+        internal static bool fishing;
+        public static string[] FishTrip() { return trip; }
+        public static bool StartFishing() { return fishing = true; }
         internal static bool foraging;
         public static string[] ForageRound() { return forage; }
         public static bool StartForage() { return foraging = true; }
@@ -502,6 +505,12 @@ static class Test
         Press("Forage 12", "Do");
         Is(FarmRounds.Plugin.foraging, true, "starts");
         FarmRounds.Plugin.forage = null;
+        FarmRounds.Plugin.trip = new[] { "2", "Bluegill (museum), Something new (quest)", "" };
+        Open();
+        Is(Said.Contains("- Fishing (1)\nFishing trip, 2 kinds you need: Leads you to the water with the most of them, then the next. Bring a rod: Bluegill (museum), Something new (quest). [Start]"), true, "fish to catch");
+        Press("Fishing trip", "Do");
+        Is(FarmRounds.Plugin.fishing, true, "starts too");
+        FarmRounds.Plugin.trip = null;
         Open();
     }
 
