@@ -93,7 +93,7 @@ namespace SplitCrafts
         // Each craft goes where it is done first, the station in use when equal.
         static List<Queue> Share(CraftingTable from, Recipe recipe, int amount)
         {
-            var others = UnityEngine.Object.FindObjectsOfType<CraftingTable>().Where(t => t != from && t.id == from.id && t.GetType() == from.GetType());
+            var others = Present.All<CraftingTable>().Where(t => t != from && t.id == from.id && t.GetType() == from.GetType());
             var queues = new[] { from }.Concat(others).Select(t => new Queue { Table = t, Ready = Left(t) }).ToList();
             var each = Math.Max(0.01f, recipe.GetHoursToCraft((float)speed.Invoke(from, null)) * Settings.DaySpeedMultiplier);
             for (; amount > 0; amount--)

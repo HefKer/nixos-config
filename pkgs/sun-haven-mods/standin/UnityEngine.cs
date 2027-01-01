@@ -49,7 +49,11 @@ namespace UnityEngine
 
     public class Object
     {
-        public static List<Object> scene = new List<Object>();
+        public static Scene scene = new Scene();
+        // No longer in the scene, though not destroyed.
+        public bool left;
+        // What the game's own Awake is for what it puts there.
+        public virtual void Arrive() { }
         public virtual string name { get; set; }
         public HideFlags hideFlags { get; set; }
         public bool destroyed;
@@ -80,6 +84,27 @@ namespace UnityEngine
         public static T[] FindObjectsOfType<T>(bool includeInactive) where T : Object { return FindObjectsOfType<T>(); }
     }
 
+    public class Scene : List<Object>
+    {
+        public new void Add(Object o)
+        {
+            base.Add(o);
+            o.left = false;
+            o.Arrive();
+        }
+        public new void AddRange(IEnumerable<Object> some) { foreach (var o in some) Add(o); }
+        public new bool Remove(Object o)
+        {
+            o.left = true;
+            return base.Remove(o);
+        }
+        public new void Clear()
+        {
+            foreach (var o in this) o.left = true;
+            base.Clear();
+        }
+    }
+
     public enum HideFlags { None = 0, HideAndDontSave = 61 }
     public class ScriptableObject : Object { public static T CreateInstance<T>() where T : ScriptableObject { return System.Activator.CreateInstance<T>(); } }
 
@@ -108,7 +133,7 @@ namespace UnityEngine
 
         public T AddComponent<T>() where T : Component { return (T)Add(typeof(T)); }
         public void SetActive(bool on) { activeSelf = on; }
-        public bool activeInHierarchy { get { return activeSelf && (transform.parent == null || transform.parent.gameObject.activeInHierarchy); } }
+        public bool activeInHierarchy { get { return activeSelf && !components.Values.Any(c => ((Object)c).left) && (transform.parent == null || transform.parent.gameObject.activeInHierarchy); } }
         public T GetComponent<T>() { object c; return components.TryGetValue(typeof(T), out c) ? (T)c : default(T); }
     }
 

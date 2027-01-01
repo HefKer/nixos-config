@@ -10,7 +10,7 @@ namespace FarmRounds
     // What bites where the player stands today and is still needed. A fish never caught isn't named.
     static class Water
     {
-        const float SearchEvery = 10f, LookEvery = 2f, Near = 12f;
+        const float SearchEvery = 60f, LookEvery = 2f, Near = 12f;
 
         static List<FishSpawner> spots;
         static float nextSearch, nextLook;

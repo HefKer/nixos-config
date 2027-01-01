@@ -212,6 +212,9 @@ static class Test
         rocks[1].Dying = true;
         With(pick, 1f);
         Is(Counted, "1 1 faint", "one less");
+        var searches = UnityEngine.Object.searches;
+        for (var i = 0; i < 10; i++) With(pick, 1f);
+        Is(UnityEngine.Object.searches - searches, 0, "without searching everything loaded, which stops the game each time");
         With(can);
         Is(Counted, "nothing", "another tool");
         rocks[0].Dying = rocks[2].Dying = true;

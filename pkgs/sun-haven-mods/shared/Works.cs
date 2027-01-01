@@ -38,7 +38,7 @@ namespace Shared
                 CraftingTableData data = null;
                 return Decoration.DeserializeMeta(p.Value.meta, ref data) ? data : null;
             }).ToList();
-            return UnityEngine.Object.FindObjectsOfType<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Concat(far).Where(d => d != null).ToList();
+            return Present.All<CraftingTable>().Select(t => (CraftingTableData)crafting.GetValue(t)).Concat(far).Where(d => d != null).ToList();
         }
     }
 }

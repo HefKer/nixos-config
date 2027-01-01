@@ -61,7 +61,7 @@ namespace Shared
         {
             if (Time.unscaledTime < nextLook) return;
             nextLook = Time.unscaledTime + LookEvery;
-            live = Object.FindObjectsOfType<Chest>().Where(c => c.GetType() == typeof(Chest)).ToList();
+            live = Present.All<Chest>().Where(c => c.GetType() == typeof(Chest)).ToList();
             far.Clear();
             // Online, others may be at those chests.
             if (GameManager.Multiplayer) return;

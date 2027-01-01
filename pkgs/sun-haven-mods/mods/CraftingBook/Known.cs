@@ -57,7 +57,7 @@ namespace CraftingBook
             Benches.Look();
             stations = new Dictionary<string, Station>();
             var player = Player.Instance.transform.position;
-            foreach (var table in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Where(t => Recipes.Stations.ContainsKey(t.id)).OrderBy(t => Vector2.Distance(t.transform.position, player)))
+            foreach (var table in Present.All<CraftingTable>().Where(t => Recipes.Stations.ContainsKey(t.id)).OrderBy(t => Vector2.Distance(t.transform.position, player)))
                 Add(table.id, new Station { Reach = Reach.Here, Table = table });
             var scenes = SceneSettingsManager.Instance.sceneDictionary;
             var here = Farm.Of(ScenePortalManager.ActiveSceneName);

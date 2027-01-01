@@ -35,7 +35,7 @@ namespace ChestTerminal
 
         internal static List<Portal> All()
         {
-            var here = Object.FindObjectsOfType<FarmSellingCrate>().Where(c =>
+            var here = Present.All<FarmSellingCrate>().Where(c =>
             {
                 var data = (PortalData)state.GetValue(c);
                 return data != null && !data.inUse && data.chests.ContainsKey(LobbySettings.MySharedID);

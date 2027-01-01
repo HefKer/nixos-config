@@ -222,6 +222,9 @@ static class Test
         }
         Is(Tick().StartsWith("Defeat 12 more: Prickletot, 2 nearby | "), true, "how many are around");
         Is(Target(), "260 249", "the nearest one of them");
+        var searches = UnityEngine.Object.searches;
+        for (var i = 0; i < 10; i++) Tick();
+        Is(UnityEngine.Object.searches - searches, 0, "without searching everything loaded, which stops the game each time");
         GameSave.Instance.floats["Prickletotkilled"] = 19f;
         hunt.quest.done = true;
         Is(Tick().StartsWith("Talk to Kitty"), true, "then back");
@@ -515,14 +518,14 @@ static class Test
         Is(card.questDescription.text, "Talk to Kitty\n<color=#FFD666>100 steps</color>", "and what it says");
         Is(card.GetComponent<CanvasGroup>().blocksRaycasts, false, "clicks go through it");
         Is(card.GetComponent<RectTransform>().anchoredPosition.y, -10f, "at the top of the screen");
-        var bar = new HelpObjective();
-        UnityEngine.Object.scene.Add(bar);
+        HelpNotification.Instance = new HelpNotification();
+        HelpNotification.Instance.SendNotification("one", 1);
         Tick();
         Is(card.GetComponent<RectTransform>().anchoredPosition.y, -60f, "under the game's help bar");
-        UnityEngine.Object.scene.Add(new HelpObjective());
+        HelpNotification.Instance.SendNotification("two", 2);
         Tick();
         Is(card.GetComponent<RectTransform>().anchoredPosition.y, -92f, "under two of them");
-        UnityEngine.Object.scene.Clear();
+        HelpNotification.Instance = null;
         Tick();
         Is(card.GetComponent<RectTransform>().anchoredPosition.y, -10f, "and back up");
         Is(ReferenceEquals(ArrowOn(card), QuestGuide.Arrow.Pointing(0f)), true, "straight right");

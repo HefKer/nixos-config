@@ -117,7 +117,7 @@ namespace CropMarks
             }
             var power = (int)strength.GetValue(Player.Instance.UseItem);
             var kinds = new Dictionary<ItemData, KeyValuePair<int, bool>>();
-            foreach (var rock in UnityEngine.Object.FindObjectsOfType<Rock>())
+            foreach (var rock in Present.All<Rock>())
             {
                 var drop = (ItemData)drops.GetValue(rock);
                 if (rock.Dying || Field.Plain(drop)) continue;
@@ -154,7 +154,7 @@ namespace CropMarks
             {
                 nextLook = Time.unscaledTime + LookEvery;
                 foreach (var gone in marks.Keys.Where(c => !c).ToList()) marks.Remove(gone);
-                foreach (var thing in part == Trees ? UnityEngine.Object.FindObjectsOfType<Tree>() : part == Ores ? UnityEngine.Object.FindObjectsOfType<Rock>() : (Decoration[])UnityEngine.Object.FindObjectsOfType<Crop>())
+                foreach (var thing in part == Trees ? Present.All<Tree>() : part == Ores ? Present.All<Rock>() : (Decoration[])Present.All<Crop>())
                     if (!marks.ContainsKey(thing)) marks[thing] = null;
             }
             foreach (var thing in marks.Keys.ToList())

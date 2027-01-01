@@ -43,7 +43,7 @@ namespace EasyFishing
             }
             if (needed && !wanted) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Nothing you still need bites here now");
             needed = wanted;
-            var around = UnityEngine.Object.FindObjectsOfType<Fish>().Where(f => !f.Caught && f.fishData && f.gameObject.activeInHierarchy && Here(f) && Far(f, bobber) <= Reach).OrderBy(f => Far(f, bobber));
+            var around = Present.All<Fish>().Where(f => !f.Caught && f.fishData && f.gameObject.activeInHierarchy && Here(f) && Far(f, bobber) <= Reach).OrderBy(f => Far(f, bobber));
             var fish = around.FirstOrDefault(f => !wanted || f.fishData.id == wanted.id);
             if (!fish) fish = Spawn(wanted ? wanted : spot.GetFish(), spot);
             if (!fish) return null;

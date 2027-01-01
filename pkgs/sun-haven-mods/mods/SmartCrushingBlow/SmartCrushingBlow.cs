@@ -86,9 +86,9 @@ namespace SmartCrushingBlow
             var power = (int)strength.GetValue(pickaxe);
             var player = Player.Instance.transform.position;
             // Rocks of quests and bosses do more than break.
-            var stand = UnityEngine.Object.FindObjectsOfType<Rock>()
+            var stand = Present.All<Rock>()
                 .Where(r => r.GetType() == typeof(Rock) && !r.Dying && (float)needs.GetValue(r) <= power && Far(r, hit) > 0.01f);
-            var chosen = stand.Cast<Decoration>().Concat(UnityEngine.Object.FindObjectsOfType<Forageable>().Where(Breaks).Cast<Decoration>())
+            var chosen = stand.Cast<Decoration>().Concat(Present.All<Forageable>().Where(Breaks).Cast<Decoration>())
                 .OrderBy(Turn).ThenBy(d => Cracked(d as Rock) ? 0 : 1).ThenByDescending(d => Far(d, player))
                 .Take(rocks.Value).ToList();
             // The game's own splash is for rocks alone; any hit breaks these.

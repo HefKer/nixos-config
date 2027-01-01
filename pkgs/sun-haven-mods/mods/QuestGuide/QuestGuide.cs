@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
@@ -62,6 +63,7 @@ namespace QuestGuide
         static Vector2? target;
         static float nextLook;
         static int helpBars;
+        static FieldInfo help;
         static Dictionary<string, string> sceneNames;
 
         static Card card;
@@ -84,6 +86,7 @@ namespace QuestGuide
             {
                 using (var file = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("places.txt")))
                     places = Places.Read(file);
+                help = Parts.Need(AccessTools.DeclaredField(typeof(HelpNotification), "callers"));
                 leadsTo = Parts.Need(AccessTools.DeclaredField(typeof(ScenePortalSpot), "sceneToLoadString"));
                 lies = Parts.Need(AccessTools.DeclaredField(typeof(Forageable), "itemData"));
                 new Harmony(Id).Patch(
@@ -107,9 +110,10 @@ namespace QuestGuide
             {
                 if (guided != null && Time.unscaledTime >= nextLook)
                 {
-                    nextLook = Time.unscaledTime + 0.25f;
+                    nextLook = Time.unscaledTime + 0.5f;
                     Look();
-                    helpBars = UnityEngine.Object.FindObjectsOfType<HelpObjective>().Length;
+                    var bars = SingletonBehaviour<HelpNotification>.Instance;
+                    helpBars = bars ? ((ICollection)help.GetValue(bars)).Count : 0;
                 }
                 Draw();
             }
@@ -398,21 +402,21 @@ namespace QuestGuide
             var there = new List<Vector3>();
             if (spot.Lies > 0)
             {
-                foreach (var plant in UnityEngine.Object.FindObjectsOfType<Forageable>())
+                foreach (var plant in Present.All<Forageable>())
                 {
                     var item = (ItemData)lies.GetValue(plant);
                     if (item && item.id == spot.Lies && plant.InteractionPoint.canInteract) there.Add(plant.transform.position);
                 }
-                foreach (var tree in UnityEngine.Object.FindObjectsOfType<ForageTree>())
+                foreach (var tree in Present.All<ForageTree>())
                     if (tree.fruitItem && tree.fruitItem.id == spot.Lies && tree.data != null && (tree.data.spot1 || tree.data.spot2 || tree.data.spot3)) there.Add(tree.transform.position);
             }
             else if (spot.From != null)
-                foreach (var enemy in UnityEngine.Object.FindObjectsOfType<EnemyAI>())
+                foreach (var enemy in Present.All<EnemyAI>())
                     if (enemy.enemyName == spot.From) there.Add(enemy.transform.position);
             return there.Count == 0 ? new List<Spot> { spot } : there.ConvertAll(p => new Spot { Scene = spot.Scene, X = p.x, Y = p.y, Exact = true });
         }
 
-        static int Alive(string foe) { return UnityEngine.Object.FindObjectsOfType<EnemyAI>().Count(e => e.enemyName == foe); }
+        static int Alive(string foe) { return Present.All<EnemyAI>().Count(e => e.enemyName == foe); }
 
         static string Nearby(string foe)
         {
@@ -534,7 +538,7 @@ namespace QuestGuide
         {
             Vector2? nearest = null;
             var least = float.MaxValue;
-            foreach (var portal in UnityEngine.Object.FindObjectsOfType<ScenePortalSpot>())
+            foreach (var portal in Present.All<ScenePortalSpot>())
             {
                 if (!string.Equals((string)leadsTo.GetValue(portal), exit.To, StringComparison.OrdinalIgnoreCase)) continue;
                 var at = new Vector2(portal.transform.position.x, portal.transform.position.y);

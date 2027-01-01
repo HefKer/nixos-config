@@ -59,7 +59,7 @@ namespace ScarecrowRange
             {
                 nextLook = Time.unscaledTime + LookEvery;
                 areas.RemoveAll(a => !a);
-                foreach (var scarecrow in UnityEngine.Object.FindObjectsOfType<Scarecrow>())
+                foreach (var scarecrow in Present.All<Scarecrow>())
                     if (!scarecrow.transform.Find(AreaName)) areas.Add(Draw(scarecrow));
             }
             var farming = Farming(Player.Instance.UseItem);

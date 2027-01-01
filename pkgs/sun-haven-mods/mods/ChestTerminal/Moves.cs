@@ -285,7 +285,7 @@ namespace ChestTerminal
         // Stations around the player that make it.
         static KeyValuePair<CraftingTable, Recipe> Maker(Craft craft)
         {
-            foreach (var table in UnityEngine.Object.FindObjectsOfType<CraftingTable>().Where(t => craft.Stations.Contains(t.id)))
+            foreach (var table in Present.All<CraftingTable>().Where(t => craft.Stations.Contains(t.id)))
             {
                 var made = (List<Recipe>)recipes.GetValue(table);
                 var recipe = made == null ? null : made.Find(r => r && r.name.Trim() == craft.Name);

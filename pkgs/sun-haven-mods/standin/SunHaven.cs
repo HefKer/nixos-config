@@ -517,6 +517,10 @@ namespace Wish
 
     public class ScenePortalSpot : MonoBehaviour
     {
+        // Called from outside, as the game engine does, so never inlined.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void Awake() { used = 0; }
+        public override void Arrive() { Awake(); }
         private string sceneToLoadString;
         public bool blocked, throws;
         public int used;
@@ -530,7 +534,7 @@ namespace Wish
         }
     }
 
-    public class Cart : MonoBehaviour
+    public class Cart : Entity
     {
         private ScenePortalSpot nextScenePortal;
         private ScenePortalSpot prevScenePortal;
@@ -879,7 +883,13 @@ namespace Wish
         public bool ValidateItem(int id) { return true; }
     }
 
-    public class Decoration : MonoBehaviour
+    public class Entity : MonoBehaviour
+    {
+        protected virtual void Awake() { }
+        public override void Arrive() { Awake(); }
+    }
+
+    public class Decoration : Entity
     {
         // What a saved display holds. Bytes not in here can't be read.
         public static Dictionary<byte[], object> saved = new Dictionary<byte[], object>();
@@ -1581,7 +1591,7 @@ namespace Wish
 
     public class ItemInfo { public ItemData item; public int amount = 1; }
 
-    public class RepairSign : MonoBehaviour
+    public class RepairSign : Entity
     {
         private Progress progressToken;
         private int price;
@@ -1820,7 +1830,7 @@ namespace Wish
     }
 
     // Unlocks like the game: the progress it sets opens the gate a second time.
-    public class MineLock : MonoBehaviour
+    public class MineLock : Entity
     {
         private int requiredKey;
         private MineGate mineGate;
@@ -2068,6 +2078,12 @@ namespace Wish
     }
 
     public class HelpObjective : MonoBehaviour { }
+    public class HelpNotification : SingletonBehaviour<HelpNotification>
+    {
+        private Dictionary<int, HelpObjective> callers = new Dictionary<int, HelpObjective>();
+        public void SendNotification(string text, int notificationID) { callers[notificationID] = new HelpObjective(); }
+        public void DisableNotification(int notificationID) { callers.Remove(notificationID); }
+    }
 
     public class QuestTracker : SingletonBehaviour<QuestTracker> { }
 
@@ -2303,7 +2319,7 @@ namespace Wish
         private void ResizeQuestTrackingPanel() { Tracked.sizeDelta = new Vector2(Tracked.sizeDelta.x, yPosition); }
     }
 
-    public class AI : MonoBehaviour
+    public class AI : Entity
     {
         public string Scene { get; set; }
         public bool Active { get; set; } = true;

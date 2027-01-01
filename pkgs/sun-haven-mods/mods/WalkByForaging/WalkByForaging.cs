@@ -60,7 +60,7 @@ namespace WalkByForaging
             {
                 nextLook = Time.unscaledTime + LookEvery;
                 lookedIn = ScenePortalManager.ActiveSceneIndex;
-                near = UnityEngine.Object.FindObjectsOfType<Forageable>().Where(f => f.collectionType == ForageCollectType.Pickup).ToList();
+                near = Present.All<Forageable>().Where(f => f.collectionType == ForageCollectType.Pickup).ToList();
             }
             var at = Player.Instance.transform.position;
             foreach (var plant in near)

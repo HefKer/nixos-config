@@ -100,7 +100,7 @@ namespace CraftingBook
         internal static void Look()
         {
             var here = Farm.Of(ScenePortalManager.ActiveSceneName);
-            all = UnityEngine.Object.FindObjectsOfType<CraftingTable>().Where(t => Recipes.Stations.ContainsKey(t.id)).Select(t => new Bench { Id = t.id, Live = t, Farm = here, Data = (CraftingTableData)data.GetValue(t) }).ToList();
+            all = Present.All<CraftingTable>().Where(t => Recipes.Stations.ContainsKey(t.id)).Select(t => new Bench { Id = t.id, Live = t, Farm = here, Data = (CraftingTableData)data.GetValue(t) }).ToList();
             // Online, others may stand at the far ones.
             if (!GameManager.Multiplayer) all.AddRange(Farm.Far(Recipes.Stations.ContainsKey).Select(p => new Bench { Id = p.Value.id, Place = p.Value, Farm = p.Key, Data = Saved(p.Value) }));
         }

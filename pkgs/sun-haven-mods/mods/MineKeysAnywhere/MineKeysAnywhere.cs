@@ -160,7 +160,7 @@ namespace MineKeysAnywhere
 
         static MineLock Lock()
         {
-            foreach (var gate in UnityEngine.Object.FindObjectsOfType<MineLock>())
+            foreach (var gate in Present.All<MineLock>())
                 if (!(bool)kingsLostKey.GetValue(gate) && (MineGate)mineGate.GetValue(gate)) return gate;
             return null;
         }
@@ -200,7 +200,7 @@ namespace MineKeysAnywhere
         static bool Ride(MineGenerator2 floor)
         {
             Cart cart = null;
-            foreach (var c in UnityEngine.Object.FindObjectsOfType<Cart>())
+            foreach (var c in Present.All<Cart>())
                 if ((ScenePortalSpot)nextPortal.GetValue(c)) cart = c;
             if (!cart) return false;
 
