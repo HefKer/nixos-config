@@ -328,7 +328,7 @@ namespace QuestGuide
                 if (left <= 0) continue;
                 missing = true;
                 var at = places.Foe(foe.enemy);
-                if (at.Count > 0) stops.Add(new Stop(at, "Defeat " + left + " more: " + LocalizeText.TranslateText(foe.keyEnemy, foe.enemy)));
+                if (at.Count > 0) stops.Add(new Stop(at, "Defeat " + left + " more: " + LocalizeText.TranslateText(foe.keyEnemy, foe.enemy) + Nearby(foe.enemy)));
             }
             if (stops.Count > 0) return Any(stops);
             // The quest itself can say where it ends, as Track Anything's do.
@@ -412,6 +412,22 @@ namespace QuestGuide
             return there.Count == 0 ? new List<Spot> { spot } : there.ConvertAll(p => new Spot { Scene = spot.Scene, X = p.x, Y = p.y, Exact = true });
         }
 
+        static int Alive(string foe) { return UnityEngine.Object.FindObjectsOfType<EnemyAI>().Count(e => e.enemyName == foe); }
+
+        static string Nearby(string foe)
+        {
+            var near = Alive(foe);
+            return near == 0 ? "" : ", " + near + " nearby";
+        }
+
+        // Once this area has none of a monster left, another one in reach is better: new ones take a while.
+        static List<Spot> Hunted(List<Spot> spots, string here, Trip open)
+        {
+            float steps;
+            if (!spots.Any(s => s.Scene != null && s.Scene != here && open.To(s, out steps) != null)) return spots;
+            return spots.FindAll(s => s.From == null || s.Lies > 0 || s.Exact || s.Scene != here || Alive(s.From) > 0);
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void Look()
         {
@@ -475,7 +491,7 @@ namespace QuestGuide
             var least = float.MaxValue;
             todo = stop.Todo(stop.Spots.Count > 0 ? stop.Spots[0] : null);
             if (stop.Spots.Count == 0) return;
-            foreach (var known in stop.Spots)
+            foreach (var known in Hunted(stop.Spots, here, open))
                 foreach (var found in Find(known))
                     foreach (var spot in !found.Exact && found.Scene == here ? Around(found) : new List<Spot> { found })
                     {

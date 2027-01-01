@@ -59,6 +59,14 @@ namespace Wish
             var at = TileMaps.Where(t => t.HasTile(new Vector3Int((int)position.x, (int)((position.y - t.transform.position.y) / 1.4142135f), 0))).ToList();
             return at.Count == 0 ? 0f : at.Min(t => t.transform.position.z);
         }
+        // The crops a test puts down.
+        public Dictionary<Vector3Int, Component> objects = new Dictionary<Vector3Int, Component>();
+        public bool TryGetObjectSubTile<T>(Vector3Int position, out T value) where T : Component
+        {
+            Component found;
+            value = objects.TryGetValue(position, out found) ? found as T : null;
+            return value != null;
+        }
         // What was put down, and ground where nothing fits.
         public List<Decoration> placed = new List<Decoration>();
         public HashSet<Vector3Int> blocked = new HashSet<Vector3Int>();
@@ -87,6 +95,8 @@ namespace Wish
         public static float GetAxis(string axis, bool ignoreAllowInput = false) { return axis == "Horizontal" ? east : north; }
         public static bool GetButton(Button button, bool ignoreAllowInput = false) { return down == button || held == button; }
         public static bool GetButtonDown(Button button, bool ignoreAllowInput = false) { return down == button; }
+        public static bool AllowInput { get; set; } = true;
+        public static bool AllowChangeActionBarItem { get; set; } = true;
     }
 
     public class EntityMovement : MonoBehaviour
@@ -119,6 +129,18 @@ namespace Wish
         public void AddTicketsAndRegisterSource(int amount, int itemID, int itemAmount, MoneySource source, bool playAudio = true, bool showNotification = false) { GameSave.Tickets += amount; }
         public HashSet<FloatRef> moveSpeedMultipliers = new HashSet<FloatRef>();
         public bool UniqueJump;
+        public bool Teleporting;
+        public bool Dying { get; set; }
+        public bool Sleeping { get; set; }
+        public bool InCombat { get; set; }
+        public float Health { get; set; } = 100f;
+        public float MaxHealth { get; set; } = 100f;
+        public float MaxMana { get; set; } = 100f;
+        public void Heal(float health) { Health = System.Math.Min(MaxHealth, Health + health); }
+        public void AddMana(float mana) { Mana = System.Math.Min(MaxMana, Mana + mana); }
+        public Dictionary<ProfessionType, float> learned = new Dictionary<ProfessionType, float>();
+        public void AddEXP(ProfessionType type, float amount) { float had; learned.TryGetValue(type, out had); learned[type] = had + amount; }
+        public Vector2 ExactPosition { get { return new Vector2(transform.position.x, transform.position.y / 1.4142135f + 0.375f); } }
         public bool Grounded { get; set; } = true;
         public bool InJumpZone { get; set; }
         public bool Petting { get { return false; } }
@@ -236,9 +258,43 @@ namespace Wish
         public Player Player { get { return player; } }
         public void SetPlayer(Player p) { player = p; }
         public virtual void Consume(int slot) { }
+        public virtual void SetItemData(ItemData itemData) { }
         public static Vector2 mouse;
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         protected Vector2 GetOffset() { return mouse; }
+    }
+
+    public class Food : UseItem
+    {
+        public static bool breaks;
+        private FoodData _foodItem;
+        private SpriteRenderer _itemSpriteRenderer = new SpriteRenderer();
+        public SpriteRenderer Picture { get { return _itemSpriteRenderer; } }
+        public override void SetItemData(ItemData itemData) { _foodItem = (FoodData)itemData; }
+        // Like the game: three waits, and what goes is whatever the player holds.
+        private System.Collections.IEnumerator EatFoodRoutine(bool fromLocal = true)
+        {
+            PlayerInput.AllowChangeActionBarItem = false;
+            yield return null;
+            yield return null;
+            try
+            {
+                if (breaks) throw new System.InvalidOperationException("eating");
+                player.Heal(_foodItem.health);
+                player.AddMana(_foodItem.mana);
+                var eaten = GameSave.Instance.CurrentSave.characterData.FoodStats;
+                int times;
+                eaten.TryGetValue(_foodItem.id, out times);
+                eaten[_foodItem.id] = times + 1;
+            }
+            finally
+            {
+                PlayerInput.AllowChangeActionBarItem = true;
+                player.Inventory.RemoveItemAt(player.ItemIndex, 1);
+            }
+            yield return null;
+            yield return null;
+        }
     }
 
     public class ConsumableBag : UseItem
@@ -439,8 +495,21 @@ namespace Wish
     }
     public class Sword : Weapon { }
 
+    public class WateringCanItem : Item
+    {
+        readonly int id;
+        public int drawn;
+        public WateringCanItem(int id, int water) { this.id = id; WaterAmount = water; }
+        public virtual int WaterAmount { get; set; }
+        public override int ID() { return id; }
+        public override void GetToolTip(Tooltip tooltip, int amount, bool shop) { }
+        public void UpdateItem() { drawn = WaterAmount; }
+    }
+
     public class WateringCan : Tool
     {
+        public static UnityAction<int> onWater;
+        public static UnityAction onWateringCanEmpty;
         private bool attemptingToFillUp;
         public void Fill(bool filling) { attemptingToFillUp = filling; }
         public override float AttackSpeed() { return attemptingToFillUp ? 0.375f : base.AttackSpeed(); }
@@ -718,6 +787,7 @@ namespace Wish
         public PermanentFoodStat foodStat = new PermanentFoodStat { increase = StatIncrease.None };
         public List<Stat> maxStats;
         public bool isPotion;
+        public int health, mana;
     }
 
     public abstract class Item
@@ -796,7 +866,7 @@ namespace Wish
         public override void GetToolTip(Tooltip tooltip, int amount, bool shop) { tooltip.SetText("name", "item " + id); }
     }
 
-    public class FoodItem : NormalItem { public FoodItem(int id) : base(id) { } }
+    public class FoodItem : NormalItem { public FoodItem(int id) : base(id) { } public virtual bool Leftovers { get; set; } }
     public class FishItem : NormalItem { public FishItem(int id) : base(id) { } }
     public class CropItem : NormalItem { public CropItem(int id) : base(id) { } }
 
@@ -998,6 +1068,19 @@ namespace Wish
         public bool IsHoedOrWatered(Vector2Int position) { return At(position) >= FarmingTileInfo.Hoed; }
         public void Farm(Vector2Int position) { soil[position] = FarmingTileInfo.Farmable; }
         public void Hoe(Vector2Int position, short scene, bool sendEvent = true) { soil[position] = FarmingTileInfo.Hoed; }
+        public bool Water(Vector2Int position, short scene, out int cropID)
+        {
+            cropID = 0;
+            Crop crop;
+            if (GameManager.Instance.TryGetObjectSubTile(new Vector3Int(position.x * 6, position.y * 6, 0), out crop))
+            {
+                cropID = crop.id;
+                crop.data.onFire = false;
+            }
+            var was = !dry.Remove(position);
+            soil[position] = FarmingTileInfo.Watered;
+            return !was;
+        }
         public bool Water(Vector2Int position, short scene) { soil[position] = FarmingTileInfo.Watered; return true; }
     }
 
@@ -1817,7 +1900,17 @@ namespace Wish
     {
         public static string ActiveSceneName { get; set; }
         public static short ActiveSceneIndex { get; set; }
+        public List<string> went = new List<string>();
+        public void ChangeScene(Vector2 location, string sceneToLoad, UnityAction onComplete = null, UnityAction onFade = null, UnityAction onLoad = null, SceneFadeType fadeType = SceneFadeType.Circle, float fadeMultiplier = 1f)
+        {
+            if (GameManager.SceneTransitioning) return;
+            went.Add(sceneToLoad + " " + location.x + " " + location.y);
+            ActiveSceneName = sceneToLoad;
+            Player.Instance.transform.position = new Vector3(location.x, location.y, 0f);
+        }
     }
+
+    public enum SceneFadeType { None, Fade, Circle }
 
     public enum Season { Spring, Summer, Fall, Winter }
 
@@ -1828,11 +1921,14 @@ namespace Wish
         public static int MonthDay { get { return (Day - 1) % 28 + 1; } }
         public Season Season { get; set; }
         public System.DateTime Time { get; set; } = new System.DateTime(1, 2, 1, 6, 0, 0);
+        public bool IncrementTime { get; set; } = true;
     }
 
     public class Cutscene : MonoBehaviour
     {
         public static bool Active { get; set; }
+        public static bool DelayedStart { get; set; }
+        public static bool WithinMultipartCutscene { get; set; }
     }
 
     public class WiltMinesCutscene : Cutscene

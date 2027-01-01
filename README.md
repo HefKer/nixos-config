@@ -929,7 +929,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-quest-guide"></a>**A Sun Haven mod that leads you to a quest's NPC, shop or
   place.** A "Guide me" button in the quest log puts an arrow on screen, through doors and areas:
   first to what the quest wants, whichever of it is the shortest walk away, then to the NPC, wherever they are right now. For things no shop
-  sells it says how to get them: crop and season, fishing spot, mine floors, recipe, monster. The mine
+  sells it says how to get them: crop and season, fishing spot, mine floors, recipe, monster. On a hunt it counts the monsters nearby and moves on once an area has none left. The mine
   cart says which floor open to you has most of the ores you still need. Its list is generated from the installed game's own files:
   [`pkgs/sun-haven-mods/mods/QuestGuide/`](pkgs/sun-haven-mods/mods/QuestGuide/)
 
@@ -1008,6 +1008,21 @@ together](#how-it-fits-together) for what that means when you copy one.
   key and no stop, with your foraging bonuses. Trees, chests and what has to be broken stay as they are:
   [`pkgs/sun-haven-mods/mods/WalkByForaging/`](pkgs/sun-haven-mods/mods/WalkByForaging/)
 
+- <a id="sun-haven-walk-by-watering"></a>**A Sun Haven mod that waters as you walk by.** Dry and burning crops
+  right beside you get their water from the can in your bag, until it is empty, with the usual experience:
+  [`pkgs/sun-haven-mods/mods/WalkByWatering/`](pkgs/sun-haven-mods/mods/WalkByWatering/)
+
+- <a id="sun-haven-auto-eat"></a>**A Sun Haven mod that eats when you run low.** Below 40% health or 20% mana,
+  both up to you, it eats something from the bag in an instant: first what still gives a lasting bonus, then what costs
+  least for what it restores, and when it gets dangerous whatever helps most. Potions are kept for that, and what a
+  quest or the museum wants, as [Item Marks](#sun-haven-item-marks) knows it, is never eaten:
+  [`pkgs/sun-haven-mods/mods/AutoEat/`](pkgs/sun-haven-mods/mods/AutoEat/)
+
+- <a id="sun-haven-warp-home"></a>**A Sun Haven mod that warps home and back.** H takes you to your farm, and
+  H again to the spot you left, for the rest of the day. Not out of a fight, a cutscene or a festival, and never back into an arena, a
+  boss or a mine that costs a key:
+  [`pkgs/sun-haven-mods/mods/WarpHome/`](pkgs/sun-haven-mods/mods/WarpHome/)
+
 - <a id="sun-haven-easy-fishing"></a>**A Sun Haven mod that fishes for you.** Cast once: a fish comes to the
   bobber wherever it was, bites soon and is pulled in without the minigame, and the line goes out again until you
   move, click or fill the bag. Fish you still need, as [Farm Rounds](#sun-haven-farm-rounds) knows them, come first, if that water
@@ -1050,8 +1065,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
-  lists what waits: quests to hand in or accept, mail, farm chores, forage, fish, useful crafts for idle stations, trees to fell, gifts, repairs, better
-  gear, things for the museum, and what is there only on some days, like the arena or a festival. Add any of them to your quests, and each leaves the log by itself once it
+  lists what waits: quests to hand in or accept, monsters to hunt, mail, farm chores, forage, fish, useful crafts for idle stations, trees to fell, gifts, repairs, better
+  gear, things for the museum, and what is there only on some days, like the arena or a festival. The evening before a festival it says when it starts and what its stalls take, and once it starts the arrow leads there. Add any of them to your quests, and each leaves the log by itself once it
   is done. A new quest you don't want can be ignored, and restored from the end of the page, and one you lack items for says how to get them. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
   [`pkgs/sun-haven-mods/mods/WhatToDo/`](pkgs/sun-haven-mods/mods/WhatToDo/)

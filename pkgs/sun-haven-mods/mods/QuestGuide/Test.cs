@@ -213,14 +213,14 @@ static class Test
         Click(hunt);
         Is(Tick().StartsWith("Defeat 12 more: Prickletot | "), true, "how many are left");
         Enter("Ascent2");
-        Is(Tick(), "Defeat 12 more: Prickletot | Somewhere around here", "none in sight");
+        Is(Tick(), "Defeat 12 more: Prickletot | the next area", "none left here, so on to where there may be");
         foreach (var x in new[] { 300f, 260f, 251f })
         {
             var enemy = new EnemyAI { enemyName = x == 251f ? "Other" : "Prickletot" };
             enemy.transform.position = new Vector3(x, 249f, 0f);
             UnityEngine.Object.scene.Add(enemy);
         }
-        Tick();
+        Is(Tick().StartsWith("Defeat 12 more: Prickletot, 2 nearby | "), true, "how many are around");
         Is(Target(), "260 249", "the nearest one of them");
         GameSave.Instance.floats["Prickletotkilled"] = 19f;
         hunt.quest.done = true;

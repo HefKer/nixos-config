@@ -27,6 +27,7 @@ namespace WhatToDo
 
         static Parts parts;
         internal static Dictionary<string, ConfigEntry<bool>> Sections;
+        static ConfigEntry<bool> remind, lead;
         static FieldInfo boardType;
         static float inWorldSince, nextCheck;
         static HashSet<string> notes;
@@ -41,12 +42,15 @@ namespace WhatToDo
             notesOf = null;
             Sections = new Dictionary<string, ConfigEntry<bool>>();
             foreach (var section in Tasks.Sections) Sections[section] = Config.Bind("Sections", section, true, "The page lists these. Its own switches change this.");
+            remind = Config.Bind("Festivals", "Tell the evening before", true, "At 6 pm the day before a festival a message says when it starts and what its stalls take.");
+            lead = Config.Bind("Festivals", "Lead there on the day", true, "Once a festival starts, Quest Guide's arrow leads to whoever takes you there, unless it leads somewhere else already.");
             Stock.Forget();
             parts.Start(Whole, () =>
             {
                 Farm.Read("chests.txt");
                 Recipes.Read("recipes.txt");
                 Tasks.Start();
+                Festivals.Start();
                 Page.Start();
                 boardType = Parts.Need(AccessTools.DeclaredField(typeof(BulletinBoard), "bulletinBoardType"));
                 var harmony = new Harmony(Id);
@@ -89,6 +93,7 @@ namespace WhatToDo
             if (Time.unscaledTime < nextCheck || Time.unscaledTime < inWorldSince + Settled) return;
             nextCheck = Time.unscaledTime + CheckEvery;
             Tasks.Check();
+            Festivals.Tick(remind.Value, lead.Value);
         }
 
         internal static void Say(string text) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(text); }

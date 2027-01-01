@@ -37,8 +37,8 @@ namespace WhatToDo
     // What there is to do, gathered from the game and our other mods. A mod that isn't there leaves its lines out.
     static class Tasks
     {
-        internal const string Now = "Today", HandIn = "Hand in", New = "New quests", Farms = "Farms", Forage = "Foraging", Fish = "Fishing", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
-        internal static readonly string[] Sections = { Now, HandIn, New, Farms, Forage, Fish, Idle, Gifts, Repairs, Gear, Rest, Money };
+        internal const string Now = "Today", HandIn = "Hand in", Hunt = "Bounties", New = "New quests", Farms = "Farms", Forage = "Foraging", Fish = "Fishing", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
+        internal static readonly string[] Sections = { Now, HandIn, Hunt, New, Farms, Forage, Fish, Idle, Gifts, Repairs, Gear, Rest, Money };
         const string Own = "todo ", Ignore = "ignored ";
         const int MostNames = 3;
 
@@ -120,6 +120,7 @@ namespace WhatToDo
             Urgent(all);
             Timed(all);
             Finished(all);
+            Hunting(all);
             Boards(all);
             People(all);
             Farm(all);
@@ -201,30 +202,10 @@ namespace WhatToDo
             if (place != null) Plugin.Note(Been + place, true);
         }
 
-        // By the start of its quests' names: the day of the month, and the season unless it comes in each.
-        class Festival { internal string Quest; internal int Day; internal Season? Season; }
-        static readonly Festival[] festivals =
-        {
-            new Festival { Quest = "GardenFestival", Season = Season.Spring, Day = 14 },
-            new Festival { Quest = "LanternFestival", Season = Season.Spring, Day = 28 },
-            new Festival { Quest = "PetFestival", Season = Season.Summer, Day = 7 },
-            new Festival { Quest = "MusicFestival", Season = Season.Summer, Day = 14 },
-            new Festival { Quest = "SummerBBQ", Season = Season.Summer, Day = 28 },
-            new Festival { Quest = "Witherball", Season = Season.Fall, Day = 7 },
-            new Festival { Quest = "MushroomFestival", Season = Season.Fall, Day = 14 },
-            new Festival { Quest = "Halloween", Season = Season.Fall, Day = 28 },
-            new Festival { Quest = "SnaccoonFestival", Season = Season.Winter, Day = 7 },
-            new Festival { Quest = "SnowFest", Season = Season.Winter, Day = 14 },
-            new Festival { Quest = "WinterFestival", Season = Season.Winter, Day = 28 },
-            new Festival { Quest = "FurnFest", Day = 21 },
-        };
-
         static void Timed(List<Task> all)
         {
             var save = SingletonBehaviour<GameSave>.Instance;
-            foreach (var bundle in Player.Instance.QuestList.questLog.Values.Where(b => !b.quest.questAsset.hidden))
-                if (festivals.Any(f => f.Day == DayCycle.MonthDay && (f.Season ?? SingletonBehaviour<DayCycle>.Instance.Season) == SingletonBehaviour<DayCycle>.Instance.Season && bundle.quest.name.StartsWith(f.Quest, StringComparison.Ordinal)))
-                    all.Add(new Task { Section = Now, Title = bundle.quest.questAsset.LocalizedQuestName, Detail = "A festival, today only.", Quest = bundle.quest.name });
+            Festivals.List(all);
             // Tuesdays and Saturdays, as its sign says.
             if ((DayCycle.Weekday == 2 || DayCycle.Weekday == 6) && !save.GetProgressBoolWorld("CompleteArenaBoss") && (Plugin.Notes.Contains(Been + Arena) || save.GetProgressBoolCharacter("QuarryCutscene1")))
                 all.Add(At(Mine("arena", Now, "Fight in the arena", "Open today, on Tuesdays and Saturdays only."), Arena, 149.42f, 252.38f));
@@ -362,6 +343,25 @@ namespace WhatToDo
                     else if (!on) Page.Close();
                 },
             };
+        }
+
+        // Quests that ask for so many of a monster, counted as the game does.
+        static void Hunting(List<Task> all)
+        {
+            var save = SingletonBehaviour<GameSave>.Instance;
+            foreach (var quest in Player.Instance.QuestList.questLog.Values.Select(q => q.quest).Where(q => !q.questAsset.hidden))
+            {
+                var left = quest.questAsset.killRequirements.Select(k => new { Of = k, More = k.killAmount - (int)(save.GetProgressFloatCharacter(k.enemy + "killed") - quest.GetProgress(k.enemy)) }).Where(k => k.More > 0).ToList();
+                if (left.Count == 0) continue;
+                var days = quest.questAsset.daysToDo - (int)quest.GetProgress("Days");
+                // Its last day has it among today's.
+                if (quest.questAsset.daysToDo > 0 && days <= 0) continue;
+                all.Add(new Task
+                {
+                    Section = Hunt, Title = quest.questAsset.LocalizedQuestName, Quest = quest.name,
+                    Detail = "Defeat " + Names(left.Select(k => k.More + " more " + LocalizeText.TranslateText(k.Of.keyEnemy, k.Of.enemy))) + (quest.questAsset.daysToDo > 0 ? days == 1 ? ", by tomorrow." : ", within " + days + " days." : "."),
+                });
+            }
         }
 
         static void Farm(List<Task> all)

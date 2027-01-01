@@ -91,6 +91,8 @@ namespace QuestGuide
             return can;
         }
         public static string Leading() { return null; }
+        internal static string shown;
+        public static string Shown { get { return shown; } }
         internal static Dictionary<int, string> hints = new Dictionary<int, string>();
         public static string[] Hint(int item, int days) { return hints.ContainsKey(item) ? hints[item].Split('|') : null; }
     }
@@ -583,7 +585,7 @@ static class Test
         log.Add("PetFestival2Quest", new Quest { questAsset = new QuestAsset { questName = "Pets" } });
         log.Add("Witherball1Quest", new Quest { questAsset = new QuestAsset { questName = "Ball" } });
         Open();
-        Is(Said, "- Today (2)\nPets: A festival, today only. [Guide me]\nFight in the arena: Open today, on Tuesdays and Saturdays only. [Add] [Guide me]", "a festival on its day, and the arena on Saturday for who knows it");
+        Is(Said, "- Today (2)\nPets: A festival, today only, from noon. Its stalls take gold. [Guide me]\nFight in the arena: Open today, on Tuesdays and Saturdays only. [Add] [Guide me]", "a festival on its day, and the arena on Saturday for who knows it");
         GameSave.Instance.progress.Add("WeedilMorningCutscene");
         GameSave.Instance.world.Add("CompleteArenaBoss");
         Later(4f);
@@ -599,6 +601,72 @@ static class Test
         Is(log.HasQuest("Slay") + " " + GameSave.Instance.progress.Contains("AcceptedBarracksTask0"), "True True", "the barracks' commission");
     }
 
+    static string Tick(int hour)
+    {
+        DayCycle.Instance.Time = new DateTime(1, 2, 1, hour, 0, 0);
+        NotificationStack.Instance.shown.Clear();
+        QuestGuide.Plugin.led = null;
+        Later(100f);
+        return string.Join("|", NotificationStack.Instance.shown.ToArray());
+    }
+
+    static void Celebrating()
+    {
+        World();
+        QuestGuide.Plugin.shown = null;
+        DayCycle.Instance = new DayCycle { Season = Season.Summer };
+        DayCycle.Day = 28 + 13;
+        Is(Tick(12), "", "not before the evening");
+        Is(Tick(18), "Tomorrow from noon: Music Festival. Its stalls take gold.", "the evening before");
+        Is(Tick(19), "", "once");
+        Open();
+        Is(Said, "- Today (1)\nTomorrow: Music Festival: From noon. Its stalls take gold.", "and on the page");
+        DayCycle.Day++;
+        log.Add("MusicFestival2Quest", new Quest { questAsset = new QuestAsset { questName = "Music" } });
+        Is(Tick(9), "", "nothing in the morning");
+        Is(Tick(12) + QuestGuide.Plugin.led, "The Music Festival has started, until 11 pm. Follow the arrowMusicFestival2Quest", "leads there when it starts");
+        Is(Tick(13) + QuestGuide.Plugin.led, "", "once");
+        DayCycle.Day += 28;
+        QuestGuide.Plugin.shown = "Talk to Anne";
+        Is(Tick(12) + QuestGuide.Plugin.led, "The Music Festival has started, until 11 pm", "what is followed stays");
+        QuestGuide.Plugin.shown = null;
+        log.questLog.Clear();
+        DayCycle.Day += 28;
+        Is(Tick(14), "", "been there already");
+
+        World();
+        ItemInfoDatabase.Instance.allItemSellInfos[18013] = new ItemSellInfo { name = "Community Token" };
+        Player.Instance.Inventory.held[18013] = 12;
+        DayCycle.Instance = new DayCycle { Season = Season.Summer };
+        DayCycle.Day = 27;
+        Tick(9);
+        Is(Tick(20), "Tomorrow from noon: Beach Barbecue. Its stalls take gold and Community Token (you have 12).", "with what else they take");
+        DayCycle.Instance = new DayCycle { Season = Season.Fall };
+        DayCycle.Day = 28 + 6;
+        Is(Tick(20), "", "nothing of one whose town is still unknown");
+        log.Add("Witherball0Quest", new Quest { questAsset = new QuestAsset { questName = "Ball" } });
+        DayCycle.Day += 28;
+        Is(Tick(20), "Tomorrow from 6 pm: Witherball. Its stalls take tickets.", "until the game has told of it");
+    }
+
+    static void Hunts()
+    {
+        World();
+        var hunt = new Quest { questAsset = new QuestAsset { questName = "Bounty", daysToDo = 5 } };
+        hunt.questAsset.killRequirements.Add(new QuestKillRequirement { enemy = "Phantome", killAmount = 10 });
+        hunt.questAsset.killRequirements.Add(new QuestKillRequirement { enemy = "Shadeclaw", killAmount = 5 });
+        log.Add("CordeliasBountyQuest", hunt);
+        GameSave.Instance.floats["Phantomekilled"] = 7f;
+        hunt.progress["Phantome"] = BitConverter.GetBytes(4f);
+        hunt.progress["Days"] = BitConverter.GetBytes(2f);
+        Open();
+        Is(Said, "- Bounties (1)\nBounty: Defeat 7 more Phantome, 5 more Shadeclaw, within 3 days. [Guide me]", "what is left to hunt");
+        GameSave.Instance.floats["Phantomekilled"] = 14f;
+        GameSave.Instance.floats["Shadeclawkilled"] = 5f;
+        Later(4f);
+        Is(Said.StartsWith("Nothing"), true, "done");
+    }
+
     static int Main()
     {
         Lists();
@@ -608,6 +676,8 @@ static class Test
         Boards();
         Hinting();
         OnSomeDays();
+        Celebrating();
+        Hunts();
         Finishing();
         Breaking();
         return Done();

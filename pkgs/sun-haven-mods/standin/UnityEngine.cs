@@ -56,6 +56,7 @@ namespace UnityEngine
         public static implicit operator bool(Object o) { return !ReferenceEquals(o, null) && !o.destroyed; }
         public static void DestroyImmediate(Object o) { o.destroyed = true; }
         public static void Destroy(Object o) { o.destroyed = true; }
+        public static void Destroy(Object o, float delay) { o.destroyed = true; }
         public static T Instantiate<T>(T original, Transform parent) where T : Object
         {
             if (original is GameObject) return (T)(Object)Copy((GameObject)(Object)original, parent);
@@ -233,7 +234,7 @@ namespace UnityEngine
     }
     public class Rigidbody2D : Component { public Vector2 velocity { get; set; } }
 
-    public enum KeyCode { RightShift = 303, LeftShift = 304 }
+    public enum KeyCode { None = 0, H = 104, RightShift = 303, LeftShift = 304 }
 
     public class Camera : MonoBehaviour
     {
@@ -245,12 +246,15 @@ namespace UnityEngine
         public static bool shift, right;
         public static bool GetMouseButtonUp(int button) { return button == 1 && right; }
         public static bool GetKey(KeyCode key) { return shift; }
+        public static KeyCode down;
+        public static bool GetKeyDown(KeyCode key) { return key != KeyCode.None && key == down; }
     }
 
     public static class Time { public static float time { get; set; }
         public static float unscaledTime { get; set; } public static float deltaTime { get; set; } public static float fixedDeltaTime { get { return 0.02f; } } }
     public static class Mathf
     {
+        public static int FloorToInt(float value) { return (int)Math.Floor(value); }
         public static float Max(float a, float b) { return System.Math.Max(a, b); }
         public static float Min(float a, float b) { return System.Math.Min(a, b); }
         public static float Lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -293,7 +297,7 @@ namespace UnityEngine
     public enum SpriteMeshType { FullRect, Tight }
     public enum SpriteDrawMode { Simple, Sliced, Tiled }
 
-    public class Renderer : Component { public int sortingOrder { get; set; } }
+    public class Renderer : Component { public bool enabled { get; set; } = true; public int sortingOrder { get; set; } }
 
     public class SpriteRenderer : Renderer
     {

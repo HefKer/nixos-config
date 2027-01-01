@@ -474,6 +474,42 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Dry crops beside you are watered as you pass, from the can in the bag.
+    walk-by-watering = {
+      own = "WalkByWatering";
+      side = "client";
+      type = "qol";
+      # It looks around from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Low on health or mana, you eat a spare food from the bag.
+    auto-eat = {
+      own = "AutoEat";
+      side = "client";
+      type = "qol";
+      # It watches your health from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # H takes you to your farm, and back to where you were.
+    warp-home = {
+      own = "WarpHome";
+      side = "client";
+      type = "qol";
+      # It listens for its key from an object the game destroys without Keep Alive.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Fish come to the bobber, needed ones first, and are caught without waiting; the line goes out again by itself.
     easy-fishing = {
       own = "EasyFishing";
