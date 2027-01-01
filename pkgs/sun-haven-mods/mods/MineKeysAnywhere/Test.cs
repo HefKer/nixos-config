@@ -171,6 +171,44 @@ static class Test
         Is(bag.GetAmount(Rusty), 0, "taken when turned off");
     }
 
+    static Inventory Store(params int[] keys)
+    {
+        var slots = new Inventory();
+        foreach (var id in keys) slots.Items.Add(new SlotItemData(new NormalItem(id), 1, slots.Items.Count, new Slot()));
+        slots.maxSlots = slots.Items.Count;
+        ChestManager.associatedChests[slots] = null;
+        Object.scene.Add(new Chest { sellingInventory = slots });
+        Time.unscaledTime += 10f;
+        return slots;
+    }
+
+    static void StoredKeys()
+    {
+        Floor(12, "", Iron, "11");
+        SceneSettingsManager.Instance = new SceneSettingsManager();
+        GameSave.Instance.CurrentWorld = new WorldData();
+        bag.held.Clear();
+        ItemInfoDatabase.Instance.allItemSellInfos[Iron].stackSize = 99;
+        var locked = new OneTimeChest().Takes(Iron);
+        Is(locked.Sign, "Locked", "no key anywhere");
+        locked.Interact(0);
+        Is(locked.refused + " " + locked.opened, "1 0", "the game says so");
+        var store = Store(Iron);
+        Is(locked.Sign, "Open", "a key in a chest at home");
+        locked.Interact(0);
+        Is(locked.opened + " " + store.Items[0].amount, "1 0", "is used");
+        Is(Told(), "Used the Right Key from your chests", "and told");
+        locked.Interact(0);
+        Is(locked.opened, 1, "once");
+        Is(new OneTimeChest().Takes(0).Sign, "Open", "a chest without a lock");
+        store = Store(Iron);
+        bag.held[Iron] = 1;
+        new OneTimeChest().Takes(Iron).Interact(0);
+        Is(bag.GetAmount(Iron) + " " + store.Items[0].amount, "0 1", "the bag's key goes first");
+        plugin = Launch<MineKeysAnywhere.Plugin>(MineKeysAnywhere.Plugin.Id, "[Keys]\nFrom your chests = false\n");
+        Is(new OneTimeChest().Takes(Iron).Sign, "Locked", "turned off");
+    }
+
     static void Breaking()
     {
         Floor(12, "", Iron, "11");
@@ -203,6 +241,7 @@ static class Test
         LeftAlone();
         MoreKeys();
         KeepingKeys();
+        StoredKeys();
         Breaking();
         return Done();
     }

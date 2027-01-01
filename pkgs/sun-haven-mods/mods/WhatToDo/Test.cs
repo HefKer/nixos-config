@@ -40,6 +40,10 @@ namespace FarmRounds
         internal static Dictionary<int, int[]> grown = new Dictionary<int, int[]>();
         public static Dictionary<int, int[]> Growing() { return grown; }
         public static List<string> Leaving() { return leaving; }
+        internal static string[] forage;
+        internal static bool foraging;
+        public static string[] ForageRound() { return forage; }
+        public static bool StartForage() { return foraging = true; }
         internal static List<string[]> farms = new List<string[]>();
         internal static string started;
         internal static bool can = true;
@@ -491,8 +495,14 @@ static class Test
         Press("Do all", "Do");
         Is(FarmRounds.Plugin.started + (Window == null), "Sun HavenTrue", "and off");
         GiftNotes.Plugin.round = new[] { "1", "1", "" };
+        FarmRounds.Plugin.forage = new[] { "12", "9 Berry, 3 chests, in 4 areas", "" };
         Open();
         Is(Said.Contains("Gift round"), false, "one person is no round");
+        Is(Said.Contains("- Foraging (1)\nForage 12 things: Leads you from one to the next, nearest first: 9 Berry, 3 chests, in 4 areas. [Start]"), true, "what lies about");
+        Press("Forage 12", "Do");
+        Is(FarmRounds.Plugin.foraging, true, "starts");
+        FarmRounds.Plugin.forage = null;
+        Open();
     }
 
     static void OnSomeDays()

@@ -17,6 +17,8 @@ namespace ChestTerminal
 
         // By item, the amount and what for.
         internal static Dictionary<int, int> Needs = new Dictionary<int, int>();
+        // The part of it that better tools and gear take.
+        internal static Dictionary<int, int> Gear = new Dictionary<int, int>();
         internal static List<string> Better = new List<string>();
         // Those that come first are made of what comes later.
         internal static Dictionary<Craft, Step> Steps = new Dictionary<Craft, Step>();
@@ -40,8 +42,12 @@ namespace ChestTerminal
             Better = upgrades.Select(u => u.Craft.Name).ToList();
             // A tracked one is accepted.
             var tracked = Wish.Player.Instance.QuestList.questLog;
-            foreach (var plan in upgrades.Concat(Missing(can, have)).Where(p => !tracked.ContainsKey("TrackAnything recipe " + p.Craft.Name)))
-                foreach (var need in plan.Craft.Needs) Reserve(need.Key, plan.Times * plan.Craft.Takes(need), plan.Craft.Output, 0);
+            foreach (var plans in new[] { upgrades, Missing(can, have).ToList() })
+            {
+                foreach (var plan in plans.Where(p => !tracked.ContainsKey("TrackAnything recipe " + p.Craft.Name)))
+                    foreach (var need in plan.Craft.Needs) Reserve(need.Key, plan.Times * plan.Craft.Takes(need), plan.Craft.Output, 0);
+                if (plans == upgrades) Gear = new Dictionary<int, int>(Needs);
+            }
         }
 
         // Null for nothing, else "Mithril Pickaxe, Mithril Axe and 6 more".
@@ -80,7 +86,7 @@ namespace ChestTerminal
                 var times = craft.Kind == "station" ? Recipes.Stations.TryGetValue(craft.Output, out station) && stations.Contains(station) || have.Contains(craft.Output) ? 0 : 1
                     // Chests, wardrobes and fridges are a matter of taste.
                     : craft.Kind == "farm" ? have.Contains(craft.Output) || Farm.IsChest(craft.Output) ? 0 : 1
-                    : Gates.Floors(craft.Output) != null ? Math.Max(0, Gates.Closed(craft.Output) - Keep.Owned(craft.Output)) : 0;
+                    : Gates.Floors(craft.Output) != null ? Math.Max(0, Gates.Wanted(craft.Output) - Keep.Owned(craft.Output)) : 0;
                 if (times > 0) yield return new Plan { Craft = craft, Times = times };
             }
         }

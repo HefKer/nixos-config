@@ -10,6 +10,8 @@ namespace ChestTerminal
     static class Ideas
     {
         const int FirstMoney = 60000;
+        // Of each kind of key, made before better gear gets its share.
+        const int Keys = 3;
 
         // Recipe, how often, why.
         static List<string[]> all = new List<string[]>();
@@ -33,6 +35,15 @@ namespace ChestTerminal
             foreach (var dish in makes.Where(m => m.Dish)) Add(dish.Craft, 1, Keep.Free, "A dish you haven't eaten yet");
             foreach (var step in Plans.Steps) Add(step.Key, step.Value.Times, Keep.Free, step.Value.For == 0 ? "Your quests ask for it" : "Goes into " + (Named(step.Value.For) ? Moves.Name(step.Value.For) : "something you lack"));
             foreach (var craft in can.Where(c => Plans.Better.Contains(c.Name))) Add(craft, 1, Keep.Free, "Better than what you have");
+            foreach (var craft in can.Where(c => Gates.Floors(c.Output) != null).GroupBy(c => c.Output).Select(g => g.First()).OrderBy(c => c.Output))
+            {
+                int want = Gates.Wanted(craft.Output), have = Keep.Owned(craft.Output);
+                if (want <= have) continue;
+                int floors = Gates.Closed(craft.Output), chests = Gates.Locked(craft.Output);
+                var why = "Opens " + (floors > 0 ? floors + " more mine floor" + (floors == 1 ? "" : "s") : "") + (floors > 0 && chests > 0 ? " and " : "") + (chests > 0 ? chests + " locked chest" + (chests == 1 ? "" : "s") : "") + ", you have " + have;
+                if (have < Keys) Add(craft, Math.Min(want, Keys) - have, Keep.Free, why);
+                else Add(craft, want - have, i => Keep.Free(i) - (Plans.Gear.ContainsKey(i) ? Plans.Gear[i] : 0), why);
+            }
             foreach (var craft in can.Where(c => c.Kind == "material" && c.Needs.All(n => n.Key < FirstMoney)).GroupBy(c => c.Output).Select(g => g.First()))
             {
                 int keep = Keep.Amount(craft.Output), have = Keep.Owned(craft.Output);

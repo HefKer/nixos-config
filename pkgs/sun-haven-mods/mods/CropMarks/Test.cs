@@ -172,7 +172,12 @@ static class Test
         gem.Holds(new ItemData { id = 1001, name = "Ruby", isGem = true });
         coal.Holds(new ItemData { id = 1106, name = "Coal" });
         shard.Holds(new ItemData { id = 18015, name = "Mana Shard" });
+        var candy = Stand(new Rock(), 20);
+        var elven = Stand(new Rock(), 21);
+        candy.Holds(new ItemData { id = 18016, name = "Candy Corn Pieces" });
+        elven.Holds(new ItemData { id = 2021, name = "Elven Stone" });
         With(pick);
+        Is(Under(candy) + Under(elven), "markedplain", "whatever else a mine is there for, not its stone");
         Is(Under(ore) + Under(stone) + Under(gem) + Under(coal) + Under(bare) + Under(shard), "markedplainmarkedmarkedplainmarked", "ore, gems, coal and mana shards, not stone");
         ore.Dying = true;
         With(pick);

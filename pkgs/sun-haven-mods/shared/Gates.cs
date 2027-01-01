@@ -1,4 +1,4 @@
-// Compiled into each mod: how many of the mine's gates each lasting key still has to open.
+// Compiled into each mod: how many of the mine's gates and of the world's locked chests each lasting key still has to open.
 using System.Collections.Generic;
 using System.Linq;
 using Wish;
@@ -7,7 +7,20 @@ namespace Shared
 {
     internal static class Gates
     {
-        const int First = 1251, Last = 1256, Deepest = 4;
+        internal const int First = 1251, Last = 1256;
+        const int Deepest = 4;
+
+        // By key from copper to sunite, the game's numbers of the chests it opens, each once. None takes a glorite key.
+        static readonly int[][] chests = { new[] { 12 }, new[] { 6, 7, 9, 10, 11, 13, 37 }, new[] { 16, 18, 19, 20, 21, 22 }, new[] { 23, 29, 34, 36 }, new[] { 24, 28, 30, 35 } };
+
+        // Chests still locked, wherever they stand.
+        internal static int Locked(int key)
+        {
+            return key < First || key - First >= chests.Length ? 0 : chests[key - First].Count(c => !SingletonBehaviour<GameSave>.Instance.GetProgressBoolCharacter("RecurringChest" + c));
+        }
+
+        // How many of this key will ever be needed.
+        internal static int Wanted(int key) { return Closed(key) + Locked(key); }
 
         static IEnumerable<string> Of(int key)
         {

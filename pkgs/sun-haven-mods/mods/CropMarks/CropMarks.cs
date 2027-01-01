@@ -26,7 +26,6 @@ namespace CropMarks
         const string Ores = "marking ores";
         const string Counting = "counting ores";
         const float LookEvery = 0.5f;
-        const int Coal = 1106, ManaShard = 18015;
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
         // How far towards the camera the edge stands, past trees and houses in front.
@@ -56,8 +55,8 @@ namespace CropMarks
             showDry = Config.Bind("Crops", "Mark dry ones", true, "With the watering can in hand, crops that still need water stand on blue.");
             showRipe = Config.Bind("Crops", "Mark ripe ones", true, "With a scythe in hand, crops ready to harvest stand on gold.");
             showTrees = Config.Bind("Trees", "Mark grown ones", true, "With an axe in hand, trees that are fully grown stand on gold.");
-            showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems, coal or mana shards stand on gold.");
-            countOres = Config.Bind("Rocks", "Count ores", true, "With a pickaxe in hand, how many of each ore, gem, coal and mana shard are left here, above the toolbar. Faint ones need a better pickaxe.");
+            showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems, candy corn or anything else but stone stand on gold.");
+            countOres = Config.Bind("Rocks", "Count ores", true, "With a pickaxe in hand, how many of each ore, gem and anything else but stone are left here, above the toolbar. Faint ones need a better pickaxe.");
             parts.Start(Ripe, Field.Start);
             parts.Start(Trees, () => grown = (Func<Tree, bool>)Delegate.CreateDelegate(typeof(Func<Tree, bool>), Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(Tree), "FullyGrown"))));
             parts.Start(Ores, () => drops = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData")));
@@ -121,7 +120,7 @@ namespace CropMarks
             foreach (var rock in UnityEngine.Object.FindObjectsOfType<Rock>())
             {
                 var drop = (ItemData)drops.GetValue(rock);
-                if (rock.Dying || !Precious(drop)) continue;
+                if (rock.Dying || Field.Plain(drop)) continue;
                 KeyValuePair<int, bool> so;
                 kinds.TryGetValue(drop, out so);
                 kinds[drop] = new KeyValuePair<int, bool>(so.Key + 1, so.Value || (float)needs.GetValue(rock) <= power);
@@ -176,13 +175,10 @@ namespace CropMarks
             var tree = thing as Tree;
             if (tree) return part == Trees && tree.Axeable && !tree.Dying && tree.data != null && !tree.data.fallen && grown(tree);
             var rock = thing as Rock;
-            if (rock) return part == Ores && !rock.Dying && Precious((ItemData)drops.GetValue(rock));
+            if (rock) return part == Ores && !rock.Dying && !Field.Plain((ItemData)drops.GetValue(rock));
             var crop = thing as Crop;
             return crop && (part == Dry || part == Ripe) && crop.data != null && crop._seedItem && !crop.data.dead && (part == Dry ? Thirsty(crop) : Ready(crop));
         }
-
-        // An item's `name` stays English in every language.
-        static bool Precious(ItemData drop) { return drop && (drop.isGem || drop.id == Coal || drop.id == ManaShard || drop.name.EndsWith(" Ore", StringComparison.Ordinal)); }
 
         static bool Thirsty(Crop crop)
         {

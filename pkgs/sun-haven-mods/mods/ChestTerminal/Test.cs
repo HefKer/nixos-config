@@ -971,6 +971,23 @@ static class Test
         Is(Worth().StartsWith("60 Copper Bar: Sells for ") && Worth().EndsWith("% more than what goes in"), true, "or to sell: " + Worth());
     }
 
+    static void Keys()
+    {
+        const int Anvil = 9352, Bar = 1201, Key = 1252;
+        Yards();
+        var known = ItemInfoDatabase.Instance.allItemSellInfos;
+        foreach (var item in new Dictionary<int, string> { { Bar, "Iron Bar" }, { Key, "Iron Key" } }) known[item.Key] = new ItemSellInfo { name = item.Value, stackSize = 999, sellPrice = 5f };
+        foreach (var id in known.Keys) PSS.Database.items[id] = new ItemData { id = id };
+        Stands(Anvil);
+        Near("Bars", 0, Bar, 900);
+        var chests = new[] { 6, 7, 9, 10, 11, 13 };
+        foreach (var chest in chests) GameSave.Instance.progress.Add("RecurringChest" + chest);
+        Is(Worth().Contains("Iron Key: Opens 11 more mine floors and 1 locked chest, you have 0"), true, "some to have at hand: " + Worth());
+        Player.Instance.Inventory.held[Key] = 12;
+        Is(Worth().Contains("Iron Key"), false, "no more than will ever be used");
+        Player.Instance.Inventory.held.Remove(Key);
+    }
+
     static CurrencySource Paid(int gold, int item, int amount, GoldType coin = GoldType.Gold, MoneySource from = MoneySource.ShippingPortal)
     {
         return new CurrencySource { goldType = coin, currencyAmount = gold, item = item, itemInStack = amount, source = from };
@@ -1266,6 +1283,7 @@ static class Test
         Kinds();
         NoMana();
         WorthMaking();
+        Keys();
         Earning();
         Speed();
         NothingLost();

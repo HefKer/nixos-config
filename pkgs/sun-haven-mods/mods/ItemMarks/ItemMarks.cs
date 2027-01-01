@@ -202,6 +202,8 @@ namespace ItemMarks
             {
                 var closed = Gates.Closed(item.ID());
                 if (closed > 0) lines.Add("<b>Mine gates:</b> " + closed + " still to open for good, " + Gates.Floors(item.ID()));
+                var locked = Gates.Locked(item.ID());
+                if (locked > 0) lines.Add("<b>Locked chests:</b> " + locked + " still to open");
                 var floor = mineFloor == null ? 0 : mineFloor(item.ID());
                 if (floor > 0) lines.Add("<b>Most in the mines:</b> floor " + floor + " of those open to you");
             });

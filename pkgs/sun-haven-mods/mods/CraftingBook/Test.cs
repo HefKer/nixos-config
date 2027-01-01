@@ -700,6 +700,13 @@ static class Test
         Hold(CopperBar, 2);
         log.Refresh();
         Is(has(bar), false, "gone once it is there");
+        var tracked = Asks("TrackAnything recipe Recipe 1200 - Copper Bar", CopperBar, 1);
+        tracked.complete = true;
+        log.Refresh();
+        Is(has(tracked), true, "a tracked recipe, all its parts there");
+        Press(tracked.questPanel.transform.Find(CraftingBook.Plugin.QuestName));
+        Is(Rows[0].name, "Recipe 1200 - Copper Bar", "opens it");
+        UIHandler.Instance.CloseExternalUI();
         Hold(CopperBar, 1);
         bar.questPanel.gameObject.SetActive(false);
         log.Refresh();

@@ -395,6 +395,7 @@ static class Test
         foreach (var gate in new[] { "21", "22", "30A" }) GameSave.Instance.world.Add("minesUnlock" + gate);
         Is(Read(Icon(1100)).Contains("<b>Most in the mines:</b> floor 8 of those open to you"), true, "where an ore is, as Quest Guide knows");
         Is(Read(Icon(1253)).Contains("<b>Mine gates:</b> 8 still to open for good, floors 21 to 30"), true, "how many of a key");
+        Is(Read(Icon(1253)).Contains("<b>Locked chests:</b> 6 still to open"), true, "chests it opens too");
         ChestTerminal.Plugin.spare = null;
         Tick(2);
         Is(Shows(rock, ItemMarks.Plugin.SpareMark), false, "Chest Terminal broke");

@@ -221,6 +221,14 @@ namespace QuestGuide
             return LeadTo(heading, 0, 0, () => Round(stops()), stops);
         }
 
+        // For Farm Rounds: the areas that can be walked to from here, in small letters.
+        public static HashSet<string> OnFoot()
+        {
+            if (parts.Off(Guiding) || !Player.Instance || string.IsNullOrEmpty(ScenePortalManager.ActiveSceneName)) return new HashSet<string>();
+            var at = Player.Instance.transform.position;
+            return new HashSet<string>(places.Walk(ScenePortalManager.ActiveSceneName.ToLowerInvariant(), at.x, at.y, Unlocked).Reached);
+        }
+
         static Stop Round(List<string[]> stops)
         {
             return Any(stops.ConvertAll(s => new Stop(new List<Spot> { s[1] != "" ? new Spot { Npc = s[1] } : new Spot { Scene = s[2].ToLowerInvariant(), X = Coordinate(s[3]), Y = Coordinate(s[4]), Exact = true } }, s[0])));

@@ -36,8 +36,8 @@ for cls, text in code.items():
             quest = m[1]
         elif quest:
             steps[cls].add((quest, m[2]))
-# These sit in the main menu and run everywhere: they are no place to go.
-for cls in ("MainQuestLineManager", "WorldController", "QuantumConsoleManager", "QuestList"):
+# These sit in the main menu and run everywhere: they are no place to go. The riddle's chest ends a quest that is about another chest.
+for cls in ("MainQuestLineManager", "WorldController", "QuantumConsoleManager", "QuestList", "DragonRiddleChest"):
     ends.pop(cls, None), steps.pop(cls, None)
 
 

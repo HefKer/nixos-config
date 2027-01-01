@@ -19,6 +19,8 @@ namespace QuestGuide
             asked = what + "|" + scene + "|" + x + "," + Math.Round(y, 2);
             return true;
         }
+        public static HashSet<string> reach = new HashSet<string> { "2playerfarm", "town10", "elvenforest1" };
+        public static HashSet<string> OnFoot() { return reach; }
         public static string Leading() { return to; }
         public static bool can;
         public static Func<List<string[]>> stops;
@@ -77,8 +79,8 @@ static class Test
         world[2] = new Dictionary<DecorationKey, DecorationPositionData>();
         world[9] = new Dictionary<DecorationKey, DecorationPositionData>();
         SceneSettingsManager.Instance = new SceneSettingsManager();
-        SceneSettingsManager.Instance.sceneDictionary[1] = new SceneSettings { sceneName = "2PlayerFarm" };
-        SceneSettingsManager.Instance.sceneDictionary[2] = new SceneSettings { sceneName = "NelvariFarm" };
+        SceneSettingsManager.Instance.sceneDictionary[1] = new SceneSettings { sceneName = "2PlayerFarm", playerMap = true };
+        SceneSettingsManager.Instance.sceneDictionary[2] = new SceneSettings { sceneName = "NelvariFarm", playerMap = true };
         SceneSettingsManager.Instance.sceneDictionary[9] = new SceneSettings { sceneName = "Town10" };
         ScenePortalManager.ActiveSceneName = "2PlayerFarm";
         ScenePortalManager.ActiveSceneIndex = 1;
@@ -293,6 +295,71 @@ static class Test
         Is(QuestGuide.Plugin.stops().Count, 40, "no more places than the guide needs");
     }
 
+    static void Foraging()
+    {
+        const int Berries = 16400, Berry = 16500, Pot = 16410, Chest = 16405, Starfish = 2103;
+        Start();
+        var info = ItemInfoDatabase.Instance;
+        info.allItemSellInfos[Berry] = new ItemSellInfo { name = "Berry" };
+        info.allItemSellInfos[Starfish] = new ItemSellInfo { name = "Starfish" };
+        foreach (var id in new[] { Berries, Pot, Chest })
+        {
+            info.allItemSellInfos[id] = new ItemSellInfo { name = "node", decorationType = DecorationType.Forageables };
+            info.forageableInfos[id] = new ForageableInfo { collectionType = id == Pot ? ForageCollectType.Breakable : id == Chest ? ForageCollectType.Chest : ForageCollectType.Pickup };
+        }
+        var scenes = SceneSettingsManager.Instance.sceneDictionary;
+        scenes[3] = new SceneSettings { sceneName = "NelvariWoods", mapType = MapType.Forest };
+        scenes[4] = new SceneSettings { sceneName = "ElvenForest1", mapType = MapType.Forest };
+        scenes[5] = new SceneSettings { sceneName = "Mines1", mapType = MapType.Mine };
+        foreach (short scene in new[] { 3, 4, 5 }) world[scene] = new Dictionary<DecorationKey, DecorationPositionData>();
+        QuestGuide.Plugin.reach.Add("mines1");
+        Is(FarmRounds.Plugin.ForageRound(), null, "nothing out there");
+        Func<bool, ForageableSaveData> Out = on => new ForageableSaveData { active = on };
+        Put(9, Berries, Out(true));
+        Put(9, Berries, Out(false));
+        Put(9, Berries, null);
+        Put(9, Pot, Out(true));
+        Put(9, Starfish, null);
+        Put(4, Chest, Out(true));
+        Put(4, Tree, new ForageTreeSaveData { spot2 = true });
+        Put(4, Tree, new ForageTreeSaveData());
+        // Farms, mines, and woods no way leads to yet.
+        foreach (short scene in new[] { 1, 3, 5 }) Put(scene, Berries, Out(true));
+        Put(3, Tree, new ForageTreeSaveData { spot1 = true, spot2 = true, spot3 = true });
+        Pass();
+        Is(string.Join("|", FarmRounds.Plugin.ForageRound()), "4|1 Berry, 1 Starfish, 1 chest, 1 tree with fruit, in 2 areas|", "what can be taken today");
+        Is(FarmRounds.Plugin.Jobs().Count, 0, "trees in the woods are no farm's");
+        Is(FarmRounds.Plugin.StartForage(), true, "starts");
+        Is(FarmRounds.Plugin.ForageRound()[2], "on", "and says so");
+        ScenePortalManager.ActiveSceneName = "Town10";
+        Is(Stops(), "Pick up: Berry\n2 here, 4 in all Town10 1|Pick up: Starfish\n2 here, 4 in all Town10 5|Open the chest\n2 here, 4 in all ElvenForest1 6|Shake the fruit tree\n2 here, 4 in all ElvenForest1 7", "one after the other");
+        world[9].Remove(world[9].Keys.First(k => k.X == 1));
+        Time.unscaledTime += 3f;
+        Is(QuestGuide.Plugin.stops().Count, 3, "one less once picked");
+        NotificationStack.Instance.shown.Clear();
+        Player.Instance.transform.position = new Vector3(5f, 7f, 0f);
+        for (var i = 0; i < 30; i++) { Time.unscaledTime += 1f; QuestGuide.Plugin.stops(); }
+        Is(NotificationStack.Instance.shown.Count, 0, "standing still is a pause");
+        for (var i = 0; i < 30; i++)
+        {
+            Time.unscaledTime += 1f;
+            Player.Instance.transform.position = new Vector3(5f + i % 2, 7f, 0f);
+            QuestGuide.Plugin.stops();
+        }
+        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Left out for today: Pick up: Starfish", "one that can't be had");
+        Is(FarmRounds.Plugin.ForageRound()[0], "2", "off the count");
+        DayCycle.Day++;
+        Is(FarmRounds.Plugin.ForageRound()[0], "3", "back tomorrow");
+        var all = GameSave.Instance;
+        GameSave.Instance = null;
+        Time.unscaledTime += 3f;
+        Is(QuestGuide.Plugin.stops().Count, 0, "a failure ends the round");
+        GameSave.Instance = all;
+        Call(plugin, "Update");
+        Is(NotificationStack.Instance.shown.Last(), "Farm Rounds: the foraging round is off, the game changed", "told");
+        QuestGuide.Plugin.reach.Remove("mines1");
+    }
+
     static string Bites() { return Shown("Farm Rounds Fish"); }
     static RandomFishArray In(params int[] fish) { return new RandomFishArray { drops = fish.Select(f => new FishLoot { fish = new FishData { id = f }, dropChance = f == 15999 ? 0f : 1f }).ToArray() }; }
 
@@ -462,6 +529,7 @@ static class Test
         Animals();
         ForThePage();
         AllOfThem();
+        Foraging();
         Fish();
         Clicks();
         LastDays();

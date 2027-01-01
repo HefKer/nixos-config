@@ -23,8 +23,6 @@ namespace SmartCrushingBlow
         const string Skill = "Mining8a", Nearby = "nearby nodes";
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
-        // Stone, Elven Stone and Dead Stone. Anything else in a rock is worth more.
-        static readonly int[] plain = { 2001, 2021, 2015 };
 
         static Parts parts;
         static ConfigEntry<bool> on;
@@ -112,11 +110,7 @@ namespace SmartCrushingBlow
 
         static bool Cracked(Rock rock) { return rock && (float)health.GetValue(rock) < (float)full.GetValue(rock); }
 
-        static bool Plain(Rock rock)
-        {
-            var item = (ItemData)holds.GetValue(rock);
-            return !item || plain.Contains(item.id);
-        }
+        static bool Plain(Rock rock) { return Field.Plain((ItemData)holds.GetValue(rock)); }
 
         static float Far(Decoration thing, Vector2 from)
         {

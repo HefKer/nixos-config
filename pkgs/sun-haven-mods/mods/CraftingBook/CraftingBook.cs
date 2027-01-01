@@ -150,14 +150,16 @@ namespace CraftingBook
             catch (Exception e) { parts.TurnOff(Quests, e); }
         }
 
-        // On each quest in sight that asks for something the player could make.
+        const string TrackedRecipe = "TrackAnything recipe ";
+
+        // On each quest in sight that asks for something the player could make, and on a tracked recipe.
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void OnQuests(QuestList log)
         {
             var looked = false;
             foreach (var bundle in log.quests.Where(b => b.questPanel && b.questPanel.gameObject.activeInHierarchy))
             {
-                var open = !bundle.complete && Asked(bundle.quest).Any(i => Player.Instance.Inventory.GetAmount(i.id) < i.amount);
+                var open = Tracked(bundle.quest) || !bundle.complete && Asked(bundle.quest).Any(i => Player.Instance.Inventory.GetAmount(i.id) < i.amount);
                 if (open && !looked && Time.unscaledTime >= nextLook)
                 {
                     Known.Look();
@@ -183,11 +185,15 @@ namespace CraftingBook
             button.Find("Label").GetComponent<TextMeshProUGUI>().text = "Craft";
         }
 
+        // Track Anything's quests are named after their recipe.
+        static bool Tracked(Quest quest) { return quest.name.StartsWith(TrackedRecipe, StringComparison.Ordinal); }
+
         static IEnumerable<SerializedItemDataAmount> Asked(Quest quest) { return quest.questAsset.itemRequirements.SelectMany(r => r.items2); }
 
         // For the first thing that no chest in reach has either: what lacks the least, at the nearest station.
         static Craft ToMake(Quest quest)
         {
+            if (Tracked(quest)) return Known.Crafts.Find(c => TrackedRecipe + c.Name == quest.name);
             return Asked(quest).Where(i => Known.Have(i.id) < i.amount)
                 .Select(i => Known.Crafts.Where(c => c.Output == i.id).OrderBy(c => Known.Lacks(c)).ThenBy(c => Known.At(c).Reach).FirstOrDefault()).FirstOrDefault(c => c != null);
         }

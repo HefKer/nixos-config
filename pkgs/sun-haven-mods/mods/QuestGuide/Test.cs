@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -347,6 +348,7 @@ static class Test
         left.RemoveAt(1);
         Is(Tick() + Target(), "Give Kitty Tea | 100 0", "then the next");
         Is(QuestGuide.Plugin.Leading(), "Round", "which one it is");
+        Is(QuestGuide.Plugin.OnFoot().Contains("town10"), true, "where one can walk to");
         NotificationStack.Instance = new NotificationStack();
         left.Clear();
         Is(Tick(), null, "over once all is done");
@@ -570,6 +572,7 @@ static class Test
         Is(places.Walk("z", 0f, 0f, k => true).To(c, out steps), null, "an unknown scene");
         places.Walk("a", 0f, 10f, k => true).To(new QuestGuide.Spot { Scene = "d", X = 0f, Y = 5f, Exact = true }, out steps);
         Near(steps, 8f, "a door lets out at the one back");
+        Is(string.Join(" ", places.Walk("e", 0f, 0f, k => true).Reached.OrderBy(s => s).ToArray()), "c e", "only areas with a way to them");
         Is(places.Step("Q", "total", p => p == "one")[0].X, 3f, "only the parts not done yet");
         Is(places.Item("Q", 7)[0].Exact, false, "a quest's own source first");
         Is(places.Item("R", 7).Count, 0, "only its own");

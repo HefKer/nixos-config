@@ -236,6 +236,7 @@ namespace ChestTerminal
             var held = Held();
             Plans.Look(accepted, held);
             foreach (var need in Plans.Needs) Later(need.Key, need.Value, "better gear");
+            for (var key = Gates.First; key <= Gates.Last; key++) Later(key, Gates.Wanted(key), "floors and chests");
             supplies = Supplies.Pick(id => !held.Contains(id) ? 0 : Owned(id) - Of(promised, id) - (Recipes.Uneaten(id) ? 1 : 0));
             foreach (var supply in supplies) Later(supply.Key, supply.Value, "your bag");
             foreach (var id in used.Union(crafted))

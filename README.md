@@ -937,7 +937,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   Right-click a key on a mine floor: it opens that floor's gate by the game's own rules and takes
   you to the next floor, without the walk back to gate and cart. A key that doesn't fit isn't spent.
   A floor also goes on dropping rusty keys after its first, each as rare as that one, and they stay in
-  your bag where the game takes them away in every new area:
+  your bag where the game takes them away in every new area. Keys in your chests, on any farm, open mine
+  gates and the world's locked chests as if you carried them:
   [`pkgs/sun-haven-mods/mods/MineKeysAnywhere/`](pkgs/sun-haven-mods/mods/MineKeysAnywhere/)
 
 - <a id="sun-haven-item-marks"></a>**A Sun Haven mod that marks the items worth keeping.** Small
@@ -945,7 +946,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   it, an exclamation mark while a quest wants it, a heart on food you haven't had its first lasting
   bonus from, a present when [someone you know](#sun-haven-gift-notes) likes it. The tooltip names each
   quest and how many it wants, and each person, and how many your chests hold on each farm; an arrow
-  stands over the chests near you that have it. A mine key's says how many gates it can still open for good. A seed's says whether it still ripens this season, what a
+  stands over the chests near you that have it. A mine key's says how many gates and locked chests it can still open for good. A seed's says whether it still ripens this season, what a
   plant earns a day and what its crop is needed for. A shop's list says how many you still need of each thing, and which seed earns the most before the season ends. All of it is read from the game while it runs:
   [`pkgs/sun-haven-mods/mods/ItemMarks/`](pkgs/sun-haven-mods/mods/ItemMarks/)
 
@@ -956,7 +957,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   sells for more crafted: a button crafts that at your stations, dishes you never ate first. Boxes you found open right from the list. It packs the
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
-  better tools and gear, stations and farm buildings you can craft and lack would take, down to the ore. Each item's
+  better tools and gear, stations, farm buildings and mine keys you can craft and lack would take, down to the ore. Each item's
   tooltip adds that up, and a list shows what was sold today. While you have less gold than a goal you set, Stash
   sells what is over from the chests too, just enough to reach it. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
@@ -977,8 +978,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows what the tool in your hand is for.**
   With the watering can, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold,
-  with an axe, grown trees, and with a pickaxe, rocks that hold ore, gems, coal or
-  mana shards, with a count above the toolbar of what is left of each. The outline shows through trees
+  with an axe, grown trees, and with a pickaxe, rocks that hold anything but
+  plain stone, with a count above the toolbar of what is left of each. The outline shows through trees
   and houses standing in front:
   [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
 
@@ -992,7 +993,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   farm, read from the save one area a frame; a click [leads you there](#sun-haven-quest-guide), or from
   one chore to the next until the farm is done. Near water it lists the fish you still need that bite there today. In a
   season's last week it lists the fish and crops you still need, only ones you have had before. Going to
-  bed first shows what you would miss:
+  bed first shows what you would miss. A foraging round leads past everything to pick up, shake down or open
+  in the areas you can walk to, nearest first:
   [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
 
 - <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again when you harvest.** Cutting a crop
@@ -1042,7 +1044,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/TrackAnything/`](pkgs/sun-haven-mods/mods/TrackAnything/)
 
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
-  lists what waits: quests to hand in or accept, mail, farm chores, useful crafts for idle stations, trees to fell, gifts, repairs, better
+  lists what waits: quests to hand in or accept, mail, farm chores, forage, useful crafts for idle stations, trees to fell, gifts, repairs, better
   gear, things for the museum, and what is there only on some days, like the arena or a festival. Add any of them to your quests, and each leaves the log by itself once it
   is done. A new quest you don't want can be ignored, and restored from the end of the page, and one you lack items for says how to get them. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
@@ -1074,7 +1076,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-crafting-book"></a>**A Sun Haven mod with every recipe in one window.** From the bag
   or any station: search, filter by kind, sort, and group by kind or station. A row shows what you have
   of what it takes and crafts it on the spot, at a station around you or on another farm of yours. Lacking
-  parts? One click, also from a quest that asks for something you can make, lists what to make first, in order and with a button each, and what is left to gather. The
+  parts? One click, also from a quest that asks for something you can make or a tracked recipe, lists what to make first, in order and with a button each, and what is left to gather. The
   same window lists what every station is making, with the time left, and takes out what is done, and suggests what the idle ones could
   make of what your chests can spare, days of it at once and all with one click. A
   station you only used somewhere else it [leads you to](#sun-haven-quest-guide). It lists only stations you have, have used or could make,

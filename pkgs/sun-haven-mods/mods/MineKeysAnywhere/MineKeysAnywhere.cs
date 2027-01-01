@@ -19,12 +19,13 @@ namespace MineKeysAnywhere
         const string Keys = "using mine keys from the bag";
         const string More = "more rusty keys";
         const string Kept = "keeping rusty keys";
+        const string Far = "using keys from your chests";
         const int Rusty = 1250;
         // Copper up to glorite. The next id is the king's key, for a gate outside the floors.
         const int LastKey = 1256;
 
         static Parts parts;
-        static ConfigEntry<bool> more, keep;
+        static ConfigEntry<bool> more, keep, stored;
         static FieldInfo rocks;
         static FieldInfo requiredKey, requiredKeys, kingsLostKey, mineGate, nextPortal;
         static MethodInfo useRusty, useReal;
@@ -38,6 +39,9 @@ namespace MineKeysAnywhere
                 "A floor goes on dropping rusty keys, each as rare as the first. Off: one per floor, as in the game.");
             keep = Config.Bind("Rusty keys", "Keep them", true,
                 "Rusty keys stay in your bag until you use them. Off: the game takes them in every new area, the next mine floor included.");
+            stored = Config.Bind("Keys", "From your chests", true,
+                "A locked chest or a mine gate takes its key out of your chests, on any farm, when you have none with you. Off: only keys in the bag count, as in the game.");
+            parts.Start(Far, () => FromChests.Start(new Harmony(Id)));
             parts.Start(Kept, () =>
             {
                 var harmony = new Harmony(Id);
@@ -62,10 +66,14 @@ namespace MineKeysAnywhere
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(MineGate), "Open")), prefix: Parts.Patch(typeof(Plugin), "BeforeGateOpens"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(ItemIcon), "ClickIcon")), prefix: Parts.Patch(typeof(Plugin), "BeforeClick"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Keys) + ", " + parts.State(More, more.Value) + ", " + parts.State(Kept, keep.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Keys) + ", " + parts.State(More, more.Value) + ", " + parts.State(Kept, keep.Value) + ", " + parts.State(Far, stored.Value));
         }
 
         void Update() { parts.Tell(); }
+
+        internal static bool Stored { get { return stored.Value && !parts.Off(Far); } }
+        internal static void NotStored(Exception e) { parts.TurnOff(Far, e); }
+        internal static void Say(string text) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(text); }
 
         static void BeforeArriving() { arriving = true; }
         static void AfterArriving() { arriving = false; }
@@ -133,6 +141,19 @@ namespace MineKeysAnywhere
             return true;
         }
 
+        internal static bool TakesRusty { get { return MineGenerator2.Instance && MineGenerator2.Instance.canDropRustyKey; } }
+
+        // The key a closed gate of the floors takes now, and how many. A rusty one where the lasting key has to wait for the floor above.
+        internal static bool Fits(MineLock gate, out int key, out int count)
+        {
+            key = count = 0;
+            var floor = MineGenerator2.Instance;
+            if (parts.Off(Keys) || !floor || (bool)kingsLostKey.GetValue(gate) || Unlocked(floor.Tier) || Unlocked("Temp" + floor.Tier)) return false;
+            key = Waits(floor) == 0 ? (int)requiredKey.GetValue(gate) : Rusty;
+            count = key == Rusty ? 1 : (int)requiredKeys.GetValue(gate);
+            return key != Rusty || TakesRusty;
+        }
+
         static MineLock Lock()
         {
             foreach (var gate in UnityEngine.Object.FindObjectsOfType<MineLock>())
@@ -153,13 +174,19 @@ namespace MineKeysAnywhere
             if (key != fits) return "This gate takes: " + ItemName(fits);
             var count = (int)requiredKeys.GetValue(gate);
             if (!Player.Instance.Inventory.HasEnough(fits, count)) return "This gate takes " + count + "x " + ItemName(fits);
-            // A lasting key works only below a floor that is open for good.
-            if (floor.tier == 1 || floor.tier == 51) return null;
-            var above = string.IsNullOrWhiteSpace(floor.room) ? floor.tier - 1 : floor.tier;
-            return Unlocked(above.ToString()) ? null : "Open floor " + (above > 50 ? above - 50 : above) + " with its own key first, rusty keys last a day";
+            var above = Waits(floor);
+            return above == 0 ? null : "Open floor " + (above > 50 ? above - 50 : above) + " with its own key first, rusty keys last a day";
         }
 
-        static string ItemName(int id)
+        // A lasting key works only below a floor that is open for good: the one to open first, 0 for none.
+        static int Waits(MineGenerator2 floor)
+        {
+            if (floor.tier == 1 || floor.tier == 51) return 0;
+            var above = string.IsNullOrWhiteSpace(floor.room) ? floor.tier - 1 : floor.tier;
+            return Unlocked(above.ToString()) ? 0 : above;
+        }
+
+        internal static string ItemName(int id)
         {
             var item = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos[id];
             return LocalizeText.TranslateText(item.keyName, item.name);

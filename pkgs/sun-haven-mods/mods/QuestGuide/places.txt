@@ -1993,7 +1993,6 @@ quest ElyssiaHangout1Quest meet:17-24 at gcmagedistrict 736.8 785.1
 quest ElyssiaHangout2Quest meet:10-24 at gcmagedistrict 736.8 785.1
 quest ErisUmbrasCompassQuest item:21020 npc Donovan
 quest ErisUmbrasCompassQuest step:compass npc Donovan
-quest ExplorersTreasureQuest end at heavystonequarry 315.2 240
 quest ExplorersTreasureQuest end at viewingpoint 86.6 82
 quest FaeyonsScratcherQuest item:21013 npc Fidget
 quest FaeyonsScratcherQuest step:scratcher npc Fidget

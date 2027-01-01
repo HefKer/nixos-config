@@ -418,6 +418,8 @@ namespace Wish
     }
     public class EnemyAI : AI { public string enemyName; }
     public enum ForageCollectType { Pickup, Breakable, Chest }
+    public class ForageableInfo { public float respawnRate; public ForageCollectType collectionType; }
+    public enum MapType { Normal, Farm, Mine, House, Forest, Dungeon }
     public class ForageableSaveData { public virtual bool active { get; set; } }
     public class Forageable : Decoration
     {
@@ -901,6 +903,34 @@ namespace Wish
     }
 
     public static class LobbySettings { public static ulong MySharedID { get { return 0; } } }
+
+    public class OneTimeChest : Decoration
+    {
+        protected ItemData requiredKey;
+        protected bool opening;
+        public int opened, refused;
+        public bool breaksOpening;
+        public OneTimeChest Takes(int key) { requiredKey = key == 0 ? null : new ItemData { id = key }; return this; }
+        protected bool CanOpen
+        {
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            get { return !requiredKey || Player.Instance.Inventory.HasEnough(requiredKey.id, 1); }
+        }
+        public string Sign { get { return CanOpen ? "Open" : "Locked"; } }
+        public void Open()
+        {
+            if (breaksOpening) throw new System.InvalidOperationException("chest");
+            opening = true;
+            opened++;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Interact(int interactType)
+        {
+            if (!CanOpen) { refused++; return; }
+            Open();
+            if (requiredKey) Player.Instance.Inventory.RemoveItem(requiredKey.id, 1);
+        }
+    }
 
     public class FarmSellingCrate : Decoration
     {
@@ -1584,6 +1614,9 @@ namespace Wish
             kingsLostKey = king;
             GameSave.Instance.onWorld = p => mineGate.Open();
         }
+        public int asked;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Interact(int interactType) { asked++; }
         private void UnlockWithRustyKey() { Unlock(1250, 1, "minesUnlockTemp"); }
         private void UnlockWithActualKey() { Unlock(requiredKey, requiredKeys, "minesUnlock"); }
         private void Unlock(int key, int count, string progress)
@@ -1612,6 +1645,7 @@ namespace Wish
     {
         public Dictionary<int, ItemSellInfo> allItemSellInfos = new Dictionary<int, ItemSellInfo>();
         public Dictionary<int, CropInfo> cropInfos = new Dictionary<int, CropInfo>();
+        public Dictionary<int, ForageableInfo> forageableInfos = new Dictionary<int, ForageableInfo>();
     }
 
     public class LocalizeText
@@ -1628,6 +1662,8 @@ namespace Wish
     public class SceneSettings : ScriptableObject
     {
         public string sceneName, formalSceneName;
+        public MapType mapType;
+        public bool playerMap;
         public List<DecorationSpot> prePlacedDecorations, prePlacedDecorationsExtra, prePlacedDecorationsExtra2;
     }
 

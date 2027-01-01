@@ -256,6 +256,8 @@ namespace QuestGuide
             return scenes.TryGetValue(scene, out there) && there.Count > 0;
         }
 
+        public IEnumerable<string> Reached { get { return scenes.Where(s => s.Value.Count > 0).Select(s => s.Key); } }
+
         // The shortest way to it, null without one.
         public Arrival To(Spot spot, out float steps)
         {
