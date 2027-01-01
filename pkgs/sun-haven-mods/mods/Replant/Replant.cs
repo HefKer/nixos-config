@@ -22,21 +22,23 @@ namespace Replant
         const string Whole = "replanting";
         // Positions count sixths of a tile.
         const int Tile = 6;
+        // Seconds after the last cut: the harvest fills the same corner of the screen with what it gave.
+        const float Quiet = 2f;
 
         class Bed { internal int Seed; internal Vector2Int At; internal short Scene; internal bool Wet; }
 
         static Parts parts;
         static ConfigEntry<bool> on;
         static List<Bed> beds;
-        // Seeds the player was told about today.
-        static HashSet<int> told;
-        static int toldOn;
+        // What stayed empty, by message and seed, and since when nothing was added.
+        static Dictionary<KeyValuePair<string, int>, int> empty;
+        static float since;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             beds = new List<Bed>();
-            told = new HashSet<int>();
+            empty = new Dictionary<KeyValuePair<string, int>, int>();
             on = Config.Bind("Harvest", "Plant again", true, "Harvesting a crop that gives only once plants the same seed again, from your bag or any chest, on ground as wet as before. Not when it would no longer ripen.");
             parts.Start(Whole, () =>
             {
@@ -91,6 +93,7 @@ namespace Replant
         {
             parts.Tell();
             if (beds.Count > 0) Try(Plant);
+            if (empty.Count > 0 && Time.unscaledTime - since >= Quiet) Try(Tell);
         }
 
         // A frame later, when the old plant is really gone, and all of a swing at once.
@@ -106,7 +109,7 @@ namespace Replant
                 var here = some.ToList();
                 if (!Ripens(seed))
                 {
-                    Tell(seed, Named(seed) + " won't ripen in time, not planted again");
+                    Empty("too late in the season", seed, here.Count);
                     continue;
                 }
                 // Once it is loaded the game plants without a wait.
@@ -129,7 +132,7 @@ namespace Replant
             if (here.Count == 0) return;
             var seeds = Supply.Take(seed, here.Count);
             var left = Supply.Sum(seeds);
-            if (left < here.Count) Tell(seed, "No " + Named(seed) + " left to plant again");
+            if (left < here.Count) Empty("no seeds left", seed, here.Count - left);
             try
             {
                 foreach (var bed in here.Take(left).ToList())
@@ -164,11 +167,21 @@ namespace Replant
             return SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.TryGetValue(id, out item) ? LocalizeText.TranslateText(item.keyName, item.name) : "This crop";
         }
 
-        static void Tell(int seed, string text)
+        static void Empty(string why, int seed, int beds)
         {
-            if (toldOn != DayCycle.Day) told.Clear();
-            toldOn = DayCycle.Day;
-            if (told.Add(seed)) SingletonBehaviour<NotificationStack>.Instance.SendNotification(text);
+            var what = new KeyValuePair<string, int>(why, seed);
+            int already;
+            empty.TryGetValue(what, out already);
+            empty[what] = already + beds;
+            since = Time.unscaledTime;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Tell()
+        {
+            var all = empty.ToList();
+            empty.Clear();
+            foreach (var some in all) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Not replanted, " + some.Key.Key + ": " + Named(some.Key.Value), some.Key.Value, some.Value);
         }
     }
 }

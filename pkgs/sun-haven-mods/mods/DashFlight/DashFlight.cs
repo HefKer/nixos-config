@@ -16,7 +16,7 @@ namespace DashFlight
         public const string Id = "hefker.sunhaven.dashflight";
         public const string Name = "Dash Flight";
 
-        const string Flying = "flying after a dash";
+        const string Flying = "flying after a dash", Passing = "dashing through pit borders";
         // Above the ground: where a flight settles, and the least it keeps so that the game doesn't call it a landing.
         const float Clearance = 1f, Least = 0.1f;
         // A second. Up is quicker: a dash makes up for what was lost at once, and there are stairs.
@@ -25,7 +25,7 @@ namespace DashFlight
         const float Again = 0.35f, Carry = 0.75f;
 
         static Parts parts;
-        static ConfigEntry<bool> on;
+        static ConfigEntry<bool> on, through;
         static ConfigEntry<int> mana;
         static FieldInfo movement, depth, height, power;
         static bool flying;
@@ -40,6 +40,7 @@ namespace DashFlight
             top = float.MaxValue;
             on = Config.Bind("Flight", "Fly by dashing", true, "In the air with the game's own dashes used up, each jump is another full dash at the same height. Hold the key to keep dashing, let go to come down.");
             mana = Config.Bind("Flight", "Mana a dash", 3, new ConfigDescription("What each dash after the game's own costs.", new AcceptableValueRange<int>(0, 10)));
+            through = Config.Bind("Flight", "Pass pit borders", true, "Dashing at a pit's edge goes over it anywhere, not only at the jump spots. Walls still stop you.");
             parts.Start(Flying, () =>
             {
                 movement = Parts.Need(AccessTools.DeclaredField(typeof(Player), "_movement"));
@@ -48,7 +49,8 @@ namespace DashFlight
                 power = Parts.Need(AccessTools.DeclaredField(typeof(EntityMovement), "_currentJumpPower"));
                 new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Player), "LateUpdate")), Parts.Patch(typeof(Plugin), "BeforeLateUpdate"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Flying, on.Value));
+            parts.Start(Passing, Borders.Start);
+            Logger.LogInfo(Name + " loaded: " + parts.State(Flying, on.Value) + ", " + parts.State(Passing, through.Value && !parts.Off(Flying)));
         }
 
         void Update() { parts.Tell(); }
@@ -56,9 +58,22 @@ namespace DashFlight
         // The game works out here how high the player is, whether that is a landing, and whether a key press is a dash.
         static void BeforeLateUpdate(Player __instance)
         {
-            if (parts.Off(Flying) || __instance != Player.Instance) return;
+            if (__instance != Player.Instance) return;
+            if (!parts.Off(Passing))
+                try { Borders.Look(__instance, through.Value && Free(__instance)); }
+                catch (Exception e)
+                {
+                    parts.TurnOff(Passing, e);
+                    Borders.Close();
+                }
+            if (parts.Off(Flying)) return;
             try { Fly(__instance); }
             catch (Exception e) { parts.TurnOff(Flying, e); }
+        }
+
+        static bool Free(Player player)
+        {
+            return !(player.pause || player.Pathing || player.Petting || player.UniqueJump || player.InMineCart || Cutscene.Active || GameManager.SceneTransitioning);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -66,7 +81,7 @@ namespace DashFlight
         {
             var z = player.Graphics.position.z;
             top = player.Grounded ? z : Mathf.Min(top, z);
-            if (!on.Value || player.Grounded || player.pause || player.Pathing || player.Petting || player.UniqueJump || player.InMineCart || Cutscene.Active || GameManager.SceneTransitioning)
+            if (!on.Value || player.Grounded || !Free(player))
             {
                 flying = false;
                 return;
@@ -87,7 +102,7 @@ namespace DashFlight
 
             var ground = SingletonBehaviour<GameManager>.Instance.Depth(player.transform.position);
             // Over a pit it stays up, level with the other side.
-            var wanted = player.InJumpZone ? Mathf.Min(top, ground - Clearance) : ground - Clearance;
+            var wanted = player.InJumpZone || through.Value && !parts.Off(Passing) && Borders.Near(player) ? Mathf.Min(top, ground - Clearance) : ground - Clearance;
             at = at > wanted ? Mathf.Max(wanted, at - Rise * Time.deltaTime) : Mathf.Min(wanted, at + Sink * Time.deltaTime);
             at = Mathf.Min(at, ground - Least);
             var moves = movement.GetValue(player);

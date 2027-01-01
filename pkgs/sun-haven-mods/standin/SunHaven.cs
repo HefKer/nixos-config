@@ -1,5 +1,6 @@
 // The game's classes the mods touch, cut to what they read: names, visibility and order of events from patch 3.1.3b.
 using System.Collections.Generic;
+using System.Linq;
 using PSS;
 using TMPro;
 using UnityEngine;
@@ -36,7 +37,12 @@ namespace Wish
     public class NotificationStack : SingletonBehaviour<NotificationStack>
     {
         public List<string> shown = new List<string>();
-        public void SendNotification(string text, int id = 0, int amount = 0, bool unique = false, bool error = false) { shown.Add(text); }
+        public List<string> icons = new List<string>();
+        public void SendNotification(string text, int id = 0, int amount = 0, bool unique = false, bool error = false)
+        {
+            shown.Add(text);
+            if (id != 0) icons.Add(id + "x" + amount);
+        }
     }
 
     public class GameManager : SingletonBehaviour<GameManager>
@@ -45,7 +51,14 @@ namespace Wish
         public static bool Multiplayer { get; set; }
         public static bool Host { get; set; } = true;
         public float ground;
-        public float Depth(Vector2 position, bool tileMapsOnly = false) { return ground; }
+        public List<UnityEngine.Tilemaps.Tilemap> TileMaps { get; } = new List<UnityEngine.Tilemaps.Tilemap>();
+        // Like the game, the highest tile there is, and 0 where there is none.
+        public float Depth(Vector2 position, bool tileMapsOnly = false)
+        {
+            if (TileMaps.Count == 0) return ground;
+            var at = TileMaps.Where(t => t.HasTile(new Vector3Int((int)position.x, (int)((position.y - t.transform.position.y) / 1.4142135f), 0))).ToList();
+            return at.Count == 0 ? 0f : at.Min(t => t.transform.position.z);
+        }
         // What was put down, and ground where nothing fits.
         public List<Decoration> placed = new List<Decoration>();
         public HashSet<Vector3Int> blocked = new HashSet<Vector3Int>();
@@ -87,6 +100,8 @@ namespace Wish
         public void StopJump() { _currentJumpPower = _currentHeight = 0f; _jumping = false; }
     }
 
+    public class JumpZone : MonoBehaviour { }
+
     public class Player : MonoBehaviour
     {
         private EntityMovement _movement = new EntityMovement();
@@ -102,6 +117,10 @@ namespace Wish
         public float Mana { get; set; }
         public void UseMana(float mana) { Mana -= mana; }
         public int dashes;
+        public Rigidbody2D rigidbody = new Rigidbody2D();
+        // Where a fall in a jump zone puts the player.
+        private Vector2 lastJumpPos;
+        public int falls;
         public void AirSkip(int manaCost)
         {
             _movement.Jump(0.75f);
@@ -121,6 +140,12 @@ namespace Wish
                 _movement.StopJump();
                 Grounded = true;
                 z = ground;
+            }
+            if (Grounded && InJumpZone && z > 0.3f)
+            {
+                falls++;
+                p = new Vector3(lastJumpPos.x, lastJumpPos.y, 0f);
+                ground = z = 0f;
             }
             if (Grounded)
             {

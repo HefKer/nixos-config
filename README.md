@@ -990,7 +990,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again what you harvest.** Cutting a crop
   that gives only once puts the same seed back, from your bag or the chests of any farm, on ground as
-  wet as before. It leaves the plot empty when the crop would no longer ripen this season:
+  wet as before. It leaves the plot empty when the crop would no longer ripen this season or the seeds
+  are out, and says so once you are done harvesting:
   [`pkgs/sun-haven-mods/mods/Replant/`](pkgs/sun-haven-mods/mods/Replant/)
 
 - <a id="sun-haven-walk-by-foraging"></a>**A Sun Haven mod that picks up forage as you walk by.** No
@@ -999,7 +1000,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-dash-flight"></a>**A Sun Haven mod that lets you keep dashing in mid-air.** Once the
   game's own dashes are used up, each jump is another full dash at the same height, for a little mana.
-  Hold the key to fly over pits and across the map, let go to land:
+  Hold the key to fly over pits and across the map, let go to land. Dashing passes the borders around
+  parkour pits anywhere, not only at the jump spots, while walls still hold:
   [`pkgs/sun-haven-mods/mods/DashFlight/`](pkgs/sun-haven-mods/mods/DashFlight/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without

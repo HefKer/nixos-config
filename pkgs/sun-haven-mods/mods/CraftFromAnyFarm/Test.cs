@@ -176,6 +176,8 @@ static class Test
         DialogueController.Instance.Pick(1);
         Is(Bag.held[Wood] + "," + Slots(house), "4,2003x7,0x0", "nothing from chests while the bag has it");
         Is(CraftFromAnyFarm.Plugin.Reach(Wood), 11, "what Track Anything is told");
+        Live("", Wood, 1).Fresh().held.Clear();
+        Is(CraftFromAnyFarm.Plugin.Reach(Wood), 11, "a chest that is still loading counts for nothing");
 
         World("[Repairs and shops]\nTake from chests = false\n");
         Put(House, ChestId, "", Wood, 20);

@@ -130,7 +130,8 @@ namespace CraftFromAnyFarm
         {
             Chest chest;
             var data = inventory && ChestManager.associatedChests.TryGetValue(inventory, out chest) ? (ChestData)chestData.GetValue(chest) : null;
-            return inventory && (data == null || data.name == null || !data.name.EndsWith(Farm.Excluded, StringComparison.Ordinal));
+            // A chest just placed or loading has no slots yet.
+            return inventory && inventory.Items != null && (data == null || data.name == null || !data.name.EndsWith(Farm.Excluded, StringComparison.Ordinal));
         }
     }
 }

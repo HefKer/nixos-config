@@ -54,6 +54,12 @@ static class Test
         Call(plugin, "Update");
     }
 
+    static void Wait(float seconds)
+    {
+        Time.unscaledTime += seconds;
+        Call(plugin, "Update");
+    }
+
     static void Harvesting()
     {
         Field(5);
@@ -85,15 +91,22 @@ static class Test
         Field(1);
         Cut(Grown(1), Grown(2));
         Is(Planted + " " + Left, "1 0", "as many as there are seeds");
-        Is(Said, "No Wheat Seeds left to plant again", "said so");
+        Is(Said, "", "not among what the harvest itself shows");
+        Wait(1f);
+        Cut(Grown(3), Grown(4));
+        Wait(1f);
+        Is(Said, "", "nor while it goes on");
+        Wait(1.1f);
+        Is(Said + " " + string.Join("|", NotificationStack.Instance.icons.ToArray()), "Not replanted, no seeds left: Wheat Seeds " + Wheat + "x3", "then once, with how many");
+        Wait(5f);
+        Is(NotificationStack.Instance.shown.Count, 1, "only once");
         Cut(Grown(3));
-        Is(NotificationStack.Instance.shown.Count, 1, "once a day");
-        DayCycle.Day++;
-        Cut(Grown(3));
-        Is(NotificationStack.Instance.shown.Count, 2, "and the next");
+        Wait(2.1f);
+        Is(NotificationStack.Instance.shown.Count, 2, "and after the next harvest again");
         Field(5);
         Cut(Grown(1, true, Slow));
-        Is(Planted + " " + Said, "0 Slow Seeds won't ripen in time, not planted again", "too late in the season");
+        Wait(2.1f);
+        Is(Planted + " " + Said, "0 Not replanted, too late in the season: Slow Seeds", "too late in the season");
         Field(5);
         DayCycle.Day = 24;
         Cut(Grown(1));

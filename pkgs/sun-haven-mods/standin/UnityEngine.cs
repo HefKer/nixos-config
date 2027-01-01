@@ -85,6 +85,7 @@ namespace UnityEngine
     public class GameObject : Object
     {
         public bool activeSelf { get; private set; }
+        public int layer { get; set; }
         public Dictionary<Type, object> components = new Dictionary<Type, object>();
         public Transform transform { get { return (Transform)components[typeof(Transform)]; } }
 
@@ -181,7 +182,53 @@ namespace UnityEngine
 
     public class Behaviour : Component { public bool enabled { get; set; } = true; }
     public class MonoBehaviour : Behaviour { }
-    public class Collider2D : Behaviour { }
+    public struct LayerMask
+    {
+        public int value { get; set; }
+        public static implicit operator int(LayerMask mask) { return mask.value; }
+        public static implicit operator LayerMask(int value) { return new LayerMask { value = value }; }
+    }
+
+    public struct Bounds
+    {
+        public Vector3 center { get; set; }
+        public Vector3 size { get; set; }
+        public Bounds(Vector3 center, Vector3 size) : this() { this.center = center; this.size = size; }
+        public float SqrDistance(Vector3 p)
+        {
+            var x = Math.Max(0f, Math.Abs(p.x - center.x) - size.x / 2f);
+            var y = Math.Max(0f, Math.Abs(p.y - center.y) - size.y / 2f);
+            var z = Math.Max(0f, Math.Abs(p.z - center.z) - size.z / 2f);
+            return x * x + y * y + z * z;
+        }
+    }
+
+    public struct ContactFilter2D
+    {
+        public bool useTriggers, useLayerMask;
+        public LayerMask layerMask;
+    }
+
+    // Something solid, all the way north and south.
+    public class Wall { public float from, to; public int layer; }
+
+    public static class Physics2D
+    {
+        public static List<Wall> walls = new List<Wall>();
+        internal static int Hits(float from, float to, ContactFilter2D filter) { return walls.Count(w => w.from < to && w.to > from && (!filter.useLayerMask || (filter.layerMask & 1 << w.layer) != 0)); }
+        public static int OverlapPoint(Vector2 point, ContactFilter2D contactFilter, Collider2D[] results) { return Hits(point.x, point.x, contactFilter); }
+    }
+
+    public class Collider2D : Behaviour
+    {
+        public Vector3 size = new Vector3(0.6f, 0.4f, 0f);
+        // What it is part of, when that is its own object here.
+        public Component of;
+        Vector3 At { get { return (of ?? this).transform.position; } }
+        public Bounds bounds { get { return new Bounds(At, size); } }
+        public LayerMask excludeLayers { get; set; }
+        public int OverlapCollider(ContactFilter2D contactFilter, Collider2D[] results) { return Physics2D.Hits(At.x - size.x / 2f, At.x + size.x / 2f, contactFilter); }
+    }
     public class Rigidbody2D : Component { public Vector2 velocity { get; set; } }
 
     public enum KeyCode { RightShift = 303, LeftShift = 304 }
@@ -289,5 +336,14 @@ namespace UnityEngine.Events
         public void AddListener(UnityAction a) { actions += a; }
         public void RemoveAllListeners() { actions = null; }
         public void Invoke() { if (actions != null) actions(); }
+    }
+}
+
+namespace UnityEngine.Tilemaps
+{
+    public class Tilemap : MonoBehaviour
+    {
+        public HashSet<Vector3Int> tiles = new HashSet<Vector3Int>();
+        public bool HasTile(Vector3Int position) { return tiles.Contains(position); }
     }
 }
