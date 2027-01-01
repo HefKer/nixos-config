@@ -955,7 +955,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   sells what is over from the chests too, just enough to reach it. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
   presses buttons at random while things break, counting that no item is lost or doubled. Each morning it says what came in the day before, what earned
-  most and how far a gold goal is:
+  most and how far your gold, orb and ticket goals are:
   [`pkgs/sun-haven-mods/mods/ChestTerminal/`](pkgs/sun-haven-mods/mods/ChestTerminal/)
 
 - <a id="sun-haven-crafts-to-chest"></a>**A Sun Haven mod that puts finished crafts away.** What a
@@ -997,9 +997,9 @@ together](#how-it-fits-together) for what that means when you copy one.
   key and no stop, with your foraging bonuses. Trees, chests and what has to be broken stay as they are:
   [`pkgs/sun-haven-mods/mods/WalkByForaging/`](pkgs/sun-haven-mods/mods/WalkByForaging/)
 
-- <a id="sun-haven-dash-flight"></a>**A Sun Haven mod that turns the mid-air dash into flight.** Jump,
-  dash, then jump once more to hover over pits and glide faster than walking, for mana by the second.
-  Again drops you:
+- <a id="sun-haven-dash-flight"></a>**A Sun Haven mod that lets you keep dashing in mid-air.** Once the
+  game's own dashes are used up, each jump is another full dash at the same height, for a little mana.
+  Hold the key to fly over pits and across the map, let go to land:
   [`pkgs/sun-haven-mods/mods/DashFlight/`](pkgs/sun-haven-mods/mods/DashFlight/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without

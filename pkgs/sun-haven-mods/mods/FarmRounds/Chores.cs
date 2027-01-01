@@ -37,6 +37,8 @@ namespace FarmRounds
     // Read from the save, which the game keeps up to date for the area around the player too.
     static class Chores
     {
+        // Hardwood, Elven Hardwood and Hard Deadwood trees: fruit trees to the game's list, and nothing but wood.
+        static readonly HashSet<int> hardwood = new HashSet<int> { 16212, 16213, 16214 };
         // The last stage of a tree, one past its six pictures of growing.
         const int BeeBox = 9360, FullGrown = 7;
         // Things looked at in one go.
@@ -96,7 +98,7 @@ namespace FarmRounds
                     bees |= place.id == BeeBox;
                     if (Done(place)) kind = Recipes.Machines.Contains(place.id) ? Kind.Machine : Kind.Craft;
                 }
-                else if (known.allItemSellInfos.TryGetValue(place.id, out info) && info.decorationType == DecorationType.FruitTrees)
+                else if (known.allItemSellInfos.TryGetValue(place.id, out info) && info.decorationType == DecorationType.FruitTrees && !hardwood.Contains(place.id))
                 {
                     ForageTreeSaveData tree = null;
                     if (Decoration.DeserializeMeta(place.meta, ref tree) && (tree.spot1 || tree.spot2 || tree.spot3)) kind = Kind.Fruit;

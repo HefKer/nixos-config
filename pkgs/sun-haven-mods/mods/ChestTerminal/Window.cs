@@ -346,7 +346,7 @@ namespace ChestTerminal
                 return;
             }
             var moved = Moves.Stash(chest);
-            if (Moves.Sells) Moves.Sell(chest, Plugin.SellToo.Value ? Moves.Overstock() : Moves.ForGoal(Plugin.Goal.Value), moved);
+            if (Moves.Sells) Moves.Sell(chest, Plugin.SellToo.Value ? Moves.Overstock() : Moves.ForGoals(), moved);
             Done(moved, "Nothing to put away");
         }
 

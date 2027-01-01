@@ -81,6 +81,30 @@ namespace CraftingBook
         // For What To Do: what the stations are making and what is done there.
         public static void ShowWorks() { Try(() => Book.Open("", true)); }
 
+        // For What To Do: how many stations hold something finished, on which farms, and one such item. Null for none.
+        public static string[] Finished()
+        {
+            string[] finished = null;
+            Try(() =>
+            {
+                Benches.Look();
+                var done = Benches.Jobs().Where(j => j.Done).ToList();
+                var benches = done.SelectMany(j => j.Benches).Distinct().ToList();
+                if (benches.Count > 0) finished = new[] { benches.Count.ToString(), string.Join(", ", benches.Where(b => b.Farm != null).Select(b => b.Farm.Name).Distinct().ToArray()), done[0].Item.ToString() };
+            });
+            return finished;
+        }
+
+        // For What To Do: all of it into the bag, from wherever the player is.
+        public static void TakeFinished()
+        {
+            Try(() =>
+            {
+                Benches.Look();
+                foreach (var job in Benches.Jobs().Where(j => j.Done).ToList()) Benches.Take(job, () => { });
+            });
+        }
+
         // For What To Do: what stations with little left to do could be making, as recipe, item, how many of it, how often, and the rest in words.
         public static List<string[]> Ideas()
         {

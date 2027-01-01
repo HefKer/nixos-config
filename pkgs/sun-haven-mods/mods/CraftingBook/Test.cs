@@ -514,6 +514,17 @@ static class Test
         Is(WorksLabel, "<color=" + Green + ">Done: 1</color>", "back");
 
         World();
+        Furnaces();
+        Is(CraftingBook.Plugin.Finished(), null, "none finished");
+        furnace = Live(FurnaceId);
+        furnace.Finish(CopperBar, 2);
+        far = Far(6, Queue(40f, 3, IronBar));
+        Is(CraftingBook.Plugin.Finished()[0] + " " + CraftingBook.Plugin.Finished()[2], "2 " + CopperBar, "for What To Do");
+        CraftingBook.Plugin.TakeFinished();
+        Is(Held(CopperBar) + " " + Held(IronBar) + " " + State(far), "3 2 10: 2 / ", "all of it at once, without the book");
+        Is(CraftingBook.Plugin.Finished(), null, "and gone at once");
+
+        World();
         furnace = Live(FurnaceId);
         furnace.Finish(CopperBar, 2);
         furnace.Finish(IronBar, 4);

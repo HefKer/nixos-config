@@ -175,9 +175,9 @@ namespace FarmRounds
             LookForOthers();
             var here = Farm.Of(ScenePortalManager.ActiveSceneName);
             var now = leading == null ? null : leading();
-            // What the player put among the quests has a card there, and trees can wait.
+            // What the player put among the quests has a card there.
             var quests = chosen == null ? new List<string>() : chosen();
-            var shown = rounds.Value ? jobs.Where(j => j.Kind != Kind.Tree && !quests.Contains("todo farm " + j.Heading)).ToList() : new List<Job>();
+            var shown = rounds.Value ? jobs.Where(j => !Waits(j.Kind) && !quests.Contains("todo farm " + j.Heading)).ToList() : new List<Job>();
             var lines = Cut(shown.Select(j =>
             {
                 var line = j.Text + (j.Farm == here ? "" : ", " + j.Farm.Name);
@@ -201,6 +201,9 @@ namespace FarmRounds
             return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString(), j.Kind.ToString() }).ToList();
         }
 
+        // Not worth a trip: trees can stand, and Crafting Book empties a station from anywhere.
+        static bool Waits(Kind kind) { return kind == Kind.Tree || kind == Kind.Craft; }
+
         // The farm whose round the player is on, null for none.
         static string OnRound()
         {
@@ -216,7 +219,7 @@ namespace FarmRounds
             {
                 LookForOthers();
                 if (tour == null || !known) return;
-                all = jobs.Where(j => j.Kind != Kind.Tree).GroupBy(j => j.Farm).Where(g => g.Sum(j => j.Amount) > 1)
+                all = jobs.Where(j => !Waits(j.Kind)).GroupBy(j => j.Farm).Where(g => g.Sum(j => j.Amount) > 1)
                     .Select(g => new[] { g.Key.Name, string.Join(", ", g.Select(j => j.Text).ToArray()), OnRound() == g.Key.Name ? "on" : "" }).ToList();
             });
             return all;
@@ -241,7 +244,7 @@ namespace FarmRounds
             if (parts.Off(Rounds)) return new List<string[]>();
             var here = ScenePortalManager.ActiveSceneName;
             var at = Player.Instance.transform.position;
-            return jobs.Where(j => j.Farm.Name == farm && j.Kind != Kind.Tree).SelectMany(j => j.Places.Select(p => new { Job = j, Place = p }))
+            return jobs.Where(j => j.Farm.Name == farm && !Waits(j.Kind)).SelectMany(j => j.Places.Select(p => new { Job = j, Place = p }))
                 .OrderBy(s => string.Equals(s.Place.Scene, here, StringComparison.OrdinalIgnoreCase) ? (s.Place.X - at.x) * (s.Place.X - at.x) + (s.Place.Y - at.y) * (s.Place.Y - at.y) / 2f : float.MaxValue).Take(MostStops)
                 .Select(s => new[] { s.Job.ToDo, "", s.Place.Scene, s.Place.X.ToString(CultureInfo.InvariantCulture), s.Place.Y.ToString(CultureInfo.InvariantCulture) }).ToList();
         }

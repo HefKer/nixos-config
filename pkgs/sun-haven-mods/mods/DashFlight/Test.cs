@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 using Wish;
 using static Testing;
@@ -16,6 +15,7 @@ static class Test
         GameManager.SceneTransitioning = false;
         Cutscene.Active = false;
         UIHandler.InventoryOpen = false;
+        PlayerInput.held = null;
         GameSave.Exploration = new Profession();
         Player.Instance = player = new Player { Mana = 100f };
         Time.deltaTime = 0.05f;
@@ -32,85 +32,108 @@ static class Test
     }
 
     static float Height { get { return -player.transform.position.z; } }
-    static float Walk { get { return player.moveSpeedMultipliers.Aggregate(1f, (all, m) => all * m.value); } }
-
-    static void Fly()
-    {
-        Press();
-        Press();
-        Press();
-    }
 
     static int Main()
     {
         World();
         Press();
         Press();
-        Is(player.AirSkipsUsed + " " + Walk, "1 1", "a jump and a dash, as before");
+        Is(player.dashes, 1, "a jump and a dash, as before");
         Frames(2f);
-        Is(player.Grounded, true, "and down again");
-        Is(player.Mana, 95f, "for a dash's mana");
-        Fly();
-        Is(player.AirSkipsUsed, 1, "no second dash");
-        Near(Walk, 1.5f, "faster");
-        Frames(4f);
-        Is(player.Grounded, false, "stays up");
-        Near(Height, 0.8f, "at its height");
-        Is(player.Mana, 65f, "a dash, and mana for each second begun");
+        Is(player.Grounded + " " + player.Mana, "True 95", "and down again");
+        Press();
+        Press();
+        for (var i = 0; i < 6; i++)
+        {
+            Press();
+            Frames(0.4f);
+            Near(Height, 1f, "each at the same height");
+        }
+        Is(player.dashes + " " + player.Mana, "8 72", "a full dash each time, for its mana");
+        Frames(0.1f);
+        Is(player.Grounded, false, "carried a while");
+        Frames(1.5f);
+        Is(player.Grounded, true, "then down");
+
+        Press();
+        Press();
+        PlayerInput.held = Wish.Button.Jump;
+        var before = player.dashes;
+        Press();
+        Frames(3.4f);
+        Is(player.dashes - before, 11, "held, it goes on by itself");
         GameManager.Instance.ground = -2f;
         Frames(1f);
         Is(player.Grounded, false, "up the stairs");
-        Near(Height, 2.8f, "over what is higher");
+        Near(Height, 3f, "over what is higher");
         GameManager.Instance.ground = 0f;
         Frames(2f);
-        Near(Height, 0.8f, "and down with the ground");
-        player.InJumpZone = true;
-        GameManager.Instance.ground = 5f;
+        Near(Height, 1f, "and down with the ground");
+        PlayerInput.held = null;
         Frames(2f);
-        Near(Height, 0.8f, "level over a pit");
-        GameManager.Instance.ground = 0f;
-        player.InJumpZone = false;
-        Press();
-        Is(Walk, 1f, "again to stop");
-        Frames(1f);
-        Is(player.Grounded, true, "lands");
+        Is(player.Grounded, true, "let go to land");
 
         World();
-        player.Mana = 16f;
-        Fly();
-        Frames(3f);
-        Is(player.Grounded + " " + player.Mana + " " + Walk, "True 1 1", "until the mana is gone");
-        Fly();
-        Is(player.Mana, 1f, "none to start with");
+        player.InJumpZone = true;
+        Press();
+        Frames(0.2f);
+        GameManager.Instance.ground = 5f;
+        var high = Height;
+        Press();
+        Frames(0.5f);
+        Is(Height < 0.8f, true, "fallen some after the game's dash");
+        for (var i = 0; i < 8; i++)
+        {
+            Press();
+            Frames(0.3f);
+        }
+        Is(Height >= high, true, "over a pit it gets back what it lost");
+
+        World();
+        player.Mana = 12f;
+        PlayerInput.held = null;
+        Press();
+        Press();
+        PlayerInput.held = Wish.Button.Jump;
+        Press();
+        Frames(1f);
+        PlayerInput.held = null;
+        Frames(2f);
+        Is(player.Grounded + " " + player.Mana, "True 1", "until the mana is gone");
 
         World();
         GameSave.Exploration.nodes["Exploration10a"] = 1;
-        Fly();
-        Is(player.AirSkipsUsed + " " + Walk, "2 1", "the second dash first, for who learned it");
         Press();
-        Near(Walk, 1.5f, "then flying");
+        Press();
+        Press();
+        Is(player.Mana, 90f, "the game's second dash first, for who learned it");
+        Press();
+        Is(player.Mana, 87f, "then these");
         Cutscene.Active = true;
-        Frames(0.1f);
-        Is(Walk, 1f, "not in a cutscene");
+        Frames(2f);
+        Is(player.Grounded, true, "not in a cutscene");
 
         World();
         Press();
         Press();
         UIHandler.InventoryOpen = true;
         Press();
-        Is(Walk, 1f, "not from a menu");
+        Is(player.dashes, 1, "not from a menu");
 
-        World("[Flight]\nFly after a dash = false\n");
-        Fly();
-        Is(Walk, 1f, "turned off");
+        World("[Flight]\nFly by dashing = false\n");
+        Press();
+        Press();
+        Press();
+        Is(player.dashes, 1, "turned off");
 
         World();
-        Fly();
+        Press();
+        Press();
+        Press();
         GameManager.Instance = null;
         Call(player, "LateUpdate");
-        Is(Walk, 1f, "a failure drops the player");
         Call(plugin, "Update");
-        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Dash Flight: flying after a dash is off, the game changed", "and is told");
+        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Dash Flight: flying after a dash is off, the game changed", "a failure is told");
         return Done();
     }
 }

@@ -53,7 +53,8 @@ namespace WhatToDo
         static Action<string> handIn, toggleRepair, drop, showRecipe;
         static Func<string[]> earnings;
         static Action<string, int> makeIdea;
-        static Action showWorks;
+        static Func<string[]> finished;
+        static Action takeFinished;
         static Action<string, string, Dictionary<int, int>, string, string, float, float> trackRecipe;
         static Action<string, string, string, string, string, string, float, float, Dictionary<int, int>> put;
 
@@ -74,7 +75,8 @@ namespace WhatToDo
             today = Others.Find<Func<List<string[]>>>("GiftNotes.Plugin", "Today");
             upgrades = Others.Find<Func<List<string>>>("ChestTerminal.Plugin", "Upgrades");
             museum = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
-            showWorks = Others.Find<Action>("CraftingBook.Plugin", "ShowWorks");
+            finished = Others.Find<Func<string[]>>("CraftingBook.Plugin", "Finished");
+            takeFinished = Others.Find<Action>("CraftingBook.Plugin", "TakeFinished");
             showRecipe = Others.Find<Action<string>>("CraftingBook.Plugin", "ShowParts");
             farmRounds = Others.Find<Func<List<string[]>>>("FarmRounds.Plugin", "FarmsToDo");
             startFarm = Others.Find<Func<string, bool>>("FarmRounds.Plugin", "StartRound");
@@ -293,18 +295,19 @@ namespace WhatToDo
                 var name = farm[0];
                 all.Add(Round(Farms, "Do all of " + name, "Leads you from one to the next, nearest first: " + farm[1] + ".", farm[2] != "", () => startFarm(name)));
             }
+            // Crafting Book takes it from here, which beats being led there.
+            var takes = finished != null && takeFinished != null;
+            var done = takes ? finished() : null;
+            if (done != null)
+                all.Add(new Task { Section = Farms, Title = "Collect from " + done[0] + " finished station" + (done[0] == "1" ? "" : "s"), Detail = (done[1] == "" ? "" : done[1] + ". ") + "All of it into your bag, from here.", Item = Number(done[2]), Do = "Collect", Act = takeFinished });
             foreach (var job in (jobs == null ? null : jobs()) ?? new List<string[]>())
             {
+                if (takes && job[7] == "Craft") continue;
                 var task = Mine("farm " + job[0], Farms, Work[job[7]][0].Replace("#", job[1].Replace(" to pet", "")), "On your " + job[2] + " farm. " + Work[job[7]][1], Number(job[6]));
                 task.Heading = job[0];
                 task.Scene = job[3];
                 task.X = Coordinate(job[4]);
                 task.Y = Coordinate(job[5]);
-                if (showWorks != null && job[7] == "Craft")
-                {
-                    task.Do = "Open";
-                    task.Act = showWorks;
-                }
                 all.Add(task);
             }
         }

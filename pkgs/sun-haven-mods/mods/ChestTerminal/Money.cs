@@ -81,8 +81,9 @@ namespace ChestTerminal
 
         static string Goal()
         {
-            var goal = Plugin.Goal.Value;
-            return goal <= 0 ? "" : GameSave.Coins >= goal ? "Your goal of " + Moves.Number(goal) + " gold is met." : Moves.Number(goal - GameSave.Coins) + " gold to go to your goal of " + Moves.Number(goal) + ".";
+            if (Plugin.Goal.Value <= 0 && Plugin.OrbGoal.Value <= 0 && Plugin.TicketGoal.Value <= 0) return "";
+            var missing = Moves.Price(Plugin.Goal.Value - GameSave.Coins, Plugin.TicketGoal.Value - GameSave.Tickets, Plugin.OrbGoal.Value - GameSave.Orbs);
+            return missing == "" ? "Your money goals are met." : "To your goals: " + missing + " to go.";
         }
 
         static void Load()

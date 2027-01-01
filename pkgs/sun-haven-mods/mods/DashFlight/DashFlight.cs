@@ -18,27 +18,28 @@ namespace DashFlight
 
         const string Flying = "flying after a dash";
         // Above the ground: where a flight settles, and the least it keeps so that the game doesn't call it a landing.
-        const float Clearance = 0.8f, Least = 0.1f;
-        // A second. Up is quicker, for stairs.
-        const float Rise = 4f, Sink = 2f;
+        const float Clearance = 1f, Least = 0.1f;
+        // A second. Up is quicker: a dash makes up for what was lost at once, and there are stairs.
+        const float Rise = 12f, Sink = 2f;
+        // Seconds from one dash to the next while the key is held, and how long one carries.
+        const float Again = 0.35f, Carry = 0.75f;
 
         static Parts parts;
         static ConfigEntry<bool> on;
-        static ConfigEntry<float> speed, mana;
+        static ConfigEntry<int> mana;
         static FieldInfo movement, depth, height, power;
-        static readonly FloatRef faster = new FloatRef();
         static bool flying;
-        // The game's depth: less is higher.
-        static float at;
-        static float nextMana;
+        // The game's depth: less is higher. And the highest since the player left the ground.
+        static float at, top;
+        static float since;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             flying = false;
-            on = Config.Bind("Flight", "Fly after a dash", true, "In the air with every dash used, jump once more to fly, and again to drop. Out of mana, you drop too.");
-            speed = Config.Bind("Flight", "Speed", 1.5f, new ConfigDescription("How fast you fly, as a multiple of walking.", new AcceptableValueRange<float>(1f, 3f)));
-            mana = Config.Bind("Flight", "Mana a second", 5f, new ConfigDescription("What flying costs. A dash costs 2 to 6.", new AcceptableValueRange<float>(0f, 20f)));
+            top = float.MaxValue;
+            on = Config.Bind("Flight", "Fly by dashing", true, "In the air with the game's own dashes used up, each jump is another full dash at the same height. Hold the key to keep dashing, let go to come down.");
+            mana = Config.Bind("Flight", "Mana a dash", 3, new ConfigDescription("What each dash after the game's own costs.", new AcceptableValueRange<int>(0, 10)));
             parts.Start(Flying, () =>
             {
                 movement = Parts.Need(AccessTools.DeclaredField(typeof(Player), "_movement"));
@@ -57,60 +58,41 @@ namespace DashFlight
         {
             if (parts.Off(Flying) || __instance != Player.Instance) return;
             try { Fly(__instance); }
-            catch (Exception e)
-            {
-                parts.TurnOff(Flying, e);
-                Drop(__instance);
-            }
+            catch (Exception e) { parts.TurnOff(Flying, e); }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void Fly(Player player)
         {
-            var can = on.Value && !player.Grounded && !player.pause && !player.Pathing && !player.Petting && !player.UniqueJump && !player.InMineCart && !Cutscene.Active && !GameManager.SceneTransitioning;
-            var pressed = can && !UIHandler.InventoryOpen && PlayerInput.GetButtonDown(Wish.Button.Jump);
-            if (!flying)
+            var z = player.Graphics.position.z;
+            top = player.Grounded ? z : Mathf.Min(top, z);
+            if (!on.Value || player.Grounded || player.pause || player.Pathing || player.Petting || player.UniqueJump || player.InMineCart || Cutscene.Active || GameManager.SceneTransitioning)
             {
-                if (!pressed || player.AirSkipsUsed < player.MaxAirSkips + (GameSave.Exploration.GetNode("Exploration10a") ? 1 : 0) || player.Mana < mana.Value) return;
-                flying = true;
-                at = player.Graphics.position.z;
-                nextMana = 0f;
-                faster.value = speed.Value;
-                player.moveSpeedMultipliers.Add(faster);
-            }
-            else if (!can || pressed)
-            {
-                Drop(player);
+                flying = false;
                 return;
             }
-            if (nextMana <= 0f)
+            since += Time.deltaTime;
+            if (!UIHandler.InventoryOpen && player.Mana >= mana.Value && (PlayerInput.GetButtonDown(Wish.Button.Jump) || flying && since >= Again && PlayerInput.GetButton(Wish.Button.Jump))
+                && player.AirSkipsUsed >= player.MaxAirSkips + (GameSave.Exploration.GetNode("Exploration10a") ? 1 : 0))
             {
-                if (player.Mana < mana.Value)
-                {
-                    Drop(player);
-                    return;
-                }
-                player.UseMana(mana.Value);
-                nextMana += 1f;
+                if (!flying) at = z;
+                flying = true;
+                since = 0f;
+                // The game's own, with its look, sound and push.
+                player.AirSkip(mana.Value);
             }
-            nextMana -= Time.deltaTime;
+            // The game's own fall takes over.
+            if (flying && since > Carry) flying = false;
+            if (!flying) return;
 
-            float ground = SingletonBehaviour<GameManager>.Instance.Depth(player.transform.position), wanted = ground - Clearance;
-            if (at > wanted) at = Mathf.Max(wanted, at - Rise * Time.deltaTime);
+            var ground = SingletonBehaviour<GameManager>.Instance.Depth(player.transform.position);
             // Over a pit it stays up, level with the other side.
-            else if (!player.InJumpZone) at = Mathf.Min(wanted, at + Sink * Time.deltaTime);
+            var wanted = player.InJumpZone ? Mathf.Min(top, ground - Clearance) : ground - Clearance;
+            at = at > wanted ? Mathf.Max(wanted, at - Rise * Time.deltaTime) : Mathf.Min(wanted, at + Sink * Time.deltaTime);
             at = Mathf.Min(at, ground - Least);
             var moves = movement.GetValue(player);
             height.SetValue(moves, (float)depth.GetValue(player) - at);
             power.SetValue(moves, 0f);
-        }
-
-        // The game's own fall takes over.
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Drop(Player player)
-        {
-            flying = false;
-            player.moveSpeedMultipliers.Remove(faster);
         }
     }
 }

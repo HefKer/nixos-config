@@ -198,6 +198,8 @@ static class Test
         Put(1, Net, new CraftingTableData());
         Put(1, Tree, new ForageTreeSaveData { spot2 = true });
         Put(1, Tree, new ForageTreeSaveData());
+        ItemInfoDatabase.Instance.allItemSellInfos[16214] = new ItemSellInfo { name = "Hard Deadwood Tree", decorationType = DecorationType.FruitTrees };
+        Put(1, 16214, new ForageTreeSaveData { spot1 = true });
         Pass();
         Is(Shown(), "Farm rounds: - 1 tree with fruit - 2 full machines - Do them all, nearest first", "full ones, those done by the clock too");
     }

@@ -53,7 +53,9 @@ namespace CraftingBook
         internal static List<string[]> ideas = new List<string[]>();
         public static List<string[]> Ideas() { return ideas; }
         public static void MakeIdea(string recipe, int times) { opened = recipe + " x" + times; }
-        public static void ShowWorks() { opened = "works"; }
+        internal static string[] finished;
+        public static string[] Finished() { return finished; }
+        public static void TakeFinished() { opened = "taken"; finished = null; }
         public static void ShowParts(string recipe) { opened = recipe; }
     }
 }
@@ -141,6 +143,7 @@ static class Test
         FarmRounds.Plugin.leaving.Clear();
         GiftNotes.Plugin.today.Clear();
         GiftNotes.Plugin.round = null;
+        CraftingBook.Plugin.finished = null;
         FarmRounds.Plugin.farms.Clear();
         FarmRounds.Plugin.can = true;
         ChestTerminal.Plugin.better.Clear();
@@ -215,6 +218,8 @@ static class Test
         Meet("Kitty", "board");
         FarmRounds.Plugin.jobs.Add(new[] { "Nel'Vari: dry crops", "12 dry crops", "Nel'Vari", "NelvariFarm", "10.5", "20", "12000", "Dry" });
         FarmRounds.Plugin.jobs.Add(new[] { "Sun Haven: finished stations", "1 finished station", "Sun Haven", "2playerfarm", "1", "2", "10690", "Craft" });
+        FarmRounds.Plugin.jobs.Add(new[] { "Sun Haven: hungry animals", "2 hungry animals", "Sun Haven", "2playerfarm", "1", "2", "0", "Hungry" });
+        CraftingBook.Plugin.finished = new[] { "2", "Sun Haven, Nel'Vari", "10690" };
         GiftNotes.Plugin.today.Add(new[] { "Lynn", "Lynn", Soup.ToString(), "" });
         GiftNotes.Plugin.today.Add(new[] { "Kitty", "Kitty", "0", "birthday" });
         Player.Instance.Inventory.held[Bar] = 4;
@@ -237,9 +242,10 @@ static class Test
             "Story: All done. Talk to Kitty. [Guide me]",
             "- New quests (1)",
             "Talk to Lynn: Has a new quest for you. You get it by talking to them. [Add] [Guide me] [Ignore]",
-            "- Farms (2)",
+            "- Farms (3)",
+            "Collect from 2 finished stations: Sun Haven, Nel'Vari. All of it into your bag, from here. [Collect]",
             "Water 12 dry crops: On your Nel'Vari farm. Not watered yet today. [Add] [Guide me]",
-            "Collect from 1 finished station: On your Sun Haven farm. Open lists what is done and takes it from here. [Add] [Open] [Guide me]",
+            "Feed 2 hungry animals: On your Sun Haven farm. Not fed yet today. [Add] [Guide me]",
             "- Gifts (1)",
             "Give Lynn your Tomato Soup: They like it, you have 1, and today's gift is still open. [Add] [Guide me]",
             "- Repairs (2)",
@@ -255,26 +261,29 @@ static class Test
 
         Is(Window.Find("Offset/ScrollPanel/Title/Title_Text").GetComponent<TextMeshProUGUI>().text, "What To Do", "its own name");
         Is(Window.Find("Offset/Filter/Filter").gameObject.activeSelf, false, "no empty search box");
-        Is(Summary, "16 things to do", "how much there is");
+        Is(Summary, "17 things to do", "how much there is");
         // The game's font stands about twice its size, and a line that doesn't fit isn't drawn at all.
         foreach (var words in Lines.SelectMany(l => l.GetComponentsInChildren<TextMeshProUGUI>(true)).Where(w => w.overflowMode == TextOverflowModes.Ellipsis))
             Is(words.GetComponent<RectTransform>().sizeDelta.y >= words.fontSize * 2f, true, "room for " + words.text);
 
         Press("- Farms", "AddAll");
-        Is(Summary, "16 things to do, 2 in your quests", "and how much was picked");
-        Is(Ids, "todo farm Nel'Vari: dry crops,todo farm Sun Haven: finished stations", "a section at once");
+        Is(Summary, "17 things to do, 2 in your quests", "and how much was picked");
+        Is(Ids, "todo farm Nel'Vari: dry crops,todo farm Sun Haven: hungry animals", "a section at once");
         Is(Said.Contains("Not watered yet today. [Remove]"), true, "and it shows");
         Press("Water 12", "Add");
-        Is(Ids, "todo farm Sun Haven: finished stations", "and off again");
+        Is(Ids, "todo farm Sun Haven: hungry animals", "and off again");
         Press("Repair: Bench", "Add");
         Press("Craft Mithril", "Add");
-        Is(Ids, "todo farm Sun Haven: finished stations,Bench,recipe Recipe 3103 - Mithril Pickaxe", "repairs and recipes the way those are tracked anyway");
+        Is(Ids, "todo farm Sun Haven: hungry animals,Bench,recipe Recipe 3103 - Mithril Pickaxe", "repairs and recipes the way those are tracked anyway");
         Press("- Gifts", "");
         Is(Said.Contains("Give Lynn"), false, "a section folds");
         Window.Find("Offset/Filter/Repairs").GetComponent<Toggle>().isOn = false;
         Is(Said.Contains("Repair:"), false, "or goes");
         Press("Craft Mithril", "Do");
         Is(CraftingBook.Plugin.opened, "Recipe 3103 - Mithril Pickaxe", "crafts in the book, with what it lacks");
+        Open();
+        Press("Collect from", "Do");
+        Is(CraftingBook.Plugin.opened + " " + Said.Contains("Collect from"), "taken False", "takes what is finished, and the line is gone at once");
         Press("Water 12", "Guide");
         Is(QuestGuide.Plugin.led, "Nel'Vari: dry crops|-|NelvariFarm|10.5|20", "leads there");
         Is(Window, null, "out of the way");

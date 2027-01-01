@@ -340,17 +340,24 @@ namespace ChestTerminal
         }
 
         // Of what the chests hold too much of, enough to reach the goal together with what the portals will pay, most plentiful first.
-        internal static Dictionary<int, int> ForGoal(int goal)
+        internal static Dictionary<int, int> ForGoals()
+        {
+            // Nothing sells for two kinds of money.
+            return ForGoal(Plugin.Goal.Value, GameSave.Coins, i => i.sellPrice).Concat(ForGoal(Plugin.OrbGoal.Value, GameSave.Orbs, i => i.orbSellPrice)).Concat(ForGoal(Plugin.TicketGoal.Value, GameSave.Tickets, i => i.ticketSellPrice))
+                .GroupBy(s => s.Key).ToDictionary(g => g.Key, g => g.Max(s => s.Value));
+        }
+
+        static Dictionary<int, int> ForGoal(int goal, int have, Func<ItemSellInfo, float> pays)
         {
             var items = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos;
             var some = new Dictionary<int, int>();
-            if (goal <= GameSave.Coins) return some;
-            var missing = goal - GameSave.Coins - Portal.Held().Where(h => items.ContainsKey(h.Key)).Sum(h => (double)items[h.Key].sellPrice * h.Value);
+            if (goal <= have) return some;
+            var missing = goal - have - Portal.Held().Where(h => items.ContainsKey(h.Key)).Sum(h => (double)pays(items[h.Key]) * h.Value);
             var portals = Portal.All();
             foreach (var over in Overstock().OrderByDescending(o => o.Value))
             {
                 if (missing <= 0) break;
-                var price = items[over.Key].sellPrice;
+                var price = pays(items[over.Key]);
                 if (price <= 0f) continue;
                 var amount = Math.Min(Math.Min(over.Value, portals.Sum(p => p.Room(over.Key))), (int)Math.Ceiling(missing / price));
                 if (amount <= 0) continue;

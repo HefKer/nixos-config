@@ -702,6 +702,24 @@ static class Test
         Is(List(portal), "0:2001x600,1:1205x20", "switched off");
         plugin.Config.Bind("Stash", "Gold goal", 10000).Value = 10000;
 
+        Yards();
+        ItemInfoDatabase.Instance.allItemSellInfos[Coal] = new ItemSellInfo { name = "Coal", stackSize = 999, orbSellPrice = 7f };
+        ItemInfoDatabase.Instance.allItemSellInfos[Bar] = new ItemSellInfo { name = "Gold Bar", stackSize = 999, ticketSellPrice = 2f };
+        terminal = Near("Terminal", 0, Coal, 200, 1, Bar, 30);
+        portal = Far(PortalId, null);
+        ChestTerminal.Keep.Set(Coal, 10);
+        ChestTerminal.Keep.Set(Bar, 10);
+        GameSave.Coins = 50000;
+        GameSave.Orbs = 300;
+        GameSave.Tickets = 2000;
+        root = Open(terminal);
+        Press(root, "Stash");
+        Is(List(portal), "0:" + Coal + "x100", "for orbs as well, tickets there are enough of");
+        GameSave.Tickets = 0;
+        Press(root, "Stash");
+        Is(List(portal), "0:" + Coal + "x100,1:" + Bar + "x20", "and for tickets");
+        GameSave.Orbs = GameSave.Tickets = 0;
+
         World();
         const int Wheat = 11000, Log = 2002;
         foreach (var id in new[] { Wheat, Log }) ItemInfoDatabase.Instance.allItemSellInfos[id] = new ItemSellInfo { name = "item", stackSize = 999, sellPrice = 1f };
@@ -977,12 +995,13 @@ static class Test
         Night(5);
         Is(Shows + Earned, "", "nor after a day without");
         Night(6, Paid(1000, Coal, 500), Paid(200, Coal, 100), Paid(900, Bar, 3), Paid(50, 60101, 1, GoldType.Gold, MoneySource.Exploration), Paid(12, Wood, 1, GoldType.Orbs));
-        Is(Shows, "Yesterday: 2,150 gold, 12 orbs, most from Coal (1,200)|3,000 gold to go to your goal of 10,000.", "told in the morning");
+        Is(Shows, "Yesterday: 2,150 gold, 12 orbs, most from Coal (1,200)|To your goals: 3,000 gold, 1,000 tickets, 1,000 orbs to go.", "told in the morning");
+        GameSave.Orbs = GameSave.Tickets = 1000;
         Is(GameSave.Instance.CurrentWorld.currencySources.Count, 0, "and the game goes on");
         GameSave.Coins = 12000;
         Night(7, Paid(5000, Bar, 9));
-        Is(Shows, "Yesterday: 5,000 gold, most from Gold Bar (5,000)|Your goal of 10,000 gold is met.", "the goal met");
-        const string Week = "Yesterday: 5,000 gold|Last 7 days: 7,150 gold, 12 orbs, most from Gold Bar (5,900), Coal (1,200). Your goal of 10,000 gold is met.";
+        Is(Shows, "Yesterday: 5,000 gold, most from Gold Bar (5,000)|Your money goals are met.", "the goal met");
+        const string Week = "Yesterday: 5,000 gold|Last 7 days: 7,150 gold, 12 orbs, most from Gold Bar (5,900), Coal (1,200). Your money goals are met.";
         Is(Earned, Week, "the week");
         var save = GameSave.Instance;
         World(true);

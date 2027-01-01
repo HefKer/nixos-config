@@ -23,7 +23,7 @@ namespace ChestTerminal
 
         static Parts parts;
         internal static ConfigEntry<bool> SellToo, MorningMoney;
-        internal static ConfigEntry<int> Supplies, ForCrafting, Goal;
+        internal static ConfigEntry<int> Supplies, ForCrafting, Goal, OrbGoal, TicketGoal;
         static HashSet<int> over = new HashSet<int>();
         static float nextOver;
 
@@ -32,11 +32,13 @@ namespace ChestTerminal
             nextOver = 0f;
             parts = new Parts(Name, Logger);
             SellToo = Config.Bind("Stash", "Sell overstock when I stash", false,
-                "The terminal's Stash button also sends what your chests hold more of than to keep to the shipping portal. Off: only what is over in your bag, and from the chests while you have less gold than the goal below. The switch in the terminal changes this.");
+                "The terminal's Stash button also sends what your chests hold more of than to keep to the shipping portal. Off: only what is over in your bag, and from the chests while you have less gold, orbs or tickets than the goals below. The switch in the terminal changes this.");
             Supplies = Config.Bind("Stash", "Food to carry", 20, "The terminal's Stash button leaves this many of your best mana food and of your best health food in your bag, and fills up from your chests. 0: none.");
             ForCrafting = Config.Bind("Stash", "Kept for crafting", 50, "Of anything a recipe somewhere takes, this many are kept beyond what is already asked for, before the rest counts as overstock to sell. Of crops, forage, fish and food at most 10.");
             Goal = Config.Bind("Stash", "Gold goal", 10000, "While you have less gold than this, what waits in the shipping portal included, the Stash button also sells from your chests what is over the amount to keep, starting with what you have most of, until the goal is met. 0: never.");
-            MorningMoney = Config.Bind("Money", "Report each morning", true, "Each morning a message says what came in the day before, what earned most, and how far the gold goal is.");
+            OrbGoal = Config.Bind("Stash", "Orb goal", 1000, "The same for mana orbs, from what sells for those.");
+            TicketGoal = Config.Bind("Stash", "Ticket goal", 1000, "The same for tickets, from what sells for those.");
+            MorningMoney = Config.Bind("Money", "Report each morning", true, "Each morning a message says what came in the day before, what earned most, and how far your goals are.");
             parts.Start(Whole, () =>
             {
                 Keep.Start();

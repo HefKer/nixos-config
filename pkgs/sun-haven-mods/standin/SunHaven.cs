@@ -63,7 +63,8 @@ namespace Wish
     public enum Button { Swing, Jump }
     public class PlayerInput
     {
-        public static Button? down;
+        public static Button? down, held;
+        public static bool GetButton(Button button, bool ignoreAllowInput = false) { return down == button || held == button; }
         public static bool GetButtonDown(Button button, bool ignoreAllowInput = false) { return down == button; }
     }
 
@@ -100,6 +101,14 @@ namespace Wish
         public int MaxAirSkips { get; set; } = 1;
         public float Mana { get; set; }
         public void UseMana(float mana) { Mana -= mana; }
+        public int dashes;
+        public void AirSkip(int manaCost)
+        {
+            _movement.Jump(0.75f);
+            UseMana(manaCost);
+            AirSkipsUsed++;
+            dashes++;
+        }
         // Jumping, dashing and landing. Less is higher.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private void LateUpdate()
@@ -120,11 +129,7 @@ namespace Wish
             }
             transform.position = new Vector3(p.x, p.y, z);
             if (ground - 0.25f > z && AirSkipsUsed < MaxAirSkips + (GameSave.Exploration.GetNode("Exploration10a") ? 1 : 0) && PlayerInput.GetButtonDown(Button.Jump) && Mana >= 5f)
-            {
-                _movement.Jump(0.75f);
-                UseMana(5f);
-                AirSkipsUsed++;
-            }
+                AirSkip(5);
             if (Grounded && PlayerInput.GetButtonDown(Button.Jump))
             {
                 _movement.Jump();
