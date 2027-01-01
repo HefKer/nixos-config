@@ -280,7 +280,10 @@ static class Test
         Is(List(forage.sellingInventory), "0:16500x5", "but into this");
         Is(string.Join(",", looks.sellingInventory.Items.Where(i => i.amount > 0).Select(i => i.item.ID().ToString()).ToArray()), "22000,21000", "clothes and quest items");
         Is(string.Join(",", In(arms).items.Values.Where(i => i.Amount > 0).Select(i => i.Item.ID() + "x" + i.Amount).ToArray()), "4000x1,3000x1", "weapons and tools, on another farm too");
-        Is(List(bag), "14:13100x1", "a pet has no kind");
+        Is(List(bag), "14:13100x1", "a pet stays without a chest of its kind");
+        var pets = Near("Storage: Pets");
+        Press(root, "Stash");
+        Is(List(pets.sellingInventory), "0:13100x1", "and goes into one");
         bag = Player.Instance.Inventory = Bag(13, Quest, 1);
         var asks = new QuestAsset { name = "asks", questType = QuestType.SunHavenNorml };
         var need = new ItemCollectionQuestRequirement();
@@ -1119,7 +1122,8 @@ static class Test
         Is(ChestTerminal.Plugin.KindLine(22000), "Cosmetics", "clothes that only look good");
         Is(ChestTerminal.Plugin.KindLine(5000), "Armor", "clothes that protect");
         Is(ChestTerminal.Plugin.KindLine(21000), "Quest items", "a quest item");
-        Is(ChestTerminal.Plugin.KindLine(13100), null, "a pet has none");
+        foreach (var one in new Dictionary<int, string> { { 2226, "Records" }, { 13100, "Pets" }, { 13051, "Barn animals" }, { 227, "Mounts" }, { 305, "Spells" }, { 6500, "Books" }, { 1250, "Keys" }, { 18013, "Currency" }, { 18006, "Gift boxes" }, { 11201, "Permits" }, { 11300, "Recipes" }, { 4256, "Furniture" } })
+            Is(ChestTerminal.Plugin.KindLine(one.Key), one.Value, "item " + one.Key);
     }
 
     static ChestData Named(string name)

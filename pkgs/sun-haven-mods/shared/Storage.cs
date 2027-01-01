@@ -11,7 +11,6 @@ namespace Shared
     {
         const string Word = "storage";
         static readonly char[] between = { ' ', '-' }, commas = { ',', '&', '+', '/' };
-        static readonly string[] singles = { "Tools", "Weapons", "Armor", "Cosmetics", "Quest items" };
 
         // Null for a chest that is no storage, else its kinds, none for all.
         static string[] Kinds(string name)
@@ -48,7 +47,7 @@ namespace Shared
         }
 
         // What doesn't pile up goes only into a chest named after its kind.
-        internal static bool Single(int id) { return Of(id).Any(singles.Contains); }
+        internal static bool Single(int id) { return Of(id).Count > 0; }
 
         static bool Is(string kind, int id)
         {

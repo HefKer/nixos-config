@@ -213,7 +213,7 @@ namespace ChestTerminal
             return moved;
         }
 
-        // What the stash looks at. Pets, mounts and spells stay where the player put them.
+        // What the stash looks at. What doesn't pile up moves only into a chest named after it.
         static bool Stows(int id) { return Stacks(id) || SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id) && Storage.Single(id); }
 
         static bool Stacks(int id) { return SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.ContainsKey(id) && Slots.Stack(id) > 1; }

@@ -151,16 +151,45 @@ def loose(item):
     return cls in ("FoodData", "FishData", "CropData") or cls == "ItemData" and d["category"] in (2, 3) and use(d)[0] in (None, "UseItem")
 
 
-# Kinds of things that don't pile up and still may go into a storage chest named after them.
-SINGLE = {"Tools", "Weapons", "Armor", "Cosmetics", "Quest items"}
+# Nothing in the game's data says what these are for.
+CURRENCY = {18010, 18011, *range(18012, 18024), 60013, 60014, 60015}
+KEYS = set(range(1250, 1259))
+NAMED = {
+    **dict.fromkeys(CURRENCY, "Currency"),
+    **dict.fromkeys(KEYS, "Keys"),
+    **dict.fromkeys((1259, 4393, 20023, 21150, 21151, 21156, 21157), "Quest items"),
+    **dict.fromkeys(range(351, 363), "Spells"),
+    **dict.fromkeys((10893, *range(11300, 11307)), "Recipes"),
+    **dict.fromkeys((4397, 10894), "Permits"),
+    13202: "Barn animals",
+    18024: "Books",
+    31234: "Pets",
+    42001: "Supplies",
+}
+# By what the item is, or is used as.
+CALLED = {
+    "RecordData": "Records", "PetData": "Pets", "PetLeash": "Pets", "AnimalData": "Barn animals", "MountWhistle": "Mounts", "Book": "Books",
+    "FishingPermit": "Permits", "SkillPotion": "Supplies", "Cataclysm": "Spells",
+}
 
 
 def kinds(item):
     """The words a storage chest's name can pick it by."""
     cls, d = items[item]
     used = use(d)[0]
-    if cls == "QuestItemData":
+    if item in NAMED:
+        return [NAMED[item]]
+    if cls == "QuestItemData" or d["category"] == 5 and cls == "ItemData":
         return ["Quest items"]
+    if name := CALLED.get(cls) or CALLED.get(used):
+        return [name]
+    if is_a(used, {"SpellUseItem"}):
+        return ["Spells"]
+    if d["name"].endswith((" Permit", " Upgrade")):
+        return ["Permits"]
+    # What changes the look of a building or a bridge.
+    if d["name"].endswith((" Kit", " Bridge")):
+        return ["Furniture"]
     # A scythe is a sword to the game.
     if used in TOOLS or cls == "ToolData" and "Scythe" in d["name"]:
         return ["Tools"]
@@ -193,6 +222,8 @@ def kinds(item):
         found.append("Materials")
     if found:
         return found
+    if used == "ConsumableBag":
+        return ["Gift boxes"]
     if decoration(d) == "CraftingTable":
         return ["Crafting tables"]
     if cls in ("WallpaperData", "FloorpaperData") or used == "TilePlaceable" or is_a(used, {"Placeable"}):
@@ -232,8 +263,7 @@ lines.append("loose\t" + ",".join(str(i) for i in sorted(items) if loose(i)))
 by_kind = collections.defaultdict(list)
 for item in sorted(items):
     for name in kinds(item):
-        if items[item][1]["stackSize"] > 1 or name in SINGLE:
-            by_kind[name].append(item)
+        by_kind[name].append(item)
 lines += [f"kind\t{name}\t{','.join(map(str, ids))}" for name, ids in sorted(by_kind.items())]
 foods = [(i, d) for i, (cls, d) in sorted(items.items()) if cls == "FoodData"]
 lines.append("food\t" + ",".join(f"{i}:{d['health']}:{d['mana']}" for i, d in foods if loose(i) and max(d["health"], d["mana"]) > 0))
