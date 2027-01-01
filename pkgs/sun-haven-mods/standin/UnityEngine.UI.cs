@@ -40,3 +40,13 @@ namespace UnityEngine.UI
         public ButtonClickedEvent onClick { get; set; } = new ButtonClickedEvent();
     }
 }
+
+namespace UnityEngine.EventSystems
+{
+    public class BaseEventData { }
+    public class PointerEventData : BaseEventData
+    {
+        public enum InputButton { Left, Right, Middle }
+        public InputButton button { get; set; }
+    }
+}

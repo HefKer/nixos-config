@@ -245,7 +245,8 @@ namespace UnityEngine
         public static bool GetKey(KeyCode key) { return shift; }
     }
 
-    public static class Time { public static float unscaledTime { get; set; } public static float deltaTime { get; set; } public static float fixedDeltaTime { get { return 0.02f; } } }
+    public static class Time { public static float time { get; set; }
+        public static float unscaledTime { get; set; } public static float deltaTime { get; set; } public static float fixedDeltaTime { get { return 0.02f; } } }
     public static class Mathf
     {
         public static float Max(float a, float b) { return System.Math.Max(a, b); }

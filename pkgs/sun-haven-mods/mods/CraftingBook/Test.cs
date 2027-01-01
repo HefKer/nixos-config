@@ -660,6 +660,52 @@ static class Test
         Is(Heads.Contains("To gather"), false, "forgotten the next time");
     }
 
+    static QuestBundle Asks(string name, int id, int amount)
+    {
+        var need = new ItemCollectionQuestRequirement();
+        need.items2.Add(new SerializedItemDataAmount { id = id, amount = amount });
+        var asset = new QuestAsset { questName = name };
+        asset.itemRequirements.Add(need);
+        return Player.Instance.QuestList.Add(name, new Quest { questAsset = asset });
+    }
+
+    static void ForQuests()
+    {
+        World();
+        Live(FurnaceId).Knows(new List<Recipe> { Of("Recipe 1200 - Copper Bar", CopperBar, CopperOre, 3, Log, 1) });
+        var log = Player.Instance.QuestList;
+        QuestBundle bar = Asks("Bar", CopperBar, 2), ore = Asks("Ore", CopperOre, 2), iron = Asks("Anything", 9999, 1);
+        System.Func<QuestBundle, bool> has = b => { var at = b.questPanel.transform.Find(CraftingBook.Plugin.QuestName); return at && at.gameObject.activeSelf; };
+        log.Refresh();
+        Is(has(bar) + " " + has(ore) + " " + has(iron), "True False False", "only for what can be made");
+        Press(bar.questPanel.transform.Find(CraftingBook.Plugin.QuestName));
+        Is(Rows[0].name, "Recipe 1200 - Copper Bar", "opens its recipe");
+        Is(Heads, "To gather (2)", "with what it lacks");
+        UIHandler.Instance.CloseExternalUI();
+        var searches = Object.searches;
+        log.Refresh();
+        Is(Object.searches, searches, "doesn't look around every time");
+        Hold(CopperBar, 2);
+        log.Refresh();
+        Is(has(bar), false, "gone once it is there");
+        Hold(CopperBar, 1);
+        bar.questPanel.gameObject.SetActive(false);
+        log.Refresh();
+        bar.questPanel.gameObject.SetActive(true);
+        Is(has(bar), false, "not worked out while the log is closed");
+        log.Refresh();
+        Is(has(bar), true, "back");
+        var scenes = SceneSettingsManager.Instance;
+        SceneSettingsManager.Instance = null;
+        Time.unscaledTime += 20f;
+        log.Refresh();
+        SceneSettingsManager.Instance = scenes;
+        Call(plugin, "Update");
+        Is(Said, "Crafting Book: the quests' craft buttons is off, the game changed", "told");
+        FromBag();
+        Is(Window != null, true, "the book itself goes on");
+    }
+
     static void FromStation()
     {
         World();
@@ -713,6 +759,7 @@ static class Test
         Tracking();
         Idling();
         Parts();
+        ForQuests();
         FromStation();
         Breaking();
         return Done();

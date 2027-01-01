@@ -106,6 +106,9 @@ namespace Wish
     {
         private EntityMovement _movement = new EntityMovement();
         private float _currentDepth;
+        public void AddMoneyAndRegisterSource(int amount, int itemID, int itemAmount, MoneySource source, bool playAudio = true, bool showNotification = false) { GameSave.Coins += amount; }
+        public void AddOrbsAndRegisterSource(int amount, int itemID, int itemAmount, MoneySource source, bool playAudio = true, bool showNotification = false) { GameSave.Orbs += amount; }
+        public void AddTicketsAndRegisterSource(int amount, int itemID, int itemAmount, MoneySource source, bool playAudio = true, bool showNotification = false) { GameSave.Tickets += amount; }
         public HashSet<FloatRef> moveSpeedMultipliers = new HashSet<FloatRef>();
         public bool UniqueJump;
         public bool Grounded { get; set; } = true;
@@ -256,8 +259,29 @@ namespace Wish
         public virtual float AttackSpeed() { return 1.2f; }
     }
 
-    public class Tool : Weapon { }
-    public class Pickaxe : Tool { }
+    public class Tool : Weapon { protected virtual void Action(Vector2Int position) { } }
+    public class Pickaxe : Tool
+    {
+        private float _power = 10f;
+        private int _breakingPower = 2;
+        protected Decoration _currentDecoration;
+        public void Swing(Rock at)
+        {
+            _currentDecoration = at;
+            Action(default(Vector2Int));
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected override void Action(Vector2Int position)
+        {
+            var rock = _currentDecoration as Rock;
+            if (!rock) return;
+            var rank = GameSave.Mining.GetNodeAmount("Mining8a");
+            if (GameSave.Mining.GetNode("Mining8a") && Utilities.Chance(0.1f + 0.05f * rank))
+                foreach (var other in Utilities.CircleCast<Rock>(rock.Center, 3f))
+                    if (other && other != rock) other.Hit(_power * 0.1f, _breakingPower, false);
+            rock.Hit(_power, _breakingPower, false);
+        }
+    }
     public class Axe : Tool { }
     public class Hoe : Tool { }
     public class Seeds : UseItem { public static UnityAction<int> onPlant; }
@@ -395,12 +419,13 @@ namespace Wish
             active = false;
             Player.Instance.Pickup(itemData.id, 1, true);
         }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Break() { Pickup.Spawn(Center, itemData.id, 2); }
         protected ItemData itemData;
         public InteractionInfo InteractionPoint { get { return new InteractionInfo { canInteract = active }; } }
         bool active;
         public Forageable Of(int id, bool there) { itemData = new ItemData { id = id }; active = there; return this; }
     }
-    public class ForageTree : MonoBehaviour { public ItemData fruitItem; public ForageTreeSaveData data; }
 
     public class SerializedItemData { public int id; }
     public class SerializedItemDataAmount : SerializedItemData { public int amount = 1; }
@@ -463,6 +488,8 @@ namespace Wish
             return removed;
         }
         public virtual void RemoveAll(int id) { held.Remove(id); }
+        public bool full;
+        public bool CanAcceptFullItemStack(Item item, int amount) { return !full || item.ID() >= 60000 && item.ID() <= 60002; }
         // Like the game, what finds no slot drops at the player's feet.
         public virtual void AddItem(Item item, int amount, int slot, bool sendNotification, bool specialItem = true, bool superSecretCheck = true)
         {
@@ -524,6 +551,7 @@ namespace Wish
         public UseItem useItem;
         public virtual Item GetItem() { return new NormalItem(id); }
         public virtual Item GenerateItem() { return new NormalItem(id); }
+        public virtual Item GenerateItemFromShop() { return GenerateItem(); }
     }
 
     public enum StatIncrease { VerySmall = 0, Small = 1, Moderate = 2, Large = 3, Huge = 4, None = 999 }
@@ -579,7 +607,15 @@ namespace Wish
     }
 
     public static class Settings { public static float DaySpeedMultiplier { get; set; } = 1f; }
-    public static class Utilities { public static bool Chance(float chance) { return chance >= 1f; } public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); } }
+    public static class Utilities
+    {
+        public static bool Chance(float chance) { return chance >= 1f; }
+        public static Item DeepCloneItem(this Item item) { return new NormalItem(item.ID()); }
+        public static List<T> CircleCast<T>(Vector2 position, float radius)
+        {
+            return Object.FindObjectsOfType<Decoration>().Where(d => Vector2.Distance(d.Center, position) <= radius).Select(d => (T)(object)d).ToList();
+        }
+    }
 
     public class SlotItemData
     {
@@ -632,6 +668,7 @@ namespace Wish
         public virtual void SaveMeta() { }
         public virtual void SendNewMeta(byte[] newMeta) { }
         public Vector3 RealCenter { get { return center; } }
+        public Vector3 Center { get { return center; } }
         public virtual Vector2Int Size { get { return new Vector2Int(6, 6); } }
         public bool axeable = true;
         public virtual bool Axeable { get { return axeable; } }
@@ -651,13 +688,89 @@ namespace Wish
         public TreeSaveData data = new TreeSaveData();
         public bool Dying { get; set; }
         protected bool FullyGrown { get { return data.stage == 7; } }
+        public int silk;
+        // Falling takes a while, and what it drops comes after that.
+        public System.Action falling;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Die(float duration, Vector3 position, bool hitFromLocalPlayer = true)
+        {
+            if (silk != 0) Pickup.Spawn(center.x + 1f, center.y, center.z, silk);
+            falling = () => SpawnDrops(new Vector3(center.x - 3f, center.y, center.z), false);
+        }
+        public int wood = 2002, bonus;
+        public System.Action late;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected void SpawnDrops(Vector3 fallPosition, bool stumpDrop)
+        {
+            Pickup.Spawn(fallPosition.x + 0.7f, fallPosition.y, 0f, wood);
+            if (bonus != 0) late = () => Pickup.Spawn(fallPosition.x, (fallPosition.y - 0.5f) * 1.4142135f, 0f, bonus);
+        }
+    }
+
+    public class Wood : Decoration
+    {
+        protected ItemData _itemData;
+        public void Holds(ItemData drop) { _itemData = drop; }
+        public void Die() { HandleWoodDrop(false); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected virtual void HandleWoodDrop(bool homeIn) { Pickup.Spawn(center.x, center.y, center.z, _itemData.id, 1, homeIn); }
+    }
+    public class QuestWood : Wood
+    {
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected override void HandleWoodDrop(bool homeIn) { Pickup.Spawn(center.x, center.y, center.z, _itemData.id); }
+    }
+    public class ForageTree : Wood
+    {
+        public ItemData fruitItem;
+        public ForageTreeSaveData data;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected override void HandleWoodDrop(bool homeIn) { }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void Shake(bool fromLocalPlayer) { if (fromLocalPlayer) Pickup.Spawn(center.x, center.y, center.z, fruitItem.id, 1, false, 0.4f, Pickup.BounceAnimation.Fall, 1.1f, 125f); }
     }
 
     public class Rock : Decoration
     {
+        protected float _health = 4f, _requiredPower;
+        private float _currentHealth = 4f;
         protected ItemData _itemData;
         public bool Dying { get; set; }
         public void Holds(ItemData drop) { _itemData = drop; }
+        public void Needs(float power) { _requiredPower = power; }
+        public void Has(float health) { _currentHealth = health; }
+        public float Health { get { return _currentHealth; } }
+        public virtual void Hit(float damage, float power, bool crit, bool hitFromLocalPlayer = true, bool homeIn = false, float rustyKeyDropMultiplier = 1f, bool brokeUsingPickaxe = true)
+        {
+            if (Dying || power < _requiredPower) return;
+            _currentHealth -= damage;
+            if (_currentHealth <= 0f) Die();
+        }
+        public void Die()
+        {
+            Dying = true;
+            HandleRockDrop(false, 1f, true);
+        }
+        public int bonus;
+        public System.Action late;
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected virtual void HandleRockDrop(bool homeIn, float rustyKeyDropMultiplier, bool brokeUsingPickaxe)
+        {
+            var at = center;
+            if (_itemData == null) return;
+            Pickup.Spawn(at.x, at.y, at.z, _itemData.id, 1, homeIn);
+            if (bonus != 0) late = () => Pickup.Spawn(at.x, at.y, at.z, bonus);
+        }
+    }
+    public class QuestRock : Rock
+    {
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected override void HandleRockDrop(bool homeIn, float rustyKeyDropMultiplier, bool brokeUsingPickaxe) { Pickup.Spawn(center.x, center.y, center.z, _itemData.id); }
+    }
+    public class ProgressRock : Rock
+    {
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        protected override void HandleRockDrop(bool homeIn, float rustyKeyDropMultiplier, bool brokeUsingPickaxe) { Pickup.Spawn(center.x, center.y, center.z, _itemData.id); }
     }
 
     public class Scarecrow : Decoration { public int range; }
@@ -820,6 +933,11 @@ namespace Wish
         public static void Spawn(float x, float y, float z, Item item, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
         {
             ground.Add(item.ID() + "x" + amount);
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public static void Spawn(Vector3 position, int id, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
+        {
+            Spawn(position.x, position.y, position.z, id, amount, homeIn, homeInDelay, bounceAnimation, pickupTime, spawnForce, localOnly);
         }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public static void Spawn(float x, float y, float z, int id, int amount = 1, bool homeIn = false, float homeInDelay = 0.4f, BounceAnimation bounceAnimation = BounceAnimation.Normal, float pickupTime = 0.3f, float spawnForce = 250f, bool localOnly = false)
@@ -1235,7 +1353,16 @@ namespace Wish
         private bool CanRepair() { return requiredItems.TrueForAll(i => Player.Instance.Inventory.GetAmount(i.item.id) >= i.amount); }
     }
 
-    public class ShopItemInfo2 { public int id, price; public ItemData itemToUseAsCurrency; }
+    public class ShopItemInfo2
+    {
+        public int id, price, orbs, tickets, amount = 1;
+        public bool isLimited, hasRelationshipRequirement;
+        public List<Progress> characterProgressIDs = new List<Progress>(), worldProgressIDs = new List<Progress>();
+        public QuestAsset requiredQuest;
+        public ItemData itemToUseAsCurrency;
+    }
+    public class MerchantTable : ScriptableObject { public List<ShopItemInfo2> startingItems2 = new List<ShopItemInfo2>(); }
+    public class SaleManager : SingletonBehaviour<SaleManager> { public List<MerchantTable> merchantTables = new List<MerchantTable>(); }
     public class ShopLoot2 { }
 
     public class Shop : MonoBehaviour
@@ -1500,6 +1627,7 @@ namespace Wish
     public class DayCycle : SingletonBehaviour<DayCycle>
     {
         public static int Day { get; set; }
+        public static int Weekday { get { return (Day - 1) % 7; } }
         public static int MonthDay { get { return (Day - 1) % 28 + 1; } }
         public Season Season { get; set; }
         public System.DateTime Time { get; set; } = new System.DateTime(1, 2, 1, 6, 0, 0);
@@ -1541,6 +1669,7 @@ namespace Wish
         public static int Orbs { get; set; }
         public static int Tickets { get; set; }
         public static Profession Exploration { get; set; } = new Profession();
+        public static Profession Mining { get; set; } = new Profession();
         public WorldData CurrentWorld { get; set; }
         public GameSaveData CurrentSave { get; set; }
         public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();
@@ -1637,13 +1766,77 @@ namespace Wish
     public class BulletinBoardManager : SingletonBehaviour<BulletinBoardManager>
     {
         public QuestAsset GetTask(int taskNum, BulletinBoardType boardType) { return QuestManager.Instance.GetQuest(GameSave.Instance.GetProgressStringCharacter(boardType + "Task" + taskNum)); }
+        public QuestAsset GetBarracksTask() { return QuestManager.Instance.GetQuest(GameSave.Instance.GetProgressStringCharacter("barrackstask")); }
     }
-    public enum ProfessionType { Exploration, Farming, Mining, Combat, Fishing }
+    public enum ProfessionType { Combat, Farming, Fishing, Mining, Exploration }
     public class Skills : MonoBehaviour
     {
         public static Dictionary<ProfessionType, int> skillPointsUsed = new Dictionary<ProfessionType, int>();
         public static HashSet<ProfessionType> free = new HashSet<ProfessionType>();
-        public static bool AvailableSkillPoint(ProfessionType profession) { return skillPointsUsed[profession] >= 0 && free.Contains(profession); }
+        public static Dictionary<ProfessionType, int> levels = new Dictionary<ProfessionType, int>();
+        public static bool AvailableSkillPoint(ProfessionType profession)
+        {
+            int level;
+            return skillPointsUsed[profession] >= 0 && (free.Contains(profession) || levels.TryGetValue(profession, out level) && level > skillPointsUsed[profession]);
+        }
+        public static int NumberOfSkillPointsSpent(ProfessionType profession) { return skillPointsUsed[profession]; }
+        public Dictionary<ProfessionType, SkillNode[]> _professionNodeDictionary = new Dictionary<ProfessionType, SkillNode[]>();
+        private bool updatedOnce;
+        public bool open;
+        public void LevelUp(ProfessionType profession)
+        {
+            levels[profession]++;
+            updatedOnce = false;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void LateUpdate()
+        {
+            if (updatedOnce && !open) return;
+            foreach (var tree in _professionNodeDictionary) skillPointsUsed[tree.Key] = tree.Value.Where(n => n).Sum(n => n.NodeAmount);
+            updatedOnce = true;
+        }
+    }
+
+    public class SkillNode : MonoBehaviour
+    {
+        readonly string title, text, id;
+        public SkillNode() { }
+        public SkillNode(string id, string title, ProfessionType profession, int tier, int points, string text = "")
+        {
+            this.id = id;
+            this.title = title;
+            this.tier = tier;
+            this.profession = profession;
+            this.text = text;
+            nodePoints = points;
+            new TextMeshProUGUI { font = new TMP_FontAsset() }.transform.SetParent(transform, false);
+        }
+        public string nodeTitle { get { return title; } }
+        public string nodeName { get { return id; } }
+        public int tier { get; private set; }
+        public int nodePoints { get; private set; }
+        public ProfessionType profession { get; private set; }
+        public int NodeAmount { get; private set; }
+        public int tooltips;
+        private bool Available { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] get { return tier == 1 || Skills.NumberOfSkillPointsSpent(profession) >= 5 * (tier - 1); } }
+        private string SkillDescription { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] get { return text; } }
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData eventData)
+        {
+            OnSubmit(eventData);
+            UpdateToolTip();
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void OnSubmit(UnityEngine.EventSystems.BaseEventData eventData)
+        {
+            if (Skills.AvailableSkillPoint(profession) && Available && NodeAmount < nodePoints) NodeAmount++;
+            UpdateToolTip();
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private void UpdateToolTip()
+        {
+            tooltips++;
+            Tooltip.Instance.SetText(title, SkillDescription);
+        }
     }
     public class MailData { }
 

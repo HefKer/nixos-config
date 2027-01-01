@@ -84,6 +84,7 @@ namespace WhatToDo
             }
             if (GameManager.SceneTransitioning || ScenePortalManager.ActiveSceneIndex < 0) return;
             if (inWorldSince < 0f) inWorldSince = Time.unscaledTime;
+            Tasks.Visit(ScenePortalManager.ActiveSceneName);
             Page.Tick();
             if (Time.unscaledTime < nextCheck || Time.unscaledTime < inWorldSince + Settled) return;
             nextCheck = Time.unscaledTime + CheckEvery;
@@ -116,7 +117,7 @@ namespace WhatToDo
             File.WriteAllLines(notesOf, notes.ToArray());
         }
 
-        // The boards the player has been at, so no other town is told of before, and the quests to ignore.
+        // The boards and places the player has been at, so nothing is told of before, and the quests to ignore.
         internal static HashSet<string> Notes
         {
             get

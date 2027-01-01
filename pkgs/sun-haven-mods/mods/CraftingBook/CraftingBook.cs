@@ -19,9 +19,11 @@ namespace CraftingBook
     {
         public const string Id = "hefker.sunhaven.craftingbook";
         public const string Name = "Crafting Book";
-        public const string ButtonName = "CraftingBookButton", ElsewhereName = "CraftingBookElsewhere";
+        public const string ButtonName = "CraftingBookButton", ElsewhereName = "CraftingBookElsewhere", QuestName = "CraftingBookQuest";
 
-        const string Whole = "the crafting book";
+        const string Whole = "the crafting book", Quests = "the quests' craft buttons";
+        // Looking at every chest and station takes a moment, and the log asks twice a second.
+        const float LookEvery = 10f;
         const int MostElsewhere = 5;
 
         static Parts parts;
@@ -32,11 +34,13 @@ namespace CraftingBook
         // What to search for in the station about to open, and until when.
         static string wanted;
         static float wantedUntil;
+        static float nextLook;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
             wanted = null;
+            nextLook = 0f;
             Kinds = new Dictionary<string, ConfigEntry<bool>>();
             foreach (var kind in Listing.Kinds) Kinds[kind] = Config.Bind("Kinds", kind, kind != "Furniture", "The book lists these. Its own switches change this, and search finds every kind.");
             Sort = Config.Bind("List", "Sort", Sorting.Makeable, "What comes first. The button under the list changes this.");
@@ -57,7 +61,8 @@ namespace CraftingBook
                 harmony.Patch(fill, postfix: Parts.Patch(typeof(Plugin), "AfterFill"));
                 harmony.Patch(bag, postfix: Parts.Patch(typeof(Plugin), "AfterBag"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Whole));
+            parts.Start(Quests, () => new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "UpdateQuestVisualsAndText")), postfix: Parts.Patch(typeof(Plugin), "AfterLog")));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Whole) + ", " + parts.State(Quests));
         }
 
         void Update()
@@ -126,6 +131,55 @@ namespace CraftingBook
 
         // With what it lacks and how to make that first.
         public static void ShowParts(string recipe) { Try(() => Book.Open("", false, recipe)); }
+
+        static void AfterLog(QuestList __instance)
+        {
+            if (parts.Off(Whole) || parts.Off(Quests)) return;
+            try { OnQuests(__instance); }
+            catch (Exception e) { parts.TurnOff(Quests, e); }
+        }
+
+        // On each quest in sight that asks for something the player could make.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void OnQuests(QuestList log)
+        {
+            var looked = false;
+            foreach (var bundle in log.quests.Where(b => b.questPanel && b.questPanel.gameObject.activeInHierarchy))
+            {
+                var open = !bundle.complete && Asked(bundle.quest).Any(i => Player.Instance.Inventory.GetAmount(i.id) < i.amount);
+                if (open && !looked && Time.unscaledTime >= nextLook)
+                {
+                    Known.Look();
+                    nextLook = Time.unscaledTime + LookEvery;
+                }
+                looked |= open;
+                var show = open && ToMake(bundle.quest) != null;
+                var button = bundle.questPanel.transform.Find(QuestName);
+                if (show && !button) AddToQuest(bundle.questPanel, bundle.quest);
+                else if (button && button.gameObject.activeSelf != show) button.gameObject.SetActive(show);
+            }
+        }
+
+        static void AddToQuest(QuestPanel panel, Quest quest)
+        {
+            // Left of Quest Guide's button, where Hand In Anywhere has its own once the quest is complete.
+            var button = Vanilla.Button(QuestName, panel.transform, new Vector2(0f, 0.5f), new Vector2(184f, -36f), new Vector2(60f, 18f), panel.questProgress, 13f, () => Try(() =>
+            {
+                Known.Look();
+                var craft = ToMake(quest);
+                if (craft != null) Book.Open("", false, craft.Name);
+            }));
+            button.Find("Label").GetComponent<TextMeshProUGUI>().text = "Craft";
+        }
+
+        static IEnumerable<SerializedItemDataAmount> Asked(Quest quest) { return quest.questAsset.itemRequirements.SelectMany(r => r.items2); }
+
+        // For the first thing that no chest in reach has either: what lacks the least, at the nearest station.
+        static Craft ToMake(Quest quest)
+        {
+            return Asked(quest).Where(i => Known.Have(i.id) < i.amount)
+                .Select(i => Known.Crafts.Where(c => c.Output == i.id).OrderBy(c => Known.Lacks(c)).ThenBy(c => Known.At(c).Reach).FirstOrDefault()).FirstOrDefault(c => c != null);
+        }
 
         static void AfterBag(UIHandler __instance) { Try(() => AddToBag(__instance)); }
 

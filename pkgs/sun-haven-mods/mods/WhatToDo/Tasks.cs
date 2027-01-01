@@ -62,6 +62,7 @@ namespace WhatToDo
         {
             offered = Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(NPCAI), "currentQuest"));
             looked = false;
+            lastPlace = null;
         }
 
         static void LookForOthers()
@@ -105,6 +106,7 @@ namespace WhatToDo
             LookForOthers();
             var all = new List<Task>();
             Urgent(all);
+            Timed(all);
             Finished(all);
             Boards(all);
             People(all);
@@ -172,6 +174,64 @@ namespace WhatToDo
             if (skills.Length > 0) all.Add(new Task { Section = Now, Title = "Spend your skill points", Detail = "You have some left in " + string.Join(", ", skills) + ". Spend them in the skills tab." });
         }
 
+        // What is there only on some days. Each from when the player has been there once.
+        const string Arena = "Arena", Boss = "MineBoss", Well = "WishingWell", Been = "been ";
+        static readonly string[] places = { Arena, Boss, Well };
+        static string lastPlace;
+
+        internal static void Visit(string scene)
+        {
+            if (scene == lastPlace) return;
+            lastPlace = scene;
+            var place = places.FirstOrDefault(p => p.Equals(scene, StringComparison.OrdinalIgnoreCase));
+            if (place != null) Plugin.Note(Been + place, true);
+        }
+
+        // By the start of its quests' names: the day of the month, and the season unless it comes in each.
+        class Festival { internal string Quest; internal int Day; internal Season? Season; }
+        static readonly Festival[] festivals =
+        {
+            new Festival { Quest = "GardenFestival", Season = Season.Spring, Day = 14 },
+            new Festival { Quest = "LanternFestival", Season = Season.Spring, Day = 28 },
+            new Festival { Quest = "PetFestival", Season = Season.Summer, Day = 7 },
+            new Festival { Quest = "MusicFestival", Season = Season.Summer, Day = 14 },
+            new Festival { Quest = "SummerBBQ", Season = Season.Summer, Day = 28 },
+            new Festival { Quest = "Witherball", Season = Season.Fall, Day = 7 },
+            new Festival { Quest = "MushroomFestival", Season = Season.Fall, Day = 14 },
+            new Festival { Quest = "Halloween", Season = Season.Fall, Day = 28 },
+            new Festival { Quest = "SnaccoonFestival", Season = Season.Winter, Day = 7 },
+            new Festival { Quest = "SnowFest", Season = Season.Winter, Day = 14 },
+            new Festival { Quest = "WinterFestival", Season = Season.Winter, Day = 28 },
+            new Festival { Quest = "FurnFest", Day = 21 },
+        };
+
+        static void Timed(List<Task> all)
+        {
+            var save = SingletonBehaviour<GameSave>.Instance;
+            foreach (var bundle in Player.Instance.QuestList.questLog.Values.Where(b => !b.quest.questAsset.hidden))
+                if (festivals.Any(f => f.Day == DayCycle.MonthDay && (f.Season ?? SingletonBehaviour<DayCycle>.Instance.Season) == SingletonBehaviour<DayCycle>.Instance.Season && bundle.quest.name.StartsWith(f.Quest, StringComparison.Ordinal)))
+                    all.Add(new Task { Section = Now, Title = bundle.quest.questAsset.LocalizedQuestName, Detail = "A festival, today only.", Quest = bundle.quest.name });
+            // Tuesdays and Saturdays, as its sign says.
+            if ((DayCycle.Weekday == 2 || DayCycle.Weekday == 6) && !save.GetProgressBoolWorld("CompleteArenaBoss") && (Plugin.Notes.Contains(Been + Arena) || save.GetProgressBoolCharacter("QuarryCutscene1")))
+                all.Add(At(Mine("arena", Now, "Fight in the arena", "Open today, on Tuesdays and Saturdays only."), Arena, 149.42f, 252.38f));
+            foreach (var boss in new[] { "Weedil", "Krusty", "Herman" })
+                // The morning's scene has told the player.
+                if (save.GetProgressBoolCharacter(boss + "MorningCutscene") && save.GetProgressBoolWorld(boss + "CanSpawn") && !save.GetProgressBoolWorld(boss + "Defeated"))
+                    all.Add(Mine("boss " + boss, Now, "Defeat " + boss, "Here for a few days only."));
+            if (Plugin.Notes.Contains(Been + Boss) && save.GetProgressBoolWorld("DizzyCanSpawn") && !save.GetProgressBoolWorld("DizzyDefeated"))
+                all.Add(At(Mine("dizzy", Now, "Defeat Dizzy in the mine", "Comes back once a week."), Boss, 153.5f, 30f));
+            if (Plugin.Notes.Contains(Been + Well) && !save.GetProgressBoolCharacter("UsedWishingwell"))
+                all.Add(At(Mine("well", Now, "Make a wish at the wishing well", "Once a week, and worth 5 more mana for good."), Well, 54.25f, 64.49f));
+        }
+
+        static Task At(Task task, string scene, float x, float y)
+        {
+            task.Scene = scene;
+            task.X = x;
+            task.Y = y;
+            return task;
+        }
+
         static int Asks(QuestAsset quest) { return quest.itemRequirements.SelectMany(r => r.items2).Select(i => i.id).FirstOrDefault(); }
 
         static void Finished(List<Task> all)
@@ -205,14 +265,15 @@ namespace WhatToDo
             if (!SingletonBehaviour<BulletinBoardManager>.Instance) return;
             foreach (BulletinBoardType board in Enum.GetValues(typeof(BulletinBoardType)))
             {
-                // The barracks keep theirs elsewhere. The first two in town belong to a scene there.
-                if (board == BulletinBoardType.Barracks || !Plugin.Notes.Contains(board.ToString()) || !save.GetProgressBoolCharacter("OpenedBulletinBoard")) continue;
-                for (var i = 0; i < 2; i++)
+                // The first two in town belong to a scene there.
+                if (!Plugin.Notes.Contains(board.ToString()) || !save.GetProgressBoolCharacter("OpenedBulletinBoard")) continue;
+                var barracks = board == BulletinBoardType.Barracks;
+                for (var i = 0; i < (barracks ? 1 : 2); i++)
                 {
                     var accepted = "Accepted" + board + "Task" + i;
                     // Asked for a task it doesn't have, the game would draw new ones.
-                    if (save.GetProgressBoolCharacter(accepted) || string.IsNullOrEmpty(save.GetProgressStringCharacter(board + "Task" + i))) continue;
-                    var quest = SingletonBehaviour<BulletinBoardManager>.Instance.GetTask(i, board);
+                    if (save.GetProgressBoolCharacter(accepted) || string.IsNullOrEmpty(save.GetProgressStringCharacter(barracks ? "barrackstask" : board + "Task" + i))) continue;
+                    var quest = barracks ? SingletonBehaviour<BulletinBoardManager>.Instance.GetBarracksTask() : SingletonBehaviour<BulletinBoardManager>.Instance.GetTask(i, board);
                     if (!quest || Player.Instance.QuestList.HasQuest(quest.name)) continue;
                     var wants = Names(quest.itemRequirements.SelectMany(r => r.items2).Select(n => n.amount + " " + ItemName(n.id) + " (you have " + Owned(n.id) + ")"));
                     Offer(all, quest.name, new Task

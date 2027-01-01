@@ -462,6 +462,42 @@
       ];
       to = "BepInEx/plugins";
     };
+    # Skill points reserved ahead are spent by themselves at the next level up.
+    skill-plan = {
+      own = "SkillPlan";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # Crushing Blow's splash damage goes to ores anywhere, then to the farthest stones.
+    smart-crushing-blow = {
+      own = "SmartCrushingBlow";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
+    # What rocks and trees drop lands in the bag.
+    straight-to-bag = {
+      own = "StraightToBag";
+      side = "client";
+      type = "qol";
+      # Without Keep Alive only its on-screen failure message is lost.
+      requires = [
+        "bepinex"
+        "keep-alive"
+      ];
+      to = "BepInEx/plugins";
+    };
     # Forage is picked up as you pass, without a key or a stop.
     walk-by-foraging = {
       own = "WalkByForaging";

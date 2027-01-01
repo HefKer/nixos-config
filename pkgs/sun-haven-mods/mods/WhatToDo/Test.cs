@@ -136,6 +136,8 @@ static class Test
         foreach (var item in new Dictionary<int, string> { { Ore, "Mithril Ore" }, { Bar, "Mithril Bar" }, { Soup, "Tomato Soup" }, { 3104, "Mithril Pickaxe" } }) ItemInfoDatabase.Instance.allItemSellInfos[item.Key] = new ItemSellInfo { name = item.Value };
         PSS.Database.items[10684] = new ItemData { useItem = new Placeable { _decoration = new CraftingTable { id = 10684 } } };
         Skills.skillPointsUsed.Clear();
+        DayCycle.Instance = new DayCycle();
+        DayCycle.Day = 1;
         Skills.free.Clear();
         HandInAnywhere.Plugin.ready.Clear();
         HandInAnywhere.Plugin.handed.Clear();
@@ -430,12 +432,66 @@ static class Test
         Is(Said.Contains("Gift round"), false, "one person is no round");
     }
 
+    static void OnSomeDays()
+    {
+        World();
+        DayCycle.Instance = new DayCycle { Season = Season.Summer };
+        // A Tuesday, the second of its month's first week.
+        DayCycle.Day = 28 + 3;
+        GameSave.Instance.world.Add("DizzyCanSpawn");
+        Open();
+        Is(Said.StartsWith("Nothing"), true, "nothing the player hasn't met");
+        foreach (var place in new[] { "arena", "MineBoss", "WishingWell" })
+        {
+            ScenePortalManager.ActiveSceneName = place;
+            Later(1f);
+        }
+        ScenePortalManager.ActiveSceneName = "2playerfarm";
+        Later(4f);
+        Is(Said, string.Join("\n", new[]
+        {
+            "- Today (3)",
+            "Fight in the arena: Open today, on Tuesdays and Saturdays only. [Add] [Guide me]",
+            "Defeat Dizzy in the mine: Comes back once a week. [Add] [Guide me]",
+            "Make a wish at the wishing well: Once a week, and worth 5 more mana for good. [Add] [Guide me]",
+        }), "once they have been there");
+        DayCycle.Day++;
+        GameSave.Instance.world.Add("DizzyDefeated");
+        GameSave.Instance.progress.Add("UsedWishingwell");
+        Later(4f);
+        Is(Said.StartsWith("Nothing"), true, "another day, and done");
+
+        World();
+        DayCycle.Instance = new DayCycle { Season = Season.Summer };
+        DayCycle.Day = 28 + 7;
+        GameSave.Instance.progress.Add("QuarryCutscene1");
+        GameSave.Instance.world.Add("WeedilCanSpawn");
+        log.Add("PetFestival2Quest", new Quest { questAsset = new QuestAsset { questName = "Pets" } });
+        log.Add("Witherball1Quest", new Quest { questAsset = new QuestAsset { questName = "Ball" } });
+        Open();
+        Is(Said, "- Today (2)\nPets: A festival, today only. [Guide me]\nFight in the arena: Open today, on Tuesdays and Saturdays only. [Add] [Guide me]", "a festival on its day, and the arena on Saturday for who knows it");
+        GameSave.Instance.progress.Add("WeedilMorningCutscene");
+        GameSave.Instance.world.Add("CompleteArenaBoss");
+        Later(4f);
+        Is(Said.Contains("Defeat Weedil: Here for a few days only. [Add]") && !Said.Contains("arena"), true, "a boss the morning has shown, and the arena won");
+
+        World();
+        QuestManager.Instance.Add(new QuestAsset { name = "Slay", questName = "Slay slimes" });
+        GameSave.Instance.texts["barrackstask"] = "Slay";
+        GameSave.Instance.progress.Add("OpenedBulletinBoard");
+        new BulletinBoard().Of(BulletinBoardType.Barracks).Initialize();
+        Open();
+        Press("Slay", "Do");
+        Is(log.HasQuest("Slay") + " " + GameSave.Instance.progress.Contains("AcceptedBarracksTask0"), "True True", "the barracks' commission");
+    }
+
     static int Main()
     {
         Lists();
         Idling();
         GoingRound();
         Boards();
+        OnSomeDays();
         Finishing();
         Breaking();
         return Done();

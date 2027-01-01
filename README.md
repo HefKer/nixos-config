@@ -990,8 +990,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again what you harvest.** Cutting a crop
   that gives only once puts the same seed back, from your bag or the chests of any farm, on ground as
-  wet as before. It leaves the plot empty when the crop would no longer ripen this season or the seeds
-  are out, and says so once you are done harvesting:
+  wet as before. Seeds you don't have are bought at the shop's price. It leaves the plot empty when the
+  crop would no longer ripen this season or your money is out, and says so once you are done harvesting:
   [`pkgs/sun-haven-mods/mods/Replant/`](pkgs/sun-haven-mods/mods/Replant/)
 
 - <a id="sun-haven-walk-by-foraging"></a>**A Sun Haven mod that picks up forage as you walk by.** No
@@ -1003,6 +1003,20 @@ together](#how-it-fits-together) for what that means when you copy one.
   Hold the key to fly over pits and across the map, let go to land. Dashing passes the borders around
   parkour pits anywhere, not only at the jump spots, while walls still hold:
   [`pkgs/sun-haven-mods/mods/DashFlight/`](pkgs/sun-haven-mods/mods/DashFlight/)
+
+- <a id="sun-haven-skill-plan"></a>**A Sun Haven mod that reserves skill points ahead of time.** Click
+  skills you can't pay for yet, rank by rank, and each level up goes to the next in line by itself. One
+  whose tier is still closed waits while the points behind it open the tier:
+  [`pkgs/sun-haven-mods/mods/SkillPlan/`](pkgs/sun-haven-mods/mods/SkillPlan/)
+
+- <a id="sun-haven-smart-crushing-blow"></a>**A Sun Haven mod that aims the Crushing Blow skill.** Its
+  splash damage hits a few rocks anywhere on the floor instead of those close by: ores first, then the
+  stones farthest from you, cracked ones before whole ones. Chance and damage stay the game's:
+  [`pkgs/sun-haven-mods/mods/SmartCrushingBlow/`](pkgs/sun-haven-mods/mods/SmartCrushingBlow/)
+
+- <a id="sun-haven-straight-to-bag"></a>**A Sun Haven mod that puts what you mine and chop straight in
+  the bag.** Rocks, trees, logs and fruit, from any distance. What doesn't fit lies on the ground as
+  before: [`pkgs/sun-haven-mods/mods/StraightToBag/`](pkgs/sun-haven-mods/mods/StraightToBag/)
 
 - <a id="sun-haven-gift-notes"></a>**A Sun Haven mod that remembers what everyone likes, without
   spoilers.** Hover a portrait in the relationships tab for the gifts you gave and how they were
@@ -1021,8 +1035,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
   lists what waits: quests to hand in or accept, mail, farm chores, useful crafts for idle stations, trees to fell, gifts, repairs, better
-  gear, things for the museum. Add any of them to your quests, and each leaves the log by itself once it
-  is done. A new quest you don't want can be ignored, and restored from the end of the page. Only people, boards and broken buildings you have come across are listed. Most lines come from
+  gear, things for the museum, and what is there only on some days, like the arena or a festival. Add any of them to your quests, and each leaves the log by itself once it
+  is done. A new quest you don't want can be ignored, and restored from the end of the page. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
   [`pkgs/sun-haven-mods/mods/WhatToDo/`](pkgs/sun-haven-mods/mods/WhatToDo/)
 
@@ -1051,7 +1065,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-crafting-book"></a>**A Sun Haven mod with every recipe in one window.** From the bag
   or any station: search, filter by kind, sort, and group by kind or station. A row shows what you have
   of what it takes and crafts it on the spot, at a station around you or on another farm of yours. Lacking
-  parts? One click lists what to make first, in order and with a button each, and what is left to gather. The
+  parts? One click, also from a quest that asks for something you can make, lists what to make first, in order and with a button each, and what is left to gather. The
   same window lists what every station is making, with the time left, and takes out what is done, and suggests what the idle ones could
   make of what your chests can spare. A
   station you only used somewhere else it [leads you to](#sun-haven-quest-guide). It lists only stations you have, have used or could make,

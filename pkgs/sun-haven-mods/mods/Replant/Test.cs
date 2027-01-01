@@ -35,6 +35,54 @@ static class Test
         ScenePortalManager.ActiveSceneName = "2PlayerFarm";
         UnityEngine.Object.scene.Clear();
         Seeds.onPlant = null;
+        SaleManager.Instance = new SaleManager();
+        GameSave.Coins = GameSave.Orbs = GameSave.Tickets = 0;
+    }
+
+    static ShopItemInfo2 Sells(string table, ShopItemInfo2 item)
+    {
+        var shop = new MerchantTable { name = table };
+        shop.startingItems2.Add(item);
+        SaleManager.Instance.merchantTables.Add(shop);
+        return item;
+    }
+
+    static void Buying()
+    {
+        Field(1);
+        Sells("FarmingStore_SpringTable", new ShopItemInfo2 { id = Wheat, price = 400 });
+        Sells("GeneralMerchantTable", new ShopItemInfo2 { id = Wheat, price = 500 });
+        // None of these is a price this player can pay there today.
+        Sells("FarmingStore_FallTable", new ShopItemInfo2 { id = Wheat, price = 1 });
+        Sells("Festival", new ShopItemInfo2 { id = Wheat, price = 1, isLimited = true });
+        Sells("Barter", new ShopItemInfo2 { id = Wheat, price = 1, itemToUseAsCurrency = new ItemData() });
+        Sells("Friend", new ShopItemInfo2 { id = Wheat, price = 1, hasRelationshipRequirement = true });
+        Sells("Quest", new ShopItemInfo2 { id = Wheat, price = 1, requiredQuest = new QuestAsset() });
+        Sells("Later", new ShopItemInfo2 { id = Wheat, price = 1 }).characterProgressIDs.Add(new Progress { progressID = "Later" });
+        Sells("Other", new ShopItemInfo2 { id = Slow, price = 1 });
+        GameSave.Coins = 1300;
+        Cut(Grown(1), Grown(2), Grown(3));
+        Is(Planted + " " + GameSave.Coins + " " + Left, "3 500 0", "two bought, after the one there was");
+        Cut(Grown(4), Grown(5));
+        Is(Planted + " " + GameSave.Coins, "4 100", "as far as the money goes");
+        Wait(2.1f);
+        Is(Said + " " + string.Join("|", NotificationStack.Instance.icons.ToArray()), "Bought to replant, 1,200 gold: Wheat Seeds|Not replanted, no seeds left: Wheat Seeds " + Wheat + "x3|" + Wheat + "x1", "told once");
+        Field(0);
+        Sells("Elves", new ShopItemInfo2 { id = Wheat, orbs = 3, amount = 5 });
+        GameSave.Orbs = 10;
+        Cut(Grown(1), Grown(2));
+        Is(Planted + " " + GameSave.Orbs + " " + Player.Instance.Inventory.GetAmount(Wheat), "2 7 3", "in orbs, by the pack, the rest kept");
+        Field(0);
+        Sells("Shop", new ShopItemInfo2 { id = Wheat, price = 5 });
+        GameSave.Coins = 50;
+        DayCycle.Day = 25;
+        Cut(Grown(1));
+        Is(Planted + " " + GameSave.Coins, "0 50", "nothing for what wouldn't ripen");
+        Field(0, "[Harvest]\nBuy missing seeds = false\n");
+        Sells("Shop", new ShopItemInfo2 { id = Wheat, price = 5 });
+        GameSave.Coins = 50;
+        Cut(Grown(1));
+        Is(Planted + " " + GameSave.Coins, "0 50", "turned off");
     }
 
     static Crop Grown(int x, bool wet = true, int seed = Wheat)
@@ -153,6 +201,7 @@ static class Test
         Harvesting();
         Refusing();
         Leaving();
+        Buying();
         return Done();
     }
 }
