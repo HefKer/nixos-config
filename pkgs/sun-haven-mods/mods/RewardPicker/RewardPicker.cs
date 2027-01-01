@@ -57,6 +57,15 @@ namespace RewardPicker
 
         void Update() { parts.Tell(); }
 
+        // For Hand In Anywhere: whether a quest with these to choose from ends without its window.
+        public static bool Decides(List<SerializedItemDataAmount> offered)
+        {
+            if (!on.Value || parts.Off(Picking)) return false;
+            try { return offered.Count > 0 && Best(offered) != null; }
+            catch (Exception e) { parts.TurnOff(Picking, e); }
+            return false;
+        }
+
         static void BeforeQuest() { completing++; }
 
         static void AfterQuest() { completing--; }

@@ -15,7 +15,7 @@ namespace WhatToDo
         internal const string WindowName = "WhatToDo";
         const int StartOf = 6, Batch = 30;
         const string Nothing = "Nothing left to do. Go explore, or call it a day.";
-        const float LookEvery = 3f;
+        const float LookEvery = 3f, Soon = 0.4f;
 
         static Sheet sheet;
         static readonly HashSet<string> folded = new HashSet<string>();
@@ -167,9 +167,10 @@ namespace WhatToDo
             var x = 148f;
             var width = 300f - 45f * new[] { task.Toggle != null, task.Act != null, guided, task.Ignore != null }.Count(b => b);
             // A recipe's name in its own look, and below it plain ink.
-            var title = Text("Title", body, 13f, 15f, width, row.outputTMP, task.Title, 1);
+            var hinted = task.Detail.IndexOf('\n') >= 0;
+            var title = Text("Title", body, hinted ? 17f : 13f, 15f, width, row.outputTMP, task.Title, 1);
             title.color = Color.white;
-            var detail = Text("Detail", body, -5f, 12f, width, row.buyButtonTMP, task.Detail, 2);
+            var detail = Text("Detail", body, hinted ? -6f : -5f, hinted ? 10f : 12f, width, row.buyButtonTMP, task.Detail, hinted ? 3 : 2);
             detail.color = Vanilla.Ink;
             if (task.Toggle != null)
             {
@@ -185,7 +186,10 @@ namespace WhatToDo
                 Button("Do", body, x, task.Do, () =>
                 {
                     task.Act();
-                    if (sheet.IsOpen) Fill();
+                    if (!sheet.IsOpen) return;
+                    Fill();
+                    // A quest accepted may be handed in a moment later.
+                    lookAt = Time.unscaledTime + Soon;
                 }, 18f, false);
                 x -= 45f;
             }

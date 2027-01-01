@@ -74,6 +74,7 @@ static class Test
         Is(HandIn(Mana, Fabric), Token + "x5," + Fabric + "x5", "what is needed first of all");
         Is(HandIn(Coins, Hat), "window", "looks are the player's to choose");
         Is(HandIn(Cookies, Fabric + 1000000), "window", "and what it doesn't know");
+        Is(RewardPicker.Plugin.Decides(Some(Farming, Coins)) + " " + RewardPicker.Plugin.Decides(Some(Coins, Hat)), "True False", "and it can be asked first");
         Is(HandIn(), "window", "no choice: as the game does it");
         QuestRewards.Instance.open = false;
         QuestRewards.Instance.SetRewards(Some(Coins), Some(), null);

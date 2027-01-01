@@ -918,6 +918,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   log.** A finished bulletin board or side quest gets a Hand in button there, so you don't have to
   find the NPC. It runs what talking to them would: the reward window, friendship and follow-up
   quests. Quests that end in a cutscene or at a place, and the main story, get no button.
+  A notice board quest you already have the items for, in the bag or in chests, is handed in as you accept it.
   [`pkgs/sun-haven-mods/mods/HandInAnywhere/`](pkgs/sun-haven-mods/mods/HandInAnywhere/)
 
 - <a id="sun-haven-reward-picker"></a>**A Sun Haven mod that picks your quest rewards.** Where a quest lets
@@ -1043,7 +1044,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
   lists what waits: quests to hand in or accept, mail, farm chores, useful crafts for idle stations, trees to fell, gifts, repairs, better
   gear, things for the museum, and what is there only on some days, like the arena or a festival. Add any of them to your quests, and each leaves the log by itself once it
-  is done. A new quest you don't want can be ignored, and restored from the end of the page. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
+  is done. A new quest you don't want can be ignored, and restored from the end of the page, and one you lack items for says how to get them. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
   [`pkgs/sun-haven-mods/mods/WhatToDo/`](pkgs/sun-haven-mods/mods/WhatToDo/)
 

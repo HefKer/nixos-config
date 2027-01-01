@@ -1792,6 +1792,13 @@ namespace Wish
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void Initialize() { shown++; }
     }
+    public class TaskPopup : MonoBehaviour
+    {
+        private QuestAsset quest;
+        public TaskPopup Of(QuestAsset asked) { quest = asked; return this; }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        public void AcceptQuest() { Player.Instance.QuestList.StartQuest(quest); }
+    }
     public class BulletinBoardManager : SingletonBehaviour<BulletinBoardManager>
     {
         public QuestAsset GetTask(int taskNum, BulletinBoardType boardType) { return QuestManager.Instance.GetQuest(GameSave.Instance.GetProgressStringCharacter(boardType + "Task" + taskNum)); }

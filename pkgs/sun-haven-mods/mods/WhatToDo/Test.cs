@@ -18,6 +18,10 @@ namespace HandInAnywhere
         internal static List<string> ready = new List<string>(), handed = new List<string>();
         internal static bool open;
         public static List<string> Ready() { return ready; }
+        internal static string fresh;
+        internal static bool stays;
+        public static void Accepted(string quest) { fresh = quest; }
+        public static bool StaysOpen(string quest) { return stays; }
         public static void HandInQuest(string quest)
         {
             open = UIHandler.Instance.external != null;
@@ -33,6 +37,8 @@ namespace FarmRounds
         internal static List<string[]> jobs = new List<string[]>();
         internal static List<string> leaving = new List<string>();
         public static List<string[]> Jobs() { return jobs; }
+        internal static Dictionary<int, int[]> grown = new Dictionary<int, int[]>();
+        public static Dictionary<int, int[]> Growing() { return grown; }
         public static List<string> Leaving() { return leaving; }
         internal static List<string[]> farms = new List<string[]>();
         internal static string started;
@@ -78,6 +84,8 @@ namespace QuestGuide
             return can;
         }
         public static string Leading() { return null; }
+        internal static Dictionary<int, string> hints = new Dictionary<int, string>();
+        public static string[] Hint(int item, int days) { return hints.ContainsKey(item) ? hints[item].Split('|') : null; }
     }
 }
 
@@ -157,6 +165,7 @@ static class Test
         if (!keep) TrackAnything.Plugin.ids.Clear();
         QuestGuide.Plugin.led = CraftingBook.Plugin.opened = null;
         QuestGuide.Plugin.can = true;
+        QuestGuide.Plugin.hints = new Dictionary<int, string> { { Ore, "0|mine it, most is on floor 40" } };
     }
 
     static void Open()
@@ -296,6 +305,54 @@ static class Test
         Is(QuestGuide.Plugin.led + " " + (Window != null), "hurry True", "a quest of its own, and stays when there is no way");
         Press("Apples", "Do");
         Is(string.Join(",", HandInAnywhere.Plugin.handed.ToArray()) + HandInAnywhere.Plugin.open, "boardFalse", "hands in with the page closed");
+        HandInAnywhere.Plugin.stays = true;
+        Open();
+        Press("Apples", "Do");
+        Is(HandInAnywhere.Plugin.open, true, "or open, when no window comes");
+        HandInAnywhere.Plugin.stays = false;
+    }
+
+    static string Hinted(int item, int days, params int[] more)
+    {
+        GameSave.Instance.progress.Remove("AcceptedSunHavenTask0");
+        QuestManager.Instance = new QuestManager();
+        var quest = new QuestAsset { name = "Asked", questName = "Asked", daysToDo = days };
+        foreach (var id in new[] { item }.Concat(more))
+        {
+            var need = new ItemCollectionQuestRequirement();
+            need.items2.Add(new SerializedItemDataAmount { id = id, amount = 5 });
+            quest.itemRequirements.Add(need);
+        }
+        QuestManager.Instance.Add(quest);
+        Later(4f);
+        var line = Said.Split('[')[0].Split('\n');
+        return line.Length < 3 ? "" : line[2].Trim();
+    }
+
+    static void Hinting()
+    {
+        World();
+        GameSave.Instance.texts["SunHavenTask0"] = "Asked";
+        GameSave.Instance.progress.Add("OpenedBulletinBoard");
+        new BulletinBoard().Of(BulletinBoardType.SunHaven).Initialize();
+        Open();
+        var held = Player.Instance.Inventory.held;
+        Is(Hinted(Bar, 3), "Made by a recipe you don't have yet.", "a recipe to come");
+        GameSave.Instance.progress.Add("MiningLevel20");
+        Is(Hinted(Bar, 3), "Make it at the Furnace, still needs 15 Mithril Ore, 5 something.", "a craft");
+        held[1110] = 5;
+        Is(Hinted(Bar, 3), "Make it at the Furnace, still needs 15 Mithril Ore (mine it, most is on floor 40).", "and the one thing it lacks");
+        held[Ore] = 15;
+        Is(Hinted(Bar, 3), "Make it at the Furnace, you have all it takes.", "all there");
+        Is(Hinted(Bar, 3, 999), "Mithril Bar: make it at the Furnace, you have all it takes. something: no known way to get it.", "one of several each");
+        held[Bar] = 5;
+        Is(Hinted(Bar, 3), "", "nothing to say of what is there");
+        QuestGuide.Plugin.hints[500] = "2|grows only in Fall";
+        Is(Hinted(500, 3), "Grows only in Fall.", "not now");
+        FarmRounds.Plugin.grown[500] = new[] { 9, 2 };
+        Is(Hinted(500, 3), "9 growing, the first ripe in 2 days.", "on its way");
+        Is(Hinted(500, 1), "Grows only in Fall.", "but too late");
+        FarmRounds.Plugin.grown.Clear();
     }
 
     static void Boards()
@@ -316,7 +373,7 @@ static class Test
         Object.scene.Add(board);
         board.Initialize();
         Later(4f);
-        Is(Said, "- New quests (1)\nApples for all: From a notice board. Bring 5 Mithril Ore (you have 0) within 3 days. [Accept] [Ignore]", "the one the player has been at");
+        Is(Said, "- New quests (1)\nApples for all: Bring 5 Mithril Ore (you have 0) within 3 days.\nMine it, most is on floor 40. [Accept] [Ignore]", "the one the player has been at");
         Press("Apples", "Ignore");
         Is(Said.StartsWith("Nothing") && Said.EndsWith("\n+ Ignored quests (1)"), true, "ignored, still there to restore");
         Is(Summary, "0 things to do", "and not counted");
@@ -336,12 +393,13 @@ static class Test
         giver.offers = null;
         Later(4f);
         Press("+ Ignored", "");
-        Is(Said.Contains("Apples for all: From a notice board. Bring 5 Mithril Ore (you have 0) within 3 days. [Restore]"), true, "unfolded");
+        Is(Said.Contains("Apples for all: Bring 5 Mithril Ore (you have 0) within 3 days.\nMine it, most is on floor 40. [Restore]"), true, "unfolded");
         Press("Apples", "Do");
         Is(Said.StartsWith("- New quests (1)\nApples"), true, "back");
         Object.scene.Add(board);
         Press("Apples", "Do");
         Is(log.HasQuest("ApplesQuest") + " " + GameSave.Instance.progress.Contains("AcceptedSunHavenTask0") + " " + board.shown, "True True 2", "accepted as at the board, which shows it");
+        Is(HandInAnywhere.Plugin.fresh, "ApplesQuest", "and Hand In Anywhere is told");
         Is(Said.StartsWith("Nothing"), true, "and gone from here");
         World(true);
         QuestManager.Instance.Add(quest);
@@ -496,6 +554,7 @@ static class Test
         Idling();
         GoingRound();
         Boards();
+        Hinting();
         OnSomeDays();
         Finishing();
         Breaking();

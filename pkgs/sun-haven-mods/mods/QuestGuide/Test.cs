@@ -474,6 +474,32 @@ static class Test
         Is(Tick().Contains("on the beach"), true, "shells");
     }
 
+    static string Hint(int item, int days = 0)
+    {
+        var hint = QuestGuide.Plugin.Hint(item, days);
+        return hint == null ? "nothing" : hint[0] + " " + hint[1];
+    }
+
+    static void Hinting()
+    {
+        World("Town10");
+        NPCManager.Instance.npcs["Herb Merchant"] = Npc("HerbStore", 87f, 77f);
+        NPCManager.Instance.npcs["Herb Merchant"].LocalizedActualNPCName = "Catherine";
+        Is(Hint(12073), "0 sold by Catherine", "a shop");
+        Is(Hint(11073, 20), "0 takes 12 days to grow, seeds sold by Catherine", "a crop");
+        Is(Hint(11073, 3), "2 takes 12 days to grow, too long for this", "not in time");
+        Player.Instance.Inventory.held[12073] = 1;
+        Is(Hint(11073), "0 takes 12 days to grow, and you have seeds", "seeds in the bag");
+        DayCycle.Instance.Season = Season.Fall;
+        Is(Hint(11073), "2 grows only in Spring", "out of season");
+        Is(Hint(1100), "0 mine it, most is on floor 1", "an ore");
+        Is(Hint(1103), "2 mined on floors 29 to 50, none open to you yet", "one too deep");
+        Is(Hint(2002), "0 chop down trees", "wood");
+        Is(Hint(1), "nothing", "unknown");
+        World("nowhere");
+        Is(Hint(12073), "2 comes from a place you can't walk to now", "a place out of reach isn't named");
+    }
+
     static void Screen()
     {
         World("Town10");
@@ -577,6 +603,7 @@ static class Test
         Rounds();
         Mining();
         Sources();
+        Hinting();
         Screen();
         ArrowPicture();
         Breaking();

@@ -50,6 +50,8 @@ namespace WhatToDo
         static Func<string[]> giftRound;
         static Func<bool> startGifts;
         static Func<Dictionary<int, int>> museum;
+        static Func<string, bool> staysOpen;
+        static Action<string> handInNew;
         static Action<string> handIn, toggleRepair, drop, showRecipe;
         static Func<string[]> earnings;
         static Action<string, int> makeIdea;
@@ -71,6 +73,9 @@ namespace WhatToDo
             looked = true;
             ready = Others.Find<Func<List<string>>>("HandInAnywhere.Plugin", "Ready");
             handIn = Others.Find<Action<string>>("HandInAnywhere.Plugin", "HandInQuest");
+            staysOpen = Others.Find<Func<string, bool>>("HandInAnywhere.Plugin", "StaysOpen");
+            handInNew = Others.Find<Action<string>>("HandInAnywhere.Plugin", "Accepted");
+            Hints.LookForOthers();
             jobs = Others.Find<Func<List<string[]>>>("FarmRounds.Plugin", "Jobs");
             leaving = Others.Find<Func<List<string>>>("FarmRounds.Plugin", "Leaving");
             today = Others.Find<Func<List<string[]>>>("GiftNotes.Plugin", "Today");
@@ -252,7 +257,7 @@ namespace WhatToDo
                     task.Act = () =>
                     {
                         // The reward window needs the screen.
-                        Page.Close();
+                        if (staysOpen == null || !staysOpen(name)) Page.Close();
                         handIn(name);
                     };
                 }
@@ -280,7 +285,7 @@ namespace WhatToDo
                     Offer(all, quest.name, new Task
                     {
                         Section = New, Title = quest.LocalizedQuestName, Item = Asks(quest), Do = "Accept",
-                        Detail = "From a notice board." + (wants == "" ? "" : " Bring " + wants) + (quest.daysToDo > 0 ? (wants == "" ? " Do it" : "") + " within " + quest.daysToDo + (quest.daysToDo == 1 ? " day" : " days") : "") + (wants == "" && quest.daysToDo <= 0 ? "" : "."),
+                        Detail = (wants == "" ? "From a notice board." : "Bring " + wants) + (quest.daysToDo > 0 ? (wants == "" ? " Do it" : "") + " within " + quest.daysToDo + (quest.daysToDo == 1 ? " day" : " days") : "") + (wants == "" && quest.daysToDo <= 0 ? "" : ".") + Hints.For(quest),
                         Act = () => Accept(quest, accepted),
                     });
                 }
@@ -308,6 +313,7 @@ namespace WhatToDo
             Player.Instance.QuestList.StartQuest(quest);
             SingletonBehaviour<GameSave>.Instance.SetProgressBoolCharacter(accepted, true);
             foreach (var board in UnityEngine.Object.FindObjectsOfType<BulletinBoard>()) board.Initialize();
+            if (handInNew != null) handInNew(quest.name);
         }
 
         static void People(List<Task> all)
@@ -491,12 +497,12 @@ namespace WhatToDo
             return needs.Where(n => Owned(n.Key) < n.Value).Select(n => (n.Value - Owned(n.Key)).ToString("N0", CultureInfo.InvariantCulture) + " " + ItemName(n.Key)).ToList();
         }
 
-        static int Owned(int id)
+        internal static int Owned(int id)
         {
             return id == 60000 ? GameSave.Coins : id == 60001 ? GameSave.Orbs : id == 60002 ? GameSave.Tickets : Player.Instance.Inventory.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value);
         }
 
-        static string ItemName(int id)
+        internal static string ItemName(int id)
         {
             ItemSellInfo item;
             return SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.TryGetValue(id, out item) ? LocalizeText.TranslateText(item.keyName, item.name) : id == 60000 ? "gold" : id == 60001 ? "orbs" : id == 60002 ? "tickets" : "something";

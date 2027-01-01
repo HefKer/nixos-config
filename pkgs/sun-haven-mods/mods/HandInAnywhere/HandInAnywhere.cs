@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Shared;
 using TMPro;
@@ -21,18 +23,126 @@ namespace HandInAnywhere
 
         const string HandIn = "handing in quests from the log";
 
+        const string AtOnce = "handing in what you accept";
+        // The quest log finishes a new quest's panel a frame later.
+        const float Settle = 0.1f;
+
         static Parts parts;
+        static ConfigEntry<bool> atOnce;
+        static FieldInfo popupQuest;
+        static List<string> accepted;
+        static float acceptedAt;
+        static Func<List<SerializedItemDataAmount>, bool> decides;
+        static bool looked;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
+            accepted = new List<string>();
+            looked = false;
+            atOnce = Config.Bind("Notice boards", "Hand in at once", true, "A quest you accept from a notice board, there or on the to-do page, is handed in right away if you have what it asks for, in your bag or your chests. Not when it asks for a tool or gear.");
             parts.Start(HandIn, () => new Harmony(Id).Patch(
                 Parts.Need(AccessTools.DeclaredMethod(typeof(QuestList), "UpdateQuestVisualsAndText")),
                 postfix: Parts.Patch(typeof(Plugin), "AfterLogUpdate")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(HandIn));
+            parts.Start(AtOnce, () =>
+            {
+                Farm.Read("chests.txt");
+                Recipes.Read("recipes.txt");
+                Stock.Forget();
+                popupQuest = Parts.Need(AccessTools.DeclaredField(typeof(TaskPopup), "quest"));
+                new Harmony(Id).Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(TaskPopup), "AcceptQuest")), postfix: Parts.Patch(typeof(Plugin), "AfterAccept"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(HandIn) + ", " + parts.State(AtOnce, atOnce.Value));
         }
 
-        void Update() { parts.Tell(); }
+        void Update()
+        {
+            parts.Tell();
+            if (accepted.Count == 0 || Time.unscaledTime < acceptedAt + Settle) return;
+            if (!Player.Instance || parts.Off(HandIn) || parts.Off(AtOnce))
+            {
+                accepted.Clear();
+                return;
+            }
+            try
+            {
+                // One before it is still being rewarded.
+                if (SingletonBehaviour<QuestRewards>.Instance.AcceptingRewards) return;
+                var quest = accepted[0];
+                accepted.RemoveAt(0);
+                Finish(quest);
+            }
+            catch (Exception e) { parts.TurnOff(AtOnce, e); }
+        }
+
+        static void AfterAccept(TaskPopup __instance)
+        {
+            if (parts.Off(AtOnce)) return;
+            try { Accepted(((QuestAsset)popupQuest.GetValue(__instance)).name); }
+            catch (Exception e) { parts.TurnOff(AtOnce, e); }
+        }
+
+        // For What To Do, which accepts them too.
+        public static void Accepted(string quest)
+        {
+            if (!atOnce.Value || parts.Off(AtOnce)) return;
+            accepted.Add(quest);
+            acceptedAt = Time.unscaledTime;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Finish(string name)
+        {
+            var log = Player.Instance.QuestList;
+            if (!log.HasQuest(name)) return;
+            var quest = log.GetQuest(name);
+            var asset = quest.questAsset;
+            var needs = asset.itemRequirements.SelectMany(r => r.items2).GroupBy(i => i.id).ToDictionary(g => g.Key, g => g.Sum(i => i.amount));
+            if (needs.Count == 0 || !ByTalking(asset)) return;
+            var lacks = needs.ToDictionary(n => n.Key, n => n.Value - Player.Instance.Inventory.GetAmount(n.Key)).Where(l => l.Value > 0).ToList();
+            if (lacks.Any(l => Stock.InChests(l.Key).Sum(c => c.Value) < l.Value)) return;
+            if (needs.Keys.Any(i => Recipes.Tools.ContainsKey(i) || Recipes.Gear.ContainsKey(i)))
+            {
+                Say(asset, "takes a tool or gear of yours, so handing it in is up to you");
+                return;
+            }
+            foreach (var lack in lacks)
+            {
+                if (Slots.Room(Supply.Bag, lack.Key, 0, Supply.BagEnd) < lack.Value)
+                {
+                    Say(asset, "your bag has no room for what it asks for");
+                    return;
+                }
+                Supply.Land(Supply.FromChests(null, lack.Key, lack.Value));
+            }
+            if (!quest.CheckForCompletion(null)) return;
+            if (!Quiet(asset))
+            {
+                Say(asset, "ready to hand in, with a reward to choose");
+                return;
+            }
+            Complete(name);
+            Say(asset, "handed in");
+        }
+
+        static void Say(QuestAsset quest, string what) { SingletonBehaviour<NotificationStack>.Instance.SendNotification(quest.LocalizedQuestName + ": " + what); }
+
+        // Whether its reward comes without a window.
+        static bool Quiet(QuestAsset quest)
+        {
+            if (!looked) decides = Others.Find<Func<List<SerializedItemDataAmount>, bool>>("RewardPicker.Plugin", "Decides");
+            looked = true;
+            return quest.choiceRewards2.Count == 0 ? quest.guaranteeRewards2.Count == 0 : decides != null && decides(quest.choiceRewards2);
+        }
+
+        // For What To Do: whether handing it in leaves the screen as it is.
+        public static bool StaysOpen(string quest)
+        {
+            if (parts.Off(HandIn) || !Player.Instance.QuestList.HasQuest(quest)) return false;
+            try { return Quiet(Player.Instance.QuestList.GetQuest(quest).questAsset); }
+            catch (Exception e) { parts.TurnOff(HandIn, e); }
+            return false;
+        }
 
         // The game refreshes its quest log here twice a second or so, after working out which quests are complete.
         static void AfterLogUpdate(QuestList __instance)
@@ -118,7 +228,7 @@ namespace HandInAnywhere
             var npc = Npc(quest.questAsset);
             if (!npc) return;
             // The reward window opens behind the menu.
-            if (UIHandler.InventoryOpen) UIHandler.Instance.CloseInventory();
+            if (UIHandler.InventoryOpen && !Quiet(quest.questAsset)) UIHandler.Instance.CloseInventory();
             npc.QuestReadyToTurnIn(name);
             npc.CompleteQuest();
         }
