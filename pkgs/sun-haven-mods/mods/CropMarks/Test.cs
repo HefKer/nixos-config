@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using Wish;
 using static Testing;
@@ -177,6 +179,54 @@ static class Test
         Is(Under(ore), "plain", "broken");
     }
 
+    static string Counted
+    {
+        get
+        {
+            var row = UIHandler.Instance.Bar.Find("OreCount");
+            if (!row || !row.gameObject.activeSelf) return "nothing";
+            return string.Join(" ", row.GetComponentsInChildren<TextMeshProUGUI>(true).Where(t => t.gameObject).Select(t => t.text + (t.color.a < 1f ? " faint" : "")).ToArray());
+        }
+    }
+
+    static void Counting()
+    {
+        Field();
+        new GameObject("Amount", typeof(RectTransform), typeof(TextMeshProUGUI)).transform.SetParent(UIHandler.Instance.Bar, false);
+        var pick = new Pickaxe();
+        ItemData copper = new ItemData { id = 1100, name = "Copper Ore" }, iron = new ItemData { id = 1101, name = "Iron Ore" };
+        var rocks = new[] { iron, copper, copper, new ItemData { id = 2001, name = "Stone" } }.Select((drop, i) =>
+        {
+            var rock = Stand(new Rock(), 14 + i);
+            rock.Holds(drop);
+            return rock;
+        }).ToList();
+        rocks[0].Needs(3f);
+        With(pick);
+        Is(Counted, "2 1 faint", "each kind, faint when the pickaxe is too weak; no stone");
+        rocks[1].Dying = true;
+        With(pick, 1f);
+        Is(Counted, "1 1 faint", "one less");
+        With(can);
+        Is(Counted, "nothing", "another tool");
+        rocks[0].Dying = rocks[2].Dying = true;
+        With(pick, 1f);
+        Is(Counted, "nothing", "no ores out in the open");
+        MineGenerator2.Instance = new MineGenerator2();
+        With(pick, 1f);
+        Is(Counted, "No ore left", "a cleared floor");
+        MineGenerator2.Instance = null;
+        Field("[Rocks]\nCount ores = false\n");
+        Stand(new Rock(), 14).Holds(copper);
+        With(pick);
+        Is(Counted, "nothing", "turned off");
+        Field();
+        Stand(new Rock(), 14).Holds(copper);
+        With(pick);
+        Call(plugin, "Update");
+        Is(string.Join("|", NotificationStack.Instance.shown.ToArray()), "Crop Marks: counting ores is off, the game changed", "no toolbar text to copy");
+    }
+
     static T Stand<T>(T thing, int x) where T : Decoration
     {
         thing.center = new Vector3(x + 0.5f, 20.7f, 1f);
@@ -212,6 +262,7 @@ static class Test
 
     static int Main()
     {
+        Counting();
         Watering();
         Harvesting();
         Chopping();

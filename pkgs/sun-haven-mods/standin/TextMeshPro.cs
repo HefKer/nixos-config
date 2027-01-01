@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace TMPro
 {
     public class TMP_FontAsset : Object { }
-    public enum TextAlignmentOptions { Center = 514, MidlineLeft = 4097 }
+    public enum TextAlignmentOptions { Left = 513, Center = 514, MidlineLeft = 4097 }
     public enum TextOverflowModes { Overflow = 0, Ellipsis = 1 }
 
     public class TMP_Text : MaskableGraphic

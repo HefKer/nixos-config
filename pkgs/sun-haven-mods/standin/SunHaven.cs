@@ -418,20 +418,27 @@ namespace Wish
     }
     public class EnemyAI : AI { public string enemyName; }
     public enum ForageCollectType { Pickup, Breakable, Chest }
+    public class ForageableSaveData { public virtual bool active { get; set; } }
     public class Forageable : Decoration
     {
+        protected ForageableSaveData data = new ForageableSaveData();
+        public int broken;
         public ForageCollectType collectionType;
         public void Interact(int interactType)
         {
-            active = false;
+            data.active = false;
             Player.Instance.Pickup(itemData.id, 1, true);
         }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        public void Break() { Pickup.Spawn(Center, itemData.id, 2); }
+        public void Break()
+        {
+            broken++;
+            data.active = false;
+            Pickup.Spawn(Center, itemData.id, 2);
+        }
         protected ItemData itemData;
-        public InteractionInfo InteractionPoint { get { return new InteractionInfo { canInteract = active }; } }
-        bool active;
-        public Forageable Of(int id, bool there) { itemData = new ItemData { id = id }; active = there; return this; }
+        public InteractionInfo InteractionPoint { get { return new InteractionInfo { canInteract = data.active }; } }
+        public Forageable Of(int id, bool there) { itemData = new ItemData { id = id }; data.active = there; return this; }
     }
 
     public class SerializedItemData { public int id; }
@@ -555,6 +562,7 @@ namespace Wish
         public int id;
         public int hearts;
         public bool isGem;
+        public Sprite icon;
         public UseItem useItem;
         public virtual Item GetItem() { return new NormalItem(id); }
         public virtual Item GenerateItem() { return new NormalItem(id); }
@@ -1899,6 +1907,8 @@ namespace Wish
         public static bool InventoryOpen { get; set; }
         public bool IsUIHidden { get; set; }
         public GameObject _inventoryUI = new GameObject("Inventory");
+        private RectTransform _actionBar = new GameObject("ActionBar", typeof(RectTransform)).GetComponent<RectTransform>();
+        public RectTransform Bar { get { return _actionBar; } }
         public void CloseInventory() { InventoryOpen = false; }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public void OpenInventory(int majorPanel = 0, bool playAudio = true, bool forStableMode = false) { InventoryOpen = true; }

@@ -977,7 +977,8 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows what the tool in your hand is for.**
   With the watering can, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold,
   with an axe, grown trees, and with a pickaxe, rocks that hold ore, gems, coal or
-  mana shards. The outline shows through trees and houses standing in front:
+  mana shards, with a count above the toolbar of what is left of each. The outline shows through trees
+  and houses standing in front:
   [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
 
 - <a id="sun-haven-animal-care"></a>**A Sun Haven mod that cares for all your animals at once.** Pet or
@@ -1016,8 +1017,8 @@ together](#how-it-fits-together) for what that means when you copy one.
   [`pkgs/sun-haven-mods/mods/SkillPlan/`](pkgs/sun-haven-mods/mods/SkillPlan/)
 
 - <a id="sun-haven-smart-crushing-blow"></a>**A Sun Haven mod that aims the Crushing Blow skill.** Its
-  splash damage hits a few rocks anywhere on the floor instead of those close by: ores first, then the
-  stones farthest from you, cracked ones before whole ones. Chance and damage stay the game's:
+  splash damage hits a few rocks anywhere on the floor instead of those close by: ores first, then
+  pots and crates, then the stones farthest from you, cracked ones before whole ones. Chance and damage stay the game's:
   [`pkgs/sun-haven-mods/mods/SmartCrushingBlow/`](pkgs/sun-haven-mods/mods/SmartCrushingBlow/)
 
 - <a id="sun-haven-straight-to-bag"></a>**A Sun Haven mod that puts what you mine and chop straight in

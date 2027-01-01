@@ -17,9 +17,11 @@ namespace UnityEngine.UI
         public Type type { get; set; }
         public float pixelsPerUnit { get { return 1f; } }
         public float pixelsPerUnitMultiplier { get; set; }
+        public bool preserveAspect { get; set; }
     }
     public class Selectable : MonoBehaviour { public Graphic targetGraphic { get; set; } public bool interactable { get; set; } = true; }
 
+    public class LayoutElement : MonoBehaviour { public virtual bool ignoreLayout { get; set; } }
     public class ScrollRect : MonoBehaviour { public float verticalNormalizedPosition { get; set; } }
 
     public class Toggle : Selectable

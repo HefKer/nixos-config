@@ -24,6 +24,7 @@ namespace CropMarks
         const string Ripe = "marking ripe crops";
         const string Trees = "marking grown trees";
         const string Ores = "marking ores";
+        const string Counting = "counting ores";
         const float LookEvery = 0.5f;
         const int Coal = 1106, ManaShard = 18015;
         // The game's ground is tilted: a step north is this much longer than one east.
@@ -34,12 +35,14 @@ namespace CropMarks
         const int Tile = 6;
 
         static Parts parts;
-        static ConfigEntry<bool> showDry, showRipe, showTrees, showOres;
+        static ConfigEntry<bool> showDry, showRipe, showTrees, showOres, countOres;
         static Func<Tree, bool> grown;
-        static FieldInfo drops;
+        static FieldInfo drops, needs, strength, toolbar;
+        static OreCount row;
         static Dictionary<Decoration, SpriteRenderer> marks;
         static string showing;
-        static float nextLook;
+        static float nextLook, nextCount;
+        static bool counting;
 
         void Awake()
         {
@@ -47,19 +50,31 @@ namespace CropMarks
             marks = new Dictionary<Decoration, SpriteRenderer>();
             showing = null;
             nextLook = 0f;
+            row = new OreCount();
+            nextCount = 0f;
+            counting = false;
             showDry = Config.Bind("Crops", "Mark dry ones", true, "With the watering can in hand, crops that still need water stand on blue.");
             showRipe = Config.Bind("Crops", "Mark ripe ones", true, "With a scythe in hand, crops ready to harvest stand on gold.");
             showTrees = Config.Bind("Trees", "Mark grown ones", true, "With an axe in hand, trees that are fully grown stand on gold.");
             showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems, coal or mana shards stand on gold.");
+            countOres = Config.Bind("Rocks", "Count ores", true, "With a pickaxe in hand, how many of each ore, gem, coal and mana shard are left here, above the toolbar. Faint ones need a better pickaxe.");
             parts.Start(Ripe, Field.Start);
             parts.Start(Trees, () => grown = (Func<Tree, bool>)Delegate.CreateDelegate(typeof(Func<Tree, bool>), Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(Tree), "FullyGrown"))));
             parts.Start(Ores, () => drops = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData")));
-            Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value) + ", " + parts.State(Trees, showTrees.Value) + ", " + parts.State(Ores, showOres.Value));
+            parts.Start(Counting, () =>
+            {
+                drops = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData"));
+                needs = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_requiredPower"));
+                strength = Parts.Need(AccessTools.DeclaredField(typeof(Pickaxe), "_breakingPower"));
+                toolbar = Parts.Need(AccessTools.DeclaredField(typeof(UIHandler), "_actionBar"));
+            });
+            Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value) + ", " + parts.State(Trees, showTrees.Value) + ", " + parts.State(Ores, showOres.Value) + ", " + parts.State(Counting, countOres.Value));
         }
 
         void Update()
         {
             parts.Tell();
+            if (Time.unscaledTime >= nextCount || Mining() != counting) Count();
             var part = Player.Instance ? Wanted() : null;
             if (part != showing)
             {
@@ -74,6 +89,46 @@ namespace CropMarks
                 parts.TurnOff(part, e);
                 Hide();
             }
+        }
+
+        static bool Mining()
+        {
+            return Player.Instance && Player.Instance.UseItem is Pickaxe && !Cutscene.Active && countOres.Value && !parts.Off(Counting);
+        }
+
+        static void Count()
+        {
+            nextCount = Time.unscaledTime + LookEvery;
+            counting = Mining();
+            try { Tally(); }
+            catch (Exception e)
+            {
+                parts.TurnOff(Counting, e);
+                row.Hide();
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Tally()
+        {
+            if (!counting)
+            {
+                row.Hide();
+                return;
+            }
+            var power = (int)strength.GetValue(Player.Instance.UseItem);
+            var kinds = new Dictionary<ItemData, KeyValuePair<int, bool>>();
+            foreach (var rock in UnityEngine.Object.FindObjectsOfType<Rock>())
+            {
+                var drop = (ItemData)drops.GetValue(rock);
+                if (rock.Dying || !Precious(drop)) continue;
+                KeyValuePair<int, bool> so;
+                kinds.TryGetValue(drop, out so);
+                kinds[drop] = new KeyValuePair<int, bool>(so.Key + 1, so.Value || (float)needs.GetValue(rock) <= power);
+            }
+            // Only a mine is worth saying it's empty.
+            if (kinds.Count == 0 && !MineGenerator2.Instance) row.Hide();
+            else row.Show((RectTransform)toolbar.GetValue(UIHandler.Instance), kinds);
         }
 
         static void Hide()

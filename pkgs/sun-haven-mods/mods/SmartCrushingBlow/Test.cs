@@ -32,6 +32,13 @@ static class Test
     }
     static Rock Put(float x, int holds = Stone) { return Put<Rock>(x, holds); }
 
+    static Forageable Pot(float x, ForageCollectType type, bool there = true)
+    {
+        var pot = new Forageable { center = new Vector3(x, 0f, 0f), collectionType = type }.Of(Ore, there);
+        Object.scene.Add(pot);
+        return pot;
+    }
+
     static string Damaged(params Rock[] rocks) { return string.Join("", rocks.Select(r => r.Health < 4f ? "x" : "-").ToArray()); }
 
     static void Aiming()
@@ -53,6 +60,19 @@ static class Test
         far = Put(20f);
         new Pickaxe().Swing(hit);
         Is(near.Health + " " + far.Health, "2.5 4", "a cracked one is finished first");
+
+        Mine("[Crushing Blow]\nRocks = 2\n");
+        hit = Put(1f);
+        hit.Has(99f);
+        far = Put(20f);
+        ore = Put(3f, Ore);
+        var pot = Pot(4f, ForageCollectType.Breakable);
+        var berry = Pot(5f, ForageCollectType.Pickup);
+        var gone = Pot(6f, ForageCollectType.Breakable, false);
+        new Pickaxe().Swing(hit);
+        Is(Damaged(far, ore) + pot.broken + berry.broken + gone.broken, "-x100", "pots after ores, before stones; not what is picked, nor what is gone");
+        new Pickaxe().Swing(hit);
+        Is(Damaged(far) + pot.broken, "x1", "and only once");
 
         Mine();
         hit = Put(1f);
@@ -90,7 +110,7 @@ static class Test
     {
         Mine();
         new SkillNode("Mining8a", "Crushing Blow", ProfessionType.Mining, 1, 3, "35% splash damage to nearby nodes").OnPointerDown(null);
-        Is(Tooltip.Instance.description, "35% splash damage to 6 others: ores first, then the farthest stones", "the skill says so");
+        Is(Tooltip.Instance.description, "35% splash damage to 6 others: ores first, then pots and crates, then the farthest stones", "the skill says so");
         new SkillNode("Mining1a", "Other", ProfessionType.Mining, 1, 3, "nearby nodes").OnPointerDown(null);
         Is(Tooltip.Instance.description, "nearby nodes", "only that one");
     }

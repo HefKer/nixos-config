@@ -474,7 +474,7 @@
       ];
       to = "BepInEx/plugins";
     };
-    # Crushing Blow's splash damage goes to ores anywhere, then to the farthest stones.
+    # Crushing Blow's splash damage goes to ores anywhere, then to pots, then to the farthest stones.
     smart-crushing-blow = {
       own = "SmartCrushingBlow";
       side = "client";

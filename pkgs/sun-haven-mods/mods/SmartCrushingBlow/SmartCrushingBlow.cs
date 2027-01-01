@@ -29,13 +29,13 @@ namespace SmartCrushingBlow
         static Parts parts;
         static ConfigEntry<bool> on;
         static ConfigEntry<int> rocks;
-        static FieldInfo needs, strength, health, full, holds;
+        static FieldInfo needs, strength, health, full, holds, there;
 
         void Awake()
         {
             parts = new Parts(Name, Logger);
-            on = Config.Bind("Crushing Blow", "Choose the rocks", true, "The skill's splash damage goes to rocks anywhere around: ores first, then the stones farthest from you. Off: to everything close to the rock you hit, as in the game.");
-            rocks = Config.Bind("Crushing Blow", "Rocks", 6, new ConfigDescription("How many rocks one splash damages.", new AcceptableValueRange<int>(1, 20)));
+            on = Config.Bind("Crushing Blow", "Choose the rocks", true, "The skill's splash damage goes anywhere around: ores first, then pots and crates, then the stones farthest from you. Off: to everything close to the rock you hit, as in the game.");
+            rocks = Config.Bind("Crushing Blow", "Rocks", 6, new ConfigDescription("How many rocks, pots and crates one splash hits.", new AcceptableValueRange<int>(1, 20)));
             var harmony = new Harmony(Id);
             parts.Start(Aiming, () =>
             {
@@ -43,6 +43,7 @@ namespace SmartCrushingBlow
                 health = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_currentHealth"));
                 full = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_health"));
                 holds = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData"));
+                there = Parts.Need(AccessTools.DeclaredField(typeof(Forageable), "data"));
                 strength = Parts.Need(AccessTools.DeclaredField(typeof(Pickaxe), "_breakingPower"));
                 harmony.Patch(Parts.Need(AccessTools.DeclaredMethod(typeof(Pickaxe), "Action")), transpiler: Parts.Patch(typeof(Plugin), "Aim"));
             });
@@ -87,11 +88,29 @@ namespace SmartCrushingBlow
             var power = (int)strength.GetValue(pickaxe);
             var player = Player.Instance.transform.position;
             // Rocks of quests and bosses do more than break.
-            return UnityEngine.Object.FindObjectsOfType<Rock>()
-                .Where(r => r.GetType() == typeof(Rock) && !r.Dying && (float)needs.GetValue(r) <= power && Far(r, hit) > 0.01f)
-                .OrderBy(Plain).ThenBy(r => (float)health.GetValue(r) < (float)full.GetValue(r) ? 0 : 1).ThenByDescending(r => Far(r, player))
+            var stand = UnityEngine.Object.FindObjectsOfType<Rock>()
+                .Where(r => r.GetType() == typeof(Rock) && !r.Dying && (float)needs.GetValue(r) <= power && Far(r, hit) > 0.01f);
+            var chosen = stand.Cast<Decoration>().Concat(UnityEngine.Object.FindObjectsOfType<Forageable>().Where(Breaks).Cast<Decoration>())
+                .OrderBy(Turn).ThenBy(d => Cracked(d as Rock) ? 0 : 1).ThenByDescending(d => Far(d, player))
                 .Take(rocks.Value).ToList();
+            // The game's own splash is for rocks alone; any hit breaks these.
+            foreach (var pot in chosen.OfType<Forageable>()) pot.Break();
+            return chosen.OfType<Rock>().ToList();
         }
+
+        static bool Breaks(Forageable thing)
+        {
+            var data = (ForageableSaveData)there.GetValue(thing);
+            return thing.GetType() == typeof(Forageable) && thing.collectionType == ForageCollectType.Breakable && data != null && data.active;
+        }
+
+        static int Turn(Decoration thing)
+        {
+            var rock = thing as Rock;
+            return !rock ? 1 : Plain(rock) ? 2 : 0;
+        }
+
+        static bool Cracked(Rock rock) { return rock && (float)health.GetValue(rock) < (float)full.GetValue(rock); }
 
         static bool Plain(Rock rock)
         {
@@ -99,9 +118,9 @@ namespace SmartCrushingBlow
             return !item || plain.Contains(item.id);
         }
 
-        static float Far(Rock rock, Vector2 from)
+        static float Far(Decoration thing, Vector2 from)
         {
-            float x = rock.Center.x - from.x, y = (rock.Center.y - from.y) / Tilt;
+            float x = thing.Center.x - from.x, y = (thing.Center.y - from.y) / Tilt;
             return x * x + y * y;
         }
 
@@ -115,7 +134,7 @@ namespace SmartCrushingBlow
         [MethodImpl(MethodImplOptions.NoInlining)]
         static string Describe(SkillNode node, string text)
         {
-            return node.nodeName == Skill ? text.Replace(Nearby, rocks.Value + " others: ores first, then the farthest stones") : text;
+            return node.nodeName == Skill ? text.Replace(Nearby, rocks.Value + " others: ores first, then pots and crates, then the farthest stones") : text;
         }
     }
 }
