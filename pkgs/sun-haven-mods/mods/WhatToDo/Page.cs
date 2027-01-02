@@ -60,6 +60,9 @@ namespace WhatToDo
         internal static void Close() { if (sheet != null) sheet.Close(); }
         internal static void Drop() { if (sheet != null) sheet.Drop(); }
 
+        // From the first switch to the last, which the panel ends below.
+        const float SwitchesHigh = 210f;
+
         static void Build(CraftingTable table)
         {
             // Nothing to search for here.
@@ -71,7 +74,7 @@ namespace WhatToDo
             for (var i = 0; i < Tasks.Sections.Length; i++)
             {
                 var section = Tasks.Sections[i];
-                sheet.Switch(section, 100f - 15f * i, on =>
+                sheet.Switch(section, 100f - SwitchesHigh * i / (Tasks.Sections.Length - 1), on =>
                 {
                     Plugin.Sections[section].Value = on;
                     Fill();
@@ -150,7 +153,7 @@ namespace WhatToDo
             }
         }
 
-        static bool ToDo(Task task) { return task.Section != Tasks.Ignored && task.Section != Tasks.Money; }
+        static bool ToDo(Task task) { return task.Section != Tasks.Ignored && task.Section != Tasks.Money && Plugin.Sections[task.Section].Value; }
 
         static bool Added(Task task) { return task.Id != null && chosen.Contains(task.Id); }
 

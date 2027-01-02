@@ -67,6 +67,7 @@ namespace Wish
             value = objects.TryGetValue(position, out found) ? found as T : null;
             return value != null;
         }
+        public bool HasObjectSubTile(Vector3Int position) { return objects.ContainsKey(position) || placed.Any(p => p.Position.Equals(position)); }
         // What was put down, and ground where nothing fits.
         public List<Decoration> placed = new List<Decoration>();
         public HashSet<Vector3Int> blocked = new HashSet<Vector3Int>();
@@ -834,7 +835,7 @@ namespace Wish
         public virtual void Deselect() { if (_currentHoveredIcon == this) _currentHoveredIcon = null; }
     }
 
-    public static class Settings { public static float DaySpeedMultiplier { get; set; } = 1f; }
+    public static class Settings { public static float DaySpeedMultiplier { get; set; } = 1f; public static bool DisableSeasonalPests { get; set; } public static bool DisableSeasonalCropEffects { get; set; } }
     public static class Utilities
     {
         public static bool Chance(float chance) { return chance >= 1f; }
@@ -1072,8 +1073,9 @@ namespace Wish
         public static FarmType farmType;
         public HashSet<Vector2Int> dry = new HashSet<Vector2Int>();
         public bool IsWaterable(Vector2Int position) { return dry.Contains(position); }
-        public Dictionary<Vector2Int, FarmingTileInfo> soil = new Dictionary<Vector2Int, FarmingTileInfo>();
+        public Dictionary<Vector2Int, FarmingTileInfo> farmingData = new Dictionary<Vector2Int, FarmingTileInfo>();
         FarmingTileInfo At(Vector2Int position) { FarmingTileInfo info; return soil.TryGetValue(position, out info) ? info : FarmingTileInfo.Blank; }
+        public Dictionary<Vector2Int, FarmingTileInfo> soil { get { return farmingData; } }
         public bool IsWatered(Vector2Int position) { return At(position) == FarmingTileInfo.Watered; }
         public bool IsHoedOrWatered(Vector2Int position) { return At(position) >= FarmingTileInfo.Hoed; }
         public void Farm(Vector2Int position) { soil[position] = FarmingTileInfo.Farmable; }
@@ -1967,6 +1969,26 @@ namespace Wish
         }
     }
 
+    public class GeraldMinesCutscene : Cutscene
+    {
+        private bool[] hasKeyType = new bool[3];
+        public string Ask(int item, int keyType) { return CheckHasKey(1, "A ticket", item, keyType); }
+        public void Give(int keyType) { DetermineMineSize(keyType); }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private string CheckHasKey(int cost, string optionText, int item, int keyType)
+        {
+            hasKeyType[keyType] = Player.Instance.Inventory.HasEnough(item, cost);
+            if (!hasKeyType[keyType]) optionText = "<color=\"red\">" + optionText;
+            return optionText;
+        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private string DetermineMineSize(int keyType)
+        {
+            Player.Instance.Inventory.RemoveItem(18019 - keyType, 1);
+            return "Small";
+        }
+    }
+
     public class EncylopediaData { }
 
     public class Profession
@@ -2340,7 +2362,9 @@ namespace Wish
         private string _npcName;
         private bool _romanceable = true;
         private NPCGiftTable giftTable;
-        public bool gaveGiftForDay, rejects;
+        public bool gaveGiftForDay, rejects, dating, married;
+        public bool IsDatingPlayer() { return dating; }
+        public bool IsMarriedToPlayer() { return married; }
         public string OriginalName { get { return _npcName; } }
         public string offers;
         protected string currentQuest { [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] get { return offers; } }
@@ -2378,6 +2402,7 @@ namespace Wish
 
     public class AnimalPositionData
     {
+        public virtual ushort id { get; set; }
         public virtual byte hunger { get; set; } = 2;
         public bool Hungry { get { return hunger < 2; } }
         public virtual bool droppedItem { get; set; }
@@ -2397,6 +2422,7 @@ namespace Wish
     {
         public const int Food = 13201, Tag = 13202;
         public AnimalItem animalItem = new AnimalItem();
+        public int animalCapacity = 2;
         public int product, fed, petted, shown;
         public bool breaks;
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

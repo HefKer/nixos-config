@@ -47,6 +47,10 @@ namespace FarmRounds
         internal static bool foraging;
         public static string[] ForageRound() { return forage; }
         public static bool StartForage() { return foraging = true; }
+        internal static List<string[]> sorts = new List<string[]>();
+        internal static string sort;
+        public static List<string[]> ForageSorts() { return sorts; }
+        public static bool StartForageOf(string key, string name) { sort = key + " " + name; return true; }
         internal static List<string[]> farms = new List<string[]>();
         internal static string started;
         internal static bool can = true;
@@ -55,6 +59,7 @@ namespace FarmRounds
     }
 }
 
+namespace Replant { static class Plugin { internal static string[] free; internal static bool planted; public static string[] FreeBeds() { return free; } public static void PlantFree() { planted = true; free = null; } } }
 namespace GiftNotes { static class Plugin { internal static List<string[]> today = new List<string[]>(); public static List<string[]> Today() { return today; } internal static string[] round; internal static bool started; public static string[] GiftRound() { return round; } public static bool StartRound() { return started = true; } } }
 namespace ChestTerminal { static class Plugin { internal static int spare; public static int Spare(int id) { return spare; } internal static List<string> better = new List<string>(); public static List<string> Upgrades() { return better; } internal static string[] earned; public static string[] Earnings() { return earned; } } }
 namespace ItemMarks { static class Plugin { internal static Dictionary<int, int> wants; public static Dictionary<int, int> MuseumWants() { return wants; } } }
@@ -132,6 +137,8 @@ static class Test
         Application.persistentDataPath = data;
         Object.scene.Clear();
         plugin = Launch<WhatToDo.Plugin>(WhatToDo.Plugin.Id);
+        // It always has something to say, and has a test of its own.
+        plugin.Config.Bind("Sections", "Farm upgrades", true).Value = false;
         Time.unscaledTime += 100f;
         log = new QuestList();
         Player.Instance = new Player { QuestList = log };
@@ -232,14 +239,14 @@ static class Test
         ate[Apple] = 8;
         ChestTerminal.Plugin.spare = 3;
         Open();
-        Is(Said, "- Collections (1)\nEat more of 1 dish: Up to 5 of each make you stronger for good: 2 Tomato Soup. [Add]", "the bites that still count, while the skills aren't learned");
+        Is(Said, "- Food for good (1)\nEat more of 1 dish: Up to 5 of each make you stronger for good: 2 Tomato Soup. [Add]", "the bites that still count, while the skills aren't learned");
         UIHandler.Instance.CloseExternalUI();
         ate[Soup] = 5;
         GameSave.Exploration.nodes["Exploration6c"] = 1;
         GameSave.Farming.nodes["Farming3b"] = 1;
         GameSave.Instance.characterCounts["Exploration6c"] = 38;
         Open();
-        Is(Said, "- Collections (2)\nEat 2 fruit: Any fruit adds 0.25 mana for good, 2 more times. To spare: Apple. [Add]\nEat 3 meals: Any meal adds 0.5 mana for good, 20 more times. To spare: Tomato Soup. [Add]", "and what skills make of any fruit or meal");
+        Is(Said, "- Food for good (2)\nEat 2 fruit: Any fruit adds 0.25 mana for good, 2 more times. To spare: Apple. [Add]\nEat 3 meals: Any meal adds 0.5 mana for good, 20 more times. To spare: Tomato Soup. [Add]", "and what skills make of any fruit or meal");
         UIHandler.Instance.CloseExternalUI();
         GameSave.Instance.characterCounts["Exploration6c"] = 40;
         ChestTerminal.Plugin.spare = 0;
@@ -293,6 +300,8 @@ static class Test
             "- Hand in (2)",
             "Apples: All done. Hand it in from here and take the reward. [Hand in] [Guide me]",
             "Story: All done. Talk to Kitty. [Guide me]",
+            "- Food for good (1)",
+            "Eat 1 new dish: The first bite of each makes you stronger for good: Tomato Soup. [Add]",
             "- New quests (1)",
             "Talk to Lynn: Has a new quest for you. You get it by talking to them. [Add] [Guide me] [Ignore]",
             "- Farms (3)",
@@ -306,9 +315,8 @@ static class Test
             "Repair: Sale Stand: In Market. Still needs 5 Mithril Bar, 50 gold. [Add] [Guide me]",
             "- Better gear (1)",
             "Craft Mithril Pickaxe: Better than what you have. Made at: Anvil. Still needs 7 Mithril Bar. [Add] [Craft]",
-            "- Collections (3)",
+            "- Collections (2)",
             "Give 1 item to the museum: It still wants your Mithril Bar. [Add]",
-            "Eat 1 new dish: The first bite of each makes you stronger for good: Tomato Soup. [Add]",
             "Catch Trout: Still needed, and gone when this season ends. [Add]",
         }), "everything, the pressing first");
 
@@ -516,6 +524,55 @@ static class Test
         Is(CraftingBook.Plugin.opened, "all of it", "or all with one click");
     }
 
+    static string Grows { get { Later(5f); return Said; } }
+
+    static void Growing()
+    {
+        World();
+        Settings.DisableSeasonalPests = Settings.DisableSeasonalCropEffects = true;
+        foreach (var item in new Dictionary<int, string> { { 11111, "Tier 2 House Permit" }, { 2003, "Plank" }, { 2001, "Stone" }, { 10103, "Barn" }, { 13051, "Chicken" }, { 13050, "Cow" }, { 18020, "Spring Token" }, { 18021, "Summer Token" }, { 279, "Bumblebee Whistle" }, { 20026, "Box Piece" }, { 11000, "Wheat" }, { 10735, "Spring Totem" }, { 10678, "Spring Scarecrow" }, { 1205, "Sun Bar" }, { 10696, "Royal Totem" }, { 3007, "Egg" } }) ItemInfoDatabase.Instance.allItemSellInfos[item.Key] = new ItemSellInfo { name = item.Value };
+        plugin.Config.Bind("Sections", "Farm upgrades", true).Value = true;
+        var held = Player.Instance.Inventory.held;
+        held[2003] = 120;
+        Open();
+        Is(Said.Contains("Make your house bigger: The second of three sizes. The permit is 10,000 gold from Emmett. Still needs 250 Stone."), true, "the house: " + Said);
+        Is(Said.Contains("Build a barn: Room for 8 more animals. The permit is 2,000 gold from Emmett."), true, "a barn");
+        Is(Said.Contains("Build a chicken coop: Room for 4 more animals."), true, "a coop");
+        Is(Said.Contains("Buy farm animals: Room for 6, big ones take two. New: Chicken 1,200 gold, Cow 2,500 gold."), true, "animals");
+        Is(Said.Contains("Get a mount: You have none yet. Or 800 Spring Tokens from Blossom, you have 0. Still needs 100 Box Piece."), true, "a mount");
+        Is(Said.Contains("Nel'Vari") || Said.Contains("Withergate") || Said.Contains("Totem"), false, "nothing of places the player hasn't settled, nor totems without crops");
+        held[10103] = 1;
+        held[18020] = 900;
+        GameSave.Instance.world.Add("Tier2House");
+        GameSave.Instance.world.Add("Tier3House");
+        GameSave.Instance.counts["CoopsPlaced"] = 1;
+        NPCManager.Instance.animals[new AnimalPositionData { id = 13050 }] = new Animal();
+        Is(Grows.Contains("Build a barn: You have the Barn, use it on your farm."), true, "made already: " + Said);
+        Is(Said.Contains("house") || Said.Contains("coop"), false, "what is done");
+        Is(Said.Contains("New: Chicken 1,200 gold."), true, "not the kinds there are");
+        Is(Said.Contains("Bumblebee Whistle: 800 of your 900 Spring Tokens, from Blossom."), true, "a mount at Blossom's");
+        held[279] = 1;
+        held.Remove(10103);
+        GameSave.Instance.counts["Barn0"] = 1;
+        Is(Grows.Contains("Get a mount"), false, "one is enough");
+        Is(Said.Contains("Make your barn bigger"), true, "the barn's next size");
+        // Crops for totems to stand among.
+        SceneSettingsManager.Instance.sceneDictionary[1] = new SceneSettings { sceneName = "2playerfarm" };
+        var area = GameSave.Instance.CurrentWorld.Decorations[1] = new Dictionary<DecorationKey, DecorationPositionData>();
+        for (var x = 1; x <= 20; x++) area[new DecorationKey { X = (ushort)x }] = new DecorationPositionData { id = 12000 };
+        Is(Grows.Contains("Put up a Spring Totem: A better chance of an extra crop."), true, "totems: " + Said);
+        Is(Said.Contains("Scarecrow"), false, "nothing against pests that are turned off");
+        Settings.DisableSeasonalPests = false;
+        foreach (var x in new[] { 10735, 10696, 10733, 10732, 10699, 10692, 10731 }) area[new DecorationKey { X = (ushort)x }] = new DecorationPositionData { id = x };
+        Is(Grows.Contains("Put up a Spring Scarecrow: Keeps pests off the crops near it."), true, "unless they aren't");
+        FarmRounds.Plugin.jobs.Clear();
+        Replant.Plugin.free = new[] { "3", "2 Tomato Seeds for a Snaccoon, 1 Melon Seeds to sell", "30 gold", "0" };
+        Is(Grows.Contains("Plant 3 free beds here: 2 Tomato Seeds for a Snaccoon, 1 Melon Seeds to sell. Buys seeds for 30 gold. Till more ground for more. [Plant]"), true, "what would fill the free beds");
+        Press("Plant 3", "Do");
+        Is(Replant.Plugin.planted, true, "on a click");
+        Replant.Plugin.free = null;
+    }
+
     static void GoingRound()
     {
         World();
@@ -539,6 +596,14 @@ static class Test
         Press("Forage 12", "Do");
         Is(FarmRounds.Plugin.foraging, true, "starts");
         FarmRounds.Plugin.forage = null;
+        FarmRounds.Plugin.sorts.Add(new[] { Ore.ToString(), "Log", "38", "chop", "in 4 areas", Ore.ToString(), "" });
+        FarmRounds.Plugin.sorts.Add(new[] { Bar.ToString(), "Berry", "1", "pick", "in 1 area", Bar.ToString(), "on" });
+        FarmRounds.Plugin.sorts.Add(new[] { "-1", "Chest", "1", "open", "in 1 area", "0", "" });
+        Open();
+        Is(Said.Contains("- Foraging (3)\nChop 38 trees for Log: Only these, in 4 areas, nearest first. You have 0. [Start]\nPick up 1 Berry: Only these, in 1 area, nearest first. You have 0. [Stop]\nOpen 1 chest: Only these, in 1 area, nearest first. [Start]"), true, "one thing at a time: " + Said);
+        Press("Chop 38", "Do");
+        Is(FarmRounds.Plugin.sort, Ore + " Log", "led to that alone");
+        FarmRounds.Plugin.sorts.Clear();
         FarmRounds.Plugin.trip = new[] { "2", "Bluegill (museum), Something new (quest)", "" };
         Open();
         Is(Said.Contains("- Fishing (1)\nFishing trip, 2 kinds you need: Leads you to the water with the most of them, then the next. Bring a rod: Bluegill (museum), Something new (quest). [Start]"), true, "fish to catch");
@@ -585,7 +650,7 @@ static class Test
         log.Add("PetFestival2Quest", new Quest { questAsset = new QuestAsset { questName = "Pets" } });
         log.Add("Witherball1Quest", new Quest { questAsset = new QuestAsset { questName = "Ball" } });
         Open();
-        Is(Said, "- Today (2)\nPets: A festival, today only, from noon. Its stalls take gold. [Guide me]\nFight in the arena: Open today, on Tuesdays and Saturdays only. [Add] [Guide me]", "a festival on its day, and the arena on Saturday for who knows it");
+        Is(Said, "- Today (2)\nPets: A festival, today only, from noon. Its stalls take gold. Have 2,600 gold ready for 3 new foods there that make you stronger for good (13,000 for every bite that counts, you have " + GameSave.Coins.ToString("N0") + "). [Guide me]\nFight in the arena: Open today, on Tuesdays and Saturdays only. [Add] [Guide me]", "a festival on its day, and the arena on Saturday for who knows it");
         GameSave.Instance.progress.Add("WeedilMorningCutscene");
         GameSave.Instance.world.Add("CompleteArenaBoss");
         Later(4f);
@@ -617,10 +682,24 @@ static class Test
         DayCycle.Instance = new DayCycle { Season = Season.Summer };
         DayCycle.Day = 28 + 13;
         Is(Tick(12), "", "not before the evening");
+        var ate = GameSave.Instance.CurrentSave.characterData.FoodStats;
+        foreach (var id in new[] { 3927, 3928, 3929, 3930 }) ate[id] = 5;
         Is(Tick(18), "Tomorrow from noon: Music Festival. Its stalls take gold.", "the evening before");
         Is(Tick(19), "", "once");
         Open();
         Is(Said, "- Today (1)\nTomorrow: Music Festival: From noon. Its stalls take gold.", "and on the page");
+        ate[3927] = 0;
+        ate[3928] = 2;
+        Later(4f);
+        Is(Said, "- Today (1)\nTomorrow: Music Festival: From noon. Its stalls take gold. Have 1,750 gold ready for a new food there that makes you stronger for good (14,000 for every bite that counts, you have " + GameSave.Coins.ToString("N0") + ").", "what its food costs: " + Said);
+        ate[3927] = 4;
+        Later(4f);
+        Is(Said.Contains("Have 7,000 gold ready for more of the food there"), true, "nothing new, only more");
+        Player.Instance.Inventory.held[3928] = 3;
+        Later(4f);
+        Is(Said.Contains("Have 1,750 gold ready"), true, "besides what is there already");
+        Player.Instance.Inventory.held.Remove(3928);
+        foreach (var id in new[] { 3927, 3928 }) ate[id] = 5;
         DayCycle.Day++;
         log.Add("MusicFestival2Quest", new Quest { questAsset = new QuestAsset { questName = "Music" } });
         Is(Tick(9), "", "nothing in the morning");
@@ -640,7 +719,7 @@ static class Test
         DayCycle.Instance = new DayCycle { Season = Season.Summer };
         DayCycle.Day = 27;
         Tick(9);
-        Is(Tick(20), "Tomorrow from noon: Beach Barbecue. Its stalls take gold and Community Token (you have 12).", "with what else they take");
+        Is(Tick(20), "Tomorrow from noon: Beach Barbecue. Its stalls take gold and Community Token (you have 12). Have 15,700 gold ready for 12 new foods there that make you stronger for good (78,500 for every bite that counts, you have " + GameSave.Coins.ToString("N0") + ").", "with what else they take");
         DayCycle.Instance = new DayCycle { Season = Season.Fall };
         DayCycle.Day = 28 + 6;
         Is(Tick(20), "", "nothing of one whose town is still unknown");
@@ -673,6 +752,7 @@ static class Test
         Eating();
         Idling();
         GoingRound();
+        Growing();
         Boards();
         Hinting();
         OnSomeDays();

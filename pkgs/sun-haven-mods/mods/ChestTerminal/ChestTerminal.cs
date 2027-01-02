@@ -59,7 +59,11 @@ namespace ChestTerminal
             Logger.LogInfo(Name + " loaded: " + parts.State(Whole) + ", " + parts.State(Earning, MorningMoney.Value));
         }
 
-        void Update() { parts.Tell(); }
+        void Update()
+        {
+            parts.Tell();
+            Try(Window.Tick);
+        }
 
         static void AfterChest(Chest __instance) { Try(() => Window.Look(__instance)); }
 

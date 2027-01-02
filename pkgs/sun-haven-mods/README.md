@@ -6,7 +6,7 @@ tests, and a `.txt` beside them goes inside the DLL. The build adds `shared/Part
 `shared/Farms.cs` and `shared/Stock.cs`, what the chests of every farm hold,
 `shared/Slots.cs` and `shared/Supply.cs`, items in and out of them, `shared/Works.cs`, what the stations are making,
 `shared/Present.cs`, what stands around the player, without `FindObjectsOfType`, which stops the game for some 20 ms each time,
-`shared/Gates.cs`, the mine's gates, `shared/Sheet.cs`, a window with a list, `shared/Switches.cs`, the crafting window's switches, and
+`shared/Gates.cs`, the mine's gates, `shared/Totems.cs`, what totems and scarecrows do, `shared/Sheet.cs`, a window with a list, `shared/Switches.cs`, the crafting window's switches, and
 `shared/Recipes.cs`, every recipe. A `.txt` in `shared/` goes inside each DLL
 whose own code names it. `shared/Testing.cs` goes to each test. It fails if a test does. MIT licensed.
 

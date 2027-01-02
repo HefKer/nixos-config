@@ -31,6 +31,8 @@ namespace ChestTerminal
         static Dictionary<int, Dictionary<string, int>> why;
         // What accepted quests and the museum ask.
         static Dictionary<int, int> promised;
+        // What it still asks for, by item.
+        internal static Dictionary<int, int> Museum = new Dictionary<int, int>();
         static HashSet<int> used;
         // What any recipe takes.
         static HashSet<int> crafted;
@@ -227,6 +229,7 @@ namespace ChestTerminal
             var museum = museumWants == null ? null : museumWants();
             Ready = museum != null;
             museum = museum ?? new Dictionary<int, int>();
+            Museum = museum;
             promised = new Dictionary<int, int>(accepted);
             foreach (var want in museum) Add(promised, want.Key, want.Value);
             foreach (var want in museum) Later(want.Key, want.Value, "museum");

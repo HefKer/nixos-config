@@ -12,8 +12,8 @@ namespace CraftFromAnyFarm
     // While the game looks at or takes a price in items, the bag counts as the bag and every chest in reach.
     static class Paying
     {
-        // From here on ids are money and kinds of fish, which no chest holds.
-        const int NotItems = 60000;
+        // From here on ids are money and kinds of fish, which no chest holds, but for bottle caps and doubloons.
+        const int NotItems = 60000, FirstCoin = 60013, LastCoin = 60015;
 
         static FieldInfo chestData;
         static int prices;
@@ -33,6 +33,9 @@ namespace CraftFromAnyFarm
                 AccessTools.DeclaredMethod(typeof(CustomCurrencyMoneyUI), "LateUpdate"),
                 AccessTools.DeclaredMethod(typeof(CommunityTokenMoneyUI), "LateUpdate"),
                 AccessTools.DeclaredMethod(typeof(CarnivalShopMoneyUI), "LateUpdate"),
+                // Gerald's tickets into the Withergate mines.
+                AccessTools.DeclaredMethod(typeof(GeraldMinesCutscene), "CheckHasKey"),
+                AccessTools.DeclaredMethod(typeof(GeraldMinesCutscene), "DetermineMineSize"),
             }.Select(m => Parts.Need(m)).ToList();
             var sign = Parts.Need(AccessTools.DeclaredMethod(typeof(RepairSign), "Interact"));
             var griffon = Parts.Need(AccessTools.DeclaredMethod(typeof(Griffon), "Interact"));
@@ -80,9 +83,11 @@ namespace CraftFromAnyFarm
             }
         }
 
+        static bool Storable(int id) { return id < NotItems || id >= FirstCoin && id <= LastCoin; }
+
         static bool Counts(Inventory inventory, int id)
         {
-            return prices > 0 && id < NotItems && Plugin.Pays && Player.Instance && ReferenceEquals(inventory, Player.Instance.Inventory);
+            return prices > 0 && Storable(id) && Plugin.Pays && Player.Instance && ReferenceEquals(inventory, Player.Instance.Inventory);
         }
 
         static void AfterAmount(Inventory __instance, int id, ref int __result)
@@ -122,7 +127,7 @@ namespace CraftFromAnyFarm
             }
         }
 
-        internal static int Elsewhere(int id) { return id < NotItems && Plugin.Pays ? Chests().Sum(c => c.GetAmount(id)) : 0; }
+        internal static int Elsewhere(int id) { return Storable(id) && Plugin.Pays ? Chests().Sum(c => c.GetAmount(id)) : 0; }
 
         static IEnumerable<Inventory> Chests() { return ChestManager.inventories.Where(Usable).Concat(Plugin.FarChests); }
 

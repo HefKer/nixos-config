@@ -23,7 +23,7 @@ namespace FarmRounds
         const string Foraging = "the foraging round", ForageTitle = "Foraging", Trips = "fishing trips", TripTitle = "Fishing trip";
         const string RoundOf = "Round: ";
         const float CountEvery = 15f, CountOnRound = 3f;
-        const int MostStops = 40, MostFish = 5, MostJobs = 8, MostLast = 5, MostBedtime = 5;
+        const int MostStops = 40, TreesWorthATrip = 10, MostFish = 5, MostJobs = 8, MostLast = 5, MostBedtime = 5;
 
         static Parts parts;
         static ConfigEntry<bool> rounds, last, bedtime, fishing, trips;
@@ -210,7 +210,7 @@ namespace FarmRounds
         public static List<string[]> Jobs()
         {
             if (parts.Off(Rounds) || !known) return null;
-            return jobs.Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString(), j.Kind.ToString() }).ToList();
+            return jobs.Where(j => j.Kind != Kind.Tree || j.Amount >= TreesWorthATrip).Select(j => new[] { j.Heading, j.Text, j.Farm.Name, j.Scene, j.X.ToString(CultureInfo.InvariantCulture), j.Y.ToString(CultureInfo.InvariantCulture), j.Item.ToString(), j.Kind.ToString() }).ToList();
         }
 
         // Not worth a trip: trees can stand, and Crafting Book empties a station from anywhere.
@@ -251,16 +251,33 @@ namespace FarmRounds
         }
 
         // To the nearest, and on to the next until all is taken. False when there is nothing to show it on.
-        public static bool StartForage()
+        public static bool StartForage() { return StartForageOf(null, null); }
+
+        // For What To Do, each sort of thing to forage by itself: what it goes by, its name, how many, "chop", "shake", "open" or "pick", where, an item for its picture, and "on" while the player is led to them.
+        public static List<string[]> ForageSorts()
+        {
+            var sorts = new List<string[]>();
+            Try(Foraging, () =>
+            {
+                LookForOthers();
+                if (tour == null || reach == null) return;
+                var now = leading == null ? null : leading();
+                sorts = Forage.Sorts(reach()).Select(s => s.Concat(new[] { now == ForageTitle + ": " + s[1] ? "on" : "" }).ToArray()).ToList();
+            });
+            return sorts;
+        }
+
+        // One sort by what it goes by and its name, or all but the wood.
+        public static bool StartForageOf(string sort, string name)
         {
             var shows = false;
             Try(Foraging, () =>
             {
                 LookForOthers();
-                shows = tour != null && reach != null && tour(ForageTitle, () =>
+                shows = tour != null && reach != null && tour(ForageTitle + (sort == null ? "" : ": " + name), () =>
                 {
                     var stops = new List<string[]>();
-                    Try(Foraging, () => stops = Forage.Stops(reach(), what => SingletonBehaviour<NotificationStack>.Instance.SendNotification("Left out for today: " + what)));
+                    Try(Foraging, () => stops = Forage.Stops(reach(), sort, what => SingletonBehaviour<NotificationStack>.Instance.SendNotification("Left out for today: " + what)));
                     return stops;
                 });
             });

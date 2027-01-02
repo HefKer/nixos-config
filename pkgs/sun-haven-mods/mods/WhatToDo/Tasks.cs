@@ -37,8 +37,8 @@ namespace WhatToDo
     // What there is to do, gathered from the game and our other mods. A mod that isn't there leaves its lines out.
     static class Tasks
     {
-        internal const string Now = "Today", HandIn = "Hand in", Hunt = "Bounties", New = "New quests", Farms = "Farms", Forage = "Foraging", Fish = "Fishing", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
-        internal static readonly string[] Sections = { Now, HandIn, Hunt, New, Farms, Forage, Fish, Idle, Gifts, Repairs, Gear, Rest, Money };
+        internal const string Now = "Today", HandIn = "Hand in", Eat = "Food for good", Hunt = "Bounties", New = "New quests", Farms = "Farms", Forage = "Foraging", Fish = "Fishing", Gifts = "Gifts", Repairs = "Repairs", Gear = "Better gear", Grow = "Farm upgrades", Rest = "Collections", Idle = "Idle stations", Money = "Money", Ignored = "Ignored quests";
+        internal static readonly string[] Sections = { Now, HandIn, Eat, Hunt, New, Farms, Grow, Forage, Fish, Idle, Gifts, Repairs, Gear, Rest, Money };
         const string Own = "todo ", Ignore = "ignored ";
         const int MostNames = 3;
 
@@ -49,6 +49,8 @@ namespace WhatToDo
         static Func<string, bool> startFarm;
         static Func<string[]> giftRound, forageRound, fishTrip;
         static Func<bool> startGifts, startForage, startFishing;
+        static Func<List<string[]>> forageSorts;
+        static Func<string, string, bool> startSort;
         static Func<Dictionary<int, int>> museum;
         static Func<int, int> spare;
         static Func<string, bool> staysOpen;
@@ -57,7 +59,8 @@ namespace WhatToDo
         static Func<string[]> earnings;
         static Action<string, int> makeIdea;
         static Func<string[]> finished;
-        static Action takeFinished, makeIdeas;
+        static Func<string[]> freeBeds;
+        static Action takeFinished, makeIdeas, plantFree;
         static Action<string, string, Dictionary<int, int>, string, string, float, float> trackRecipe;
         static Action<string, string, string, string, string, string, float, float, Dictionary<int, int>> put;
 
@@ -88,9 +91,13 @@ namespace WhatToDo
             showRecipe = Others.Find<Action<string>>("CraftingBook.Plugin", "ShowParts");
             farmRounds = Others.Find<Func<List<string[]>>>("FarmRounds.Plugin", "FarmsToDo");
             startFarm = Others.Find<Func<string, bool>>("FarmRounds.Plugin", "StartRound");
+            freeBeds = Others.Find<Func<string[]>>("Replant.Plugin", "FreeBeds");
+            plantFree = Others.Find<Action>("Replant.Plugin", "PlantFree");
             giftRound = Others.Find<Func<string[]>>("GiftNotes.Plugin", "GiftRound");
             startGifts = Others.Find<Func<bool>>("GiftNotes.Plugin", "StartRound");
             forageRound = Others.Find<Func<string[]>>("FarmRounds.Plugin", "ForageRound");
+            forageSorts = Others.Find<Func<List<string[]>>>("FarmRounds.Plugin", "ForageSorts");
+            startSort = Others.Find<Func<string, string, bool>>("FarmRounds.Plugin", "StartForageOf");
             startForage = Others.Find<Func<bool>>("FarmRounds.Plugin", "StartForage");
             fishTrip = Others.Find<Func<string[]>>("FarmRounds.Plugin", "FishTrip");
             startFishing = Others.Find<Func<bool>>("FarmRounds.Plugin", "StartFishing");
@@ -124,6 +131,7 @@ namespace WhatToDo
             Boards(all);
             People(all);
             Farm(all);
+            Growth.List(all);
             Foraging(all);
             Fishing(all);
             Stations(all);
@@ -164,7 +172,7 @@ namespace WhatToDo
         static void Put(Task task) { put(task.Id, task.Title, task.Detail, task.Detail == "" ? task.Title : task.Detail, task.Npc, task.Scene, task.X, task.Y, new Dictionary<int, int>()); }
 
         // Something whose end this mod sees itself.
-        static Task Mine(string id, string section, string title, string detail, int item = 0)
+        internal static Task Mine(string id, string section, string title, string detail, int item = 0)
         {
             var task = new Task { Id = Own + id, Section = section, Title = title, Detail = detail, Item = item };
             if (put != null) task.Toggle = () =>
@@ -219,7 +227,7 @@ namespace WhatToDo
                 all.Add(At(Mine("well", Now, "Make a wish at the wishing well", "Once a week, and worth 5 more mana for good."), Well, 54.25f, 64.49f));
         }
 
-        static Task At(Task task, string scene, float x, float y)
+        internal static Task At(Task task, string scene, float x, float y)
         {
             task.Scene = scene;
             task.X = x;
@@ -371,6 +379,9 @@ namespace WhatToDo
                 var name = farm[0];
                 all.Add(Round(Farms, "Do all of " + name, "Leads you from one to the next, nearest first: " + farm[1] + ".", farm[2] != "", () => startFarm(name)));
             }
+            var free = freeBeds == null || plantFree == null ? null : freeBeds();
+            if (free != null)
+                all.Add(new Task { Section = Farms, Title = "Plant " + Count(Number(free[0]), "free bed") + " here", Detail = free[1] + ". " + (free[2] == "" ? "You have the seeds" : "Buys seeds for " + free[2]) + ". Till more ground for more.", Item = Number(free[3]), Do = "Plant", Act = plantFree });
             // Crafting Book takes it from here, which beats being led there.
             var takes = finished != null && takeFinished != null;
             var done = takes ? finished() : null;
@@ -392,6 +403,16 @@ namespace WhatToDo
         {
             var round = forageRound == null || startForage == null ? null : forageRound();
             if (round != null) all.Add(Round(Forage, "Forage " + round[0] + (round[0] == "1" ? " thing" : " things"), "Leads you from one to the next, nearest first: " + round[1] + ".", round[2] != "", startForage));
+            foreach (var sort in forageSorts == null || startSort == null ? new List<string[]>() : forageSorts())
+            {
+                string key = sort[0], name = sort[1];
+                var many = Number(sort[2]);
+                var item = Number(sort[5]);
+                var title = sort[3] == "chop" ? "Chop " + Count(many, "tree") + " for " + name : sort[3] == "open" ? "Open " + Count(many, "chest") : (sort[3] == "shake" ? "Shake " : "Pick up ") + many + " " + name;
+                var one = Round(Forage, title, "Only these, " + sort[4] + ", nearest first." + (sort[3] == "chop" || sort[3] == "pick" ? " You have " + Owned(item) + "." : ""), sort[6] != "", () => startSort(key, name));
+                one.Item = item;
+                all.Add(one);
+            }
         }
 
         static void Fishing(List<Task> all)
@@ -458,24 +479,50 @@ namespace WhatToDo
 
         static void Better(List<Task> all)
         {
-            var some = new List<KeyValuePair<int, Task>>();
-            foreach (var name in upgrades == null ? new List<string>() : upgrades())
+            var some = (upgrades == null ? new List<string>() : upgrades()).Select(name => Recipes.All.Find(c => c.Name == name)).Where(c => c != null).Select(c => Crafting(Gear, c, 1, "Better than what you have")).ToList();
+            all.AddRange(Keys().Concat(some.OrderBy(s => s.Key)).Select(s => s.Value));
+        }
+
+        // What a station is about to make by itself is among the idle stations' work.
+        static List<Craft> Possible()
+        {
+            var placed = Shared.Farm.Placed();
+            var offered = new HashSet<int>((ideas == null || makeIdea == null ? new List<string[]>() : ideas()).Select(i => Number(i[1])));
+            return Recipes.All.Where(c => !c.Drains && c.Amount > 0 && c.Needs.Count > 0 && !offered.Contains(c.Output) && c.Stations.Any(placed.Contains) && c.Unlocked).GroupBy(c => c.Output).Select(g => g.First()).ToList();
+        }
+
+        // A few of each to have at hand, as the Chest Terminal has it.
+        static IEnumerable<KeyValuePair<int, Task>> Keys()
+        {
+            const int few = 3;
+            foreach (var craft in Possible().Where(c => Gates.Floors(c.Output) != null).OrderBy(c => c.Output))
             {
-                var craft = Recipes.All.Find(c => c.Name == name);
-                if (craft == null) continue;
-                var needs = craft.Needs.GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.Sum(craft.Takes));
-                var lacking = Lacking(needs);
-                var item = ItemName(craft.Output);
-                var task = new Task { Id = "recipe " + name, Section = Gear, Title = "Craft " + item, Detail = "Better than what you have. Made at: " + Recipes.Stations[craft.Stations[0]] + ". " + State(lacking), Item = craft.Output };
-                if (trackRecipe != null) task.Toggle = () => trackRecipe(name, item, needs, Recipes.Stations[craft.Stations[0]], "", 0f, 0f);
-                if (showRecipe != null)
-                {
-                    task.Do = "Craft";
-                    task.Act = () => showRecipe(name);
-                }
-                some.Add(new KeyValuePair<int, Task>(lacking.Count, task));
+                int have = Owned(craft.Output), want = Math.Min(few, Gates.Wanted(craft.Output));
+                if (want > have) yield return Crafting(Gear, craft, want - have, Gates.Why(craft.Output, have));
             }
-            all.AddRange(some.OrderBy(s => s.Key).Select(s => s.Value));
+        }
+
+        // For the museum, what lacks one kind of thing at most.
+        static IEnumerable<Task> Shown(Dictionary<int, int> wants)
+        {
+            return Possible().Where(c => wants.ContainsKey(c.Output) && wants[c.Output] > Owned(c.Output))
+                .Select(c => Crafting(Rest, c, (wants[c.Output] - Owned(c.Output) + c.Amount - 1) / c.Amount, "The museum still asks for it")).Where(c => c.Key <= 1).OrderBy(c => c.Key).Select(c => c.Value);
+        }
+
+        // By how many kinds of thing it lacks.
+        internal static KeyValuePair<int, Task> Crafting(string section, Craft craft, int times, string why)
+        {
+            var needs = craft.Needs.GroupBy(n => n.Key).ToDictionary(g => g.Key, g => g.Sum(craft.Takes) * times);
+            var lacking = Lacking(needs);
+            var item = ItemName(craft.Output);
+            var task = new Task { Id = "recipe " + craft.Name, Section = section, Title = "Craft " + (times * craft.Amount > 1 ? times * craft.Amount + " " : "") + item, Detail = why + ". Made at: " + Recipes.Stations[craft.Stations[0]] + ". " + State(lacking), Item = craft.Output };
+            if (trackRecipe != null) task.Toggle = () => trackRecipe(craft.Name, item, needs, Recipes.Stations[craft.Stations[0]], "", 0f, 0f);
+            if (showRecipe != null)
+            {
+                task.Do = "Craft";
+                task.Act = () => showRecipe(craft.Name);
+            }
+            return new KeyValuePair<int, Task>(lacking.Count, task);
         }
 
         static void Collecting(List<Task> all)
@@ -483,10 +530,11 @@ namespace WhatToDo
             var wants = (museum == null ? null : museum()) ?? new Dictionary<int, int>();
             var give = wants.Where(w => w.Value > 0 && Owned(w.Key) > 0).Select(w => w.Key).ToList();
             if (give.Count > 0) all.Add(Mine("museum", Rest, "Give " + Count(give.Count, "item") + " to the museum", "It still wants your " + Names(give.Select(ItemName)) + ".", give[0]));
+            all.AddRange(Shown(wants));
             var eat = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(i => Recipes.Uneaten(i) && Owned(i) > 0).ToList();
-            if (eat.Count > 0) all.Add(Mine("eat", Rest, "Eat " + Count(eat.Count, "new dish", "new dishes"), "The first bite of each makes you stronger for good: " + Names(eat.Select(ItemName)) + ".", eat[0]));
+            if (eat.Count > 0) all.Add(Mine("eat", Eat, "Eat " + Count(eat.Count, "new dish", "new dishes"), "The first bite of each makes you stronger for good: " + Names(eat.Select(ItemName)) + ".", eat[0]));
             var more = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Keys.Where(i => !Recipes.Uneaten(i) && Recipes.Bites(i) > 0 && Owned(i) > 0).OrderByDescending(Recipes.Bites).ToList();
-            if (more.Count > 0) all.Add(Mine("eat more", Rest, "Eat more of " + Count(more.Count, "dish", "dishes"), "Up to " + Recipes.Worthwhile + " of each make you stronger for good: " + Names(more.Select(i => Math.Min(Recipes.Bites(i), Owned(i)) + " " + ItemName(i))) + ".", more[0]));
+            if (more.Count > 0) all.Add(Mine("eat more", Eat, "Eat more of " + Count(more.Count, "dish", "dishes"), "Up to " + Recipes.Worthwhile + " of each make you stronger for good: " + Names(more.Select(i => Math.Min(Recipes.Bites(i), Owned(i)) + " " + ItemName(i))) + ".", more[0]));
             Skilled(all, "Exploration6c", GameSave.Exploration, 40, "fruit", "fruit", "0.25", i => i.isFruit);
             Skilled(all, "Farming3b", GameSave.Farming, 20, "meal", "meals", "0.5", i => i.isMeal);
             foreach (var line in leaving == null ? new List<string>() : leaving()) all.Add(Mine("season " + line, Rest, line, "Still needed, and gone when this season ends."));
@@ -500,12 +548,12 @@ namespace WhatToDo
             if (left <= 0) return;
             var food = SingletonBehaviour<ItemInfoDatabase>.Instance.allItemSellInfos.Where(i => i.Value.itemType == ItemType.Food && counts(i.Value) && Owned(i.Key) > 0 && spare(i.Key) > 0).OrderBy(i => i.Value.sellPrice).Select(i => i.Key).ToList();
             if (food.Count == 0) return;
-            all.Add(Mine("eat " + node, Rest, "Eat " + Count(Math.Min(left, food.Sum(spare)), one, many), "Any " + one + " adds " + mana + " mana for good, " + left + " more times. To spare: " + Names(food.Select(ItemName)) + ".", food[0]));
+            all.Add(Mine("eat " + node, Eat, "Eat " + Count(Math.Min(left, food.Sum(spare)), one, many), "Any " + one + " adds " + mana + " mana for good, " + left + " more times. To spare: " + Names(food.Select(ItemName)) + ".", food[0]));
         }
 
         static string Count(int amount, string one, string many = null) { return amount + " " + (amount == 1 ? one : many ?? one + "s"); }
 
-        static string State(List<string> lacking) { return lacking.Count == 0 ? "You have everything for it." : "Still needs " + Names(lacking) + "."; }
+        internal static string State(List<string> lacking) { return lacking.Count == 0 ? "You have everything for it." : "Still needs " + Names(lacking) + "."; }
 
         // Track Anything's "Repair it, Sun Haven North".
         static string Where(string finish)
@@ -527,7 +575,7 @@ namespace WhatToDo
             return npc ? before + npc.LocalizedActualNPCName + "." : nobody;
         }
 
-        static List<string> Lacking(Dictionary<int, int> needs)
+        internal static List<string> Lacking(Dictionary<int, int> needs)
         {
             return needs.Where(n => Owned(n.Key) < n.Value).Select(n => (n.Value - Owned(n.Key)).ToString("N0", CultureInfo.InvariantCulture) + " " + ItemName(n.Key)).ToList();
         }

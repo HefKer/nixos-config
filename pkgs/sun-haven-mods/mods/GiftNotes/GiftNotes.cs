@@ -253,11 +253,18 @@ namespace GiftNotes
             }).ToList();
         }
 
+        // As close as they can be for now: the game lets no gift raise it, until they date or marry.
+        static bool Full(NPCAI npc)
+        {
+            float hearts;
+            return SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.TryGetValue(npc.OriginalName, out hearts) && hearts >= (npc.IsMarriedToPlayer() ? 100f : npc.IsDatingPlayer() ? 75f : 50f);
+        }
+
         // Everyone met who can still get a gift today.
         static IEnumerable<NPCAI> Open()
         {
             return SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.Keys.ToList().Select(met => SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met))
-                .Where(npc => npc && npc.Romanceable && !npc.gaveGiftForDay && !Refuses(npc));
+                .Where(npc => npc && npc.Romanceable && !npc.gaveGiftForDay && !Full(npc) && !Refuses(npc));
         }
 
         // Below the portrait and beside the game's own gift checkbox, for who can still get one today.
@@ -265,7 +272,7 @@ namespace GiftNotes
         static void ShowRound(RelationshipPanel panel, NPCAI npc)
         {
             LookForGuide();
-            var open = !npc.gaveGiftForDay && !Refuses(npc);
+            var open = !npc.gaveGiftForDay && !Full(npc) && !Refuses(npc);
             var middle = new Vector2(0.5f, 0.5f);
             var owned = panel.transform.Find(OwnedName);
             if (open && !owned)
@@ -339,7 +346,7 @@ namespace GiftNotes
             foreach (var met in SingletonBehaviour<GameSave>.Instance.CurrentSave.characterData.Relationships.Keys)
             {
                 var npc = SingletonBehaviour<NPCManager>.Instance.GetRealNPC(met);
-                if (!npc || !npc.Romanceable) continue;
+                if (!npc || !npc.Romanceable || Full(npc)) continue;
                 foreach (var want in Wants(Known(), met))
                 {
                     var name = npc.LocalizedActualNPCName + (want.Value == Notes.Loves ? " (loves)" : " (likes)");
@@ -477,7 +484,7 @@ namespace GiftNotes
             var season = SingletonBehaviour<DayCycle>.Instance.Season;
             return SingletonBehaviour<NPCManager>.Instance._npcs.Values.Where(npc =>
             {
-                if (!npc || !npc.Romanceable || npc.gaveGiftForDay || !met.ContainsKey(npc.OriginalName)) return false;
+                if (!npc || !npc.Romanceable || npc.gaveGiftForDay || !met.ContainsKey(npc.OriginalName) || Full(npc)) return false;
                 var table = (NPCGiftTable)giftTable.GetValue(npc);
                 return table && table.birthMonth == season && table.birthDay == DayCycle.MonthDay && !Refuses(npc);
             }).ToList();

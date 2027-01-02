@@ -63,12 +63,12 @@ namespace ChestTerminal
             return gaps.Count == 0 ? null : gaps;
         }
 
-        // What can be given now, a slot only when it can be filled whole. `last` counts the displays then left with one open slot.
-        static List<Gap> Fits(List<List<Gap>> displays, ICollection<int> skip, out int last)
+        // What can be given now, a slot only when it can be filled whole. `last` are the open slots of the displays then left with one.
+        static List<Gap> Fits(List<List<Gap>> displays, ICollection<int> skip, out List<Gap> last)
         {
             var have = new Dictionary<int, int>();
             var fits = new List<Gap>();
-            last = 0;
+            last = new List<Gap>();
             foreach (var display in displays)
             {
                 var open = display.Where(g => g.Held < g.Count).ToList();
@@ -85,7 +85,7 @@ namespace ChestTerminal
                     }
                     have[gap.Item] = left;
                 }
-                if (open.Count == 1) last++;
+                if (open.Count == 1) last.Add(open[0]);
             }
             return fits;
         }
@@ -97,7 +97,31 @@ namespace ChestTerminal
             last = 0;
             var displays = Displays();
             if (displays == null) return null;
-            return Fits(displays, new int[0], out last).GroupBy(g => g.Item).ToDictionary(g => g.Key, g => g.Sum(i => i.Count - i.Held));
+            List<Gap> lasts;
+            var fits = Fits(displays, new int[0], out lasts).GroupBy(g => g.Item).ToDictionary(g => g.Key, g => g.Sum(i => i.Count - i.Held));
+            last = lasts.Count;
+            return fits;
+        }
+
+        // The last items of displays into the bag, as far as there are enough. False while the museum is unknown.
+        internal static bool Fetch(Chest terminal, Moved moved)
+        {
+            Moves.Forget();
+            var displays = Displays();
+            if (displays == null) return false;
+            List<Gap> last;
+            // What Donate would give is not for these.
+            var given = Fits(displays, new int[0], out last).GroupBy(g => g.Item).ToDictionary(g => g.Key, g => g.Sum(i => i.Count - i.Held));
+            foreach (var item in last.GroupBy(g => g.Item).ToList())
+            {
+                int spent;
+                given.TryGetValue(item.Key, out spent);
+                int left = Moves.ToGive(item.Key) - spent, bring = 0;
+                foreach (var needs in item.Select(g => g.Count - g.Held).OrderBy(n => n).TakeWhile(n => bring + n <= left).ToList()) bring += needs;
+                Moves.Pack(terminal, item.Key, bring, moved);
+            }
+            Moves.Forget();
+            return true;
         }
 
         internal static void Donate(Chest terminal, ICollection<int> skip, Moved moved)
@@ -105,13 +129,13 @@ namespace ChestTerminal
             Moves.Forget();
             var displays = Displays();
             if (displays == null) return;
-            int last;
+            List<Gap> last;
             foreach (var gap in Fits(displays, skip, out last))
             {
                 var needs = gap.Count - gap.Held;
                 if (Moves.Give(terminal, gap.Item, needs, item => Fill(gap, item))) Moved.Count(moved.Donated, gap.Item, needs);
             }
-            moved.Last = last;
+            moved.Last = last.Count;
             foreach (var display in displays) Count(display);
             Moves.Forget();
         }

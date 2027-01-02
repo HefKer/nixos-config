@@ -41,6 +41,14 @@ namespace Shared
             return key == Last ? "Withergate floors 1 to " + Deepest : "floors " + ((key - First) * 10 + 1) + " to " + (key - First + 1) * 10;
         }
 
+        // What more of them are good for.
+        internal static string Why(int key, int have)
+        {
+            int floors = Closed(key), locked = Locked(key);
+            if (floors + locked == 0) return "For trips into the Nel'Vari mines, you have " + have;
+            return "Opens " + (floors > 0 ? floors + " more mine floor" + (floors == 1 ? "" : "s") : "") + (floors > 0 && locked > 0 ? " and " : "") + (locked > 0 ? locked + " locked chest" + (locked == 1 ? "" : "s") : "") + ", you have " + have;
+        }
+
         // Rusty keys last a day: only a gate opened with its own key is open for good.
         internal static int Closed(int key)
         {

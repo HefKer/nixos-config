@@ -214,12 +214,15 @@ static class Test
         return new SlotItemData { id = has > 0 ? item : 0, item = new NormalItem(has > 0 ? item : 0), amount = has, slot = new Slot { onlyAcceptSpecificItem = true, numberOfItemToAccept = wants, serializedItemToAccept = new SerializedItemData { id = item } } };
     }
 
+    static string Fed { get { return string.Join(",", TrackAnything.Plugin.Feeding().OrderBy(f => f.Key).Select(f => f.Key + ":" + f.Value).ToArray()); } }
+
     static void Snaccoons()
     {
         World();
         var s = Snaccoon("QuarrySnaccoon", 4);
         s.Interact(0);
         Is(Talk.Options, "See what it wants|Add to my quests|Not right now.", "the Snaccoon gets answers");
+        Is(Fed, "11000:6,11001:10", "what one spoken to wants, for Replant");
         Talk.Pick(1);
         Is(s.opened, 1, "the game's own window");
         s.Interact(0);
@@ -252,6 +255,21 @@ static class Test
         s.Interact(0);
         Talk.Pick(2);
         Is(Logged, "Feed the Snaccoon", "in its season");
+        World();
+        s = Snaccoon("BeachPierSnaccoon", 0);
+        s.hasSetSeason = true;
+        s.setSeason = Season.Summer;
+        DayCycle.Instance.Season = Season.Fall;
+        s.Interact(0);
+        Is(Fed, "", "nothing for one that is away");
+        World(true);
+        DayCycle.Instance.Season = Season.Summer;
+        Is(Fed != "", true, "remembered until it is back");
+        GameSave.Instance.world.Add("BeachPierSnaccoon");
+        Is(Fed, "", "and until it is full");
+        GameSave.Instance.world.Clear();
+        s.Interact(0);
+        Talk.Pick(2);
         DayCycle.Instance.Season = Season.Fall;
         Is(Logged, "", "away when it is");
         DayCycle.Instance.Season = Season.Summer;

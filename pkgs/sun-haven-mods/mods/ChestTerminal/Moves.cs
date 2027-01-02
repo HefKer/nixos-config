@@ -36,6 +36,11 @@ namespace ChestTerminal
         // What went to the portal since the day began, for whoever wonders where it went.
         static Dictionary<int, int> sold = new Dictionary<int, int>();
         static int soldOn;
+        // What was fetched into the bag today to be eaten or placed: the stash leaves it there.
+        static Dictionary<int, int> packed = new Dictionary<int, int>();
+        static int packedOn;
+        // Kinds of food taken along at once, so the bag keeps room for other things.
+        const int FoodKinds = 12;
 
         internal static string Name(int id)
         {
@@ -52,6 +57,7 @@ namespace ChestTerminal
         internal static void Start()
         {
             sold = new Dictionary<int, int>();
+            packed = new Dictionary<int, int>();
             chestData = Parts.Need(AccessTools.DeclaredField(typeof(Chest), "data"));
             recipes = Parts.Need(AccessTools.DeclaredField(typeof(CraftingTable), "_saveCraftingRecipes"));
             Works.Start();
@@ -96,6 +102,42 @@ namespace ChestTerminal
             Forget();
             Supply.Land(taken);
             return Supply.Sum(taken);
+        }
+
+        static Dictionary<int, int> PackedToday()
+        {
+            if (packedOn != DayCycle.Day) packed = new Dictionary<int, int>();
+            packedOn = DayCycle.Day;
+            return packed;
+        }
+
+        // Fills the bag up to that many.
+        internal static void Pack(Chest terminal, int id, int amount, Moved moved)
+        {
+            if (amount <= 0) return;
+            PackedToday()[id] = amount;
+            var lacks = amount - Keep.Bag.GetAmount(id);
+            if (lacks > 0) Moved.Count(moved.Packed, id, Take(terminal, id, lacks));
+        }
+
+        // Food that still makes the player stronger, never eaten first, then the food to carry. Returns how many kinds are left for another time.
+        internal static int PackFood(Chest terminal, Moved moved)
+        {
+            Forget();
+            var eat = Stock.All().Keys.Where(i => Recipes.Bites(i) > 0).ToDictionary(i => i, i => Math.Min(Recipes.Bites(i), Keep.Free(i))).Where(f => f.Value > 0).OrderByDescending(f => Recipes.Bites(f.Key)).ThenBy(f => f.Key).ToList();
+            var carried = Keep.Bag.Items.Take(BagEnd).Where(s => s.amount > 0).Select(s => s.item.ID()).Distinct().Count(i => Recipes.Bites(i) > 0);
+            // Topping up what is there takes no slot.
+            var some = eat.Where(f => Keep.Bag.GetAmount(f.Key) > 0).ToList();
+            some.AddRange(eat.Except(some).Take(Math.Max(0, FoodKinds - carried)).ToList());
+            foreach (var food in some) Pack(terminal, food.Key, food.Value, moved);
+            var carry = Keep.ForBag;
+            foreach (var food in carry)
+            {
+                var lacks = food.Value - Keep.Bag.GetAmount(food.Key);
+                if (lacks > 0) Moved.Count(moved.Packed, food.Key, Take(terminal, food.Key, lacks));
+            }
+            Forget();
+            return eat.Count(f => Keep.Bag.GetAmount(f.Key) == 0);
         }
 
         // One box after another, opened as from the bag, while it has room. Returns how many.
@@ -196,7 +238,8 @@ namespace ChestTerminal
             var carry = Keep.ForBag;
             // What of the food to carry the hotbar doesn't hold yet.
             var stay = carry.ToDictionary(c => c.Key, c => Math.Max(0, c.Value - bag.Items.Take(Bag).Where(s => s.item.ID() == c.Key).Sum(s => s.amount)));
-            Func<int, int> spare = i => Math.Max(0, InBag(bag, i) - (stay.ContainsKey(i) ? stay[i] : 0));
+            var fetched = PackedToday();
+            Func<int, int> spare = i => Math.Max(0, InBag(bag, i) - Math.Max(stay.ContainsKey(i) ? stay[i] : 0, fetched.ContainsKey(i) ? fetched[i] : 0));
             var over = ids.ToDictionary(i => i, i => Math.Min(Keep.Overstock(i), spare(i)));
             foreach (var id in ids)
             {

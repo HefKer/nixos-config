@@ -26,6 +26,7 @@ namespace Replant
         // Seconds after the last cut: the harvest fills the same corner of the screen with what it gave.
         const float Quiet = 2f;
 
+        // Seed is what stood there, 0 for nothing.
         class Bed { internal int Seed; internal Vector2Int At; internal short Scene; internal bool Wet; }
 
         static Parts parts;
@@ -48,6 +49,7 @@ namespace Replant
             empty = new Dictionary<KeyValuePair<string, int>, int>();
             bills = new Dictionary<int, Bill>();
             changed = new Dictionary<KeyValuePair<string, int>, int>();
+            offered = -1;
             on = Config.Bind("Harvest", "Plant again", true, "Harvesting a crop that gives only once plants again, from your bag or any chest, on ground as wet as before. Not when it would no longer ripen.");
             buy = Config.Bind("Harvest", "Buy missing seeds", true, "Seeds you don't have are bought at the price of the shop that sells them, as far as your money goes.");
             needed = Config.Bind("Harvest", "Plant what is needed first", true, "What goes in is what your quests, the museum or a dish you haven't eaten still lack, as much as isn't growing yet. Flowers stay flowers.");
@@ -128,6 +130,72 @@ namespace Replant
             }
         }
 
+        // Tilled beds of the farm around the player with nothing on them, from the top down.
+        static List<Bed> Free()
+        {
+            if (!Player.Instance || GameManager.SceneTransitioning || Farm.Of(ScenePortalManager.ActiveSceneName) == null) return new List<Bed>();
+            var ground = SingletonBehaviour<TileManager>.Instance;
+            var things = SingletonBehaviour<GameManager>.Instance;
+            return ground.farmingData.Keys.Where(at => ground.IsHoedOrWatered(at) && !things.HasObjectSubTile(new Vector3Int(at.x * Tile, at.y * Tile, 0))).OrderByDescending(at => at.y).ThenBy(at => at.x)
+                .Select(at => new Bed { At = at, Scene = ScenePortalManager.ActiveSceneIndex, Wet = ground.IsWatered(at) }).ToList();
+        }
+
+        const float AskEvery = 10f;
+        static string[] offer;
+        static int offered;
+        static float offeredAt;
+
+        // What To Do looks these two up by name: how many free beds, what would go in, what its seeds cost, and the first of them. Null without any, or with nothing to plant.
+        public static string[] FreeBeds()
+        {
+            string[] found = null;
+            Try(() => found = Look());
+            return found;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static string[] Look()
+        {
+            var beds = Free().Count;
+            if (beds == offered && Time.unscaledTime - offeredAt < AskEvery && Time.unscaledTime >= offeredAt) return offer;
+            offered = beds;
+            offeredAt = Time.unscaledTime;
+            offer = null;
+            if (beds == 0) return null;
+            Choice.Look();
+            var picks = Choice.Fill(beds, needed.Value);
+            if (picks.Count == 0) return null;
+            var bill = new Bill();
+            foreach (var pick in picks.GroupBy(p => p.Seed))
+            {
+                var missing = pick.Sum(p => p.Beds) - Player.Instance.Inventory.GetAmount(pick.Key) - Stock.InChests(pick.Key).Sum(c => c.Value);
+                var from = missing > 0 && buy.Value ? Offer(pick.Key) : null;
+                if (from == null) continue;
+                var times = (missing + from.amount - 1) / from.amount;
+                bill.Coins += from.price * times;
+                bill.Orbs += from.orbs * times;
+                bill.Tickets += from.tickets * times;
+            }
+            return offer = new[] { picks.Sum(p => p.Beds).ToString(), string.Join(", ", picks.Select(p => p.Beds + " " + Named(p.Seed) + " " + p.Why).ToArray()), Cost(bill), picks[0].Seed.ToString() };
+        }
+
+        public static void PlantFree() { Try(Fill); }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Fill()
+        {
+            offeredAt = float.MinValue;
+            offered = -1;
+            var here = Free();
+            if (here.Count == 0) return;
+            Choice.Look();
+            foreach (var pick in Choice.Fill(here.Count, needed.Value))
+            {
+                Plant(pick.Seed, here.Take(pick.Beds).ToList(), pick.Why);
+                here = here.Skip(pick.Beds).ToList();
+            }
+        }
+
         static void Plant(int seed, List<Bed> here, string why)
         {
             if (!Ripens(seed))
@@ -160,7 +228,7 @@ namespace Replant
             }
             var left = Supply.Sum(seeds);
             // What can't be had after all makes way for the same again.
-            if (left < here.Count && why != null) Plant(here[0].Seed, here.Skip(left).ToList(), null);
+            if (left < here.Count && why != null && here[0].Seed != 0) Plant(here[0].Seed, here.Skip(left).ToList(), null);
             else if (left < here.Count) Empty("no seeds left", seed, here.Count - left);
             var sown = 0;
             try
@@ -294,14 +362,13 @@ namespace Replant
             bills.Clear();
             foreach (var one in paid)
             {
-                var bill = one.Value;
-                var cost = string.Join(", ", new[] { Cost(bill.Coins, "gold"), Cost(bill.Orbs, "orbs"), Cost(bill.Tickets, "tickets") }.Where(c => c != null).ToArray());
-                SingletonBehaviour<NotificationStack>.Instance.SendNotification("Bought to replant, " + cost + ": " + Named(one.Key), one.Key, bill.Seeds);
+                SingletonBehaviour<NotificationStack>.Instance.SendNotification("Bought to plant, " + Cost(one.Value) + ": " + Named(one.Key), one.Key, one.Value.Seeds);
             }
             foreach (var some in other) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Planted " + some.Key.Key + ": " + Named(some.Key.Value), some.Key.Value, some.Value);
-            foreach (var some in all) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Not replanted, " + some.Key.Key + ": " + Named(some.Key.Value), some.Key.Value, some.Value);
+            foreach (var some in all) SingletonBehaviour<NotificationStack>.Instance.SendNotification("Not planted, " + some.Key.Key + ": " + Named(some.Key.Value), some.Key.Value, some.Value);
         }
 
+        static string Cost(Bill bill) { return string.Join(", ", new[] { Cost(bill.Coins, "gold"), Cost(bill.Orbs, "orbs"), Cost(bill.Tickets, "tickets") }.Where(c => c != null).ToArray()); }
         static string Cost(int amount, string money) { return amount == 0 ? null : amount.ToString("N0", CultureInfo.InvariantCulture) + " " + money; }
     }
 }

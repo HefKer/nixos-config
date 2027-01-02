@@ -40,7 +40,8 @@ namespace FarmRounds
         // Hardwood, Elven Hardwood and Hard Deadwood trees: fruit trees to the game's list, and nothing but wood.
         internal static readonly HashSet<int> Hardwood = new HashSet<int> { 16212, 16213, 16214 };
         // The last stage of a tree, one past its six pictures of growing.
-        const int BeeBox = 9360, FullGrown = 7;
+        const int BeeBox = 9360, Collector = 10598;
+        internal const int FullGrown = 7;
         // Things looked at in one go.
         const int AtOnce = 250;
 
@@ -66,8 +67,19 @@ namespace FarmRounds
                 if (farm == null) continue;
                 var at = animal.transform.position;
                 if (animal.animalItem.animalData.Hungry) Add(jobs, Kind.Hungry, farm, animal.Scene, at.x, at.y);
-                if (!animal.animalItem.animalData.hasPetted) Add(jobs, Kind.Unpetted, farm, animal.Scene, at.x, at.y);
+                if (!animal.animalItem.animalData.hasPetted && !Content(world, animal)) Add(jobs, Kind.Unpetted, farm, animal.Scene, at.x, at.y);
             }
+        }
+
+        // Petting raises how much it likes the player and brings out what it gives: no use once the one is full and a collector in the same place takes the other.
+        static bool Content(WorldData world, Animal animal)
+        {
+            var full = GameSave.Farming.GetNode("Farming9d") ? 20f : 10f;
+            return animal.animalItem.animalData.relationship >= full && world.Decorations.Any(a =>
+            {
+                SceneSettings scene;
+                return SceneSettingsManager.Instance.sceneDictionary.TryGetValue(a.Key, out scene) && scene && string.Equals(scene.sceneName, animal.Scene, StringComparison.OrdinalIgnoreCase) && a.Value.Values.Any(p => p.id == Collector);
+            });
         }
 
         static IEnumerable<bool> Area(List<Job> jobs, Dictionary<int, int[]> growing, int fruit, Farm farm, string scene, short index, List<DecorationPositionData> places)

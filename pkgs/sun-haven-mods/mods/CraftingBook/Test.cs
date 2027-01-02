@@ -599,6 +599,15 @@ static class Test
         Is(State(at), "0: 2 / ", "all at once");
         ChestTerminal.Plugin.ideas.Insert(0, new[] { "gone", "1", "" });
         Is(Ideas().Contains("gone"), false, "a recipe it doesn't know");
+
+        // A chest just placed has no slots until it has loaded.
+        ChestManager.inventories.Add(new Inventory().Fresh());
+        ChestManager.inventories.Add(null);
+        Hold(CopperOre, 30);
+        Is(Ideas().StartsWith(Bar), true, "a chest still loading is passed over");
+        Call(plugin, "Update");
+        Is(NotificationStack.Instance.shown.Any(s => s.Contains("is off")), false, "and the book stays on");
+        ChestManager.inventories.Clear();
     }
 
     static void Tracking()

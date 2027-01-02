@@ -60,7 +60,7 @@ namespace CraftFromAnyFarm
             lookAgain = 0f;
             foreach (var farm in Farm.All)
                 use[farm] = Config.Bind("Crafting", farm.Name.Replace("'", "") + " chests", true, "Crafting anywhere takes from this farm's chests too, and so do repairs, shops and the griffon. The switches in crafting and chest windows change this.");
-            pay = Config.Bind("Repairs and shops", "Take from chests", true, "Repairs, shops that take items instead of gold, and the griffon's berries use the chests around you and of the farms above for what your bag lacks.");
+            pay = Config.Bind("Repairs and shops", "Take from chests", true, "Repairs, shops that take tokens, tickets, bottle caps or other items instead of gold, Gerald's mines and the griffon's berries use the chests around you and of the farms above for what your bag lacks.");
             // It writes to the save, so it stands or falls as a whole.
             parts.Start(Far, () =>
             {
@@ -115,6 +115,18 @@ namespace CraftFromAnyFarm
 
         // For Crafting Book, which asks the stations what they could take without opening one.
         public static void Refresh() { Try(Look); }
+
+        // For Item Marks: what a shop would take out of chests besides the bag.
+        public static int Stored(int id)
+        {
+            var more = 0;
+            Try(() =>
+            {
+                Recount();
+                more = Paying.Elsewhere(id);
+            });
+            return more;
+        }
 
         static void BeforeCraft() { Try(Look); }
 

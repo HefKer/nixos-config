@@ -64,7 +64,7 @@ namespace ItemMarks
             offer.Missing = missing(offer.Id);
             offer.Paid = row.itemToUseAsCurrency ? Coin.Other : row.coinsPrice > 0 ? Coin.Gold : row.orbsPrice > 0 ? Coin.Orbs : Coin.Tickets;
             var price = offer.Paid == Coin.Orbs ? row.orbsPrice : offer.Paid == Coin.Tickets ? row.ticketsPrice : row.coinsPrice;
-            var purse = offer.Paid == Coin.Orbs ? GameSave.Orbs : offer.Paid == Coin.Tickets ? GameSave.Tickets : offer.Paid == Coin.Gold ? GameSave.Coins : Player.Instance.Inventory.GetAmount(row.itemToUseAsCurrency.id);
+            var purse = offer.Paid == Coin.Orbs ? GameSave.Orbs : offer.Paid == Coin.Tickets ? GameSave.Tickets : offer.Paid == Coin.Gold ? GameSave.Coins : Player.Instance.Inventory.GetAmount(row.itemToUseAsCurrency.id) + Plugin.Stored(row.itemToUseAsCurrency.id);
             offer.Affords = price > 0 ? Math.Min(purse / price, row.Qty) : 0;
             Seed seed;
             CropInfo crop;

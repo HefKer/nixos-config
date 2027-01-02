@@ -958,7 +958,7 @@ together](#how-it-fits-together) for what that means when you copy one.
   food that restores most for its price, and gives the museum what it needs except each display's last item. How much to keep adds up what every unfinished quest, the museum, the
   people who like it and the hungriest recipe may still ask for, without saying which, plus everything the
   better tools and gear, stations, farm buildings and mine keys you can craft and lack would take, down to the ore. Each item's
-  tooltip adds that up, and a list shows what was sold today. While you have less gold than a goal you set, Stash
+  tooltip adds that up, and a list shows what was sold today. One button brings food that still makes you stronger to your bag, another the last items the museum's displays lack. While you have less gold than a goal you set, Stash
   sells what is over from the chests too, just enough to reach it. It can be set by
   hand; [Item Marks](#sun-haven-item-marks) shows it. Every write is read back and compared, and its test
   presses buttons at random while things break, counting that no item is lost or doubled. Each morning it says what came in the day before, what earned
@@ -979,7 +979,7 @@ together](#how-it-fits-together) for what that means when you copy one.
 - <a id="sun-haven-crop-marks"></a>**A Sun Haven mod that shows what the tool in your hand is for.**
   With the watering can, crops not watered yet stand on blue; with a scythe, ripe ones stand on gold,
   with an axe, grown trees, and with a pickaxe, rocks that hold anything but
-  plain stone, with a count above the toolbar of what is left of each. The outline shows through trees
+  plain stone, with a count above the toolbar of what is left of each. With a fishing rod, every fish in the water shows, those still needed in gold. The outline shows through trees
   and houses standing in front:
   [`pkgs/sun-haven-mods/mods/CropMarks/`](pkgs/sun-haven-mods/mods/CropMarks/)
 
@@ -994,14 +994,15 @@ together](#how-it-fits-together) for what that means when you copy one.
   one chore to the next until the farm is done. Near water it lists the fish you still need that bite there today. In a
   season's last week it lists the fish and crops you still need, only ones you have had before. Going to
   bed first shows what you would miss. A foraging round leads past everything to pick up, shake down or open
-  in the areas you can walk to, nearest first, and a fishing trip to the water with the most fish you still need:
+  in the areas you can walk to, nearest first, or past one thing only, such as wood, and a fishing trip to the water with the most fish you still need:
   [`pkgs/sun-haven-mods/mods/FarmRounds/`](pkgs/sun-haven-mods/mods/FarmRounds/)
 
 - <a id="sun-haven-replant"></a>**A Sun Haven mod that plants again when you harvest.** Cutting a crop
-  that gives only once puts in what your quests, the museum or a dish you haven't eaten still lack, else what earns
+  that gives only once puts in what your quests, a Snaccoon you met, the museum or a dish you haven't eaten still lack, else what earns
   the most a day, sold as it is or crafted at your stations as far as they keep up, else the same again. Flowers stay
   flowers. Seeds come from your bag or the chests of any farm, and the ground is as wet as before. Seeds you don't have are bought at the shop's price. It leaves the plot empty when
-  nothing would ripen this season or your money is out, and says what it planted and why once you are done harvesting:
+  nothing would ripen this season or your money is out, and says what it planted and why once you are done harvesting.
+  One click on the [to-do page](#sun-haven-what-to-do) fills the tilled beds that stand empty, after showing with what and for how much:
   [`pkgs/sun-haven-mods/mods/Replant/`](pkgs/sun-haven-mods/mods/Replant/)
 
 - <a id="sun-haven-walk-by-foraging"></a>**A Sun Haven mod that picks up forage as you walk by.** No
@@ -1066,13 +1067,13 @@ together](#how-it-fits-together) for what that means when you copy one.
 
 - <a id="sun-haven-what-to-do"></a>**A Sun Haven mod for "what should I do now?"** A page from the bag
   lists what waits: quests to hand in or accept, monsters to hunt, mail, farm chores, forage, fish, useful crafts for idle stations, trees to fell, gifts, repairs, better
-  gear, things for the museum, and what is there only on some days, like the arena or a festival. The evening before a festival it says when it starts and what its stalls take, and once it starts the arrow leads there. Add any of them to your quests, and each leaves the log by itself once it
+  gear, mine keys, the next step for your house, barns, animals, mount and totems, food that makes you stronger for good, things for the museum, and what is there only on some days, like the arena or a festival. The evening before a festival it says when it starts, what its stalls take and how much to bring for the food there still worth eating, and once it starts the arrow leads there. Add any of them to your quests, and each leaves the log by itself once it
   is done. A new quest you don't want can be ignored, and restored from the end of the page, and one you lack items for says how to get them. Only people, places, boards and broken buildings you have come across are listed. Most lines come from
   the mods around it, such as [this one](#sun-haven-track-anything), and stay away without them:
   [`pkgs/sun-haven-mods/mods/WhatToDo/`](pkgs/sun-haven-mods/mods/WhatToDo/)
 
 - <a id="sun-haven-craft-from-any-farm"></a>**A Sun Haven mod that crafts and repairs from the
-  chests of every farm.** A crafting table, a broken building's sign and a shop that wants items, and the griffon that wants a berry, count and take what lies in your other houses, barns and farms too, with a
+  chests of every farm.** A crafting table, a broken building's sign and a shop that wants items, and the griffon that wants a berry, count and take what lies in your other houses, barns and farms too, currencies included, with a
   switch per farm in the crafting and chest windows. Those chests exist only in the save, so each one is
   written, read back and compared before it replaces the old. Online, only chests nearby count:
   [`pkgs/sun-haven-mods/mods/CraftFromAnyFarm/`](pkgs/sun-haven-mods/mods/CraftFromAnyFarm/)

@@ -5,6 +5,8 @@ using UnityEngine;
 using Wish;
 using static Testing;
 
+namespace FarmRounds { static class Plugin { internal static int needed; public static string FishNeed(int fish) { return fish == needed ? "museum" : null; } } }
+
 static class Test
 {
     static CropMarks.Plugin plugin;
@@ -129,6 +131,32 @@ static class Test
         Is(With(can), "plain", "dry ones turned off");
         crop.grown = true;
         Is(With(scythe), "plain", "ripe ones turned off");
+    }
+
+    static void Fishing()
+    {
+        Field();
+        var rod = new FishingRod();
+        var fish = new Fish { fishData = new FishData { id = 15104 } };
+        UnityEngine.Object.scene.Add(fish);
+        Func<string> look = () =>
+        {
+            var mark = fish.transform.Find(CropMarks.Plugin.MarkName);
+            return !mark || !mark.gameObject.activeSelf ? "plain" : mark.GetComponent<SpriteRenderer>().sprite == CropMarks.Ground.Blue ? "blue" : "gold";
+        };
+        Is(With(can) + look(), "blueplain", "not with a can");
+        Is(With(rod) + look(), "plainblue", "a fish, and no crop");
+        FarmRounds.Plugin.needed = 15104;
+        With(rod, 4f);
+        Is(look(), "gold", "one still needed");
+        fish.Catch();
+        With(rod);
+        Is(look(), "plain", "on the hook");
+        Field("[Water]\nMark fish = false\n");
+        fish = new Fish { fishData = new FishData { id = 15104 } };
+        UnityEngine.Object.scene.Add(fish);
+        With(rod);
+        Is(look(), "plain", "turned off");
     }
 
     static void Chopping()
@@ -274,6 +302,7 @@ static class Test
         Watering();
         Harvesting();
         Chopping();
+        Fishing();
         Mining();
         Breaking();
         return Done();

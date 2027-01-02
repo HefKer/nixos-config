@@ -21,12 +21,14 @@ namespace Replant
 
         // By what they take, the recipes that take nothing else.
         static Dictionary<int, List<Craft>> made;
-        static Func<Dictionary<int, int>> museum;
+        static Func<Dictionary<int, int>> museum, feeding;
         static bool looked;
 
         // As things are for one swing: everything on the farms by kind, prices, and hours the stations have work for.
         static Dictionary<int, int> ground;
         static Dictionary<int, float[]> prices;
+        // What each seed costs, which goes through every shop.
+        static Dictionary<int, float> costs;
         static Dictionary<int, Sale> sales;
         static Dictionary<int, float> busy;
         static HashSet<int> sown;
@@ -42,9 +44,11 @@ namespace Replant
         internal static void Look()
         {
             if (!looked) museum = Others.Find<Func<Dictionary<int, int>>>("ItemMarks.Plugin", "MuseumWants");
+            if (!looked) feeding = Others.Find<Func<Dictionary<int, int>>>("TrackAnything.Plugin", "Feeding");
             looked = true;
             ground = new Dictionary<int, int>();
             prices = new Dictionary<int, float[]>();
+            costs = new Dictionary<int, float>();
             sales = new Dictionary<int, Sale>();
             busy = null;
             var scenes = SceneSettingsManager.Instance.sceneDictionary;
@@ -105,6 +109,37 @@ namespace Replant
             return picks;
         }
 
+        // For beds with nothing on them: what is needed, then what earns most, a few beds at a time as the stations fill up with work.
+        internal static List<Pick> Fill(int beds, bool needed)
+        {
+            const int few = 12;
+            var picks = new List<Pick>();
+            var can = Recipes.Seeds.Where(s => Fits(s.Key, null)).ToDictionary(s => s.Key, s => s.Value);
+            foreach (var want in needed ? Wants(can) : new List<Pick>())
+            {
+                if (beds == 0) break;
+                want.Beds = Math.Min(beds, want.Beds);
+                picks.Add(want);
+                Add(want.Seed, want.Beds);
+                beds -= want.Beds;
+            }
+            // In the money of the land, if anything here sells for it.
+            var local = TileManager.farmType == FarmType.Nelvari ? 1 : TileManager.farmType == FarmType.Withergate ? 2 : 0;
+            var money = new[] { local, 0, 1, 2 }.FirstOrDefault(m => can.Keys.Any(s => Money(Recipes.Seeds[s].Crop) == m));
+            while (beds > 0)
+            {
+                var best = Most(can.Keys.Where(s => Money(Recipes.Seeds[s].Crop) == money), money, 0f);
+                if (best == null) break;
+                best.Beds = Math.Min(beds, few);
+                var same = picks.Find(p => p.Seed == best.Seed && p.Why == best.Why);
+                if (same == null) picks.Add(best);
+                else same.Beds += best.Beds;
+                Add(best.Seed, best.Beds);
+                beds -= best.Beds;
+            }
+            return picks;
+        }
+
         static Dictionary<int, CropInfo> Crops { get { return SingletonBehaviour<ItemInfoDatabase>.Instance.cropInfos; } }
 
         // Grows here, ripens in time, can be had, and is nothing new to the player.
@@ -112,7 +147,7 @@ namespace Replant
         {
             CropInfo crop;
             if (!Crops.TryGetValue(seed, out crop) || crop.isFlower || crop.manaInfusable) return false;
-            if (crop.farmType != FarmType.Any && crop.farmType != TileManager.farmType && crop.farmType != stood.farmType) return false;
+            if (crop.farmType != FarmType.Any && crop.farmType != TileManager.farmType && (stood == null || crop.farmType != stood.farmType)) return false;
             return Plugin.Ripens(seed) && Known(seed) && Plugin.Gets(seed);
         }
 
@@ -122,6 +157,8 @@ namespace Replant
             return had.ContainsKey((short)seed) || had.ContainsKey((short)Recipes.Seeds[seed].Crop) || Plugin.AtFarmingStore(seed);
         }
 
+        static readonly string[] Order = { "for a quest", "for a Snaccoon", "for the museum", "for a dish you haven't eaten" };
+
         static int Have(int id) { return Player.Instance.Inventory.GetAmount(id) + Stock.InChests(id).Sum(c => c.Value); }
 
         // Beds still missing, quests first, then the museum, then dishes never eaten.
@@ -130,6 +167,7 @@ namespace Replant
             var wants = new List<Pick>();
             var shown = museum == null ? null : museum();
             var quests = Player.Instance.QuestList.questLog.Values.Select(b => b.quest).Where(q => !q.questAsset.hidden).ToList();
+            var hungry = feeding == null ? null : feeding();
             var placed = new HashSet<int>(ground.Keys);
             var dishes = Recipes.All.Where(c => c.IsFood && c.Needs.Any(n => n.Key < FirstMoney) && Recipes.Uneaten(c.Output) && c.Stations.Any(placed.Contains) && c.Unlocked).ToList();
             foreach (var crop in can.GroupBy(s => s.Value.Crop))
@@ -137,11 +175,14 @@ namespace Replant
                 var seed = crop.OrderBy(s => Seasons.Growing(Crops[s.Key])).First();
                 var days = Seasons.Growing(Crops[seed.Key]);
                 int museumWants = 0;
+                int fed = 0;
                 if (shown != null) shown.TryGetValue(crop.Key, out museumWants);
+                if (hungry != null) hungry.TryGetValue(crop.Key, out fed);
                 var asked = new[]
                 {
                     // Not for a quest that is over before it is ripe.
                     new KeyValuePair<string, int>("for a quest", quests.Where(q => q.questAsset.daysToDo <= 0 || q.questAsset.daysToDo - (int)q.GetProgress("Days") >= days).SelectMany(q => q.questAsset.itemRequirements).SelectMany(r => r.items2).Where(i => i.id == crop.Key).Sum(i => i.amount)),
+                    new KeyValuePair<string, int>("for a Snaccoon", fed),
                     new KeyValuePair<string, int>("for the museum", museumWants),
                     new KeyValuePair<string, int>("for a dish you haven't eaten", dishes.SelectMany(d => d.Needs.Where(n => n.Key == crop.Key).Select(d.Takes)).Sum()),
                 };
@@ -154,7 +195,7 @@ namespace Replant
                     if (missing > 0f) wants.Add(new Pick { Seed = seed.Key, Beds = (int)Math.Ceiling(missing / Math.Max(0.1f, seed.Value.Yield)), Why = one.Key });
                 }
             }
-            return wants.OrderBy(w => w.Why == "for a quest" ? 0 : w.Why == "for the museum" ? 1 : 2).ToList();
+            return wants.OrderBy(w => Array.IndexOf(Order, w.Why)).ToList();
         }
 
         // Null to stay with what stood there.
@@ -163,9 +204,14 @@ namespace Replant
             var money = Money(Recipes.Seeds[old].Crop);
             if (money < 0) return null;
             var before = can.ContainsKey(old) ? PerDay(old, money) : 0f;
+            return Most(can.Keys.Where(s => s != old && Money(Recipes.Seeds[s].Crop) == money), money, Math.Max(0f, before * Better));
+        }
+
+        // The one that earns more than that a day, and the most.
+        static Pick Most(IEnumerable<int> seeds, int money, float most)
+        {
             Pick best = null;
-            var most = Math.Max(0f, before * Better);
-            foreach (var seed in can.Keys.Where(s => s != old && Money(Recipes.Seeds[s].Crop) == money))
+            foreach (var seed in seeds)
             {
                 var earns = PerDay(seed, money);
                 if (earns <= most) continue;
@@ -186,7 +232,8 @@ namespace Replant
             var days = Math.Max(1, Seasons.Growing(crop));
             var left = Seasons.Left(crop.seasons) ?? Math.Max(Seasons.Month, days);
             var again = seed.Regrow > 0 ? (left - days) / seed.Regrow : 0;
-            var cost = Plugin.Cost(id, money);
+            float cost;
+            if (!costs.TryGetValue(id, out cost)) costs[id] = cost = Plugin.Cost(id, money);
             // Paid for in other money, it can't be compared.
             if (cost < 0f) cost = Price(id)[money];
             return (Sells(id, money).Each * seed.Yield * (1 + again) - cost) / (days + again * seed.Regrow);

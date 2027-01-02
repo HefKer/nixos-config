@@ -42,6 +42,8 @@ namespace TrackAnything
         static object speaker;
         // The signs of every area the player has been in.
         static Entries signs;
+        // The Snaccoons spoken to, tracked or not.
+        static Entries met;
         static int lookedIn;
         static float lookAt;
 
@@ -49,7 +51,7 @@ namespace TrackAnything
         {
             parts = new Parts(Name, Logger);
             speaker = null;
-            signs = null;
+            signs = met = null;
             lookedIn = -1;
             lookAt = 0f;
             var harmony = new Harmony(Id);
@@ -115,6 +117,31 @@ namespace TrackAnything
             var file = Parts.Beside("TrackAnythingSigns");
             if (signs == null || signs.File != file) signs = new Entries(file);
             return signs;
+        }
+
+        static Entries Met()
+        {
+            var file = Parts.Beside("TrackAnythingSnaccoons");
+            if (met == null || met.File != file) met = new Entries(file);
+            return met;
+        }
+
+        // Replant looks this up by name. What Snaccoons the player has spoken to still want, by item: those there now, and not among the quests already.
+        public static Dictionary<int, int> Feeding()
+        {
+            var wants = new Dictionary<int, int>();
+            Try(Snaccoons, () =>
+            {
+                var now = (int)SingletonBehaviour<DayCycle>.Instance.Season;
+                foreach (var hungry in Met().All.Where(e => (e.Season < 0 || e.Season == now) && !SingletonBehaviour<GameSave>.Instance.GetProgressBoolWorld(e.Progress) && !IsQuest(e.Progress, Player.Instance.QuestList)))
+                    foreach (var need in hungry.Needs)
+                    {
+                        int already;
+                        wants.TryGetValue(need.Key, out already);
+                        wants[need.Key] = already + need.Value;
+                    }
+            });
+            return wants;
         }
 
         static void Speaks(Harmony harmony, Type who)
@@ -280,6 +307,7 @@ namespace TrackAnything
         {
             if (snaccoon.bundleType != BundleType.Snaccoon || !snaccoon.progressTokenWhenFull || dialogue.responses != null || feed == null) return feed;
             var quest = IsQuest(snaccoon.progressTokenWhenFull.progressID, Player.Instance.QuestList);
+            Met().Keep(Hungry(snaccoon));
             var meal = Meal(snaccoon);
             if (quest && meal.Count == 0) return feed;
             var feeding = false;
@@ -352,7 +380,9 @@ namespace TrackAnything
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void Fed(HungryMonster snaccoon)
         {
-            if (snaccoon.bundleType == BundleType.Snaccoon && snaccoon.progressTokenWhenFull) InLog.Update(Hungry(snaccoon));
+            if (snaccoon.bundleType != BundleType.Snaccoon || !snaccoon.progressTokenWhenFull) return;
+            InLog.Update(Hungry(snaccoon));
+            Met().Keep(Hungry(snaccoon));
         }
 
         static Entry Place(Transform at, string progress, string title, string about, string finish)

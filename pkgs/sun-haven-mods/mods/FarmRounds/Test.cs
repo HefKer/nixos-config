@@ -231,6 +231,20 @@ static class Test
         Is(Shown(), "Farm rounds: - 2 hungry animals - <color=#92FF86>1 animal to pet</color> - Do them all, nearest first", "and shows which");
         Click(1);
         Is(QuestGuide.Plugin.to, null, "a second one stops");
+        var calf = NPCManager.Instance.animals.Values.First(a => a.Scene == "Tier1Barn0");
+        const short Barn = 20;
+        SceneSettingsManager.Instance.sceneDictionary[Barn] = new SceneSettings { sceneName = "Tier1Barn0" };
+        world[Barn] = new Dictionary<DecorationKey, DecorationPositionData>();
+        calf.animalItem.animalData.relationship = 10f;
+        Pass();
+        Is(Shown().Contains("to pet"), true, "it still gives something");
+        Put(Barn, 10598, null);
+        Pass();
+        Is(Shown().Contains("to pet"), false, "a collector takes that, and it can't like the player more");
+        GameSave.Farming.nodes["Farming9d"] = 1;
+        Pass();
+        Is(Shown().Contains("to pet"), true, "until a skill lets it");
+        GameSave.Farming.nodes.Remove("Farming9d");
     }
 
     // As What To Do asks for them.
@@ -240,11 +254,14 @@ static class Test
         Start();
         Is(FarmRounds.Plugin.Jobs(), null, "not counted yet");
         ItemInfoDatabase.Instance.allItemSellInfos[Oak] = new ItemSellInfo { name = "Oak", decorationType = DecorationType.Trees };
-        Put(1, Oak, new TreeSaveData { stage = 7 });
+        for (var i = 0; i < 9; i++) Put(1, Oak, new TreeSaveData { stage = 7 });
         Put(1, Oak, new TreeSaveData { stage = 6 });
         Put(1, Oak, new TreeSaveData { stage = 7, fallen = true });
         Pass();
-        Is(string.Join("|", FarmRounds.Plugin.Jobs().Single()), "Sun Haven: full-grown trees|1 full-grown tree|Sun Haven|2PlayerFarm|1|7.071068|701|Tree", "a tree to fell");
+        Is(FarmRounds.Plugin.Jobs().Count, 0, "a few trees aren't worth a trip");
+        Put(1, Oak, new TreeSaveData { stage = 7 });
+        Pass();
+        Is(string.Join("|", FarmRounds.Plugin.Jobs().Single()), "Sun Haven: full-grown trees|10 full-grown trees|Sun Haven|2PlayerFarm|1|7.071068|701|Tree", "a tree to fell");
         Is(Shown(), null, "but it can wait, so not on the card");
         Put(1, Wheat, Planted(6));
         Pass();
@@ -315,6 +332,8 @@ static class Test
         scenes[5] = new SceneSettings { sceneName = "Mines1", mapType = MapType.Mine };
         foreach (short scene in new[] { 3, 4, 5 }) world[scene] = new Dictionary<DecorationKey, DecorationPositionData>();
         QuestGuide.Plugin.reach.Add("mines1");
+        info.allItemSellInfos[16300] = new ItemSellInfo { name = "Oak Tree Seeds", decorationType = DecorationType.Trees };
+        info.allItemSellInfos[2002] = new ItemSellInfo { name = "Log" };
         Is(FarmRounds.Plugin.ForageRound(), null, "nothing out there");
         Func<bool, ForageableSaveData> Out = on => new ForageableSaveData { active = on };
         Put(9, Berries, Out(true));
@@ -333,6 +352,18 @@ static class Test
         Is(FarmRounds.Plugin.Jobs().Count, 0, "trees in the woods are no farm's");
         Is(FarmRounds.Plugin.StartForage(), true, "starts");
         Is(FarmRounds.Plugin.ForageRound()[2], "on", "and says so");
+        Put(4, 16300, new TreeSaveData { stage = 7 });
+        Put(9, 16300, new TreeSaveData { stage = 7 });
+        Put(9, 16300, new TreeSaveData { stage = 4 });
+        Put(9, 2106, null);
+        Time.unscaledTime += 3f;
+        Is(string.Join("|", FarmRounds.Plugin.ForageSorts().Select(s => string.Join(";", s)).ToArray()), "2002;Log;3;chop;in 2 areas;2002;|16500;Berry;1;pick;in 1 area;16500;|2103;Starfish;1;pick;in 1 area;2103;|-1;Chest;1;open;in 1 area;0;|700;Apple Tree;1;shake;in 1 area;700;", "each sort by itself, wood too");
+        Is(FarmRounds.Plugin.ForageRound()[0], "4", "which a round of everything leaves standing");
+        FarmRounds.Plugin.StartForageOf("2002", "Log");
+        Is(QuestGuide.Plugin.to + " " + QuestGuide.Plugin.stops().Count + " " + QuestGuide.Plugin.stops()[0][0].Split('\n')[0] + " " + FarmRounds.Plugin.ForageSorts()[0][6], "Foraging: Log 3 Chop: Log on", "only that");
+        foreach (short scene in new[] { 4, 9 }) foreach (var key in world[scene].Where(p => p.Value.id == 16300 || p.Value.id == 2106).Select(p => p.Key).ToList()) world[scene].Remove(key);
+        Time.unscaledTime += 3f;
+        FarmRounds.Plugin.StartForage();
         ScenePortalManager.ActiveSceneName = "Town10";
         Is(Stops(), "Pick up: Berry\n2 here, 4 in all Town10 1|Pick up: Starfish\n2 here, 4 in all Town10 5|Open the chest\n2 here, 4 in all ElvenForest1 6|Shake the fruit tree\n2 here, 4 in all ElvenForest1 7", "one after the other");
         world[9].Remove(world[9].Keys.First(k => k.X == 1));

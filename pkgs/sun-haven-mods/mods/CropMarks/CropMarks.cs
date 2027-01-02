@@ -25,7 +25,8 @@ namespace CropMarks
         const string Trees = "marking grown trees";
         const string Ores = "marking ores";
         const string Counting = "counting ores";
-        const float LookEvery = 0.5f;
+        const string Fishes = "marking fish";
+        const float LookEvery = 0.5f, AskEvery = 3f;
         // The game's ground is tilted: a step north is this much longer than one east.
         const float Tilt = 1.4142135f;
         // How far towards the camera the edge stands, past trees and houses in front.
@@ -34,11 +35,17 @@ namespace CropMarks
         const int Tile = 6;
 
         static Parts parts;
-        static ConfigEntry<bool> showDry, showRipe, showTrees, showOres, countOres;
+        static ConfigEntry<bool> showDry, showRipe, showTrees, showOres, countOres, showFish;
         static Func<Tree, bool> grown;
         static FieldInfo drops, needs, strength, toolbar;
         static OreCount row;
-        static Dictionary<Decoration, SpriteRenderer> marks;
+        static Dictionary<Entity, SpriteRenderer> marks;
+        // What a fish is still needed for, by Farm Rounds.
+        static Func<int, string> fishNeed;
+        static bool lookedForOthers;
+        // The answers for a while, as each goes through every chest.
+        static readonly Dictionary<int, bool> needed = new Dictionary<int, bool>();
+        static float askAgain;
         static string showing;
         static float nextLook, nextCount;
         static bool counting;
@@ -46,7 +53,8 @@ namespace CropMarks
         void Awake()
         {
             parts = new Parts(Name, Logger);
-            marks = new Dictionary<Decoration, SpriteRenderer>();
+            marks = new Dictionary<Entity, SpriteRenderer>();
+            lookedForOthers = false;
             showing = null;
             nextLook = 0f;
             row = new OreCount();
@@ -57,6 +65,8 @@ namespace CropMarks
             showTrees = Config.Bind("Trees", "Mark grown ones", true, "With an axe in hand, trees that are fully grown stand on gold.");
             showOres = Config.Bind("Rocks", "Mark ores", true, "With a pickaxe in hand, rocks that hold ore, gems, candy corn or anything else but stone stand on gold.");
             countOres = Config.Bind("Rocks", "Count ores", true, "With a pickaxe in hand, how many of each ore, gem and anything else but stone are left here, above the toolbar. Faint ones need a better pickaxe.");
+            showFish = Config.Bind("Water", "Mark fish", true, "With a fishing rod in hand, fish in the water show on blue, and on gold when the museum, a quest or a dish you haven't eaten still needs them. No marks, no fish.");
+            parts.Start(Fishes, () => { });
             parts.Start(Ripe, Field.Start);
             parts.Start(Trees, () => grown = (Func<Tree, bool>)Delegate.CreateDelegate(typeof(Func<Tree, bool>), Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(Tree), "FullyGrown"))));
             parts.Start(Ores, () => drops = Parts.Need(AccessTools.DeclaredField(typeof(Rock), "_itemData")));
@@ -67,7 +77,7 @@ namespace CropMarks
                 strength = Parts.Need(AccessTools.DeclaredField(typeof(Pickaxe), "_breakingPower"));
                 toolbar = Parts.Need(AccessTools.DeclaredField(typeof(UIHandler), "_actionBar"));
             });
-            Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value) + ", " + parts.State(Trees, showTrees.Value) + ", " + parts.State(Ores, showOres.Value) + ", " + parts.State(Counting, countOres.Value));
+            Logger.LogInfo(Name + " loaded: " + parts.State(Dry, showDry.Value) + ", " + parts.State(Ripe, showRipe.Value) + ", " + parts.State(Trees, showTrees.Value) + ", " + parts.State(Ores, showOres.Value) + ", " + parts.State(Counting, countOres.Value) + ", " + parts.State(Fishes, showFish.Value));
         }
 
         void Update()
@@ -143,6 +153,7 @@ namespace CropMarks
             if (held is WateringCan) return showDry.Value && !parts.Off(Dry) ? Dry : null;
             if (held is Axe) return showTrees.Value && !parts.Off(Trees) ? Trees : null;
             if (held is Pickaxe) return showOres.Value && !parts.Off(Ores) ? Ores : null;
+            if (held is FishingRod) return showFish.Value && !parts.Off(Fishes) ? Fishes : null;
             var weapon = held as Weapon;
             return weapon && showRipe.Value && !parts.Off(Ripe) && Field.IsScythe(weapon) ? Ripe : null;
         }
@@ -154,7 +165,7 @@ namespace CropMarks
             {
                 nextLook = Time.unscaledTime + LookEvery;
                 foreach (var gone in marks.Keys.Where(c => !c).ToList()) marks.Remove(gone);
-                foreach (var thing in part == Trees ? Present.All<Tree>() : part == Ores ? Present.All<Rock>() : (Decoration[])Present.All<Crop>())
+                foreach (var thing in part == Trees ? Present.All<Tree>() : part == Ores ? Present.All<Rock>() : part == Fishes ? Present.All<Fish>() : (Entity[])Present.All<Crop>())
                     if (!marks.ContainsKey(thing)) marks[thing] = null;
             }
             foreach (var thing in marks.Keys.ToList())
@@ -165,13 +176,35 @@ namespace CropMarks
                 if (!mark) continue;
                 if (mark.gameObject.activeSelf != on) mark.gameObject.SetActive(on);
                 if (!on) continue;
-                mark.sprite = part == Dry ? Ground.Blue : thing is Crop ? Ground.Gold : Ground.Around(thing.Size.x * Ground.Tile / Tile, thing.Size.y * Ground.Tile / Tile);
+                mark.sprite = Under(part, thing);
                 mark.transform.GetChild(0).GetComponent<SpriteRenderer>().sprite = Ground.Edge(mark.sprite);
             }
         }
 
-        static bool Wants(string part, Decoration thing)
+        static Sprite Under(string part, Entity thing)
         {
+            var fish = thing as Fish;
+            if (fish) return fish.fishData && Needed(fish.fishData.id) ? Ground.Gold : Ground.Blue;
+            if (thing is Crop) return part == Dry ? Ground.Blue : Ground.Gold;
+            var wide = ((Decoration)thing).Size;
+            return Ground.Around(wide.x * Ground.Tile / Tile, wide.y * Ground.Tile / Tile);
+        }
+
+        static bool Needed(int fish)
+        {
+            if (!lookedForOthers) fishNeed = Others.Find<Func<int, string>>("FarmRounds.Plugin", "FishNeed");
+            lookedForOthers = true;
+            if (Time.unscaledTime >= askAgain || Time.unscaledTime < askAgain - AskEvery) needed.Clear();
+            bool so;
+            if (needed.TryGetValue(fish, out so)) return so;
+            if (needed.Count == 0) askAgain = Time.unscaledTime + AskEvery;
+            return needed[fish] = fishNeed != null && fishNeed(fish) != null;
+        }
+
+        static bool Wants(string part, Entity thing)
+        {
+            var fish = thing as Fish;
+            if (fish) return part == Fishes && !fish.Caught;
             var tree = thing as Tree;
             if (tree) return part == Trees && tree.Axeable && !tree.Dying && tree.data != null && !tree.data.fallen && grown(tree);
             var rock = thing as Rock;
@@ -192,13 +225,15 @@ namespace CropMarks
             return crop.CheckGrowth && !crop.data.frozen && !crop.data.onFire && !crop.data.entangled;
         }
 
-        static SpriteRenderer Draw(Decoration on)
+        static SpriteRenderer Draw(Entity on)
         {
             var mark = new GameObject(MarkName).AddComponent<SpriteRenderer>();
             var place = mark.transform;
             place.SetParent(on.transform, false);
             // Flat on the ground below plants, where the game draws its own placement grid.
-            var center = on.RealCenter;
+            var thing = on as Decoration;
+            // A fish is where it stands.
+            var center = thing ? thing.RealCenter : on.transform.position;
             var corner = on.transform.position;
             place.localPosition = new Vector3(center.x - corner.x, center.y - corner.y - Field.Above, center.z - corner.z - Field.Above);
             place.localScale = new Vector3(1f, Tilt, 1f);

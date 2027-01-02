@@ -219,6 +219,24 @@ static class Test
         Is(row.shown, 3, "counted down");
         shop.Buy(hat, 5);
         Is(shop.sold, 3, "not enough");
+
+        // The black market's, and the undersea town's.
+        foreach (var coin in new[] { 60013, 60014 })
+        {
+            World();
+            house = Put(House, ChestId, "", coin, 10);
+            shop = new Shop();
+            shop.Buy(new ShopItemInfo2 { price = 3, itemToUseAsCurrency = new ItemData { id = coin } }, 2);
+            Is(shop.sold + " " + Slots(house), "2 " + coin + "x4,0x0", "coins that are items");
+        }
+        World();
+        var far = Put(Rooftop, ChestId, "", 18019, 2);
+        var gerald = new GeraldMinesCutscene();
+        UnityEngine.Time.unscaledTime += 10f;
+        Is(gerald.Ask(18019, 0) + " " + gerald.Ask(18018, 1), "A ticket <color=\"red\">A ticket", "tickets for the mines");
+        gerald.Give(0);
+        Is(Slots(far), "18019x1,0x0", "taken from the chest");
+        Is(CraftFromAnyFarm.Plugin.Stored(18019), 1, "told to Item Marks");
     }
 
     static void PayingBreaks()

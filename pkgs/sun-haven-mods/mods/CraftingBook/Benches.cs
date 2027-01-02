@@ -70,6 +70,7 @@ namespace CraftingBook
                 typeof(float), typeof(float), typeof(float), typeof(Item), typeof(int), typeof(bool), typeof(float),
                 typeof(Pickup.BounceAnimation), typeof(float), typeof(float), typeof(bool)
             }));
+            harmony.Patch(Parts.Need(AccessTools.DeclaredPropertyGetter(typeof(CraftingTable), "allInventories")), postfix: Parts.Patch(typeof(Benches), "AfterInventories"));
             harmony.Patch(queue, prefix: Parts.Patch(typeof(Benches), "NotCopy"));
             harmony.Patch(pictures, prefix: Parts.Patch(typeof(Benches), "NotCopy"));
             harmony.Patch(send, prefix: Parts.Patch(typeof(Benches), "NotCopy"));
@@ -79,6 +80,9 @@ namespace CraftingBook
             all = new List<Bench>();
             taking = false;
         }
+
+        // A chest just placed or loading has no slots yet, and the game trips over it when it counts.
+        static void AfterInventories(List<Inventory> __result) { __result.RemoveAll(i => !i || i.Items == null); }
 
         // A hidden copy runs no clock and shows nothing, and what it holds goes to its place in the save.
         static bool NotCopy(CraftingTable __instance) { return ReferenceEquals(copy, null) || !ReferenceEquals(__instance, copy); }

@@ -442,6 +442,17 @@ static class Test
 
     static void Browsing()
     {
+        // The switch another mod puts over the page buttons, a moment after the chest opens.
+        Yards();
+        var covered = Near("Terminal");
+        var top = Open(covered);
+        var late = new GameObject("ChestCraftingExclusionButton");
+        late.transform.SetParent(covered.Window.transform, false);
+        Call(plugin, "Update");
+        Is(late.activeSelf, false, "out of the way of the page buttons");
+        covered.SetChestNameAndUpdate("Ores");
+        Is(late.activeSelf, true, "back once it is a plain chest");
+
         Yards();
         var plain = Near("Ores", 0, Coal, 5);
         Is(Open(plain), null, "a chest of any other name is a chest");
@@ -841,6 +852,24 @@ static class Test
         root = Open(terminal);
         Press(root, "Stash");
         Is(carried.Items.Where(i => i.amount > 0).Sum(i => i.amount), 18, "the best ones together when none is enough");
+        // Food that still makes the player stronger, by its own button.
+        world();
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Cake] = 0;
+        GameSave.Instance.CurrentSave.characterData.FoodStats[Pizza] = 5;
+        const int Soup = 3025;
+        ItemInfoDatabase.Instance.allItemSellInfos[Soup] = new ItemSellInfo { name = "Soup", stackSize = 999, sellPrice = 9000f, itemType = ItemType.Food };
+        PSS.Database.items[Soup] = new ItemData { id = Soup };
+        terminal = Near("Terminal");
+        Near("Food", 0, Soup, 2, 1, Pizza, 100, 2, Cake, 50);
+        carried = Player.Instance.Inventory = Bag(10, Cake, 2);
+        root = Open(terminal);
+        Press(root, "Food");
+        Is(carried.Items.Where(i => i.id == Cake).Sum(i => i.amount) + " " + carried.Items.Where(i => i.id == Soup).Sum(i => i.amount) + " " + carried.Items.Where(i => i.id == Pizza).Sum(i => i.amount), "5 2 20", "as many bites as count of each, and the food to carry");
+        Press(root, "Stash");
+        Is(carried.Items.Where(i => i.id == Cake).Sum(i => i.amount), 5, "the stash leaves them");
+        Press(root, "Food");
+        Is(Text(root, "Info"), "You carry all there is to eat", "once");
+
         world();
         plugin.Config.Bind("Stash", "Food to carry", 20).Value = 0;
         terminal = Near("Terminal");
@@ -880,7 +909,18 @@ static class Test
         Is(GameSave.Instance.counts["Acomplete"] + " " + GameSave.Instance.counts["Bcomplete"], "2 1", "the curator counts them");
         Is(Told(), "Donated: 20 Coal, 6 Wood. 2 displays need only the last item", "told");
         Press(root, "Donate");
-        Is(Text(root, "Info"), "Only last items are left: place those yourself", "the rest is the player's");
+        Is(Text(root, "Info"), "Only last items are left: take them along, below", "the rest is the player's");
+        // Bars are all in the bag already, coal has to come from the chest.
+        Press(root, "Last");
+        Is(Told() + " " + bag.Items.Where(i => i.id == Coal).Sum(i => i.amount), "Packed for you: 10 Coal 10", "the last items come along");
+        Press(root, "Stash");
+        Is(bag.Items.Where(i => i.id == Coal).Sum(i => i.amount) + " " + bag.Items.Where(i => i.id == Bar).Sum(i => i.amount), "10 7", "and stay when the rest is stashed");
+        Press(root, "Last");
+        Is(Text(root, "Info"), "You have no display's last item", "nothing more to bring");
+        foreach (var had in bag.Items.Where(i => i.id == Coal).ToList()) had.item = new NormalItem(had.id = had.amount = 0);
+        bag.NeedToRecalculateAmounts(Coal);
+        chest.sellingInventory.Items[0] = Slots(1, 0, Coal, 10).Items[0];
+        chest.sellingInventory.NeedToRecalculateAmounts(Coal);
 
         ZeroFormatterSerializer.loses = true;
         display.meta = ZeroFormatterSerializer.Serialize(Saved(3));
@@ -975,6 +1015,9 @@ static class Test
         ItemMarks.Plugin.wants = null;
         Is(Worth(), "", "not while the museum's list is unknown");
         ItemMarks.Plugin.wants = new Dictionary<int, int>();
+        ItemMarks.Plugin.wants[CopperBar] = 10;
+        Is(Worth().StartsWith("6 Copper Bar: The museum still asks for it"), true, "for the museum: " + Worth());
+        ItemMarks.Plugin.wants.Clear();
         Accepts("bars", CopperBar, 20);
         Is(Worth(), "20 Copper Bar: Your quests ask for it", "for a quest first, with the four it takes from what is still to craft");
         log.questLog.Clear();

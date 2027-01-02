@@ -17,13 +17,16 @@ namespace ChestTerminal
     static class Window
     {
         internal const string RootName = "ChestTerminal";
+        const string CraftingSwitch = "ChestCraftingExclusionButton";
         const int Columns = 7, Rows = 4, Cell = 32, PageSize = Columns * Rows;
+        // Below the cells: the line of text, then three rows of buttons.
+        const float Line = -54f, First = -69f;
         // Any table will do: its window has the search field, item pictures and switches a chest's window lacks.
         const int SomeTable = 10684;
         const string BoxHint = "Right click opens boxes (Shift: all), sets what to keep";
         const string Hint = "Click takes a stack, right click sets what to keep";
         // Red, as they move things; the rest is brown.
-        static readonly string[] acts = { "Stash", "Donate", "Craft", "Sell", "Go" };
+        static readonly string[] acts = { "Stash", "Donate", "Craft", "Sell", "Go", "Last", "Food" };
         static readonly Color ink = new Color(58f / 255f, 30f / 255f, 16f / 255f);
         static readonly Vector2 middle = new Vector2(0.5f, 0.5f);
 
@@ -85,9 +88,17 @@ namespace ChestTerminal
             }), () => { });
         }
 
+        // Sun Haven QoL Fixes puts it there a moment after the chest opens, over the page buttons.
+        internal static void Tick()
+        {
+            if (!Open) return;
+            var late = ((GameObject)chestUi.GetValue(chest)).transform.Find(CraftingSwitch);
+            if (late && late.gameObject.activeSelf) late.gameObject.SetActive(false);
+        }
+
         static void Own(Transform ui, bool shown)
         {
-            foreach (var part in new[] { "ExternalInventory/Panel/Slots/EquipItems", "ButtonsPanel", "SortChestButton" })
+            foreach (var part in new[] { "ExternalInventory/Panel/Slots/EquipItems", "ButtonsPanel", "SortChestButton", CraftingSwitch })
             {
                 var found = ui.Find(part);
                 if (found) found.gameObject.SetActive(shown);
@@ -143,24 +154,26 @@ namespace ChestTerminal
                 cells.Add(cell);
             }
 
-            info = Text("Info", new Vector2(-52f, -56f), new Vector2(118f, 16f), font, 11f);
+            info = Text("Info", new Vector2(-52f, Line), new Vector2(118f, 16f), font, 11f);
             buttons = new Dictionary<string, Transform>();
             Add("Back page", "<", new Vector2(63f, 98f), 16f, font, () => List(page - 1));
             Add("Next page", ">", new Vector2(106f, 98f), 16f, font, () => List(page + 1));
-            Add("Less", "-", new Vector2(17f, -56f), 14f, font, () => Change(-Step));
-            Add("More", "+", new Vector2(33f, -56f), 14f, font, () => Change(Step));
-            Add("Never", "Never", new Vector2(58f, -56f), 32f, font, () => Set(Keep.Never));
-            Add("Auto", "Auto", new Vector2(93f, -56f), 32f, font, () => Set(null));
-            Add("Stash", "Stash", new Vector2(-84f, -78f), 52f, font, Stash);
-            Add("Donate", "Donate", new Vector2(-28f, -78f), 52f, font, Donate);
-            Add("Craft", "Craft", new Vector2(28f, -78f), 52f, font, Craft);
-            Add("Sell", "Sell", new Vector2(84f, -78f), 52f, font, Sell);
+            Add("Less", "-", new Vector2(17f, Line), 14f, font, () => Change(-Step));
+            Add("More", "+", new Vector2(33f, Line), 14f, font, () => Change(Step));
+            Add("Never", "Never", new Vector2(58f, Line), 32f, font, () => Set(Keep.Never));
+            Add("Auto", "Auto", new Vector2(93f, Line), 32f, font, () => Set(null));
+            Add("Stash", "Stash", new Vector2(-84f, First), 52f, font, Stash);
+            Add("Donate", "Donate", new Vector2(-28f, First), 52f, font, Donate);
+            Add("Craft", "Craft", new Vector2(28f, First), 52f, font, Craft);
+            Add("Sell", "Sell", new Vector2(84f, First), 52f, font, Sell);
+            Add("Last", "Last museum items", new Vector2(-56f, First - 16.5f), 108f, font, Last);
+            Add("Food", "Food to eat", new Vector2(56f, First - 16.5f), 108f, font, Food);
             // In place of the last three while a list waits for an answer.
-            Add("Go", "", new Vector2(28f, -78f), 164f, font, () => { if (doing == Doing.Selling) Sell(); else if (doing == Doing.Donating) Donate(); else Craft(); });
-            Add("Bag", "Keep in bag", new Vector2(80f, -99f), 64f, font, Bag);
-            Add("Sold", "Sold", new Vector2(27f, -99f), 36f, font, Sold);
+            Add("Go", "", new Vector2(28f, First), 164f, font, () => { if (doing == Doing.Selling) Sell(); else if (doing == Doing.Donating) Donate(); else Craft(); });
+            Add("Bag", "Keep in bag", new Vector2(80f, First - 33f), 64f, font, Bag);
+            Add("Sold", "Sold", new Vector2(27f, First - 33f), 36f, font, Sold);
             always = Switches.Add("Always", "Always sell extras", like.sortUseNearbyChests, root, 11f, on => Plugin.SellToo.Value = on);
-            always.GetComponent<RectTransform>().anchoredPosition = new Vector2(-104f, -99f);
+            always.GetComponent<RectTransform>().anchoredPosition = new Vector2(-104f, First - 33f);
             always.GetComponentsInChildren<TextMeshProUGUI>(true).First().color = ink;
             always.SetIsOnWithoutNotify(Plugin.SellToo.Value);
             always.gameObject.SetActive(!GameManager.Multiplayer);
@@ -219,6 +232,8 @@ namespace ChestTerminal
             var asking = offer != null;
             Label("Stash", asking ? "Back" : "Stash");
             foreach (var name in new[] { "Donate", "Craft", "Sell" }) buttons[name].gameObject.SetActive(!asking && !GameManager.Multiplayer);
+            buttons["Last"].gameObject.SetActive(!asking && !GameManager.Multiplayer);
+            buttons["Food"].gameObject.SetActive(!asking);
             buttons["Bag"].gameObject.SetActive(!asking);
             buttons["Sold"].gameObject.SetActive(!asking && !GameManager.Multiplayer);
             buttons["Go"].gameObject.SetActive(asking && doing != Doing.Bag && doing != Doing.Sold);
@@ -272,7 +287,7 @@ namespace ChestTerminal
             var sellable = chosen != 0 && Keep.CanSell(chosen) && !(offer != null && doing == Doing.Bag);
             foreach (var name in new[] { "Less", "More", "Never", "Auto" }) buttons[name].gameObject.SetActive(news == null && sellable);
             info.GetComponent<RectTransform>().sizeDelta = new Vector2(news == null && sellable ? 118f : 222f, 16f);
-            info.GetComponent<RectTransform>().anchoredPosition = new Vector2(news == null && sellable ? -52f : 0f, -56f);
+            info.GetComponent<RectTransform>().anchoredPosition = new Vector2(news == null && sellable ? -52f : 0f, Line);
             if (news != null) info.text = news;
             else if (chosen == 0) info.text = offer == null ? (listed.Skip(page * PageSize).Take(PageSize).Any(boxes.ContainsKey) ? BoxHint : Hint) : doing == Doing.Sold ? "Sold today. Point at one to see why" : doing == Doing.Bag ? "Click what Stash should leave in your bag" : doing == Doing.Crafting ? "Click what not to craft" : doing == Doing.Donating ? "Click what not to give" : "Click what should stay";
             else if (!sellable) info.text = Moves.Name(chosen) + ": never sold from here";
@@ -408,7 +423,7 @@ namespace ChestTerminal
                 if (gifts == null || gifts.Count == 0)
                 {
                     List(page);
-                    Tell(gifts == null ? "Visit the museum first" : last > 0 ? "Only last items are left: place those yourself" : "Nothing the museum still needs");
+                    Tell(gifts == null ? "Visit the museum first" : last > 0 ? "Only last items are left: take them along, below" : "Nothing the museum still needs");
                     return;
                 }
                 doing = Doing.Donating;
@@ -421,6 +436,24 @@ namespace ChestTerminal
             Museum.Donate(chest, unticked, moved);
             offer = null;
             Done(moved, "Nothing given");
+        }
+
+        // What only the player can give, into the bag.
+        static void Last()
+        {
+            chosen = 0;
+            var moved = new Moved();
+            var known = Museum.Fetch(chest, moved);
+            Done(moved, known ? "You have no display's last item" : "Visit the museum first");
+        }
+
+        static void Food()
+        {
+            chosen = 0;
+            var moved = new Moved();
+            var more = Moves.PackFood(chest, moved);
+            Done(moved, more > 0 ? "No room in your bag" : "You carry all there is to eat");
+            if (more > 0 && moved.Packed.Count > 0) Tell("Packed. " + more + " more kind" + (more == 1 ? "" : "s") + " once these are eaten");
         }
 
         static List<string> OfferCrafts()

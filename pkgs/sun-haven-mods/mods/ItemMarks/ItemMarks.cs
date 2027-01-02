@@ -53,7 +53,7 @@ namespace ItemMarks
         static Func<HashSet<int>> overstocked;
         // What better gear and stations still take.
         static Func<Dictionary<int, int>> gearNeeds;
-        static Func<int, int> mineFloor;
+        static Func<int, int> mineFloor, stored;
         static Func<int, string> keepLine, kindLine, dishLine;
         // Null while no character is loaded.
         static Dictionary<int, int> eaten;
@@ -75,7 +75,7 @@ namespace ItemMarks
             spare = new HashSet<int>();
             overstocked = null;
             gearNeeds = null;
-            mineFloor = null;
+            mineFloor = stored = null;
             keepLine = null;
             kindLine = null;
             dishLine = null;
@@ -236,6 +236,9 @@ namespace ItemMarks
             }
         }
 
+        // What shops take out of chests besides the bag.
+        internal static int Stored(int id) { return stored == null ? 0 : stored(id); }
+
         void Update()
         {
             parts.Tell();
@@ -254,6 +257,7 @@ namespace ItemMarks
                 {
                     likedBy = Others.Find<Func<Dictionary<int, string>>>("GiftNotes.Plugin", "LikedBy");
                     mineFloor = Others.Find<Func<int, int>>("QuestGuide.Plugin", "MineFloor");
+                    stored = Others.Find<Func<int, int>>("CraftFromAnyFarm.Plugin", "Stored");
                     gearNeeds = Others.Find<Func<Dictionary<int, int>>>("ChestTerminal.Plugin", "GearNeeds");
                     overstocked = Others.Find<Func<HashSet<int>>>("ChestTerminal.Plugin", "Overstocked");
                     keepLine = Others.Find<Func<int, string>>("ChestTerminal.Plugin", "KeepLine");

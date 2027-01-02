@@ -5,7 +5,7 @@ using Shared;
 
 namespace ChestTerminal
 {
-    // What the player still has reason to craft at stations they have: better tools and gear, stations and farm things they lack, keys. And what that takes, down to the ore.
+    // What the player still has reason to craft at stations they have: better tools and gear, what the museum asks, stations and farm things they lack, keys. And what that takes, down to the ore.
     static class Plans
     {
         const int Deepest = 4, FirstMoney = 60000;
@@ -42,7 +42,7 @@ namespace ChestTerminal
             Better = upgrades.Select(u => u.Craft.Name).ToList();
             // A tracked one is accepted.
             var tracked = Wish.Player.Instance.QuestList.questLog;
-            foreach (var plans in new[] { upgrades, Missing(can, have).ToList() })
+            foreach (var plans in new[] { upgrades, Shown(can).ToList(), Missing(can, have).ToList() })
             {
                 foreach (var plan in plans.Where(p => !tracked.ContainsKey("TrackAnything recipe " + p.Craft.Name)))
                     foreach (var need in plan.Craft.Needs) Reserve(need.Key, plan.Times * plan.Craft.Takes(need), plan.Craft.Output, 0);
@@ -76,6 +76,16 @@ namespace ChestTerminal
             return better.GroupBy(c => c.Output).Select(g => new Plan { Craft = g.First(), Times = 1 });
         }
 
+        // For the museum.
+        static IEnumerable<Plan> Shown(List<Craft> can)
+        {
+            foreach (var craft in can.Where(c => !c.Drains && c.Amount > 0 && Keep.Museum.ContainsKey(c.Output)).GroupBy(c => c.Output).Select(g => g.First()))
+            {
+                var lacks = Keep.Museum[craft.Output] - Keep.Owned(craft.Output);
+                if (lacks > 0) yield return new Plan { Craft = craft, Times = (lacks + craft.Amount - 1) / craft.Amount };
+            }
+        }
+
         static IEnumerable<Plan> Missing(List<Craft> can, HashSet<int> have)
         {
             // An old and a new anvil are one station.
@@ -85,7 +95,7 @@ namespace ChestTerminal
                 string station;
                 var times = craft.Kind == "station" ? Recipes.Stations.TryGetValue(craft.Output, out station) && stations.Contains(station) || have.Contains(craft.Output) ? 0 : 1
                     // Chests, wardrobes and fridges are a matter of taste.
-                    : craft.Kind == "farm" ? have.Contains(craft.Output) || Farm.IsChest(craft.Output) ? 0 : 1
+                    : craft.Kind == "farm" ? have.Contains(craft.Output) || Farm.IsChest(craft.Output) || Totems.Useless(craft.Output) ? 0 : 1
                     : Gates.Floors(craft.Output) != null ? Math.Max(0, Gates.Wanted(craft.Output) - Keep.Owned(craft.Output)) : 0;
                 if (times > 0) yield return new Plan { Craft = craft, Times = times };
             }
